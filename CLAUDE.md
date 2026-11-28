@@ -373,7 +373,10 @@ writes call `broadcastRefresh()`. Destructive or bulk operations go through the 
 confirmation guard in `confirmGuard.ts` (preview + `confirm_token`, then repeat the call). Status
 changes never write the column directly: IPC and MCP both go through `applyStatusChange` in
 `taskStatusService.ts` (pure, tested; MCP reaches it via `changeTaskStatus` in `effects.ts`), which
-holds the blocking, recurrence, parent-closing and unblock rules. `mcp/instructions.ts` is the
+holds the blocking, recurrence and unblock rules (finishing the last subtask does **not** close the
+parent: more subtasks may come). The renderer's timer store resyncs from the DB on every
+`tasks:refresh`, so timers started or stopped by the MCP show up without a `timer:stopped` event.
+`mcp/instructions.ts` is the
 text sent to the client on `initialize` with the task movement rules. See
 `docs/mcp-server.md` for the tool list and known limitations.
 
