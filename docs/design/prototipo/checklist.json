@@ -793,6 +793,16 @@
       }
     },
     {
+      "id": "F3.20",
+      "fase": "F3",
+      "titulo": "Subtarefa volta para a tarefa pai: trilha do cabeçalho e seção Tarefa pai em Relações",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/tasks/Task{Header,RelationsPanel}.tsx",
+        "padroes": ["Abrir a tarefa pai", "Tarefa pai", "parent_task_id"]
+      }
+    },
+    {
       "id": "F3.15",
       "fase": "F3",
       "titulo": "Campos do Jira num Drawer do antd",
