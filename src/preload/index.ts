@@ -2,6 +2,10 @@ import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingR
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type {
+  DriveEventTarget,
+  DriveNotebookResult,
+  DriveTarget,
+  DriveTargetStatus,
   GcalStatus,
   GoogleClientMode,
   GooglePermission,
@@ -464,6 +468,26 @@ const api = {
   gcalConnect: (permission?: GooglePermission, mode?: GoogleClientMode): Promise<GcalStatus> =>
     ipcRenderer.invoke('gcal:connect', permission, mode),
   gcalDisconnect: (): Promise<GcalStatus> => ipcRenderer.invoke('gcal:disconnect'),
+  driveStatus: (target: DriveTarget): Promise<DriveTargetStatus> =>
+    ipcRenderer.invoke('drive:status', target),
+  driveSend: (target: DriveTarget): Promise<DriveTargetStatus> =>
+    ipcRenderer.invoke('drive:send', target),
+  driveUnlink: (target: DriveTarget): Promise<DriveTargetStatus> =>
+    ipcRenderer.invoke('drive:unlink', target),
+  driveSendNotebook: (notebookId: number): Promise<DriveNotebookResult> =>
+    ipcRenderer.invoke('drive:sendNotebook', notebookId),
+  driveRootUrl: (): Promise<string> => ipcRenderer.invoke('drive:rootUrl'),
+  onDriveStatus: (
+    callback: (target: DriveEventTarget, status: DriveTargetStatus | null) => void
+  ): (() => void) => {
+    const handler = (
+      _: Electron.IpcRendererEvent,
+      target: DriveEventTarget,
+      status: DriveTargetStatus | null
+    ): void => callback(target, status)
+    ipcRenderer.on('drive:status', handler)
+    return () => ipcRenderer.removeListener('drive:status', handler)
+  },
   gcalSetAutoSync: (enabled: boolean): Promise<GcalStatus> =>
     ipcRenderer.invoke('gcal:setAutoSync', enabled),
   gcalSetTaskSync: (taskId: number, enabled: boolean): Promise<void> =>

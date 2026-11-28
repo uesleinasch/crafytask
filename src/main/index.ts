@@ -181,6 +181,15 @@ import {
   syncTaskToGoogle
 } from './googleCalendar'
 import {
+  driveRootUrl,
+  getDriveStatus,
+  onDriveStatus,
+  scheduleDriveTaskPush,
+  sendNotebookToDrive,
+  sendToDrive,
+  unlinkTaskFromDrive
+} from './googleDrive'
+import {
   disconnectJira,
   getJiraIssueFields,
   getJiraStatus,
@@ -207,6 +216,7 @@ import {
   updateJiraIssueField
 } from './jira'
 import type {
+  DriveTarget,
   JiraCredentialsInput,
   JiraFieldInput,
   JiraImportResult,
@@ -427,7 +437,22 @@ function autoSyncTask(taskId: number): Promise<void> {
   autoSyncToGoogle(taskId)
   scheduleJiraDescriptionPush(taskId)
   scheduleJiraWorklogPush(taskId)
+  scheduleDriveTaskPush(taskId)
   return autoSyncToNotion(taskId)
+}
+
+onDriveStatus((target, status) => mainWindow?.webContents.send('drive:status', target, status))
+
+function driveTarget(value: unknown): DriveTarget {
+  const target = value as Partial<DriveTarget> | null
+  if (
+    (target?.kind === 'task' || target?.kind === 'page') &&
+    Number.isInteger(target.id) &&
+    Number(target.id) > 0
+  ) {
+    return { kind: target.kind, id: Number(target.id) }
+  }
+  throw new Error('Destino do Google Drive inválido.')
 }
 
 onJiraBackgroundError((error) => {
@@ -1014,6 +1039,7 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:updateNotes', (_, id: number, notes: string | null) => {
     updateTaskNotes(id, notes)
     scheduleJiraDescriptionPush(id)
+    scheduleDriveTaskPush(id)
   })
   // O PNG alimenta MCP, Notion e export local. Gravá-lo junto do JSON evita que essas três
   // saídas passem a servir um preview defasado quando só uma das escritas falha.
@@ -1028,6 +1054,7 @@ function setupIpcHandlers(): void {
       }
       if (preview) await saveDrawingPreview(owner, preview)
       updateTaskDrawing(taskId, drawing)
+      scheduleDriveTaskPush(taskId)
     }
   )
   ipcMain.handle('drawing:renderResult', (_, requestId: string, result: DrawingRenderResult) =>
@@ -1523,6 +1550,20 @@ function setupIpcHandlers(): void {
     )
   )
   ipcMain.handle('gcal:disconnect', () => disconnectGcal())
+  ipcMain.handle('drive:status', (_, target: unknown) => getDriveStatus(driveTarget(target)))
+  ipcMain.handle('drive:send', (_, target: unknown) =>
+    sendToDrive(driveTarget(target), { interactive: true })
+  )
+  ipcMain.handle('drive:unlink', (_, target: unknown) => {
+    const parsed = driveTarget(target)
+    if (parsed.kind !== 'task') throw new Error('Só a tarefa fica vinculada ao Google Drive.')
+    return unlinkTaskFromDrive(parsed.id)
+  })
+  ipcMain.handle('drive:sendNotebook', (_, notebookId: number) => {
+    if (!Number.isInteger(notebookId) || notebookId <= 0) throw new Error('Caderno inválido.')
+    return sendNotebookToDrive(notebookId, { interactive: true })
+  })
+  ipcMain.handle('drive:rootUrl', () => driveRootUrl())
   ipcMain.handle('gcal:setAutoSync', (_, enabled: boolean) => setGcalAutoSync(enabled))
   ipcMain.handle('gcal:setTaskSync', (_, taskId: number, enabled: boolean) =>
     setGcalSync(taskId, enabled)
@@ -1741,7 +1782,9 @@ app.whenReady().then(() => {
       jiraTransitions: (taskId) => listJiraTransitions(taskId),
       jiraTransition: transitionJira,
       createBackup: () => createBackup(),
-      exportTask: exportTaskLocal
+      exportTask: exportTaskLocal,
+      sendToDrive: (target) => sendToDrive(target, { interactive: false }),
+      sendNotebookToDrive: (id) => sendNotebookToDrive(id, { interactive: false })
     },
     syncTagChange: (ids) => syncTasksAfterTagChange(ids),
     syncCalendar: (ids) => pushToGoogle(ids),
