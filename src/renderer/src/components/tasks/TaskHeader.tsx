@@ -59,6 +59,7 @@ export type InspectorPlacement = 'side' | 'drawer' | 'tabs'
 
 interface TaskHeaderProps {
   task: Task
+  parent: Task | null
   displaySeconds: number
   isRunning: boolean
   overLimit: boolean
@@ -85,6 +86,7 @@ interface TaskHeaderProps {
 
 export function TaskHeader({
   task,
+  parent,
   displaySeconds,
   isRunning,
   overLimit,
@@ -241,6 +243,29 @@ export function TaskHeader({
             >
               {task.project_name}
             </Typography.Link>
+          </>
+        )}
+        {parent && (
+          <>
+            <Typography.Text type="secondary">/</Typography.Text>
+            <Tooltip title={`Abrir a tarefa pai: ${parent.name}`}>
+              <Typography.Link
+                href={`#/task/${parent.id}`}
+                onClick={(event) => {
+                  event.preventDefault()
+                  navigate(`/task/${parent.id}`)
+                }}
+                ellipsis
+                style={{ color: token.colorTextSecondary, maxWidth: 320 }}
+              >
+                <span
+                  style={{ fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  #{parent.id}
+                </span>{' '}
+                {parent.name}
+              </Typography.Link>
+            </Tooltip>
           </>
         )}
       </Flex>

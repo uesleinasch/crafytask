@@ -334,6 +334,7 @@ busca o que precisa através de hooks que chamam `window.api.*` (IPC para o proc
 | --- | --- |
 | `useTasks(filters)` | Lista de tarefas filtrada + `createTask` / `refreshTasks` |
 | `useTaskDetail(id)` | Tarefa, sessões de tempo, update/status/arquivar/deletar |
+| `useParentTask(parentId)` | Tarefa pai de uma subtarefa (cabeçalho e Relações), relida a cada `tasks:refresh` |
 | `useProjects()` | Projetos |
 | `useLabels()` | Contextos e tags com uso e abertas |
 | `useCalendarRange(de, até)` | Blocos, tarefas e sessões do intervalo do Calendário |

@@ -17,12 +17,13 @@ import {
   Typography,
   theme
 } from 'antd'
-import { ExternalLink, ListChecks, ListTree, Lock, Plus, X } from 'lucide-react'
+import { CornerLeftUp, ExternalLink, ListChecks, ListTree, Lock, Plus, X } from 'lucide-react'
 import type { JiraChildrenResult, Task, TaskDependency, TaskListItem } from '@shared/types'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { CATEGORY_COLORS, STATUS_COLORS } from '@renderer/theme/semantic'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
+import type { ParentTaskState } from '@renderer/hooks/useParentTask'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const SEARCH_LIMIT = 10
@@ -35,6 +36,48 @@ interface TaskRelationsPanelProps {
 
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
+}
+
+function ParentTask({ parent }: { parent: Exclude<ParentTaskState, null> }): React.JSX.Element {
+  const navigate = useNavigate()
+  const { token } = theme.useToken()
+
+  return (
+    <Section icon={CornerLeftUp} title="Tarefa pai">
+      {parent === 'loading' ? (
+        <Spin size="small" />
+      ) : parent === 'missing' ? (
+        <Typography.Text type="secondary">Não foi possível carregar a tarefa pai.</Typography.Text>
+      ) : (
+        <Flex gap={8} align="center" style={{ minWidth: 0 }}>
+          <Typography.Text
+            type="secondary"
+            style={{
+              fontFamily: token.fontFamilyCode,
+              fontVariantNumeric: 'tabular-nums',
+              fontSize: token.fontSizeSM
+            }}
+          >
+            #{parent.id}
+          </Typography.Text>
+          <Tooltip title={`Abrir a tarefa pai: ${parent.name}`}>
+            <Typography.Link
+              href={`#/task/${parent.id}`}
+              onClick={(event) => {
+                event.preventDefault()
+                navigate(`/task/${parent.id}`)
+              }}
+              ellipsis
+              style={{ flex: 1, minWidth: 0, color: token.colorText }}
+            >
+              {parent.name}
+            </Typography.Link>
+          </Tooltip>
+          <StatusChip status={parent.status} />
+        </Flex>
+      )}
+    </Section>
+  )
 }
 
 function Subtasks({ task, refreshTask }: TaskRelationsPanelProps): React.JSX.Element {
@@ -406,11 +449,16 @@ function JiraChildIssues({
 
 export function TaskRelationsPanel({
   task,
+  parent,
   refreshTask
-}: TaskRelationsPanelProps): React.JSX.Element {
+}: TaskRelationsPanelProps & { parent: ParentTaskState }): React.JSX.Element {
   return (
     <Flex vertical gap={20}>
-      {!task.parent_task_id && <Subtasks task={task} refreshTask={refreshTask} />}
+      {task.parent_task_id && parent ? (
+        <ParentTask parent={parent} />
+      ) : (
+        <Subtasks task={task} refreshTask={refreshTask} />
+      )}
       <Dependencies task={task} refreshTask={refreshTask} />
       {task.jira_key && task.jira_issue_kind !== 'subtask' && <JiraChildIssues task={task} />}
     </Flex>
