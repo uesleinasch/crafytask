@@ -31,6 +31,8 @@ import { chooseDirectoryStart, matchByDirectory } from '../workDirMatch'
 const RESUME_ENTRIES = 15
 const text = z.string().max(TASK_HISTORY_TEXT_LIMIT)
 const CANDIDATE_LIMIT = 20
+const PARENT_LEFT_OPEN_HINT =
+  'Todas as subtarefas estão concluídas, mas a task pai continua aberta. Se o trabalho dela acabou, conclua com work_session finish; se virão novas subtarefas, crie-as ou pause a pai com work_session pause.'
 
 function tasksOfDirectory(
   directory: string
@@ -227,14 +229,15 @@ export function registerWorkSessionTools(server: McpServer): void {
         addTaskHistory({ task_id, summary, done, session_id }, 'mcp')
         afterTaskWrite(task_id)
         const parent = task.parent_task_id ? getTask(task.parent_task_id) : undefined
+        const nextSubtasks = parent
+          ? getSubtasks(parent.id).filter((subtask) => subtask.status !== 'finalizada')
+          : []
+        const parentLeftOpen = parent && parent.status !== 'finalizada' && nextSubtasks.length === 0
         return ok({
           task: brief(getTask(task_id)!),
           parent: parent ? brief(parent) : null,
-          next_subtasks: parent
-            ? getSubtasks(parent.id)
-                .filter((subtask) => subtask.status !== 'finalizada')
-                .map(brief)
-            : []
+          next_subtasks: nextSubtasks.map(brief),
+          ...(parentLeftOpen && { hint: PARENT_LEFT_OPEN_HINT })
         })
       }
 

@@ -10,6 +10,7 @@ import {
   createTaskWithSubtasks,
   deleteTasks,
   filterGcalSyncedIds,
+  getActiveTimeEntry,
   getChildTaskIds,
   getGtdMetrics,
   getReviewHealthIndicators,
@@ -68,6 +69,8 @@ const DETAIL = z
     'compact (padrão): só os campos com valor. full: a task inteira, sem o corpo das notas.'
   )
 
+const STARTED_WITHOUT_TIMER_HINT =
+  'A task foi para executando sem timer. Para trabalhar nela, use work_session start: liga o timer e devolve o último checkpoint.'
 const TIME_LIMIT = z.number().int().positive().describe('Limite de tempo da task, em minutos.')
 const RECURRENCE = z
   .object({
@@ -555,7 +558,15 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
 
       recordOperation(args.id, fieldsChangedSummary(args))
       afterTaskWrite(args.id)
-      return ok({ updated: args.id, task: viewTask(getTask(args.id)!, args.detail) })
+      const startedWithoutTimer =
+        args.status === 'executando' &&
+        current.status !== 'executando' &&
+        !getActiveTimeEntry(args.id)
+      return ok({
+        updated: args.id,
+        task: viewTask(getTask(args.id)!, args.detail),
+        ...(startedWithoutTimer && { hint: STARTED_WITHOUT_TIMER_HINT })
+      })
     }
   )
 
