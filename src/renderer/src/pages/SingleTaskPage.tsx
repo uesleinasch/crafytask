@@ -5,6 +5,7 @@ import { ArchivedTaskBanner } from '@renderer/components/tasks/ArchivedTaskBanne
 import { ArrowLeft } from 'lucide-react'
 import type { TaskStatus, UpdateTaskInput } from '@shared/types'
 import { useTaskDetail } from '@renderer/hooks/useTaskDetail'
+import { useParentTask } from '@renderer/hooks/useParentTask'
 import { useTimerStore } from '@renderer/stores/timerStore'
 import { useNotification } from '@renderer/hooks/useNotification'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
@@ -49,6 +50,7 @@ export function SingleTaskPage(): React.JSX.Element {
     unarchiveTask,
     deleteTask
   } = useTaskDetail(taskId)
+  const parent = useParentTask(task?.id === taskId ? task.parent_task_id : null)
 
   const { timers, startTimer, stopTimer, resetTimer, syncWithDatabase } = useTimerStore()
   const { notify } = useNotification()
@@ -327,6 +329,7 @@ export function SingleTaskPage(): React.JSX.Element {
   const header = (
     <TaskHeader
       task={task}
+      parent={typeof parent === 'object' ? parent : null}
       displaySeconds={displaySeconds}
       isRunning={isRunning}
       overLimit={overLimit}
@@ -423,7 +426,7 @@ export function SingleTaskPage(): React.JSX.Element {
         onOpenJiraFields={() => setJiraFieldsOpen(true)}
       />
     ),
-    relacoes: lock(<TaskRelationsPanel task={task} refreshTask={refreshTask} />)
+    relacoes: lock(<TaskRelationsPanel task={task} parent={parent} refreshTask={refreshTask} />)
   }
 
   const inspector = (
