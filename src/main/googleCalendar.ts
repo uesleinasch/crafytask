@@ -176,6 +176,13 @@ async function getAccessToken(forceRefresh: boolean): Promise<string> {
   }
 }
 
+export const getGoogleAccessToken = getAccessToken
+
+export function hasDrivePermission(): boolean {
+  const config = readConfig()
+  return isConnected(config) && grantedPermissions(config.scopes).drive
+}
+
 const api = createCalendarApi({ fetch, getAccessToken })
 
 let recreating: Promise<string> | null = null

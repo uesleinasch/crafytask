@@ -285,6 +285,26 @@ Notion e Google; o Google só age em tasks com `gcal_sync = 1`, então **caminho
 os ids com `filterGcalSyncedIds` antes de apagar** e chamam `pushToGoogle` depois. Handlers de time
 block também sincronizam. No MCP, use `afterCalendarChange(ids)`.
 
+## Google Drive
+
+Envio de notas (task, página, caderno inteiro) à pasta **CrafyTask** do Drive, com o escopo
+`drive.file` do mesmo login do Google (`getGoogleAccessToken`/`hasDrivePermission` em
+`googleCalendar.ts`). O pacote é o do export local: `googleDrive.ts` (lado Electron) exporta numa
+pasta temporária com `exportTaskToLocal`, `exportPageInNotebookTree` ou `exportNotebookToDir` e
+sobe a árvore. `googleDriveApi.ts` (REST, `fetch` injetado) e `driveSync.ts` (garante pastas, sobe
+só o que mudou por md5, recria o que foi para a lixeira, `prune` manda para a lixeira o que saiu)
+são puros e testados. A tabela `drive_files` (`driveFileQueries.ts`: `scope`
+`app`/`task:<id>`/`notebook:<id>`, `rel_path`, `drive_id`, `md5`) é o vínculo; triggers a limpam
+quando a task ou o caderno é apagado, e `ensureDriveSchema` roda no fim de `initDatabase()`.
+
+- Task vinculada = linha raiz em `task:<id>`. `scheduleDriveTaskPush` (em `autoSyncTask`,
+  `task:updateNotes` e `drawing:save`) reenvia com debounce numa fila única
+  (`debouncedSerialQueue.ts`): em paralelo, duas tasks criariam a pasta CrafyTask duas vezes.
+- Só o clique na tela (`interactive`) abre o navegador para pedir a permissão; o reenvio
+  automático e o MCP falham com aviso. Estado de cada botão pelo evento `drive:status`.
+- IPC `drive:status`/`send`/`unlink`/`sendNotebook`/`rootUrl`; MCP `integrations` com
+  `export_task` + `destination: drive`, `export_page` e `export_notebook`.
+
 ## Jira
 
 Jira Cloud com e-mail + API token (Basic auth). Mesmo desenho do Google: `jiraApi.ts` (REST puro,
