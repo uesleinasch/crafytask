@@ -4626,7 +4626,7 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
       if (key === 'export') message.success(`Caderno ${n.name} exportado em ~/Documentos/${n.name}`);
       if (key === 'drive') {
         const total = pages.filter(p => sections.some(x => x.id === p.sec && x.nb === n.id)).length;
-        const hide = message.loading(`Enviando ${total} páginas ao Google Drive…`, 0);
+        const hide = message.loading('Enviando o caderno ao Google Drive…', 0);
         setTimeout(() => { hide(); message.success({ content: html`<span>${total} páginas enviadas para CrafyTask/Cadernos/${n.name} · <a onClick=${() => message.info('Abre a pasta no Google Drive')}>Abrir no Drive</a></span>` }); }, 1200);
       }
       if (key === 'edit') editNotebook(n);

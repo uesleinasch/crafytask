@@ -93,7 +93,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `write_page` | Grava Markdown numa página; mesmas regras de `write_notes` (`mode=section` com `heading`; `mode=replace` sobre conteúdo exige confirmação). |
 | `delete_page` | Apaga a página e as subpáginas; sempre exige `confirm_token`. |
 | `manage_notebooks` | Estrutura dos cadernos: cria, renomeia e apaga caderno e seção (apagar sempre exige `confirm_token` e leva as páginas junto); renomeia e move página (`section_id`, `parent_page_id`, `index`). |
-| `integrations` | Aciona integrações já configuradas: `gcal_sync` (liga/desliga a task na agenda do Google), `notion_sync`, `jira_import`, `jira_transitions` e `jira_transition` (muda o status no Jira; sempre exige `confirm_token`), `export_task` (regrava o Markdown local) e `backup`. Integração não configurada devolve `app_state`. |
+| `integrations` | Aciona integrações já configuradas: `gcal_sync` (liga/desliga a task na agenda do Google), `notion_sync`, `jira_import`, `jira_transitions` e `jira_transition` (muda o status no Jira; sempre exige `confirm_token`), `export_task` (regrava o Markdown local; com `destination: drive`, envia a task à pasta CrafyTask do Google Drive e a deixa vinculada), `export_page` (`page_id`) e `export_notebook` (`notebook_id`), que enviam ao Drive, e `backup`. O MCP nunca abre o navegador: sem a permissão do Drive, devolve `app_state`. Integração não configurada devolve `app_state`. |
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
 | `notify` | Notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja. Com `task_id`, o clique abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
@@ -181,7 +181,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Revisão semanal e indicadores de saúde | `weekly_review`, `organize_overview` |
 | Visão do momento (o que roda, hoje, atrasos, onde parou) | `briefing` |
 | Cadernos, seções e páginas | `list_notebooks`, `search_pages`, `read_page`, `create_page`, `write_page`, `delete_page`, `manage_notebooks`, `write_drawing` (`page_id`) |
-| Google Calendar, Notion, Jira, export local, backup | `integrations` |
+| Google Calendar, Notion, Jira, export local, Google Drive, backup | `integrations` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 
 Fica só na tela, de propósito:

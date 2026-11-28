@@ -402,8 +402,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
 
   Task vinculada reenvia a cada salvamento das notas ou do desenho, como o arquivo local; página e
   caderno enviam quando clicados e atualizam os mesmos arquivos. Parar de atualizar não apaga o que
-  já está no Drive. Sucesso vira `message` com "Abrir no Drive"; caderno mostra "Enviando N
-  páginas…" e depois "N páginas enviadas para CrafyTask/Cadernos/<caderno>".
+  já está no Drive. Sucesso vira `message` com "Abrir no Drive"; caderno mostra "Enviando o
+  caderno ao Google Drive…" e depois "N páginas enviadas para CrafyTask/Cadernos/<caderno>".
 
   O cronômetro grande da coluna central sai: o tempo fica no bloco do cabeçalho (sempre visível),
   na pílula do header do shell e no modo foco. O cronômetro fica em `text3` parado, `text` rodando
