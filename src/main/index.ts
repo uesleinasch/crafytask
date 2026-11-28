@@ -144,7 +144,6 @@ import {
   deleteGoal,
   // FASE 2
   getSubtasks,
-  completeSubtasksCheck,
   addTaskHistory,
   getTaskHistory,
   getTaskLastCheckpoint,
@@ -923,7 +922,6 @@ const statusChangeDeps: StatusChangeDeps = {
   createNextRecurrence,
   getNextRecurrenceIds,
   deleteNextRecurrence,
-  completeSubtasksCheck,
   getTaskDependents,
   filterGcalSyncedIds,
   syncCalendar: (ids) => autoSyncToGoogle(...ids),

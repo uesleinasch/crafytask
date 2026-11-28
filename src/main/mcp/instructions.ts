@@ -11,7 +11,9 @@ Ao trabalhar numa task:
 4. Ao concluir, chame work_session com action=finish. Ela para o timer e move para finalizada.
 5. Antes de encerrar a sessão, nenhuma task em que você trabalhou pode ficar em executando: use pause ou finish, sempre com summary.
 
-Task com subtarefas: abra a sessão na subtarefa em andamento, uma por vez. Conclua cada subtarefa no momento em que ela fecha, não em lote no fim. A task pai fica em executando enquanto houver subtarefa andando e fecha sozinha quando a última subtarefa é concluída.
+Começar, pausar e concluir trabalho é sempre por work_session, não por update_task com status: só work_session mexe no timer e grava o checkpoint junto com o status.
+
+Task com subtarefas: abra a sessão na subtarefa em andamento, uma por vez. Conclua cada subtarefa no momento em que ela fecha, não em lote no fim. A task pai fica em executando enquanto houver subtarefa andando e não fecha sozinha: quando a última subtarefa termina, conclua a pai com work_session finish se o trabalho dela acabou, ou pause a pai se ainda virão novas subtarefas.
 
 Ao abrir um pull request da task, grave o link com update_task (pr_url).
 
