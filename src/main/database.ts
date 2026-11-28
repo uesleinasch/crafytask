@@ -2190,27 +2190,6 @@ export function listOpenTasksWithWorkingDir(): Task[] {
   return enrichTasks(rows)
 }
 
-export function completeSubtasksCheck(parentId: number): boolean {
-  const stats = db
-    .prepare(
-      `
-    SELECT
-      COUNT(*) as total,
-      SUM(CASE WHEN status = 'finalizada' THEN 1 ELSE 0 END) as completed
-    FROM tasks WHERE parent_task_id = ? AND is_archived = 0
-  `
-    )
-    .get(parentId) as { total: number; completed: number }
-
-  if (stats.total > 0 && stats.total === stats.completed) {
-    db.prepare(
-      "UPDATE tasks SET status = 'finalizada', updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-    ).run(parentId)
-    return true
-  }
-  return false
-}
-
 // ===================== FASE 2: DEPENDÊNCIAS =====================
 
 export function getTaskDependencies(taskId: number): TaskDependency[] {

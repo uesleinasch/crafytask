@@ -15,7 +15,6 @@ export interface StatusChangeDeps {
   createNextRecurrence: (id: number) => { id: number } | null
   getNextRecurrenceIds: (id: number) => number[]
   deleteNextRecurrence: (id: number) => void
-  completeSubtasksCheck: (parentId: number) => boolean
   getTaskDependents: (id: number) => number[]
   filterGcalSyncedIds: (ids: number[]) => number[]
   syncCalendar: (ids: number[]) => void
@@ -56,11 +55,6 @@ export function applyStatusChange(deps: StatusChangeDeps, id: number, status: Ta
     if (recurs) {
       const next = deps.createNextRecurrence(id)
       if (next) deps.syncCalendar([next.id])
-    }
-    if (task.parent_task_id && deps.completeSubtasksCheck(task.parent_task_id)) {
-      const parent = deps.getTask(task.parent_task_id)
-      if (parent) stopTimerIfRunning(deps, parent)
-      deps.syncCalendar([task.parent_task_id])
     }
     for (const dependentId of deps.getTaskDependents(id)) {
       const dependent = deps.getTask(dependentId)
