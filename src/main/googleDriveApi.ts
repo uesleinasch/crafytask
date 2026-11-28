@@ -38,6 +38,15 @@ export interface DriveApi {
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
+function parseBody(text: string): { error?: { message?: string } } | undefined {
+  if (!text) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
 export function multipartBody(
   metadata: Record<string, unknown>,
   mimeType: string,
@@ -98,7 +107,7 @@ export function createDriveApi(deps: DriveApiDeps): DriveApi {
       if (response.status === 404 && notFoundAsNull) return null
 
       const text = await response.text()
-      const data = text ? JSON.parse(text) : undefined
+      const data = parseBody(text)
       if (!response.ok) {
         const message = data?.error?.message || `Google Drive: HTTP ${response.status}`
         throw new GoogleApiError(response.status, message)

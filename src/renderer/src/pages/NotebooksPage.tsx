@@ -200,13 +200,14 @@ export function NotebooksPage(): React.JSX.Element {
   }
 
   const sendNotebookToDrive = async (notebook: Notebook): Promise<void> => {
-    await leavePage()
-    const google = await window.api.gcalGetStatus()
-    if (!google.connected || !google.permissions.drive) {
-      message.info('Conclua no navegador que acabou de abrir.')
-    }
-    const hide = message.loading('Enviando o caderno ao Google Drive…', 0)
+    let hide: (() => void) | null = null
     try {
+      await leavePage()
+      const google = await window.api.gcalGetStatus()
+      if (!google.connected || !google.permissions.drive) {
+        message.info('Conclua no navegador que acabou de abrir.')
+      }
+      hide = message.loading('Enviando o caderno ao Google Drive…', 0)
       const result = await window.api.driveSendNotebook(notebook.id)
       hide()
       message.success({
@@ -226,7 +227,7 @@ export function NotebooksPage(): React.JSX.Element {
         )
       })
     } catch (error) {
-      hide()
+      hide?.()
       message.error(errorMessage(error))
     }
   }

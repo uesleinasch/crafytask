@@ -34,6 +34,7 @@ export function DriveButton({ target, what, beforeSend }: DriveButtonProps): Rea
   const [status, setStatus] = useState<DriveTargetStatus | null>(null)
 
   useEffect(() => {
+    setStatus(null)
     let alive = true
     const load = (): void => {
       window.api
@@ -64,6 +65,11 @@ export function DriveButton({ target, what, beforeSend }: DriveButtonProps): Rea
   }
 
   const send = async (): Promise<void> => {
+    setStatus((current) =>
+      current
+        ? { ...current, state: 'sending', error: null }
+        : { state: 'sending', linked: false, path: null, url: null, error: null }
+    )
     try {
       await beforeSend?.()
       const google = await window.api.gcalGetStatus()

@@ -97,7 +97,7 @@ function locate(target: DriveTarget): Location {
     return {
       scope: taskScope(target.id),
       relPath: names.file,
-      path: `${APP_FOLDER}/${TASKS_FOLDER}/${names.folder}/${names.file}`
+      path: `${APP_FOLDER}/${TASKS_FOLDER}/${names.folder}/`
     }
   }
   const page = locatePageInNotebook(target.id)
@@ -232,6 +232,8 @@ export async function sendToDrive(
   target: DriveTarget,
   options: { interactive: boolean }
 ): Promise<DriveTargetStatus> {
+  states.set(targetKey(target), { state: 'sending', error: null })
+  emit(target)
   try {
     await ensureDrivePermission(options.interactive)
   } catch (error) {
@@ -266,11 +268,13 @@ export function scheduleDriveTaskPush(taskId: number): void {
   })
 }
 
-export function unlinkTaskFromDrive(taskId: number): DriveTargetStatus {
+export async function unlinkTaskFromDrive(taskId: number): Promise<DriveTargetStatus> {
   const target: DriveTarget = { kind: 'task', id: taskId }
-  store.clear(taskScope(taskId))
-  states.delete(targetKey(target))
-  emit(target)
+  await queue.now(targetKey(target), async () => {
+    store.clear(taskScope(taskId))
+    states.delete(targetKey(target))
+    emit(target)
+  })
   return getDriveStatus(target)
 }
 

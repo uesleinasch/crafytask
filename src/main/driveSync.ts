@@ -91,8 +91,14 @@ async function uploadFile(
   folderId: string
 ): Promise<{ id: string; uploaded: boolean }> {
   const stored = store.get(scope, file.relPath)
-  if (stored && stored.md5 === file.md5) return { id: stored.driveId, uploaded: false }
-  if (stored) {
+  let gone = false
+  if (stored && stored.md5 === file.md5) {
+    if (!file.relPath.endsWith('.md')) return { id: stored.driveId, uploaded: false }
+    const current = await api.getFile(stored.driveId)
+    if (current && !current.trashed) return { id: stored.driveId, uploaded: false }
+    gone = true
+  }
+  if (stored && !gone) {
     const updated = await api.uploadUpdate(stored.driveId, file.mimeType, file.data)
     if (updated && !updated.trashed) {
       store.upsert(scope, file.relPath, updated.id, file.md5)

@@ -140,6 +140,15 @@ describe('syncTree', () => {
     expect(drive.calls).toEqual(['new:Nota.md'])
   })
 
+  it('recria o .md que foi para a lixeira mesmo sem mudança', async () => {
+    const first = await sync([file('Nota.md', 'v1'), file('assets/a.png', 'img')])
+    drive.entries.get(first.fileIds['Nota.md'])!.trashed = true
+    drive.calls.length = 0
+    const second = await sync([file('Nota.md', 'v1'), file('assets/a.png', 'img')])
+    expect(drive.calls).toEqual(['new:Nota.md'])
+    expect(second.fileIds['Nota.md']).not.toBe(first.fileIds['Nota.md'])
+  })
+
   it('manda para a lixeira o que saiu, sem repetir o que está dentro de pasta removida', async () => {
     await sync([file('Nota.md', 'v1'), file('assets/a.png', 'a'), file('assets/b.png', 'b')])
     drive.calls.length = 0
