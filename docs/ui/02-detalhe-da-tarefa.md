@@ -41,7 +41,8 @@ na aba Desenho) e cresce com o conteúdo.
 
 - **Linha 1:** botão **← Tarefas** (vai para `/`), com projeto `/ Nome do projeto`, que abre o
   projeto, e, numa subtarefa, `/ #id Nome da pai` (`#id` em Geist Mono, nome com reticências até
-  320px, tooltip "Abrir a tarefa pai"), que abre a pai. Nome e status da pai vêm de
+  320px, tooltip "Abrir a tarefa pai: <nome completo>"), que abre a pai. Em tela estreita a pai
+  desce para a linha de baixo e encolhe; nunca passa da borda. Nome e status da pai vêm de
   `hooks/useParentTask.ts`, chamado uma vez em `SingleTaskPage` e passado ao cabeçalho e a Relações; ele relê a pai a cada `tasks:refresh`.
 - **Identidade:** **Status** (`Select` do antd, pequeno e preenchido, cada opção com o ícone e a
   cor do status; Executando desabilitado quando a tarefa está bloqueada), `#id` em `Tag` mono (clique
@@ -207,7 +208,7 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
 ### Relações — `TaskRelationsPanel`
 
 **Tarefa pai** (`CornerLeftUp`) — só numa subtarefa, no lugar de Subtarefas: `#id` em Geist Mono,
-o nome (link que abre a pai) e o `StatusChip` dela; `Spin` enquanto carrega e "Não foi possível carregar a tarefa pai." se a leitura falhar.
+o nome (link que abre a pai, com reticências e o mesmo tooltip do cabeçalho) e o `StatusChip` dela; `Spin` enquanto carrega e "Não foi possível carregar a tarefa pai." se a leitura falhar.
 
 **Subtarefas** — só quando a tarefa não é ela mesma uma subtarefa (`!task.parent_task_id`): não há
 hierarquia de três níveis. O `SectionHeader` mostra `feitas/total`.

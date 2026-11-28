@@ -60,17 +60,19 @@ function ParentTask({ parent }: { parent: Exclude<ParentTaskState, null> }): Rea
           >
             #{parent.id}
           </Typography.Text>
-          <Typography.Link
-            href={`#/task/${parent.id}`}
-            onClick={(event) => {
-              event.preventDefault()
-              navigate(`/task/${parent.id}`)
-            }}
-            ellipsis
-            style={{ flex: 1, minWidth: 0, color: token.colorText }}
-          >
-            {parent.name}
-          </Typography.Link>
+          <Tooltip title={`Abrir a tarefa pai: ${parent.name}`}>
+            <Typography.Link
+              href={`#/task/${parent.id}`}
+              onClick={(event) => {
+                event.preventDefault()
+                navigate(`/task/${parent.id}`)
+              }}
+              ellipsis
+              style={{ flex: 1, minWidth: 0, color: token.colorText }}
+            >
+              {parent.name}
+            </Typography.Link>
+          </Tooltip>
           <StatusChip status={parent.status} />
         </Flex>
       )}

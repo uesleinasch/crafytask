@@ -248,7 +248,7 @@ export function TaskHeader({
         {parent && (
           <>
             <Typography.Text type="secondary">/</Typography.Text>
-            <Tooltip title="Abrir a tarefa pai">
+            <Tooltip title={`Abrir a tarefa pai: ${parent.name}`}>
               <Typography.Link
                 href={`#/task/${parent.id}`}
                 onClick={(event) => {
