@@ -1295,7 +1295,36 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
     <//>`;
   }
 
-  function NoteActions({ file, setFile, showFile }) {
+  function DriveButton({ path, auto, initial, what }) {
+    const { message } = AntApp.useApp();
+    const [state, setState] = useState(initial || 'idle');
+    const openDrive = () => message.info('Abre ' + path + ' no Google Drive');
+    const send = () => {
+      setState('sending');
+      setTimeout(() => { setState('linked'); message.success({ content: html`<span>${what} enviada ao Google Drive · <a onClick=${openDrive}>Abrir no Drive</a></span>` }); }, 1000);
+    };
+    const tip = state === 'sending' ? 'Enviando ao Google Drive…'
+      : state === 'linked' ? 'No Google Drive em ' + path + (auto ? '. Atualiza a cada salvamento.' : '.')
+      : state === 'error' ? 'Não foi possível enviar ao Google Drive: sem conexão. Clique para tentar de novo.'
+      : 'Enviar ao Google Drive, na pasta CrafyTask';
+    const icon = state === 'linked' ? I.CloudOutlined : state === 'error' ? I.WarningOutlined : I.CloudUploadOutlined;
+    const button = html`<${Button} type="text" aria-label=${state === 'linked' ? 'Google Drive' : 'Enviar ao Google Drive'} loading=${state === 'sending'}
+      icon=${state === 'error' ? html`<${Text} type="warning"><${icon} /><//>` : html`<${icon} />`} onClick=${state === 'linked' ? undefined : send} />`;
+    if (state !== 'linked') return html`<${Tooltip} title=${tip}>${button}<//>`;
+    const items = [
+      { key: 'open', icon: createElement(I.ExportOutlined), label: 'Abrir no Google Drive' },
+      { key: 'send', icon: createElement(I.CloudUploadOutlined), label: 'Enviar agora' },
+      auto ? { key: 'stop', icon: createElement(I.DisconnectOutlined), label: 'Parar de atualizar' } : null
+    ].filter(Boolean);
+    const onClick = ({ key }) => {
+      if (key === 'open') openDrive();
+      if (key === 'send') send();
+      if (key === 'stop') { setState('idle'); message.success('A nota não vai mais para o Google Drive. O arquivo que já está lá fica.'); }
+    };
+    return html`<${Tooltip} title=${tip}><${Dropdown} trigger=${['click']} menu=${{ items, onClick }}>${button}<//><//>`;
+  }
+
+  function NoteActions({ file, setFile, showFile, drivePath, driveInitial }) {
     const { message } = AntApp.useApp();
     const [syncing, setSyncing] = useState(false);
     const sync = () => { setSyncing(true); setTimeout(() => { setSyncing(false); message.success('Notas sincronizadas com o Notion'); }, 900); };
@@ -1308,6 +1337,7 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
       <${Tooltip} title=${syncing ? 'Sincronizando…' : 'Salvar e sincronizar com o Notion'}>
         <${Button} type="text" aria-label="Salvar e sincronizar com o Notion" disabled=${syncing} icon=${html`<${I.SyncOutlined} spin=${syncing} />`} onClick=${sync} />
       <//>
+      <${DriveButton} path=${drivePath} auto what="Nota" initial=${driveInitial} />
     <//>`;
   }
 
@@ -1690,7 +1720,7 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
       <${Flex} align="center" gap=${4} style=${{ padding: '0 8px 0 12px', borderBottom: '1px solid var(--ct-border)' }}>
         <${Tabs} activeKey=${noteTab} onChange=${setNoteTab} size="small" tabBarStyle=${{ margin: 0 }} style=${{ flex: 1, marginBottom: -1 }}
           items=${[{ key: 'notas', label: html`<${Space} size=${4}><${I.FileTextOutlined} />Notas<//>` }, { key: 'desenho', label: html`<${Space} size=${4}><${I.HighlightOutlined} />Desenho<//>` }, { key: 'historico', label: html`<${Space} size=${4}><${I.HistoryOutlined} />Histórico<//>` }]} />
-        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} />` : null}
+        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'CrafyTask/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
         ${noteTab === 'historico' ? null : html`<${Tooltip} title="Modo foco (Esc sai)"><${Button} type="text" aria-label="Modo foco" icon=${html`<${I.ExpandOutlined} />`} onClick=${() => setFocus(true)} /><//>`}
       <//>
       <div style=${{ padding: '20px 24px', flex: 1 }}>${noteTab === 'historico' ? historyBody : noteBody}</div>
@@ -1714,7 +1744,7 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
         <span className="ct-mono">${fmt(secs)}</span>
         <${Tooltip} title=${running ? 'Pausar' : 'Iniciar'}><${Button} type="text" disabled=${blocked && !running} aria-label=${running ? 'Pausar' : 'Iniciar'} icon=${html`<${running ? I.PauseOutlined : I.CaretRightOutlined} />`} onClick=${() => setRunning(!running)} /><//>
         <${Segmented} size="small" value=${noteTab} onChange=${setNoteTab} options=${[{ value: 'notas', icon: html`<${I.FileTextOutlined} />`, label: screens.sm ? 'Notas' : null }, { value: 'desenho', icon: html`<${I.HighlightOutlined} />`, label: screens.sm ? 'Desenho' : null }]} />
-        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} />` : null}
+        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'CrafyTask/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
         <${Tooltip} title="Sair do modo foco (Esc)"><${Button} type="text" aria-label="Sair do modo foco" icon=${html`<${I.CompressOutlined} />`} onClick=${() => setFocus(false)} /><//>
       </div>
       <div className="ct-zen-body">
@@ -2807,9 +2837,9 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
           <${SettingRow} title="Agenda" desc='Tarefas marcadas vão para uma agenda "TickTask" criada pelo app.'>
             <${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitida<//>
           <//>
-          <${SettingRow} title="Google Drive" desc="O CrafyTask só vê os arquivos que ele mesmo cria.">
+          <${SettingRow} title="Google Drive" desc=${gDrive ? 'Notas de tarefas e cadernos vão para a pasta CrafyTask. O CrafyTask só vê os arquivos que ele mesmo cria.' : 'O CrafyTask só vê os arquivos que ele mesmo cria.'}>
             ${gDrive
-              ? html`<${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitido<//>`
+              ? html`<${Space} size=${8}><${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitido<//><${Button} size="small" type="link" icon=${html`<${I.ExportOutlined} />`} onClick=${() => message.info('Abre a pasta CrafyTask no Google Drive')}>Abrir pasta<//><//>`
               : html`<${Button} onClick=${() => { setGDrive(true); message.success('Google Drive permitido'); }}>Permitir<//>`}
           <//>
         <//>` : null}
@@ -4584,6 +4614,7 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
     const nbMenu = n => ({ items: [
       { key: 'sync', icon: createElement(I.SyncOutlined), label: 'Sincronizar com o Notion', disabled: syncing !== null },
       { key: 'export', icon: createElement(I.DownloadOutlined), label: 'Exportar em Markdown…' },
+      { key: 'drive', icon: createElement(I.CloudUploadOutlined), label: 'Enviar ao Google Drive' },
       { key: 'edit', icon: createElement(I.EditOutlined), label: 'Editar…' },
       { key: 'up', icon: createElement(I.ArrowUpOutlined), label: 'Mover para cima', disabled: notebooks[0] && notebooks[0].id === n.id },
       { key: 'down', icon: createElement(I.ArrowDownOutlined), label: 'Mover para baixo', disabled: notebooks.length > 0 && notebooks[notebooks.length - 1].id === n.id },
@@ -4593,6 +4624,11 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
       if (key === 'up' || key === 'down') shift(notebooks, setNotebooks, n.id, key === 'up' ? -1 : 1);
       if (key === 'sync') syncNotebook(n);
       if (key === 'export') message.success(`Caderno ${n.name} exportado em ~/Documentos/${n.name}`);
+      if (key === 'drive') {
+        const total = pages.filter(p => sections.some(x => x.id === p.sec && x.nb === n.id)).length;
+        const hide = message.loading(`Enviando ${total} páginas ao Google Drive…`, 0);
+        setTimeout(() => { hide(); message.success({ content: html`<span>${total} páginas enviadas para CrafyTask/Cadernos/${n.name} · <a onClick=${() => message.info('Abre a pasta no Google Drive')}>Abrir no Drive</a></span>` }); }, 1200);
+      }
       if (key === 'edit') editNotebook(n);
       if (key === 'del') confirmDelete('notebook', n); } });
 
@@ -4732,9 +4768,11 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
       ? html`<div className="ct-note">${page.text ? html`<div><p>${page.text}</p><p style=${{ color: 'var(--ct-text-2)' }}>Mesmo editor das notas da tarefa: barra ao selecionar, menu <code>/</code>, menções com <code>@</code> (tarefas, projetos e páginas) e imagens coladas.</p></div>` : html`<p style=${{ color: 'var(--ct-text-3)' }}>Escreva aqui. Digite <code>/</code> para blocos ou <code>@</code> para citar uma tarefa ou página.</p>`}</div>`
       : html`<div className="ct-draw-area"><${Empty} image=${html`<${I.HighlightOutlined} style=${{ fontSize: 40, color: 'var(--ct-text-3)' }} />`} description="Excalidraw carrega aqui sob demanda" /></div>`) : null;
     const [pageSync, setPageSync] = useState(false);
+    const pagePath = 'CrafyTask/Cadernos/' + (nb ? nb.name : '') + '/' + (sec ? sec.name : '') + '/' + (page ? titleOf(page) : '') + '.md';
     const pageActions = html`<${Flex} gap=${2} align="center">
       <${Tooltip} title="Exportar a página em Markdown"><${Button} type="text" aria-label="Exportar a página em Markdown" icon=${html`<${I.DownloadOutlined} />`} onClick=${() => message.success('Página exportada em ~/Documentos/' + (page ? titleOf(page) : '') + '.md')} /><//>
       <${Tooltip} title=${pageSync ? 'Sincronizando…' : 'Salvar e sincronizar com o Notion'}><${Button} type="text" aria-label="Salvar e sincronizar com o Notion" disabled=${pageSync} icon=${html`<${I.SyncOutlined} spin=${pageSync} />`} onClick=${() => { setPageSync(true); setTimeout(() => { setPageSync(false); message.success('Página sincronizada com o Notion'); }, 900); }} /><//>
+      <${DriveButton} key=${page ? page.id : 0} path=${pagePath} what="Página" />
     <//>`;
     const noteTabs = html`<${Tabs} activeKey=${tab} onChange=${setTab} size="small" tabBarStyle=${{ margin: 0 }} style=${{ flex: 1, minWidth: 0, marginBottom: -1 }}
       items=${[{ key: 'notas', label: html`<${Space} size=${4}><${I.FileTextOutlined} />Notas<//>` }, { key: 'desenho', label: html`<${Space} size=${4}><${I.HighlightOutlined} />Desenho<//>` }]} />`;
