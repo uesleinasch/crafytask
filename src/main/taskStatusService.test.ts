@@ -131,9 +131,19 @@ describe('applyStatusChange', () => {
     expect(calls).toEqual(['stop:1', 'autoSync:1'])
   })
 
-  it('não mexe no timer fora de finalizada', () => {
+  it.each(['aguardando', 'proximas', 'inbox', 'someday'] as const)(
+    'para o timer ao sair de executando para %s',
+    (status) => {
+      add({ id: 1, status: 'executando', is_running: true })
+      applyStatusChange(deps, 1, status)
+      expect(tasks.get(1)!.is_running).toBe(false)
+      expect(calls).toEqual(['stop:1', 'autoSync:1'])
+    }
+  )
+
+  it('mantém o timer em executando', () => {
     add({ id: 1, status: 'executando', is_running: true })
-    applyStatusChange(deps, 1, 'aguardando')
+    applyStatusChange(deps, 1, 'executando')
     expect(tasks.get(1)!.is_running).toBe(true)
     expect(calls).toEqual(['autoSync:1'])
   })

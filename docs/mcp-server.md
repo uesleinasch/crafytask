@@ -203,11 +203,12 @@ Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_sess
 - concluir a última subtarefa **não** fecha a task pai: novas subtarefas podem chegar, então quem
   conclui a pai é o agente ou o usuário (`work_session finish` devolve um `hint` quando a pai fica
   aberta sem subtarefa pendente);
-- concluir uma task avisa o app das dependentes que ficaram livres.
+- concluir uma task avisa o app das dependentes que ficaram livres;
+- o timer só roda em `executando`: mudar para qualquer outro status para o timer da task.
 
 `update_task` que leva a task para `executando` não liga o timer; a resposta traz um `hint`
 apontando para `work_session start`, que liga o timer e devolve o histórico. Parar o timer pelo MCP
-(`work_session`, `timer stop`, finalizar) emite `tasks:refresh`, e o app ressincroniza os timers
+(`work_session`, `timer stop`, sair de `executando`) emite `tasks:refresh`, e o app ressincroniza os timers
 abertos (`syncWithDatabase` em `stores/timerStore.ts`) a cada refresh: sem isso a tela e o timer
 flutuante seguiam contando uma sessão já encerrada no banco.
 

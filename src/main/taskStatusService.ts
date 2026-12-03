@@ -47,7 +47,7 @@ export function applyStatusChange(deps: StatusChangeDeps, id: number, status: Ta
   if (refusal) throw new Error(refusal)
 
   const previousStatus = task.status
-  if (status === 'finalizada') stopTimerIfRunning(deps, task)
+  if (status !== 'executando') stopTimerIfRunning(deps, task)
   deps.updateTaskStatus(id, status)
 
   const recurs = Boolean(task.recurrence_rule) && !task.parent_task_id
