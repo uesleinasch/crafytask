@@ -7,6 +7,7 @@ instaladores (`.deb` e AppImage) e a lista de commits da versão.
 
 | Versão | Data | Resumo |
 | --- | --- | --- |
+| [v3.22.0](v3.22.0.md) | 03/12/2026 | timer só em executando, tela acompanha o MCP, subtarefa mostra a tarefa pai |
 | [v3.21.0](v3.21.0.md) | 26/11/2026 | ditado por voz com o Handy: instalar, atualizar com assinatura conferida, atalho próprio, texto no campo em foco |
 | [v3.20.1](v3.20.1.md) | 23/11/2026 | marcos: botão para editar e excluir, texto que vazava do card |
 | [v3.20.0](v3.20.0.md) | 23/11/2026 | marcos do projeto, concluir metas, Kanban com arrastar e rolagem, histórico em texto rico |
