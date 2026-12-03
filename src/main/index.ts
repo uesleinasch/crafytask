@@ -1007,7 +1007,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:listActiveLight', () => listActiveTasksLight())
   ipcMain.handle('task:listRunning', () => listRunningTasks())
   ipcMain.handle('task:get', (_, id: number) => getTask(id))
-  ipcMain.handle('task:update', (_, id: number, data: UpdateTaskInput) => {
+  ipcMain.handle('task:update', (_, id: number, { status, ...data }: UpdateTaskInput) => {
+    if (status !== undefined) applyStatusChange(id, status)
     updateTask(id, data)
     autoSyncTask(id)
   })
