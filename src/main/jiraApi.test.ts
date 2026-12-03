@@ -175,6 +175,25 @@ describe('createJiraApi', () => {
     expect(calls[1].body).toMatchObject({ nextPageToken: 'p2' })
   })
 
+  it('busca issues por JQL livre, com os campos da importação', async () => {
+    const { api, calls } = setup(() =>
+      jsonResponse(200, { issues: [issue('EDD-1', 'A fazer', 'new')] })
+    )
+    const found = await api.searchIssues('project = EDD AND assignee = currentUser()')
+    expect(found.map((i) => i.key)).toEqual(['EDD-1'])
+    expect(calls[0].body).toMatchObject({
+      jql: 'project = EDD AND assignee = currentUser()',
+      fields: ['summary', 'status', 'duedate', 'project', 'issuetype', 'parent']
+    })
+  })
+
+  it('recusa consulta que traz mais de mil issues', async () => {
+    const page = Array.from({ length: 100 }, (_, i) => issue(`EDD-${i}`, 'A fazer', 'new'))
+    const { api, calls } = setup(() => jsonResponse(200, { issues: page, nextPageToken: 'mais' }))
+    await expect(api.searchIssues('project = EDD')).rejects.toThrow(/mais de 1000 issues/)
+    expect(calls).toHaveLength(11)
+  })
+
   it('cria worklog e devolve o id', async () => {
     const { api, calls } = setup(() => jsonResponse(201, { id: '10500' }))
     const id = await api.addWorklog('ABC-1', {

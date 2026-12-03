@@ -6,7 +6,7 @@ protótipo (rota `#ajustes`).
 
 ## Função
 
-Preferências do app e as integrações (Notion, Google, Jira, servidor MCP). Acessível pelo
+Preferências do app e as integrações (Notion, Google, Jira, servidor MCP, ditado com o Handy). Acessível pelo
 item **Configurações** no rodapé da sidebar.
 
 ## Estrutura
@@ -24,6 +24,7 @@ item **Configurações** no rodapé da sidebar.
 │ ☁ Google             ● │ └─────────────────────────────────────────┘    │
 │ 🔌 Jira              ● │                                    até 780px  │
 │ ⎓ Servidor MCP       ● │                                                │
+│ 🎙 Ditado (Handy)     ● │                                                │
 │ ⓘ Sobre                │                                                │
 └────────────────────────┴────────────────────────────────────────────────┘
 ```
@@ -37,7 +38,7 @@ item **Configurações** no rodapé da sidebar.
   ponto do `Badge` (integrações) e uma frase do que a seção faz.
 - **Conteúdo** com largura máxima de 780px, dentro do `PageContainer` e de um `RegionBoundary` por
   seção. Enquanto os estados carregam (`notionGetConfig`, `gcalGetStatus`, `jiraGetStatus`,
-  `mcpGetStatus`, `appGetAutostart` em paralelo), aparece um `Spin`; a navegação já está lá.
+  `mcpGetStatus`, `appGetAutostart`, `handyGetStatus` em paralelo), aparece um `Spin`; a navegação já está lá.
 - A página é dona dos estados e os repassa às seções com um callback de mudança. Por isso o ponto
   na navegação muda no mesmo instante em que a seção conecta ou desliga algo.
 
@@ -49,6 +50,7 @@ item **Configurações** no rodapé da sidebar.
 | `SettingRow` | título e descrição à esquerda, controle à direita (`Switch`, `Input`, botão); quebra para baixo quando falta espaço; `vertical` põe o controle embaixo |
 | `SettingsHeader` | cabeçalho da seção, descrito acima |
 | `Kbd` / `KeyCombo` (`components/shell/Kbd.tsx`) | teclas em `<kbd>` mono com borda (guia §11) |
+| `ShortcutRow` | linha de atalho global: `KeyCombo`, `Tag` "Inativo" e o botão **Definir atalho** que grava a combinação; usada pela captura rápida e pelo ditado |
 | `SetupGuide`, `GuideLink`, `GuideField` (`SetupGuide.tsx`) | guia de configuração das integrações, descrito abaixo; link externo com ícone e rótulo de campo dentro do passo |
 | `settingsStatus.ts` | puro e testado: estado de cada integração, `STATUS_BADGE`, tipo `NotionConfig`, `errorMessage` (tira o prefixo `Error invoking remote method…`) |
 
@@ -205,7 +207,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 
 ### Jira
 
-- Cards: **Conta** (site, e-mail, token e **Desconectar**), **Boards** (só conectado), **Destino das
+- Cards: **Conta** (site, e-mail, token e **Desconectar**), **Boards e consultas** (só conectado), **Destino das
   tasks importadas** e **Opções**. Desconectar passa por `Popconfirm`: saem site, e-mail, token e
   boards; as tasks importadas e as issues continuam.
 - Autenticação por **site Jira Cloud + e-mail + API token** (Basic auth). O token vai para o
@@ -214,8 +216,13 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 - **Boards**: "Carregar boards" (no cabeçalho do card) lista os boards do site agrupados por espaço (nome + chave; boards
   sem espaço, como os de usuário, vão para "Sem espaço" no fim); checkboxes escolhem quais
   alimentam o app.
+- **Consultas JQL**: `Input.TextArea` em mono, uma consulta por linha, salva ao sair do campo
+  (`jira:saveOptions` → `jqlQueries`, linhas vazias e repetidas descartadas). Cada consulta roda em
+  `/rest/api/3/search/jql` e cobre projetos sem board na API Agile (Jira Work Management). Mais de
+  1000 issues numa consulta falha a importação com aviso.
 - **Importar agora**: traz as issues atribuídas a você nos boards marcados (abertas, ou concluídas
-  nos últimos 30 dias) e mostra a contagem. Issue já concluída não vira task nova. Em
+  nos últimos 30 dias) e as das consultas JQL, e mostra a contagem. Fica desligado sem board e sem
+  consulta. Issue já concluída não vira task nova. Em
   re-importação atualiza nome e link; o prazo só quando a issue tem um (prazo local não é apagado).
 - **Status separados**: a task guarda o status do Jira em `tasks.jira_status`, à parte do status
   local. A importação só atualiza o status Jira; mover a task no CrafyTask não mexe no Jira. O status
@@ -233,7 +240,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   `Select` de status local (`StatusChip`) por linha. Só vale
   quando a importação cria a task. "Padrão da categoria" usa a categoria Jira (A fazer → Inbox, Em
   andamento → Executando, Concluído → Finalizada); uma escolha explícita vence.
-- **Importação automática** (card Boards): 15 min / 30 min / 1 h (só roda com board escolhido).
+- **Importação automática** (card Boards e consultas): 15 min / 30 min / 1 h (só roda com board escolhido ou consulta JQL).
 - **Opções**: "Registrar o tempo no Jira (worklog)" e "Sincronizar tasks do Jira com o Notion"
   (opt-in: tasks do Jira só vão ao Notion se ligado, inclusive no sync em lote e no ressync após
   mudança de tag).
@@ -256,6 +263,32 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   continua, as tarefas não mudam).
 - Falhas ao ler o estado de uma integração não derrubam a página: a seção mostra um `Alert` de erro e
   a navegação, o ponto vermelho "Erro ao ler". Enquanto carrega, nenhum ponto aparece.
+
+### Ditado (Handy)
+
+`HandySection.tsx`; o estado vem de `handy:getStatus` e do evento `handy:status` (progresso da
+instalação, Handy fechado). Guia de uso em `docs/integracoes/handy.md`.
+
+- Card **Handy**: sem instalação, "Handy não instalado" e **Instalar** (primário); instalando, o
+  `Progress` do download e depois "Preparando…"; instalado, a versão em mono e **Procurar
+  atualização**, que vira **Atualizar** (primário) quando há versão nova. Abaixo, o `Switch`
+  **Ditado por voz**, desabilitado até instalar. Erros (download, assinatura, Handy fechado) num
+  `Alert` no topo da seção.
+- Card **Atalho**: linha **Ditar** com o mesmo gravador da captura rápida (`KeyCombo`, "Definir
+  atalho", `Tag` "Inativo"). Recusa o atalho da captura, e a captura recusa o do ditado.
+- Card **Modelo, microfone e idioma**: **Abrir o Handy**, só com o ditado ligado.
+- O main (`handy.ts`; regras puras em `handyPlan.ts` e `minisign.ts`, testadas) baixa o AppImage
+  oficial da última release, confere a assinatura minisign com a chave do updater do Handy, extrai
+  com `--appimage-extract` em `userData/handy/app` (não precisa de FUSE) e roda o `AppRun` com
+  `--start-hidden` (sem ele na primeira vez, para o onboarding do Handy). Antes de iniciar, grava no
+  `settings_store.json` do Handy o método de colar `external_script`, apontando para
+  `userData/handy/entregar.sh`: o script grava o texto em `userData/handy/inbox/`, que o main
+  observa e entrega com `webContents.insertText` à janela em foco (o timer flutuante não conta);
+  sem janela do CrafyTask em foco, vai para a área de transferência com um aviso.
+- Atalho: no GNOME com Wayland vira atalho personalizado do sistema (caminho próprio
+  `crafytask-dictation`) que roda `AppRun --toggle-transcription` (o Handy aberto recebe pela
+  instância única); nos outros ambientes, o atalho vai para o binding do próprio Handy, que é
+  reiniciado para valer.
 
 ### Sobre
 

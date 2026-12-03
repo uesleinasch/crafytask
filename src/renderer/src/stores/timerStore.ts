@@ -6,6 +6,7 @@ import { shouldBootstrapTimerStore } from './timerWindow'
 
 const lastTimeLeakNotification: Record<number, number | null> = {}
 let timeLeakBaseline: WorkflowPrefs | null = null
+let syncSeq = 0
 
 export interface ActiveTimer {
   task: Task
@@ -110,6 +111,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 
   startTimer: async (taskId) => {
+    syncSeq++
     // Não para outros timers — modo sempre paralelo.
     await window.api.startTask(taskId)
     const task = await window.api.getTask(taskId)
@@ -127,11 +129,13 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 
   stopTimer: async (taskId) => {
+    syncSeq++
     await window.api.stopTask(taskId)
     get().removeTimer(taskId)
   },
 
   stopAllTimers: async () => {
+    syncSeq++
     const ids = Object.keys(get().timers).map(Number)
     for (const id of ids) {
       await window.api.stopTask(id)
@@ -142,6 +146,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 
   resetTimer: async (taskId) => {
+    syncSeq++
     await window.api.resetTask(taskId)
     get().removeTimer(taskId)
   },
@@ -160,6 +165,7 @@ export const useTimerStore = create<TimerState>((set, get) => ({
   },
 
   syncWithDatabase: () => {
+    const sync = ++syncSeq
     window.api
       .listRunningTasks()
       .then(async (running) => {
@@ -170,12 +176,17 @@ export const useTimerStore = create<TimerState>((set, get) => ({
             next[task.id] = { task, entry, displaySeconds: task.total_seconds }
           }
         }
+        if (sync !== syncSeq) return
+        for (const id of Object.keys(lastTimeLeakNotification)) {
+          if (!(id in next)) delete lastTimeLeakNotification[Number(id)]
+        }
         set({ timers: next })
         if (Object.keys(next).length > 0) {
           get().startInterval()
           get().tick()
         } else {
           get().stopInterval()
+          get().pushFloat()
         }
       })
       .catch((error) => {
@@ -190,4 +201,5 @@ if (typeof window !== 'undefined' && shouldBootstrapTimerStore(window.location.h
   setTimeout(() => {
     useTimerStore.getState().syncWithDatabase()
   }, 100)
+  window.api.onTasksRefresh(() => useTimerStore.getState().syncWithDatabase())
 }

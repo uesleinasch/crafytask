@@ -51,7 +51,6 @@ beforeEach(() => {
     }),
     getNextRecurrenceIds: () => [100, 101],
     deleteNextRecurrence: (id) => calls.push(`deleteRecurrence:${id}`),
-    completeSubtasksCheck: vi.fn(() => false),
     getTaskDependents: () => [],
     filterGcalSyncedIds: (ids) => ids.filter((id) => id === 100),
     syncCalendar: (ids) => calls.push(`sync:${ids.join(',')}`),
@@ -101,13 +100,13 @@ describe('applyStatusChange', () => {
     expect(calls).toEqual(['deleteRecurrence:1', 'push:100', 'autoSync:1'])
   })
 
-  it('fecha o pai quando a última subtarefa termina', () => {
-    add({ id: 1 })
+  it('mantém o pai aberto, com o timer dele, quando a última subtarefa termina', () => {
+    add({ id: 1, status: 'executando', is_running: true })
     add({ id: 2, parent_task_id: 1 })
-    deps.completeSubtasksCheck = vi.fn(() => true)
     applyStatusChange(deps, 2, 'finalizada')
-    expect(deps.completeSubtasksCheck).toHaveBeenCalledWith(1)
-    expect(calls).toEqual(['sync:1', 'autoSync:2'])
+    expect(tasks.get(1)!.status).toBe('executando')
+    expect(tasks.get(1)!.is_running).toBe(true)
+    expect(calls).toEqual(['autoSync:2'])
   })
 
   it('avisa só os dependentes que ficaram livres', () => {
@@ -132,18 +131,20 @@ describe('applyStatusChange', () => {
     expect(calls).toEqual(['stop:1', 'autoSync:1'])
   })
 
-  it('não mexe no timer fora de finalizada', () => {
+  it.each(['aguardando', 'proximas', 'inbox', 'someday'] as const)(
+    'para o timer ao sair de executando para %s',
+    (status) => {
+      add({ id: 1, status: 'executando', is_running: true })
+      applyStatusChange(deps, 1, status)
+      expect(tasks.get(1)!.is_running).toBe(false)
+      expect(calls).toEqual(['stop:1', 'autoSync:1'])
+    }
+  )
+
+  it('mantém o timer em executando', () => {
     add({ id: 1, status: 'executando', is_running: true })
-    applyStatusChange(deps, 1, 'aguardando')
+    applyStatusChange(deps, 1, 'executando')
     expect(tasks.get(1)!.is_running).toBe(true)
     expect(calls).toEqual(['autoSync:1'])
-  })
-
-  it('para o timer do pai fechado pela última subtarefa', () => {
-    add({ id: 1, status: 'executando', is_running: true })
-    add({ id: 2, parent_task_id: 1, is_running: true })
-    deps.completeSubtasksCheck = vi.fn(() => true)
-    applyStatusChange(deps, 2, 'finalizada')
-    expect(calls).toEqual(['stop:2', 'stop:1', 'sync:1', 'autoSync:2'])
   })
 })
