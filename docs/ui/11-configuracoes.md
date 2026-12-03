@@ -207,7 +207,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 
 ### Jira
 
-- Cards: **Conta** (site, e-mail, token e **Desconectar**), **Boards** (só conectado), **Destino das
+- Cards: **Conta** (site, e-mail, token e **Desconectar**), **Boards e consultas** (só conectado), **Destino das
   tasks importadas** e **Opções**. Desconectar passa por `Popconfirm`: saem site, e-mail, token e
   boards; as tasks importadas e as issues continuam.
 - Autenticação por **site Jira Cloud + e-mail + API token** (Basic auth). O token vai para o
@@ -216,8 +216,13 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 - **Boards**: "Carregar boards" (no cabeçalho do card) lista os boards do site agrupados por espaço (nome + chave; boards
   sem espaço, como os de usuário, vão para "Sem espaço" no fim); checkboxes escolhem quais
   alimentam o app.
+- **Consultas JQL**: `Input.TextArea` em mono, uma consulta por linha, salva ao sair do campo
+  (`jira:saveOptions` → `jqlQueries`, linhas vazias e repetidas descartadas). Cada consulta roda em
+  `/rest/api/3/search/jql` e cobre projetos sem board na API Agile (Jira Work Management). Mais de
+  1000 issues numa consulta falha a importação com aviso.
 - **Importar agora**: traz as issues atribuídas a você nos boards marcados (abertas, ou concluídas
-  nos últimos 30 dias) e mostra a contagem. Issue já concluída não vira task nova. Em
+  nos últimos 30 dias) e as das consultas JQL, e mostra a contagem. Fica desligado sem board e sem
+  consulta. Issue já concluída não vira task nova. Em
   re-importação atualiza nome e link; o prazo só quando a issue tem um (prazo local não é apagado).
 - **Status separados**: a task guarda o status do Jira em `tasks.jira_status`, à parte do status
   local. A importação só atualiza o status Jira; mover a task no CrafyTask não mexe no Jira. O status
@@ -235,7 +240,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   `Select` de status local (`StatusChip`) por linha. Só vale
   quando a importação cria a task. "Padrão da categoria" usa a categoria Jira (A fazer → Inbox, Em
   andamento → Executando, Concluído → Finalizada); uma escolha explícita vence.
-- **Importação automática** (card Boards): 15 min / 30 min / 1 h (só roda com board escolhido).
+- **Importação automática** (card Boards e consultas): 15 min / 30 min / 1 h (só roda com board escolhido ou consulta JQL).
 - **Opções**: "Registrar o tempo no Jira (worklog)" e "Sincronizar tasks do Jira com o Notion"
   (opt-in: tasks do Jira só vão ao Notion se ligado, inclusive no sync em lote e no ressync após
   mudança de tag).
