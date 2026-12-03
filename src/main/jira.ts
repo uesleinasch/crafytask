@@ -59,6 +59,7 @@ interface StoredConfig {
   tokenEncrypted?: boolean
   boardIds?: number[]
   boards?: JiraBoard[]
+  jqlQueries?: string[]
   knownStatuses?: JiraKnownStatus[]
   knownSpaces?: JiraSpace[]
   spaceProjects?: SpaceProjects
@@ -153,6 +154,7 @@ export function getJiraStatus(): JiraStatus {
     connected: currentConnection(config) !== null,
     boardIds: config.boardIds ?? [],
     boards: config.boards ?? [],
+    jqlQueries: config.jqlQueries ?? [],
     knownStatuses: config.knownStatuses ?? [],
     knownSpaces: knownSpaces(config),
     spaceProjects: config.spaceProjects ?? {},
@@ -216,6 +218,9 @@ export function saveJiraOptions(input: JiraOptionsInput): JiraStatus {
     patch.autoImportMinutes = Math.max(0, Math.round(input.autoImportMinutes))
   }
   if (input.projectId !== undefined) patch.projectId = input.projectId
+  if (input.jqlQueries !== undefined) {
+    patch.jqlQueries = [...new Set(input.jqlQueries.map((q) => q.trim()).filter(Boolean))]
+  }
   if (input.syncWorklogs !== undefined) {
     const enabled = Boolean(readConfig().worklogSince)
     if (input.syncWorklogs !== enabled) {
@@ -259,15 +264,20 @@ export async function importJiraIssues(): Promise<JiraImportResult> {
   const config = readConfig()
   const connection = currentConnection(config)
   if (!connection) throw new Error(NOT_CONNECTED)
-  if (!config.boardIds?.length) throw new Error('Escolha ao menos um board antes de importar.')
+  if (!hasImportSource(config)) {
+    throw new Error('Marque ao menos um board ou informe uma consulta JQL antes de importar.')
+  }
 
   updateConfig({ lastImportAt: new Date().toISOString() })
   const api = apiFor(connection)
   const issuesByKey = new Map<string, JiraIssue>()
-  for (const boardId of config.boardIds) {
+  for (const boardId of config.boardIds ?? []) {
     for (const issue of await api.listAssignedBoardIssues(boardId)) {
       issuesByKey.set(issue.key, issue)
     }
+  }
+  for (const jql of config.jqlQueries ?? []) {
+    for (const issue of await api.searchIssues(jql)) issuesByKey.set(issue.key, issue)
   }
   const issues = [...issuesByKey.values()]
 
@@ -305,6 +315,10 @@ export async function importJiraIssues(): Promise<JiraImportResult> {
     unchanged: ops.filter((op) => op.type === 'noop').length,
     taskIds
   }
+}
+
+function hasImportSource(config: StoredConfig): boolean {
+  return Boolean(config.boardIds?.length || config.jqlQueries?.length)
 }
 
 function existingProjects(config: StoredConfig): {
@@ -385,7 +399,7 @@ export function startJiraScheduler(onDue: () => void): () => void {
   const timer = setInterval(() => {
     const config = readConfig()
     const minutes = config.autoImportMinutes ?? 0
-    if (!minutes || !config.boardIds?.length || !currentConnection(config)) return
+    if (!minutes || !hasImportSource(config) || !currentConnection(config)) return
     const last = config.lastImportAt ? Date.parse(config.lastImportAt) : 0
     if (Date.now() - last >= minutes * 60_000) onDue()
   }, IMPORT_TICK_MS)

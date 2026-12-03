@@ -466,6 +466,7 @@ export interface JiraOptionsInput {
   projectId?: number | null
   spaceProjects?: Record<string, number>
   syncWorklogs?: boolean
+  jqlQueries?: string[]
 }
 
 export interface JiraImportResult {
@@ -482,6 +483,7 @@ export interface JiraStatus {
   connected: boolean
   boardIds: number[]
   boards: JiraBoardSummary[]
+  jqlQueries: string[]
   knownStatuses: JiraKnownStatus[]
   knownSpaces: JiraSpace[]
   spaceProjects: Record<string, number>

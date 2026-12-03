@@ -2837,12 +2837,15 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
           <${SettingRow} title="E-mail"><${Input} defaultValue="voce@exemplo.com" style=${{ width: 280 }} /><//>
           <${SettingRow} title="API token" desc="Fica no chaveiro do sistema e nunca volta para a tela."><${Space.Compact}><${Input.Password} defaultValue="••••••••" style=${{ width: 180 }} /><${Button} onClick=${() => message.success('Conectado como Você')}>Salvar e testar<//><//><//>
         <//>
-        <${SettingsCard} title="Boards" extra=${html`<${Button} size="small" type="link">Carregar boards<//>`}>
+        <${SettingsCard} title="Boards e consultas" extra=${html`<${Button} size="small" type="link">Carregar boards<//>`}>
           <${SettingRow} title="Boards que alimentam o app" vertical=${true}>
             <${Checkbox.Group} value=${jiraBoards} onChange=${setJiraBoards} style=${{ display: 'flex', flexDirection: 'column', gap: 6 }}
               options=${[{ value: 'CONNECT', label: html`Squad Connect <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>CONNECT</span>` }, { value: 'OPS', label: html`Operações <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>OPS</span>` }, { value: 'DATA', label: html`Dados <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>DATA</span>` }]} />
           <//>
-          <${SettingRow} title="Importar agora" desc="Issues atribuídas a você nos boards marcados (abertas, ou concluídas nos últimos 30 dias).">
+          <${SettingRow} title="Consultas JQL" desc="Uma por linha. Serve para projetos sem board, como os do Jira Work Management. Traz exatamente o que a consulta devolver." vertical=${true}>
+            <${Input.TextArea} className="ct-mono" autoSize=${{ minRows: 2, maxRows: 6 }} placeholder="project = EDD AND assignee = currentUser() AND statusCategory != Done" />
+          <//>
+          <${SettingRow} title="Importar agora" desc="Issues atribuídas a você nos boards marcados (abertas, ou concluídas e atualizadas nos últimos 30 dias) e as das consultas JQL.">
             <${Button} type="primary" icon=${html`<${I.SyncOutlined} />`} onClick=${() => message.success('12 issues importadas, 3 atualizadas')}>Importar<//>
           <//>
           <${SettingRow} title="Importação automática"><${Select} defaultValue="30" style=${{ width: 140 }} options=${[{ value: 'off', label: 'Desligada' }, { value: '15', label: 'A cada 15 min' }, { value: '30', label: 'A cada 30 min' }, { value: '60', label: 'A cada 1 h' }]} /><//>

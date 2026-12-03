@@ -293,7 +293,8 @@ Jira Cloud com e-mail + API token (Basic auth). Mesmo desenho do Google: `jiraAp
 todos puros e testados — e `jira.ts` (lado Electron: `userData/jira-config.json`, token via
 `safeStorage`, importação, transições, campos, envio da descrição e agendador).
 
-- A importação traz as issues atribuídas ao usuário nos boards escolhidos e faz upsert por
+- A importação traz as issues atribuídas ao usuário nos boards escolhidos, mais as das consultas
+  JQL salvas (`jqlQueries`, para projetos sem board na API Agile), e faz upsert por
   `tasks.jira_key` (índice único). Ela escreve direto no banco, sem passar pelos handlers `task:*`.
 - **Status do Jira e status da task são independentes.** O mapeamento só escolhe o status inicial
   de task nova; depois a importação atualiza só `tasks.jira_status` (e `tasks.jira_space`, o nome do
