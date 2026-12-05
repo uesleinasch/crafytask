@@ -105,26 +105,31 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 
 - **Cabeçalho**: voltar para Workflows, trilha do projeto, nome editável no lugar, time (ou Global),
   "Acesso total" (`ShieldAlert`) quando liberado, pílula da execução em andamento (abre
-  `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Problemas, Opções, Salvar e Rodar.
+  `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Problemas, Opções, Salvar e
+  Rodar.
 - **Salvar**: automático 1,5 s depois da última mudança; Salvar e `Ctrl+S` gravam na hora; sair da
-  tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima mudança.
+  tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima
+  mudança.
 - **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes, Skills e busca. Arrastar
   para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
   cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
   Agente selecionado.
-- **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), zoom, ajustar, travar e
-  minimapa. Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
+- **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), Aproximar, Afastar e Ajustar
+  à tela no canto inferior esquerdo e minimapa no direito (some com o canvas abaixo de 560 px). Só
+  com o Início, o centro diz "Arraste um nó da paleta para o canvas e ligue o Início a ele".
+  Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
   (`shared/workflowGraph.ts`) e, recusada, diz o motivo. Uma ligação que fecha um laço pela Condição
   nasce tracejada com "até 3×". Saídas da Condição levam o rótulo Sim/Não.
-- **Cartão de nó** (`WfNode.tsx`): ícone e tipo, título com reticências, agente (ou membro), modelo e
-  de onde vem, sessão (abre, continua, nova, bifurca; "· no nó" quando o nó troca o padrão), aviso
+- **Cartão de nó** (`WfNode.tsx`): ícone e tipo, título com reticências, agente (ou membro), modelo
+  e de onde vem, sessão (abre, continua, nova, bifurca; "· no nó" quando o nó troca o padrão), aviso
   "Agente muda: instruções no prompt", chips de skill, prompt da Instrução em 2 linhas, regra da
   Condição e resultado do Fim. Erro: borda vermelha e `CircleX` com a lista na dica; aviso:
   `TriangleAlert`.
-- **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos; ligação,
-  o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com variáveis, modelo
-  herdado, sessão, skills; membro com o alerta "Membro, não Agente"; Condição por regra ou por IA,
-  com as saídas; Fim ok ou falhou) e Apagar nó. O Início não é apagado.
+- **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos;
+  ligação, o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com
+  variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
+  (abre a tela dele), chefe, quem está abaixo e os limites de delegação do time; Condição por regra
+  ou por IA, com as saídas; Fim ok ou falhou) e Apagar nó. O Início não é apagado.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time; contador no botão,
   lista no popover e clique leva ao nó. Erro impede rodar, aviso não.
 - **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta), Execução
@@ -135,9 +140,10 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   "Propriedades" abrem gavetas; abaixo de 768 px o canvas só mostra, e dá para ver, rodar e mudar as
   opções.
 
-Ainda não: desfazer, copiar e colar, menu do botão direito e Organizar (W14); a seção Gatilho das
-opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
-campo).
+Ainda não: desfazer, copiar e colar, menu do botão direito, Organizar e travar a edição (W14); a
+seção Gatilho das opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o
+workflow não tem esse campo); o modelo da Condição por IA (o tipo não guarda modelo); "Mudar
+gatilho" no Início (W23).
 
 ## Sidebar
 
