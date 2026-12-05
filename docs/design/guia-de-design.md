@@ -255,6 +255,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Dashboard             | Agora `Gauge` · tarefas abertas `ListTodo` · No período `CalendarRange` · Exportar PDF `FileDown` · alternar gráfico e tabela `ChartColumn`/`Table2` · Tempo focado `Timer` · concluídas `CircleCheck` · sessões `Zap` · média por sessão `History` · para onde foi o tempo `FolderOpen` (área `TrendingUp`) · tarefas com mais tempo `ListOrdered` · categoria `Flag` · energia `Zap` · quando você foca `Clock` · constância `CalendarDays` · diferença `ArrowUp`/`ArrowDown`/`Minus` |
 | Aparência             | Seguir o sistema `Monitor` · Claro `Sun` · Escuro `Moon` · densidade `Rows4` (ir para compacta) / `Rows3` (ir para confortável) |
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
+| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -263,13 +264,14 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionBoundary raiz
 └─ Layout
    ├─ Sider ............ RegionBoundary "navegação"
-   │   logo · Fluxo · Organizar · Conhecimento · (rodapé) Terminais, Arquivo, Configurações, Recolher
+   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Terminais, Arquivo, Configurações, Recolher
    └─ Layout
       ├─ Header ........ RegionBoundary "barra superior"
       │   menu · título · captura · timers · Ctrl+K · aparência · Nova tarefa
       ├─ Content ....... RegionBoundary por rota (reset ao trocar de rota ou de id)
-      │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos
-      └─ StatusBar ..... Notion · Google · Jira · MCP · dica da bandeja
+      │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos, canvas de workflow,
+      │      execução e organograma
+      └─ StatusBar ..... Notion · Google · Jira · MCP · execuções · dica da bandeja
 ```
 
 - **Navegação** em todas as rotas. Substitui os doze botões do `TitleBar` (só na home) e os quatro
@@ -288,6 +290,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Organizar    | Contextos e tags                    | `Tags`                             | `/contexts` (abas Contextos e Tags; `/tags` redireciona) | —                                          |
   | Conhecimento | Cadernos                            | `NotebookTabs`                     | `/notebooks`                                             | —                                          |
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
+  | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
+  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas esperando você          |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
   | Rodapé       | Configurações                       | `Settings`                         | `/settings`                                              | —                                          |
@@ -949,6 +953,110 @@ janela não tem sobra em volta do cartão para desenhá-la; a borda separa do qu
   (só com mais de um) e "Abrir CrafyTask" (`Maximize2`). Antes do primeiro dado, uma linha
   "Carregando os timers…". Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões são
   `no-drag` (no Electron, clique em região de arraste não chega ao elemento).
+
+### Workflows e Times
+
+Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#workflow`, `#execucao`,
+`#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e `#tarefas`). O
+grupo **Automação** da sidebar traz Times e Workflows. Os itens que cada subtarefa entrega estão na
+fase W do `checklist.json`.
+
+**Estados.** Execução e passo usam um chip de ícone + texto com as cores dos status de tarefa, sem
+cor nova: Na fila `Clock` e Cancelada `Ban` (cor do Inbox), Rodando `CirclePlay` (Executando, com o
+ponto ao vivo), Pausada `CirclePause` (Aguardando), Concluída `CircleCheck` (Finalizada), Falhou
+`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox).
+O estado da fila do time numa tarefa segue a mesma regra: Trabalhando, Na fila, Fila parada,
+Concluída e Só marcada.
+
+- **Central `/workflows`:** abas Workflows (`Waypoints`), Agentes (`Bot`), Skills (`Puzzle`) e
+  Execuções (`History`), com o seletor de time no topo ("Todos os times", global ou um time) e o
+  atalho para Times. Workflows em Cards ou Tabela (padrão Tabela, preferência persistida): nome,
+  time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir, Rodar…, Duplicar,
+  Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
+  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`). O estado do Claude Code fica
+  num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
+  encontrado (Como instalar, Escolher o binário…), login acabando (Copiar comando) e MCP desligado
+  (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
+- **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
+  permissão e limites, `Kbd` Ctrl+Enter. Com
+  o workflow já rodando, avisa que entra na fila. Acesso total pede um checkbox explícito ("Entendo
+  e quero rodar com acesso total") antes de liberar o primário.
+- **Canvas** (editor, execução e organograma são o mesmo componente, em modo editar ou ler e na
+  horizontal ou vertical): fundo `bg` com pontos de 1px a cada 16px em `borderStrong` a 50%, borda
+  `border` e raio 12; controles de zoom, ajustar e travar no canto inferior esquerdo e minimapa
+  (168×104) no inferior direito, ambos em `elevated`. Ligações em `borderStrong` 1,5px; selecionada
+  na cor primária; laço tracejado com rótulo "até N×"; rótulo da ligação num chip `elevated` de
+  22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
+- **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
+  48px com o ícone do tipo, o rótulo do tipo em eyebrow (11/600 maiúsculas) e o título 14/600 numa
+  linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
+  onde vem, sessão, delega ou não), cada uma com ícone e reticências; chips de skill de 20px
+  (tracejado quando a skill vale só naquele passo); prompt da Instrução em até 2 linhas. A Condição
+  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. Selecionado:
+  borda e anel de 1px na cor primária. Erro: borda `error` e `CircleX` com a lista na dica; aviso:
+  `TriangleAlert` em `warning`. Na execução o chip de estado fica sobre a borda superior direita, o
+  nó que não chegou fica tracejado e esmaecido, a borda dos demais ganha a cor do estado, e o corpo
+  ganha volta, duração e custo em mono.
+- **Editor `/workflows/:id`:** paleta (Nós, Membros só em workflow de time, Agentes, Skills, busca)
+  à esquerda, canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
+  abaixo. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
+  andamento, Desfazer, Refazer, indicador Salvo / Salvando / Não salvo, Problemas, Opções, Salvar
+  (Ctrl+S) e Rodar. O selo "Acesso total" (`ShieldAlert`)
+  aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
+  nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
+  descrição, time, projeto, pasta), Execução (sessão única ou nova por passo, modelo, tempo limite e
+  teto de gasto por passo), Permissões (Restrita, padrão; Acesso
+  total com confirmação) e Gatilho (pela task, agenda). Abaixo de 768px o canvas só mostra: dá para
+  ver, rodar e mudar as opções.
+- **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
+  passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
+  por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
+  trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
+  duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
+  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera.
+- **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
+  vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
+  workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
+  Os do Claude Code abrem só para leitura, com o arquivo de origem.
+- **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder, membros, entrada, fila,
+  em curso e 7 dias; vazio que explica o que é um time. O cabeçalho da tela do time tem o nome
+  editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
+  indicador de salvamento, Problemas do organograma (sem líder, sem chefe, cargo vazio, sem agente),
+  Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A
+  cor fica na aba Configuração, na paleta fixa de dez dos cadernos, cada amostra com nome. Abas Organograma (`Network`), Tarefas (`ListTodo`), Entrada
+  (`ArrowDownToLine`), Fila (`ListOrdered`) e Configuração (`Settings2`); as abas que não são canvas
+  ficam no contêiner de página com largura máxima.
+- **Organograma:** o canvas na vertical. O cartão do membro mostra cargo, agente, modelo, quantos
+  abaixo e quantos workflows; o líder tem a coroa (`Crown`). A ligação "reporta a" sai da base do
+  chefe para o topo do subordinado. A paleta tem Novo membro e os agentes (arrastar um agente cria o
+  membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
+  workflows que dispara, Tornar líder e Apagar (recusado com a lista quando o membro é usado).
+- **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
+  Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
+  atual, quem espera a vez (Tirar da fila) e "Fila parada" com Resolver quando uma execução pausou.
+  Tarefas é a tabela das tarefas do time (status, fila, workflow em curso, membro agora, Tirar do
+  time).
+- **Selo do time** (`TeamChip`): 24px, borda `border`, raio 6; à esquerda o ponto na cor do time e
+  o nome (reticências, 160px por padrão, 220px no cabeçalho da tarefa e 96px na tabela; nome inteiro
+  na dica), à direita o estado da fila com ícone e texto no fundo do status correspondente (só o
+  ícone na versão compacta da tabela). Sem time: borda tracejada, `UsersRound` e "Sem time" em
+  `textTertiary`. No cabeçalho da tarefa o clique abre o bloco Time; na lista e em Hoje, abre a
+  tela do time na aba Tarefas.
+- **Na tarefa:** o selo ao lado do status no cabeçalho e o botão "Rodar workflow" (`Play`, com a
+  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, em curso "2
+  de 3", membro atual, execuções do recebimento, Enviar de novo ao time, Cancelar fila) e Workflow
+  (seletor, Rodar, última execução). Na lista, o selo colado ao nome, o filtro Time (com "Sem
+  time", etiqueta removível "Filtrando por") e "Enviar ao time…" (`SendHorizontal`) no lote e no
+  menu da linha, com uma confirmação só. Na Nova tarefa, a propriedade Time diz que a tarefa vai
+  para a fila do time e quais workflows de entrada rodam. O status da tarefa segue a fila sozinho:
+  fila andando = Executando, execução pausada = Aguardando, tudo concluído = Próximas, para revisar.
+- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N na fila") levam à
+  aba Execuções; o item Workflows da sidebar conta as pausadas que esperam você.
+- **Texto nunca vaza:** nome de workflow, agente, skill, time, membro, cargo e título de nó cortam
+  com reticências e mostram o texto inteiro no tooltip, em card, chip, célula, nó e item de paleta
+  (onde o `title` do protótipo é a dica de arrastar, o código mostra o nome inteiro). O protótipo
+  faz isso com um tooltip global sobre qualquer texto cortado; no código, `Typography` com
+  `ellipsis={{ tooltip: true }}` ou `Tooltip` no elemento.
 
 ## 9. Modo escuro
 
