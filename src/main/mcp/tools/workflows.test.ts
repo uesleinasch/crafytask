@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import type { WorkflowRunDetail, WorkflowRunStepNode } from '@shared/types'
 import type { McpCaller } from '../auth'
+import { createConfirmStore } from '../confirmGuard'
 import type { ToolContext } from '../toolContext'
 import * as service from '../../workflowService'
 import * as runner from '../../workflowRunner'
@@ -14,6 +15,9 @@ vi.mock('../../teamQueries', () => ({
 }))
 vi.mock('../../workflowService', () => ({
   runWorkflow: vi.fn(),
+  getWorkflow: vi.fn(),
+  getTeam: vi.fn(),
+  workflowRunDir: vi.fn(),
   listRuns: vi.fn(),
   getRunDetail: vi.fn(),
   cancelWorkflowRun: vi.fn(),
@@ -29,7 +33,7 @@ function tools(caller: McpCaller = { kind: 'user' }): Map<string, Handler> {
   const server = {
     registerTool: (name: string, _def: unknown, handler: Handler) => registered.set(name, handler)
   } as unknown as McpServer
-  registerWorkflowTools(server, { caller } as ToolContext)
+  registerWorkflowTools(server, { caller, confirmStore: createConfirmStore() } as ToolContext)
   return registered
 }
 
@@ -98,7 +102,22 @@ const detail = (extra: Partial<WorkflowRunDetail> = {}): WorkflowRunDetail => ({
   ...extra
 })
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(service.getWorkflow).mockReturnValue({
+    id: 3,
+    name: 'Revisão',
+    team_id: 2,
+    permission_mode: null
+  } as ReturnType<typeof service.getWorkflow>)
+  vi.mocked(service.getTeam).mockReturnValue({
+    id: 2,
+    permission_mode: null
+  } as ReturnType<typeof service.getTeam>)
+  vi.mocked(service.workflowRunDir).mockImplementation((_w, taskId) =>
+    taskId ? '/tarefa' : '/workflow'
+  )
+})
 
 describe('run_workflow', () => {
   it('põe na fila com origem mcp e devolve o run_id', async () => {
@@ -119,6 +138,47 @@ describe('run_workflow', () => {
       task_id: 5,
       route: '/workflows/runs/42'
     })
+  })
+
+  it('permissão total numa pasta que não é a do workflow pede confirmação', async () => {
+    vi.mocked(service.getTeam).mockReturnValue({
+      id: 2,
+      permission_mode: 'total'
+    } as ReturnType<typeof service.getTeam>)
+    vi.mocked(service.runWorkflow).mockReturnValue({ ...detail({ status: 'fila' }), id: 42 })
+    const run = tools().get('run_workflow')!
+    const first = body(await run({ workflow_id: 3, task_id: 5 }))
+    expect(first).toMatchObject({
+      code: 'needs_confirmation',
+      preview: { changes: ['permissão total na pasta /tarefa'] }
+    })
+    expect(first.message).toContain('/tarefa')
+    expect(service.runWorkflow).not.toHaveBeenCalled()
+    expect(
+      body(await run({ workflow_id: 3, task_id: 6, confirm_token: first.confirm_token })).code
+    ).toBe('invalid_token')
+    const again = body(await run({ workflow_id: 3, task_id: 5 })).confirm_token
+    const result = await run({ workflow_id: 3, task_id: 5, confirm_token: again })
+    expect(result.isError).toBeUndefined()
+    expect(service.runWorkflow).toHaveBeenCalledWith(
+      { workflow_id: 3, task_id: 5, input: undefined },
+      'mcp',
+      'mcp'
+    )
+  })
+
+  it('permissão total na pasta do próprio workflow roda sem confirmação', async () => {
+    vi.mocked(service.getWorkflow).mockReturnValue({
+      id: 3,
+      name: 'Revisão',
+      team_id: null,
+      permission_mode: 'total'
+    } as ReturnType<typeof service.getWorkflow>)
+    vi.mocked(service.workflowRunDir).mockReturnValue('/workflow')
+    vi.mocked(service.runWorkflow).mockReturnValue({ ...detail({ status: 'fila' }), id: 42 })
+    const result = await tools().get('run_workflow')!({ workflow_id: 3, task_id: 5 })
+    expect(result.isError).toBeUndefined()
+    expect(service.runWorkflow).toHaveBeenCalled()
   })
 
   it('traduz erro de não encontrado', async () => {
