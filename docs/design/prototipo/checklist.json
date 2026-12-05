@@ -2382,11 +2382,11 @@
     {
       "id": "W.52",
       "fase": "W",
-      "titulo": "Busca das paletas (editor e organograma) no tamanho padrão dos inputs, ícone Search 16; corpo com 8px nas laterais; Novo membro fora dos grupos · C12 #1107",
+      "titulo": "Busca das paletas (editor e organograma) no tamanho padrão dos inputs, ícone Search 16; corpo com 8px nas laterais; Novo membro fora dos grupos; ajuda com padding 0 4px · C12 #1107",
       "check": {
         "tipo": "ausente",
-        "arquivos": "src/renderer/src/{components/{teams,workflow}/*Palette.tsx,assets/main.css}",
-        "padrao": "size=\"small\"\\s+placeholder=\"Buscar|<Search size=\\{14\\}|ct-wf-pal-group\">\\s*\\{item\\(\\{\\s*key: 'new'|\\.ct-wf-panel-body \\{[^}]*padding: 12px 14px"
+        "arquivos": "src/renderer/src/components/{teams,workflow}/*Palette.tsx",
+        "padrao": "size=\"small\"\\s+placeholder=\"Buscar|<Search size=\\{14\\}|ct-wf-pal-group\">\\s*\\{item\\(\\{\\s*key: 'new'|ct-wf-panel-body\">\\s*<Input|fontSize: 12, display: 'block' \\}\\}"
       }
     }
   ]
