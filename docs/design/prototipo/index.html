@@ -5905,7 +5905,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Lu} n="Repeat" />${x.er ? 'volta ' + x.er.loops + ' de ' + x.er.max : 'até ' + x.e.max + '×'}
         </span>`)}
         ${graph.nodes.map(n => html`<${NodeC} key=${n.id} n=${n} mode=${mode} wf=${wf} readOnly=${ro}
-          sel=${!!(selected && (selected.kind === 'all' || (selected.kind === 'node' && selected.id === n.id)))} problems=${probsOf(n.id)} sess=${sessions ? sessions[n.id] : null}
+          sel=${!!(selected && (selected.kind === 'all' || (selected.kind === 'nodes' && selected.ids.includes(n.id)) || (selected.kind === 'node' && selected.id === n.id)))} problems=${probsOf(n.id)} sess=${sessions ? sessions[n.id] : null}
           run=${runState ? runState[n.id] : null} drop=${drop === n.id} onDown=${onNodeDown} onHandle=${onHandle} onKey=${onKey} />`)}
       </div>
       ${!readOnly && graph.nodes.length === (emptyHint ? 0 : 1) ? html`<div className="ct-calempty"><${Lu} n="MousePointerClick" />${emptyHint || 'Arraste um nó da paleta para o canvas e ligue o Início a ele'}</div>` : null}
@@ -6006,7 +6006,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
         <//></div>`;
     }
-    if (selected.kind === 'all') return html`${head('SquareDashedMousePointer', graph.nodes.length + ' nós selecionados')}
+    if (selected.kind === 'all' || selected.kind === 'nodes') return html`${head('SquareDashedMousePointer', (selected.kind === 'all' ? graph.nodes.length : selected.ids.length) + ' nós selecionados')}
       <div className="ct-wf-panel-body"><${Flex} vertical gap=${12}>
         <${Text} type="secondary">O Início fica de fora ao apagar ou copiar.<//>
         <${Flex} gap=${8} wrap="wrap">
@@ -6372,14 +6372,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id });
     };
     const duplicateAll = () => {
-      const g0 = graphRef.current; const src = g0.nodes.filter(n => n.type !== 'inicio');
+      const g0 = graphRef.current; const s = selRef.current;
+      const src = g0.nodes.filter(n => n.type !== 'inicio' && (!s || s.kind !== 'nodes' || s.ids.includes(n.id)));
       if (!src.length) return;
       checkpoint();
       const map = {}; src.forEach(n => { map[n.id] = nid(); });
-      const nodes = src.map(n => ({ ...n, id: map[n.id], x: n.x + 32, y: n.y + 32, title: n.title + ' (cópia)' }));
+      const nodes = src.map(n => ({ ...n, id: map[n.id], x: n.x + 32, y: n.y + 32, title: n.title ? n.title + ' (cópia)' : n.title }));
       const edges = g0.edges.filter(e => map[e.from] && map[e.to]).map(e => ({ ...e, id: 'e' + nid(), from: map[e.from], to: map[e.to] }));
-      setGraph(g => ({ nodes: g.nodes.concat(nodes), edges: g.edges.concat(edges) })); setSelected(null);
-      message.success(nodes.length === 1 ? 'Nó duplicado' : nodes.length + ' nós duplicados');
+      setGraph(g => ({ nodes: g.nodes.concat(nodes), edges: g.edges.concat(edges) })); setSelected({ kind: 'nodes', ids: nodes.map(n => n.id) });
     };
     const copy = id => { const n = graphRef.current.nodes.find(z => z.id === id); if (n && n.type !== 'inicio') { WF_CLIP.node = n; message.success('Nó copiado'); } };
     const paste = () => { if (!WF_CLIP.node) return; checkpoint(); const c = { ...WF_CLIP.node, id: nid(), x: WF_CLIP.node.x + 48, y: WF_CLIP.node.y + 48 }; setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id }); };
@@ -6388,7 +6388,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       if (s.kind === 'edge') { checkpoint(); setGraph(g => ({ ...g, edges: g.edges.filter(e => e.id !== s.id) })); setSelected(null); return; }
       const g0 = graphRef.current;
       if (s.kind === 'node' && (g0.nodes.find(x => x.id === s.id) || {}).type === 'inicio') { message.info('O Início nasce com o workflow e não pode ser apagado.'); return; }
-      const ids = s.kind === 'all' ? g0.nodes.filter(n => n.type !== 'inicio').map(n => n.id) : [s.id];
+      const ids = s.kind === 'all' ? g0.nodes.filter(n => n.type !== 'inicio').map(n => n.id) : s.kind === 'nodes' ? s.ids.filter(id => (g0.nodes.find(n => n.id === id) || {}).type !== 'inicio') : [s.id];
       checkpoint();
       setGraph(g => ({ nodes: g.nodes.filter(x => !ids.includes(x.id)), edges: g.edges.filter(e => !ids.includes(e.from) && !ids.includes(e.to)) }));
       setSelected(null);
@@ -6416,7 +6416,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         const s = selRef.current;
         if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) c.redo(); else c.undo(); }
         else if (mod && k === 'y') { e.preventDefault(); c.redo(); }
-        else if (mod && k === 'd') { e.preventDefault(); if (s && s.kind === 'node') c.duplicate(s.id); else if (s && s.kind === 'all') c.duplicateAll(); }
+        else if (mod && k === 'd') { e.preventDefault(); if (s && s.kind === 'node') c.duplicate(s.id); else if (s && (s.kind === 'all' || s.kind === 'nodes')) c.duplicateAll(); }
         else if (mod && k === 'c') { if (s && s.kind === 'node') c.copy(s.id); }
         else if (mod && k === 'v') { c.paste(); }
         else if (mod && k === 'a') { e.preventDefault(); c.all(); }
