@@ -88,6 +88,14 @@ describe('ensureWorkflowSchema', () => {
     expect(columns.filter((c) => c.name === 'workflow_id')).toHaveLength(1)
   })
 
+  it('acrescenta workflow_runs.working_dir num banco antigo', () => {
+    raw.prepare('ALTER TABLE workflow_runs DROP COLUMN working_dir').run()
+    ensureWorkflowSchema(db)
+    ensureWorkflowSchema(db)
+    const columns = raw.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
+    expect(columns.filter((c) => c.name === 'working_dir')).toHaveLength(1)
+  })
+
   it('apagar o workflow limpa tasks.workflow_id', () => {
     const wf = createWorkflow(db, { name: 'W' })
     raw.prepare("INSERT INTO tasks (name, workflow_id) VALUES ('t', ?)").run(wf.id)
@@ -230,9 +238,11 @@ describe('runs', () => {
     const wf = createWorkflow(db, { name: 'W' })
     const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
 
-    updateRun(db, run.id, { status: 'rodando' })
+    expect(run.working_dir).toBeNull()
+    updateRun(db, run.id, { status: 'rodando', working_dir: '/t' })
     const started = getRun(db, run.id)?.started_at
     expect(started).not.toBeNull()
+    expect(getRun(db, run.id)?.working_dir).toBe('/t')
 
     updateRun(db, run.id, { status: 'pausada', pause_reason: 'e1' })
     expect(getRun(db, run.id)?.pause_reason).toBe('e1')

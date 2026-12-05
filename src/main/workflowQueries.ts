@@ -106,6 +106,7 @@ const SCHEMA = [
     ended_at DATETIME,
     error TEXT,
     cost_usd REAL NOT NULL DEFAULT 0,
+    working_dir TEXT,
     FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
     FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,
     FOREIGN KEY (parent_step_id) REFERENCES workflow_run_steps(id) ON DELETE SET NULL
@@ -151,6 +152,10 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
   const wfColumns = db.prepare("PRAGMA table_info('workflows')").all() as { name: string }[]
   if (!wfColumns.some((c) => c.name === 'step_budget_usd')) {
     db.prepare('ALTER TABLE workflows ADD COLUMN step_budget_usd REAL').run()
+  }
+  const runColumns = db.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
+  if (!runColumns.some((c) => c.name === 'working_dir')) {
+    db.prepare('ALTER TABLE workflow_runs ADD COLUMN working_dir TEXT').run()
   }
 }
 
@@ -508,7 +513,8 @@ const RUN_TRANSITIONS: Record<WorkflowRunStatus, WorkflowRunStatus[]> = {
 
 export const RUN_SUMMARY_COLUMNS = `r.id, r.workflow_id, w.name AS workflow_name, r.origin, r.task_id,
   r.team_id, r.intake_id, r.intake_position, r.intake_mode, r.parent_step_id, r.input, r.output,
-  r.status, r.pause_reason, r.created_at, r.started_at, r.ended_at, r.error, r.cost_usd`
+  r.status, r.pause_reason, r.created_at, r.started_at, r.ended_at, r.error, r.cost_usd,
+  r.working_dir`
 
 type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
   graph_snapshot: string
@@ -601,6 +607,7 @@ export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunIn
     output: input.output,
     error: input.error,
     cost_usd: input.cost_usd,
+    working_dir: input.working_dir,
     pause_reason: status === 'pausada' ? input.pause_reason : null
   }
   for (const [key, value] of Object.entries(fields)) {

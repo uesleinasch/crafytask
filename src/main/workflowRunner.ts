@@ -1010,7 +1010,7 @@ async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
     tree: null
   }
   live.set(runId, entry)
-  wq.updateRun(workflowDb(), runId, { status: 'rodando' })
+  wq.updateRun(workflowDb(), runId, { status: 'rodando', working_dir: ctx.cwd })
   emit({ run_id: runId, status: 'rodando' })
   intakeChanged(runId)
   await advance(runId, entry, engineOptions(ctx, entry), (opts) =>
