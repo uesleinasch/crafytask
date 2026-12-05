@@ -94,6 +94,7 @@ import type {
   WorkflowRunFilters,
   WorkflowRunDetail,
   WorkflowRunEvent,
+  WorkflowEditorContext,
   ClaudeStatus,
   ClaudeDiscovery
 } from '../shared/types'
@@ -159,6 +160,7 @@ interface API {
   deleteSkill: (id: number) => Promise<void>
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
+  getWorkflowEditorContext: () => Promise<WorkflowEditorContext>
   createWorkflow: (input: CreateWorkflowInput) => Promise<Workflow>
   updateWorkflow: (id: number, input: UpdateWorkflowInput) => Promise<Workflow>
   deleteWorkflow: (id: number) => Promise<void>
