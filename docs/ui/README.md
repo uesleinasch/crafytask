@@ -28,6 +28,7 @@ qual uma refatoração de interface pode ser desenhada sem perder funcionalidade
 | [15-inconsistencias.md](15-inconsistencias.md) | Divergências do legado e onde cada uma foi resolvida; o que ainda está aberto |
 | [16-terminal.md](16-terminal.md) | Terminal embutido por task: painel no rodapé, grupos e divisão, atalho e ciclo de vida das sessões |
 | [17-cadernos.md](17-cadernos.md) | Rota `/notebooks` — Caderno → Seção → Página, com as abas Notas e Desenho da task |
+| [18-workflows.md](18-workflows.md) | Rota `/workflows` — central de Workflows: lista, modal Rodar e estado do Claude Code |
 
 ## Convenções destes documentos
 
