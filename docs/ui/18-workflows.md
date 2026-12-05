@@ -11,7 +11,8 @@ Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, comp
   workflows do time" na tela de Times). Ao lado, o botão **Times** abre `/teams`.
 - **Projeto**: aparece só quando algum workflow tem projeto (`workflows.project_id`).
 - **Claude Code** (`ClaudeStatusButton`): ponto de estado + versão e validade do login. O clique abre
-  um popover com binário, versão, login e MCP, e "Verificar de novo" (relê `claude:status`). O estado
+  um popover com binário, versão, login e MCP (o endereço, `127.0.0.1:<porta>`, ou "desligado"), e
+  "Verificar de novo" (relê `claude:status`). O estado
   é lido uma vez ao abrir a tela.
 - **Alerta** (`ClaudeStatusAlert`), só quando impede ou vai impedir:
   - não encontrado: "Como instalar" abre a documentação do Claude Code;
@@ -41,7 +42,8 @@ há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhi
 - Gatilho: "Tarefa recebida" (`ArrowDownToLine`, quando está na entrada de um time), agenda (`CalendarClock`, "· pausada" quando desligada), "Pela task" (`ListTodo`, quando
   algum prompt usa `{{task.*}}`) ou "Manual". Mais de um gatilho mostra `+N` e todos na dica.
 - `⋯` (e clique direito no card): Abrir, Rodar…, Duplicar (a cópia nasce com a agenda desligada),
-  Pausar/Retomar agenda (só com agenda), Excluir… (confirma; o histórico de execuções sai junto).
+  Pausar/Retomar agenda (só com agenda), Excluir… (confirma; o histórico de execuções sai junto e as
+  tasks que usam o workflow ficam sem workflow).
 - Vazio: convite para montar um workflow ou pedir pelo MCP; com filtro, "Limpar filtros".
 
 ## Abas Agentes e Skills
@@ -100,9 +102,11 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   haiku; Ferramentas em tags), Skills vinculadas (vincular uma skill do Claude Code cria o registro
   dela; `X` desvincula), Usado em (workflows) e Usado pelos membros (cargo · time).
 - **Lateral da skill**: Configuração (só a explicação) e Agentes que usam.
-- **Do Claude Code**: `Alert` "… · só leitura" com o arquivo de origem, campos desabilitados, seção
-  Arquivo com o caminho para copiar. O CrafyTask não copia o texto do arquivo: o Claude Code o lê na
-  hora de rodar.
+- **Do Claude Code**: `Alert` "… · só leitura" com o arquivo de origem, campos desabilitados,
+  Instruções/Corpo lidos do arquivo em só leitura (`claude:readItem`) e a seção Arquivo/Pasta com o
+  caminho para copiar e **Abrir pasta** (`claude:showItem`, abre o gerenciador de arquivos com o
+  arquivo marcado). O CrafyTask não copia o texto para o banco: o Claude Code lê o arquivo na hora de
+  rodar. Os dois canais só aceitam arquivos que a busca do Claude Code acha.
 - Abaixo de `lg`, a lateral desce para baixo do editor.
 
 Na Configuração, o campo **Time** (`TeamSelect`: Global ou um time, com o ponto de cor) grava
@@ -112,7 +116,8 @@ partir de `xl`.
 ## Modal Rodar (`RunWorkflowModal`)
 
 Entrada (`{{entrada}}`), Task (só quando o workflow usa `{{task.*}}`; tasks ativas), e o resumo de
-pasta, modelo, permissão e limite por passo. Com uma execução do workflow em andamento, avisa e o
+pasta (com o caminho herdado do projeto ou do time quando o workflow não tem pasta própria), modelo,
+permissão e limite por passo. Com uma execução do workflow em andamento, avisa e o
 botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
 total" a cada vez. `Ctrl+Enter` roda.
 
@@ -236,8 +241,9 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
 
 O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
-e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha só aparece
-quando o erro é de login.
+e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha copia
+`claude /login` quando o erro é de login e, nas outras falhas, `claude --resume <sessão>` do passo
+que falhou (`failureCommand`); sem sessão, o botão não aparece.
 
 ## Sidebar
 
