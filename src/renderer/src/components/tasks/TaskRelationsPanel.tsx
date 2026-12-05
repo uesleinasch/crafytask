@@ -403,7 +403,9 @@ function JiraChildIssues({
             </Typography.Text>
           )}
           {result.children.length === 0 ? (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            <div style={{ padding: token.padding }}>
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            </div>
           ) : (
             <Listy
               items={result.children}

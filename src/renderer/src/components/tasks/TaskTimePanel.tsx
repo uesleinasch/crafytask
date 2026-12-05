@@ -260,7 +260,12 @@ export function TaskTimePanel({
                         }}
                       />
                     </Tooltip>
-                    <Divider vertical />
+                    <Divider
+                      vertical
+                      style={{
+                        height: Math.round(token.fontSize * token.lineHeight) - 2 * token.marginXXS
+                      }}
+                    />
                     <Popconfirm
                       title="Excluir esta sessão?"
                       description="O tempo dela sai do total. Se ela já foi enviada ao Jira e o worklog está ligado, o worklog também é apagado."
