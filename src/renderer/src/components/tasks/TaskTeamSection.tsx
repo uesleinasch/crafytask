@@ -22,7 +22,7 @@ import { plural } from './bulkActionText'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-function EntryList({ entries }: { entries: TeamEntryWorkflow[] }): React.JSX.Element {
+export function EntryList({ entries }: { entries: TeamEntryWorkflow[] }): React.JSX.Element {
   return (
     <ol style={{ margin: 0, paddingInlineStart: 20, fontSize: 13 }}>
       {entries.map((entry) => (
