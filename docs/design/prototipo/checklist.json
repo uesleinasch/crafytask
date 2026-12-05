@@ -1839,17 +1839,26 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["getClaudeStatus\\(", "Claude Code não encontrado", "Servidor MCP desligado"]
+        "padroes": [
+          "getClaudeStatus\\(",
+          "Claude Code não encontrado",
+          "Servidor MCP desligado"
+        ]
       }
     },
     {
       "id": "W.6",
       "fase": "W",
-      "titulo": "Abas Agentes e Skills: do CrafyTask e do Claude Code (só leitura, Lock), Usado em e Agentes que usam · W12 #1073",
+      "titulo": "Abas Agentes e Skills: do CrafyTask e do Claude Code (só leitura, Lock, Procurar no Claude Code), Usado em e Agentes que usam · W12 #1073",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["listAgents\\(", "listSkills\\(", "Agentes que usam"]
+        "padroes": [
+          "listAgents\\(",
+          "listSkills\\(",
+          "Agentes que usam",
+          "discoverClaude\\("
+        ]
       }
     },
     {
@@ -1899,7 +1908,12 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["MessageSquareText", "FlagTriangleRight", "'instrucao'", "'condicao'"]
+        "padroes": [
+          "MessageSquareText",
+          "FlagTriangleRight",
+          "'instrucao'",
+          "'condicao'"
+        ]
       }
     },
     {
@@ -1939,7 +1953,12 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Undo2", "Redo2", "ClipboardPaste", "SquareDashedMousePointer"]
+        "padroes": [
+          "Undo2",
+          "Redo2",
+          "ClipboardPaste",
+          "SquareDashedMousePointer"
+        ]
       }
     },
     {
@@ -1949,7 +1968,11 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["@dagrejs/dagre", "AlignHorizontalDistributeCenter", "LockOpen"]
+        "padroes": [
+          "@dagrejs/dagre",
+          "AlignHorizontalDistributeCenter",
+          "LockOpen"
+        ]
       }
     },
     {
@@ -1959,7 +1982,11 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["getWorkflowRun\\(", "getWorkflowRunLog\\(", "onWorkflowRunEvent\\("]
+        "padroes": [
+          "getWorkflowRun\\(",
+          "getWorkflowRunLog\\(",
+          "onWorkflowRunEvent\\("
+        ]
       }
     },
     {
@@ -1979,7 +2006,11 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["resumeWorkflowRunLoop\\(", "cancelWorkflowRun\\(", "Voltas a mais"]
+        "padroes": [
+          "resumeWorkflowRunLoop\\(",
+          "cancelWorkflowRun\\(",
+          "Voltas a mais"
+        ]
       }
     },
     {
@@ -2008,7 +2039,7 @@
       "titulo": "StatusBar com as execuções (Waypoints) que leva à aba Execuções, e contador de pausadas no item Workflows · W16 #1077",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/components/shell/*.{ts,tsx}",
+        "arquivos": "src/renderer/src/components/shell/StatusBar.tsx",
         "padroes": ["Waypoints", "onWorkflowRunEvent\\("]
       }
     },
@@ -2055,7 +2086,11 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Voltar aos de fábrica", "Dar acesso total ao time"]
+        "padroes": [
+          "Voltar aos de fábrica",
+          "Dar acesso total ao time",
+          "Não dá para excluir o time"
+        ]
       }
     },
     {
@@ -2065,17 +2100,26 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Crown", "AlignVerticalDistributeCenter", "Organizar em árvore"]
+        "padroes": [
+          "Crown",
+          "AlignVerticalDistributeCenter",
+          "Organizar em árvore"
+        ]
       }
     },
     {
       "id": "W.29",
       "fase": "W",
-      "titulo": "Painel do membro: cargo, agente, reporta a, pode delegar, workflows que dispara, Tornar líder, Apagar com recusa quando usado · W18 #1079",
+      "titulo": "Painel do membro (cargo, agente, reporta a, pode delegar, workflows que dispara, Tornar líder, Apagar com recusa quando usado) e Problemas do organograma · W18 #1079",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Tornar líder", "Pode delegar", "O que o Claude Code recebe"]
+        "padroes": [
+          "Tornar líder",
+          "Pode delegar",
+          "O que o Claude Code recebe",
+          "O time não tem líder"
+        ]
       }
     },
     {
@@ -2131,7 +2175,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Rodar workflow"]
+        "padroes": ["Rodar workflow", "Escolher o workflow"]
       }
     },
     {
@@ -2141,7 +2185,12 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Entregar ao time", "Enviar de novo ao time", "Cancelar fila"]
+        "padroes": [
+          "Entregar ao time",
+          "Enviar de novo ao time",
+          "Cancelar fila",
+          "Workflow da tarefa"
+        ]
       }
     },
     {
@@ -2160,8 +2209,8 @@
       "titulo": "Selo do time colado ao nome na lista, no projeto e em Hoje, e filtro Time com \"Sem time\" e etiqueta removível · W22 #1083",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": ["src/renderer/src/**/*.{ts,tsx}", "src/main/taskQuery.ts"],
-        "padroes": ["Sem time", "Filtrando por", "team"]
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Filtrando por", "Sem time", "TeamChip|teamChip"]
       }
     },
     {
@@ -2183,11 +2232,16 @@
     {
       "id": "W.41",
       "fase": "W",
-      "titulo": "Gatilho Agenda nas Opções (Diário, Dias da semana, Intervalo), Início mostra o gatilho, Pausar e Retomar agenda na central · W23 #1084",
+      "titulo": "Gatilho nas Opções: Pela task e Agenda (Diário, Dias da semana, Intervalo); Início mostra o gatilho; Pausar e Retomar agenda na central · W23 #1084",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Dias da semana", "Pausar agenda", "Retomar agenda"]
+        "padroes": [
+          "Dias da semana",
+          "Pausar agenda",
+          "Retomar agenda",
+          "Pela task"
+        ]
       }
     }
   ]

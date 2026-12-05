@@ -203,7 +203,10 @@ Sem mudança visível nas telas atuais, exceto a fonte.
 
 Telas novas do épico de orquestração de agentes (CrafyTask #1061), sobre o backend das subtarefas
 W01–W09 (IPC `agent:*`, `skill:*`, `workflow:*`, `workflowRun:*`, `claude:*`; eventos
-`workflows:refresh` e `workflow:runEvent`). Guia §8 "Workflows e Times"; protótipo `#workflows`,
+`workflows:refresh` e `workflow:runEvent`). O resto do backend vem com as telas: IPC `team:*` na
+W17, `member:*` na W18, recebimento e fila do time na W19 (#1080, sem tela), agendador na W23. O
+canvas usa `@xyflow/react` (W13) e o Organizar usa `@dagrejs/dagre` (W14), como decidido nas notas
+dessas subtarefas; os itens W.10 e W.16 conferem as duas dependências. Guia §8 "Workflows e Times"; protótipo `#workflows`,
 `#workflow`, `#execucao`, `#agente`, `#skill`, `#times`, `#time` e `#wf-icones`. Validação visual
 em lote depois da W16, da W20 e da W22.
 
@@ -222,8 +225,8 @@ em lote depois da W16, da W20 e da W22.
 | W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
 | W23 Agendamento (#1084)                              | Gatilho Agenda nas opções, Pausar e Retomar agenda na central                                      | W.41      |
 
-O protótipo diz `/teams` e as notas da W17 dizem `/times`: o item W.24 aceita as duas; a W17
-escolhe e corrige o guia se preciso.
+O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
+`/teams`), e o item W.24 aceita as duas.
 
 ## Riscos
 
