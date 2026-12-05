@@ -71,7 +71,7 @@ export function scheduleLabel(schedule: WorkflowSchedule): string {
 export const acceptsTask = (graph: WorkflowGraph): boolean =>
   graph.nodes.some((node) => /\{\{\s*task\./.test(node.prompt ?? ''))
 
-export type TriggerKind = 'agenda' | 'task' | 'manual'
+export type TriggerKind = 'entrada' | 'agenda' | 'task' | 'manual'
 
 export interface WorkflowTrigger {
   kind: TriggerKind
@@ -79,8 +79,9 @@ export interface WorkflowTrigger {
   off: boolean
 }
 
-export function workflowTriggers(workflow: Workflow): WorkflowTrigger[] {
+export function workflowTriggers(workflow: Workflow, teamEntry = false): WorkflowTrigger[] {
   const triggers: WorkflowTrigger[] = []
+  if (teamEntry) triggers.push({ kind: 'entrada', text: 'Tarefa recebida', off: false })
   if (workflow.schedule)
     triggers.push({
       kind: 'agenda',

@@ -110,7 +110,7 @@ export function WorkflowsPage(): React.JSX.Element {
   const claude = useClaudeStatus()
   const [storedView, setView] = usePersistedState<WorkflowsView>('ticktask:workflows-view', 'table')
   const view: WorkflowsView = narrow ? 'cards' : storedView
-  const teams = useTeams() ?? []
+  const teams = useTeams(true) ?? []
   const [team, setTeam] = useState<TeamFilter>(() => {
     const fromParam = Number(params.get('team'))
     return Number.isInteger(fromParam) && fromParam > 0 ? fromParam : 'all'

@@ -9,7 +9,9 @@ import {
   Play,
   Rows3,
   Search,
-  UsersRound,
+  ListOrdered,
+  ListTodo,
+  Network,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -34,6 +36,12 @@ import {
   simulateCrash
 } from './paletteCommands'
 import { THEME_OPTIONS } from './themeOptions'
+
+const TEAM_VIEWS: { label: string; icon: LucideIcon; query: string }[] = [
+  { label: 'organograma', icon: Network, query: '' },
+  { label: 'tarefas', icon: ListTodo, query: '?tab=tarefas' },
+  { label: 'fila', icon: ListOrdered, query: '?tab=fila' }
+]
 
 const SHORTCUT_CODE = 'KeyK'
 const SEARCH_DEBOUNCE_MS = 150
@@ -255,15 +263,17 @@ export function CommandPalette(): React.JSX.Element {
     }
 
     for (const team of teams) {
-      const label = `Time ${team.name}`
-      if (!matchesQuery(`${label} times`, term)) continue
-      list.push({
-        id: `team-${team.id}`,
-        group: 'Times',
-        label,
-        icon: UsersRound,
-        run: go(`/teams/${team.id}`)
-      })
+      for (const view of TEAM_VIEWS) {
+        const label = `Time ${team.name} · ${view.label}`
+        if (!matchesQuery(`${label} times`, term)) continue
+        list.push({
+          id: `team-${team.id}-${view.label}`,
+          group: 'Times',
+          label,
+          icon: view.icon,
+          run: go(`/teams/${team.id}${view.query}`)
+        })
+      }
     }
 
     for (const run of runs) {

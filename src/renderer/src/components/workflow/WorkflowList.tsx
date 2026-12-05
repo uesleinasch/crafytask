@@ -37,6 +37,7 @@ import {
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 const TRIGGER_ICONS: Record<TriggerKind, LucideIcon> = {
+  entrada: ArrowDownToLine,
   agenda: CalendarClock,
   task: ListTodo,
   manual: MousePointerClick
@@ -61,13 +62,15 @@ export interface WorkflowListProps {
 
 function TriggerCell({
   workflow,
+  teams,
   maxWidth
 }: {
   workflow: Workflow
+  teams: TeamSummary[]
   maxWidth?: number
 }): React.JSX.Element {
   const { token } = theme.useToken()
-  const triggers = workflowTriggers(workflow)
+  const triggers = workflowTriggers(workflow, entryOf(teams, workflow.id) !== null)
   const [first] = triggers
   const Icon = TRIGGER_ICONS[first.kind]
   return (
@@ -142,6 +145,18 @@ function runHint(blocked: string | null, stats: WorkflowRunStats): string {
   return (
     blocked ?? (stats.active ? 'Já há uma execução em andamento: a nova entra na fila' : 'Rodar')
   )
+}
+
+function TeamCell({
+  workflow,
+  teams
+}: {
+  workflow: Workflow
+  teams: TeamSummary[]
+}): React.JSX.Element | null {
+  const team = teams.find((t) => t.id === workflow.team_id)
+  if (workflow.team_id !== null && !team) return null
+  return <TeamLabel team={team ?? null} />
 }
 
 function EntryTag({
@@ -263,7 +278,7 @@ export function WorkflowTable({
             key: 'trigger',
             width: screens.xl ? 200 : 170,
             render: (_: unknown, w: Workflow) => (
-              <TriggerCell workflow={w} maxWidth={screens.xl ? 184 : 154} />
+              <TriggerCell workflow={w} teams={teams} maxWidth={screens.xl ? 184 : 154} />
             )
           }
         ]
@@ -274,14 +289,11 @@ export function WorkflowTable({
             title: 'Time',
             key: 'team',
             width: 140,
-            render: (_: unknown, w: Workflow) => {
-              const team = teams.find((t) => t.id === w.team_id)
-              return w.team_id === null || team ? (
-                <div style={{ maxWidth: 124, display: 'flex' }}>
-                  <TeamLabel team={team ?? null} />
-                </div>
-              ) : null
-            }
+            render: (_: unknown, w: Workflow) => (
+              <div style={{ maxWidth: 124, display: 'flex' }}>
+                <TeamCell workflow={w} teams={teams} />
+              </div>
+            )
           }
         ]
       : []),
@@ -404,7 +416,11 @@ export function WorkflowCards({
                 )}
                 <Flex align="center" gap={8} style={{ minWidth: 0 }}>
                   {label('Gatilho')}
-                  <TriggerCell workflow={w} />
+                  <TriggerCell workflow={w} teams={teams} />
+                </Flex>
+                <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+                  {label('Time')}
+                  <TeamCell workflow={w} teams={teams} />
                 </Flex>
                 <Flex align="center" gap={8} style={{ minWidth: 0 }}>
                   {label('Última')}

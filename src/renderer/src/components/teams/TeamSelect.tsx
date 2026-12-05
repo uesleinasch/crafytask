@@ -13,7 +13,7 @@ export function TeamSelect({
   disabled?: boolean
   onChange: (teamId: number | null) => void
 }): React.JSX.Element {
-  const teams = useTeams() ?? []
+  const teams = useTeams(true) ?? []
   return (
     <Select<number>
       value={value ?? GLOBAL}

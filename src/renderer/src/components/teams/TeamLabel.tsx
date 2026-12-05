@@ -28,9 +28,17 @@ export function TeamLabel({
 }: {
   team: Pick<Team, 'name' | 'color'> | null | undefined
 }): React.JSX.Element {
+  const { token } = theme.useToken()
   if (!team)
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          color: token.colorTextSecondary
+        }}
+      >
         <Globe size={14} strokeWidth={1.75} aria-hidden />
         Global
       </span>

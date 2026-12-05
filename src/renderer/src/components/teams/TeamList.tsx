@@ -13,6 +13,7 @@ import {
 import { Crown, Ellipsis } from 'lucide-react'
 import type { TeamSummary } from '@shared/types'
 import { MenuRow } from '@renderer/components/shell/MenuRow'
+import { Field } from '@renderer/components/shell/SectionHeader'
 import { RowMenuContext } from '@renderer/components/shell/rowMenuContext'
 import { formatUsd } from '@renderer/components/workflow/workflowCentral'
 import { TeamDot, TeamQueueChip } from './TeamLabel'
@@ -306,12 +307,7 @@ export function TeamCards({
   onOpenTask
 }: TeamListProps): React.JSX.Element {
   const field = (label: string, value: React.ReactNode): React.ReactNode => (
-    <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-      <Typography.Text type="secondary" style={{ fontSize: 13, width: 80, flex: 'none' }}>
-        {label}
-      </Typography.Text>
-      <div style={{ flex: 1, minWidth: 0 }}>{value}</div>
-    </Flex>
+    <Field label={label}>{value}</Field>
   )
   return (
     <div style={CARD_GRID}>

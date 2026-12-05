@@ -125,7 +125,6 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const wide = screens.xl === true
-  const narrow = screens.md === false
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
@@ -133,7 +132,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   const setTab = (next: TeamTab): void =>
     setParams(next === 'org' ? {} : { tab: next }, { replace: true })
 
-  const summary = useTeams()?.find((t) => t.id === initial.id)
+  const summary = useTeams(true)?.find((t) => t.id === initial.id)
   const deleteTeam = useTeamDelete()
   const save = useSaveState()
   const [team, setTeam] = useState(initial)
@@ -256,22 +255,19 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
             <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0 }}>
               <Flex align="center" gap={8} style={{ flex: '1 1 280px', minWidth: 0 }}>
                 <TeamDot color={team.color} size={10} />
-                <Input
-                  variant="borderless"
-                  value={team.name}
-                  placeholder="Time sem nome"
-                  aria-label="Nome do time"
-                  title={team.name}
-                  status={team.name.trim() ? undefined : 'error'}
-                  onChange={(e) => change({ name: e.target.value })}
-                  onPressEnter={(e) => e.currentTarget.blur()}
-                  style={inlineEditStyle({
-                    fontSize: 16,
-                    fontWeight: 600,
-                    flex: '0 1 420px',
-                    minWidth: 120
-                  })}
-                />
+                <span className="ct-autow" data-value={team.name || 'Time sem nome'}>
+                  <Input
+                    variant="borderless"
+                    value={team.name}
+                    placeholder="Time sem nome"
+                    aria-label="Nome do time"
+                    title={team.name}
+                    status={team.name.trim() ? undefined : 'error'}
+                    onChange={(e) => change({ name: e.target.value })}
+                    onPressEnter={(e) => e.currentTarget.blur()}
+                    style={inlineEditStyle({ fontSize: 16, fontWeight: 600 })}
+                  />
+                </span>
                 <TeamQueueChip state={queue} />
               </Flex>
               <Flex align="center" gap={8} justify="end">
@@ -314,7 +310,6 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
               activeKey={tab}
               onChange={(key) => setTab(key as TeamTab)}
               items={tabs}
-              size={narrow ? 'small' : undefined}
               tabBarStyle={{ marginBottom: 0 }}
             />
           </div>
