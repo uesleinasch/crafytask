@@ -7410,7 +7410,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     };
     const info = t => {
       const ms = WF_MEMBERS.filter(m => m.team === t.id); const lead = memberOf(t.leader);
-      return { ms, lead, agent: lead ? agentOf(lead.agent) : null, q: teamQueue(t), r: RECV[t.id] || { waiting: [] }, entry: (t.entry || []).map(e => wfOf(e.wf).name) };
+      return { ms, lead, others: ms.filter(m => !m.parent && m.id !== t.leader), agent: lead ? agentOf(lead.agent) : null, q: teamQueue(t), r: RECV[t.id] || { waiting: [] }, entry: (t.entry || []).map(e => wfOf(e.wf).name) };
     };
     const menuFor = t => ({
       items: [
@@ -7437,7 +7437,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const more = t => html`<${Dropdown} menu=${menuFor(t)} trigger=${['click']} placement="bottomRight"><${Button} size="small" type="text" aria-label=${'Mais ações de ' + t.name} icon=${lu('Ellipsis')} onClick=${e => e.stopPropagation()} /><//>`;
     const nameLink = (t, size) => html`<a role="link" tabIndex=${0} onKeyDown=${e => { if (e.key === 'Enter') open(t.id); }} onClick=${e => { e.stopPropagation(); open(t.id); }} className="ct-ellipsis" title=${t.name} style=${{ color: 'var(--ct-text)', fontWeight: size ? 600 : 500, fontSize: size, flex: '0 1 auto' }}>${t.name}</a>`;
     const leadCell = (x, withAgent) => x.lead
-      ? html`<span className="ct-ellipsis" title=${x.lead.role + (x.agent ? ' · ' + x.agent.name : '')} style=${{ display: 'block' }}><${Lu} n="Crown" style=${{ color: 'var(--ct-text-3)' }} /> ${x.lead.role}${withAgent && x.agent ? html` <${Text} type="secondary" style=${{ fontSize: 12 }}>· ${x.agent.name}<//>` : null}</span>`
+      ? html`<${Flex} align="center" gap=${6} style=${{ minWidth: 0 }}><span className="ct-ellipsis" title=${x.lead.role + (x.agent ? ' · ' + x.agent.name : '')} style=${{ display: 'block', minWidth: 0 }}><${Lu} n="Crown" style=${{ color: 'var(--ct-text-3)' }} /> ${x.lead.role}${withAgent && x.agent ? html` <${Text} type="secondary" style=${{ fontSize: 12 }}>· ${x.agent.name}<//>` : null}</span>${x.others.length ? html`<${Tooltip} title=${'Outros líderes: ' + x.others.map(m => m.role).join(', ')}><span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-3)', flex: 'none' }}>+${x.others.length}</span><//>` : null}<//>`
       : html`<${Text} type="secondary">Sem organograma<//>`;
     const entryChain = x => x.entry.length
       ? html`<span className="ct-ellipsis" title=${x.entry.map((n, i) => (i + 1) + '. ' + n).join('\n')} style=${{ display: 'block' }}>${x.entry.join(' → ')}</span>`

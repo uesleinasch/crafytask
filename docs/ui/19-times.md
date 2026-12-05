@@ -9,7 +9,8 @@ Os dados vêm de `useTeams` (`team:list`, relido em `workflows:refresh` e nos ev
 - Frase curta do que é um time, Cards/Tabela (`ticktask:teams-view`, padrão Cards; abaixo de `md`
   só cards) e **Novo time**.
 - **Card**: ponto de cor, nome (link, reticências e dica), estado da fila (`TeamQueueChip`), `⋯`;
-  Líder (`Crown`, cargo · agente, ou "Sem organograma"), Membros, Tarefas (link para a aba Tarefas,
+  Líder (`Crown`, cargo · agente, ou "Sem organograma"; com mais de um líder, "+N" e os outros
+  na dica), Membros, Tarefas (link para a aba Tarefas,
   ou "Nenhuma"), Entrada (a cadeia de workflows ligados, com a lista numerada na dica), Fila (`#id`
   da tarefa em curso, que abre a tarefa; "N na fila" quando há execução ativa sem tarefa; senão "Vazia") e o custo de 7 dias no rodapé.
 - **Tabela**: Time e Fila sempre; Líder a partir de `lg`; Membros, Em curso a partir de `xl`;
@@ -94,8 +95,9 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   (rodando, ou entre uma execução e a próxima), Na fila, Fila parada (alguma pausou), Concluída e Só
   marcada (sem recebimento, ou com tudo cancelado por "Tirar da fila").
 - Workflow em curso: "2 de 3 · <workflow>". Membro agora: o cargo do membro que roda o passo mais
-  fundo (`current_member_id` da fila, inclui o subordinado numa delegação), com o ponto ao vivo.
-- `⋯`: Abrir tarefa, Abrir execução #N, Enviar de novo ao time (só com a fila concluída ou só
+  fundo (`current_member_id` da fila, inclui o subordinado numa delegação), com o ponto ao vivo e,
+  numa delegação, "· delegado pelo <cargo>" (`current_delegated_by_member_id`).
+- `⋯` e clique direito na linha: Abrir tarefa, Abrir execução #N, Enviar de novo ao time (só com a fila concluída ou só
   marcada; `team:resend`), Tirar da fila (só esperando; `team:cancelQueue`) e Tirar do time…
   (confirmação; `task:update` com `team_id: null`, que cancela a fila e deixa a execução em curso
   terminar).
@@ -119,12 +121,14 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   `tasks:refresh`.
 - **Fila parada**: aviso quando a execução do recebimento atual pausou, com o motivo e **Resolver**
   (abre a execução).
-- **Agora**: a tarefa, o status dela, o membro atual ("Ninguém: a execução espera você" na pausa) e
+- **Agora**: a tarefa, o status dela, o membro atual ("delegado pelo <cargo> · nível N" numa
+  delegação, `current_depth`; "Ninguém: a execução espera você" na pausa) e
   as execuções do recebimento (posição, cadeia ou isolado, estado, custo, `#id`; clique abre).
 - **Esperando a vez**: os outros recebimentos, com hora e **Tirar da fila** (confirmação;
   `team:cancelQueue` só cancela o que espera).
 - **Recebimentos recentes**: os cinco últimos terminados, com o resultado (Falhou se algum falhou),
-  hora, execuções e custo.
+  hora, execuções e custo; com a cadeia interrompida, uma nota diz onde ela parou, quem foi
+  cancelado e se os isolados rodaram (`chainNote`).
 - Vazio: "Nada na fila."
 
 ## Aba Configuração (`TeamConfigTab`)

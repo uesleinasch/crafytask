@@ -1026,8 +1026,8 @@ Concluída e Só marcada.
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
   workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
   Os do Claude Code abrem só para leitura, com o arquivo de origem.
-- **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder, membros, entrada, fila,
-  em curso e 7 dias; vazio que explica o que é um time. O cabeçalho da tela do time tem o nome
+- **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder (com mais de um, "+N" em
+  mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é um time. O cabeçalho da tela do time tem o nome
   editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
   indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente),
   Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A
