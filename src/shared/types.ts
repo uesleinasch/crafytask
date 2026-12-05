@@ -1138,6 +1138,7 @@ export interface WorkflowRunSummary {
   ended_at: string | null
   error: string | null
   cost_usd: number
+  working_dir: string | null
 }
 
 export interface WorkflowRun extends WorkflowRunSummary {
@@ -1165,6 +1166,7 @@ export interface UpdateWorkflowRunInput {
   output?: string | null
   error?: string | null
   cost_usd?: number
+  working_dir?: string
 }
 
 export interface WorkflowRunFilters {

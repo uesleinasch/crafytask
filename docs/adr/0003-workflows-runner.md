@@ -112,7 +112,10 @@ As abas Agentes e Skills mostram o que o Claude Code acha em `~/.claude`, nos pl
 - **Pasta (`cwd`)**: a da task da run (ou a do projeto dela), depois a do workflow, a do projeto do
   workflow, a do time e por fim a pasta pessoal. A task vem primeiro porque quem roda pela task quer
   o repositório dela; é a ordem que o editor já anunciava ("Rodando pela task, vale a pasta da
-  task"). Regra em `runWorkingDir` (`workflowRunPlan.ts`).
+  task"). Regra em `runWorkingDir` (`workflowRunPlan.ts`). O runner grava essa pasta em
+  `workflow_runs.working_dir` ao começar, e todo `claude --resume` copiado ou aberto no terminal
+  usa ela: o Claude Code guarda a sessão por pasta. Runs de antes da coluna caem na pasta do
+  workflow ou na do time (`runResumeDir` em `runView.ts`).
 - **Teto por passo**: coluna `workflows.step_budget_usd` (dado do workflow, não do nó). O passo
   recebe em `--max-budget-usd` o menor entre ele e o que sobra do teto do time; vazio, só vale o
   do time.
