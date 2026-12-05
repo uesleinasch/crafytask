@@ -51,7 +51,7 @@ function limitRefusal(
     return refuse(`O time permite no máximo ${limits.max_delegation_depth} saltos de delegação.`)
   }
   if (countsDelegation && usage.delegations >= limits.max_delegations_per_run) {
-    return refuse(`A execução já usou as ${limits.max_delegations_per_run} delegações permitidas.`)
+    return refuse(`A execução chegou ao limite de delegações (${limits.max_delegations_per_run}).`)
   }
   if (usage.remainingUsd !== null && usage.remainingUsd <= 0) {
     return refuse('O teto de gasto da execução acabou.')

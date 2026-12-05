@@ -70,7 +70,7 @@ describe('delegationRefusal', () => {
 
   it('recusa quando a run já usou as delegações (todos os níveis e voltas)', () => {
     expect(delegationRefusal(members, 1, 2, limits, usage({ delegations: 10 }))).toContain(
-      '10 delegações'
+      'limite de delegações (10)'
     )
   })
 
