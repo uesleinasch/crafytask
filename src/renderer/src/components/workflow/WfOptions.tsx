@@ -400,7 +400,7 @@ export function ProblemsButton<I extends Problem>({
                   aria-label="Aviso"
                 />
               )}
-              <span style={{ minWidth: 0, whiteSpace: 'normal' }}>
+              <span style={{ minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                 {node && <b>{nodeTitle(node)} · </b>}
                 {issue.message}
               </span>

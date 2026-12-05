@@ -344,7 +344,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
             type={i.level === 'erro' ? 'error' : 'warning'}
             showIcon
             title={i.message}
-            style={{ marginBottom: 8 }}
+            style={{ marginBottom: 8, overflowWrap: 'anywhere' }}
           />
         ))}
         <NodeForm
@@ -560,6 +560,8 @@ function NodeForm({ node, view, claude, set, select, open }: NodeFormProps): Rea
             placeholder="Escolha o agente"
             value={agent?.id}
             status={agent ? undefined : 'error'}
+            loading={claude.busy}
+            disabled={claude.busy}
             style={{ width: '100%' }}
             options={groups}
             onChange={(value: number | string) => {
