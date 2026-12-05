@@ -18,10 +18,12 @@ import {
   type ResolvedSession,
   type WorkflowGraphContext
 } from '@shared/workflowGraph'
+import { layoutPositions, type LayoutDirection } from './canvasLayout'
 
 export const GRID = 16
 
 export const PALETTE_DRAG_TYPE = 'application/x-crafytask-wf'
+export const SKILL_DRAG_TYPE = 'application/x-crafytask-wf-skill'
 
 export type AddableNodeType = Exclude<WorkflowNodeType, 'inicio'>
 
@@ -31,7 +33,21 @@ export type PaletteItem =
   | { kind: 'member'; id: number }
   | { kind: 'skill'; id: number }
 
-export type Selection = { kind: 'node'; id: string } | { kind: 'edge'; id: string } | null
+export type Selection =
+  | { kind: 'node'; id: string }
+  | { kind: 'nodes'; ids: string[] }
+  | { kind: 'edge'; id: string }
+  | null
+
+export const selectedNodeIds = (selection: Selection): string[] =>
+  selection?.kind === 'node' ? [selection.id] : selection?.kind === 'nodes' ? selection.ids : []
+
+export const selectNodes = (ids: readonly string[]): Selection =>
+  ids.length === 0
+    ? null
+    : ids.length === 1
+      ? { kind: 'node', id: ids[0] }
+      : { kind: 'nodes', ids: [...ids] }
 
 export const NODE_LABELS: Record<WorkflowNodeType, string> = {
   inicio: 'Início',
@@ -115,14 +131,88 @@ export function connect(graph: WorkflowGraph, conn: Connection): ConnectResult {
 }
 
 export function removeSelection(graph: WorkflowGraph, selection: Selection): WorkflowGraph {
-  if (!selection) return graph
-  if (selection.kind === 'edge')
+  if (selection?.kind === 'edge')
     return { ...graph, edges: graph.edges.filter((e) => e.id !== selection.id) }
-  const node = graph.nodes.find((n) => n.id === selection.id)
-  if (!node || node.type === 'inicio') return graph
+  const picked = new Set(selectedNodeIds(selection))
+  const gone = new Set(
+    graph.nodes.filter((n) => picked.has(n.id) && n.type !== 'inicio').map((n) => n.id)
+  )
+  if (gone.size === 0) return graph
   return {
-    nodes: graph.nodes.filter((n) => n.id !== node.id),
-    edges: graph.edges.filter((e) => e.source !== node.id && e.target !== node.id)
+    nodes: graph.nodes.filter((n) => !gone.has(n.id)),
+    edges: graph.edges.filter((e) => !gone.has(e.source) && !gone.has(e.target))
+  }
+}
+
+export interface Clip {
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+}
+
+export const PASTE_OFFSET = GRID * 3
+export const DUPLICATE_OFFSET = GRID * 2
+
+export function copySelection(graph: WorkflowGraph, selection: Selection): Clip | null {
+  const picked = new Set(selectedNodeIds(selection))
+  const nodes = graph.nodes.filter((n) => picked.has(n.id) && n.type !== 'inicio')
+  if (nodes.length === 0) return null
+  const kept = new Set(nodes.map((n) => n.id))
+  return { nodes, edges: graph.edges.filter((e) => kept.has(e.source) && kept.has(e.target)) }
+}
+
+export const markCopies = (clip: Clip): Clip => ({
+  ...clip,
+  nodes: clip.nodes.map((n) => (n.title?.trim() ? { ...n, title: `${n.title} (cópia)` } : n))
+})
+
+export function pasteClip(
+  graph: WorkflowGraph,
+  clip: Clip,
+  offset: number
+): { graph: WorkflowGraph; ids: string[] } {
+  const taken = new Set(graph.nodes.map((n) => `${n.position.x},${n.position.y}`))
+  let shift = offset
+  while (clip.nodes.some((n) => taken.has(`${n.position.x + shift},${n.position.y + shift}`)))
+    shift += offset
+  const nodeIds = graph.nodes.map((n) => n.id)
+  const renamed = new Map<string, string>()
+  const nodes = clip.nodes.map((n) => {
+    const id = nextId(nodeIds, 'n')
+    nodeIds.push(id)
+    renamed.set(n.id, id)
+    return { ...n, id, position: { x: n.position.x + shift, y: n.position.y + shift } }
+  })
+  const edgeIds = graph.edges.map((e) => e.id)
+  const edges = clip.edges.map((e) => {
+    const id = nextId(edgeIds, 'e')
+    edgeIds.push(id)
+    return {
+      ...e,
+      id,
+      source: renamed.get(e.source) ?? e.source,
+      target: renamed.get(e.target) ?? e.target
+    }
+  })
+  return {
+    graph: { nodes: [...graph.nodes, ...nodes], edges: [...graph.edges, ...edges] },
+    ids: nodes.map((n) => n.id)
+  }
+}
+
+export function arrangeGraph(
+  graph: WorkflowGraph,
+  direction: LayoutDirection,
+  sizeOf: (id: string) => { width: number; height: number }
+): WorkflowGraph {
+  const positions = layoutPositions(
+    graph.nodes.map((n) => ({ id: n.id, ...sizeOf(n.id) })),
+    graph.edges.filter((e) => e.max_loops === undefined),
+    direction,
+    GRID
+  )
+  return {
+    ...graph,
+    nodes: graph.nodes.map((n) => ({ ...n, position: positions.get(n.id) ?? n.position }))
   }
 }
 

@@ -105,17 +105,33 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 
 - **Cabeçalho**: voltar para Workflows, trilha do projeto, nome editável no lugar, time (ou Global),
   "Acesso total" (`ShieldAlert`) quando liberado, pílula da execução em andamento (abre
-  `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Problemas, Opções, Salvar e
-  Rodar.
+  `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Desfazer e Refazer (a partir de
+  768 px), Problemas, Opções, Salvar e Rodar.
+- **Desfazer**: pilha de até 50 cópias do grafo (`editHistory.ts`, puro, e `useEditHistory.ts`),
+  só do canvas: nome e Opções ficam fora. Arrastar um nó e digitar nas propriedades do mesmo nó
+  viram um passo só enquanto não houver pausa de 1 s. A pilha é da tela: sair e voltar começa vazia.
 - **Salvar**: automático 1,5 s depois da última mudança; Salvar e `Ctrl+S` gravam na hora; sair da
   tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima
   mudança.
 - **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes, Skills e busca. Arrastar
   para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
   cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
-  Agente selecionado.
-- **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), Aproximar, Afastar e Ajustar
-  à tela no canto inferior esquerdo e minimapa no direito (some com o canvas abaixo de 560 px). Só
+  Agente selecionado. Enquanto a skill passa por cima de um nó Agente, ele fica realçado.
+- **Seleção, copiar e colar**: `Ctrl+A` seleciona todos os nós (o painel mostra "N nós
+  selecionados", com Duplicar e Apagar os passos). Arrastar um dos nós selecionados leva todos. Copiar leva os nós escolhidos e as ligações entre
+  eles, nunca o Início; colar cria ids novos e desloca 48 px (de novo, se cair em cima de outro nó);
+  Duplicar copia e cola de uma vez, deslocando 32 px e com "(cópia)" no título. A área de cópia vale entre workflows enquanto o
+  app está aberto (`copySelection`/`pasteClip` em `workflowEditor.ts`).
+- **Menu do botão direito** (a partir de 768 px): no nó Duplicar, Copiar, Abrir agente (nó Agente)
+  e Apagar, desligados no Início; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e
+  Ajustar à tela. Clicar com o direito num nó ou ligação também o seleciona.
+- **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), Aproximar, Afastar, Ajustar
+  à tela, Organizar e Travar edição no canto inferior esquerdo e minimapa no direito (nó selecionado
+  na cor primária; some com o canvas abaixo de 560 px). Organizar usa `@dagrejs/dagre`
+  (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
+  orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
+  impede arrastar, ligar e soltar da paleta no canvas ("Edição travada" no rodapé); Organizar, o
+  painel, o menu e os atalhos continuam valendo. Só
   com o Início, o centro diz "Arraste um nó da paleta para o canvas e ligue o Início a ele".
   Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
   (`shared/workflowGraph.ts`) e, recusada, diz o motivo. Uma ligação que fecha um laço pela Condição
@@ -135,15 +151,20 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta), Execução
   (modelo, sessão única ou nova por passo, tempo limite por passo) e Permissões (Restrita ou Acesso
   total, que pede confirmação). Os times e membros vêm de `workflow:editorContext`.
-- **Atalhos**: `Delete` apaga a seleção, `Ctrl+S` salva, `Ctrl+Enter` roda, `Esc` limpa a seleção.
+- **Atalhos**: `Delete`/`Backspace` apaga a seleção (o Início fica), `Ctrl+Z` desfaz,
+  `Ctrl+Shift+Z` (ou `Ctrl+Y`) refaz, `Ctrl+C` copia, `Ctrl+V` cola, `Ctrl+D` duplica, `Ctrl+A`
+  seleciona tudo, `Ctrl+S` salva, `Ctrl+Enter` roda, `Shift+1` ajusta à tela e `Esc` limpa a
+  seleção. `Tab` passa pelos nós, `Enter` seleciona o nó com foco e as setas movem o selecionado.
+  Os de edição não valem em campo de texto nem abaixo de 768 px; `Ctrl+C` com texto selecionado copia
+  o texto.
 - **Larguras**: três colunas a partir de 1200 px (`xl`); abaixo disso, "Adicionar nó" e
   "Propriedades" abrem gavetas; abaixo de 768 px o canvas só mostra, e dá para ver, rodar e mudar as
   opções.
 
-Ainda não: desfazer, copiar e colar, menu do botão direito, Organizar e travar a edição (W14); a
-seção Gatilho das opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o
-workflow não tem esse campo); o modelo da Condição por IA (o tipo não guarda modelo); "Mudar
-gatilho" no Início (W23).
+Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Abrir no
+organograma" no menu do nó Membro (W18); "Mudar gatilho" no menu do Início e a seção Gatilho das
+opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
+campo); o modelo da Condição por IA (o tipo não guarda modelo).
 
 ## Sidebar
 
