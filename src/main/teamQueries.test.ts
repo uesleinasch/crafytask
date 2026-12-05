@@ -166,15 +166,23 @@ describe('membros', () => {
     expect(dev).toMatchObject({ reports_to_member_id: ceo.id, can_delegate: true })
   })
 
-  it('recusa segundo líder, ciclo e chefe de outro time', () => {
+  it('desligar do chefe deixa o membro líder do próprio ramo, com os subordinados', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const arq = createMember(db, { team_id: team.id, role: 'Arquiteto' })
+    createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: arq.id })
+    updateMember(db, arq.id, { reports_to_member_id: null })
+    createMember(db, { team_id: team.id, role: 'QA', reports_to_member_id: null })
+    expect(orgOfTeam(team.id)).toEqual({ CEO: null, Arquiteto: null, Dev: arq.id, QA: null })
+    expect(createMember(db, { team_id: team.id, role: 'Novo' }).reports_to_member_id).toBe(ceo.id)
+  })
+
+  it('recusa ciclo e chefe de outro time', () => {
     const team = createTeam(db, { name: 'T' })
     const other = createTeam(db, { name: 'Outro' })
     const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
     const dev = createMember(db, { team_id: team.id, role: 'Dev' })
     const boss = createMember(db, { team_id: other.id, role: 'Chefe' })
-    expect(() =>
-      createMember(db, { team_id: team.id, role: 'X', reports_to_member_id: null })
-    ).toThrow(/líder/)
     expect(() => updateMember(db, ceo.id, { reports_to_member_id: dev.id })).toThrow(/ciclo/)
     expect(() =>
       createMember(db, { team_id: team.id, role: 'X', reports_to_member_id: boss.id })
@@ -200,6 +208,19 @@ describe('membros', () => {
     const dev = createMember(db, { team_id: team.id, role: 'Dev' })
     setTeamLeader(db, dev.id)
     expect(orgOfTeam(team.id)).toEqual({ CEO: dev.id, Dev: null })
+  })
+
+  it('com dois líderes, Tornar líder junta os dois ramos sob o escolhido', () => {
+    const team = createTeam(db, { name: 'T' })
+    createMember(db, { team_id: team.id, role: 'CEO' })
+    const arq = createMember(db, {
+      team_id: team.id,
+      role: 'Arquiteto',
+      reports_to_member_id: null
+    })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: arq.id })
+    setTeamLeader(db, dev.id)
+    expect(orgOfTeam(team.id)).toEqual({ CEO: dev.id, Arquiteto: dev.id, Dev: null })
   })
 
   it('apagar membro passa os subordinados ao chefe dele', () => {
@@ -294,13 +315,26 @@ describe('organograma inteiro', () => {
     expect(getMember(db, dev.id)?.role).toBe('Dev')
   })
 
+  it('grava membro desligado: dois sem chefe, cada um líder do seu ramo', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const arq = createMember(db, { team_id: team.id, role: 'Arquiteto' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: arq.id })
+    saveOrg(db, team.id, [
+      draft(ceo.id, 'CEO', null),
+      draft(arq.id, 'Arquiteto', null),
+      draft(dev.id, 'Dev', arq.id)
+    ])
+    expect(orgOfTeam(team.id)).toEqual({ CEO: null, Arquiteto: null, Dev: arq.id })
+  })
+
   it('recusa organograma inválido, cargo vazio e membro usado em nó sem gravar nada', () => {
     const team = createTeam(db, { name: 'T' })
     const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
     const dev = createMember(db, { team_id: team.id, role: 'Dev' })
     expect(() =>
-      saveOrg(db, team.id, [draft(ceo.id, 'CEO', null), draft(dev.id, 'Dev', null)])
-    ).toThrow(/topo/)
+      saveOrg(db, team.id, [draft(ceo.id, 'CEO', dev.id), draft(dev.id, 'Dev', ceo.id)])
+    ).toThrow(/líder/)
     expect(() =>
       saveOrg(db, team.id, [draft(ceo.id, 'CEO', null), draft(dev.id, ' ', ceo.id)])
     ).toThrow(/cargo/)

@@ -7,6 +7,7 @@ import {
   directReports,
   memberDepth,
   teamLeader,
+  teamLeaders,
   type OrgMember
 } from './teamTree'
 
@@ -34,9 +35,9 @@ describe('teamTree', () => {
     expect(canDelegateTo(members, 2, 1)).toBe(false)
   })
 
-  it('recusa segundo líder, mas aceita o primeiro e o próprio líder no topo', () => {
-    expect(checkReportsTo(members, { id: null, team_id: 1 }, null)).toMatch(/já tem um líder/)
-    expect(checkReportsTo(members, { id: 4, team_id: 1 }, null)).toMatch(/já tem um líder/)
+  it('aceita membro sem chefe: ele vira líder do próprio ramo', () => {
+    expect(checkReportsTo(members, { id: null, team_id: 1 }, null)).toBeNull()
+    expect(checkReportsTo(members, { id: 4, team_id: 1 }, null)).toBeNull()
     expect(checkReportsTo(members, { id: 1, team_id: 1 }, null)).toBeNull()
     expect(checkReportsTo(members, { id: null, team_id: 3 }, null)).toBeNull()
   })
@@ -73,10 +74,17 @@ describe('checkOrg', () => {
     expect(checkOrg([])).toBeNull()
   })
 
-  it('recusa sem líder, dois no topo, chefe ausente e ciclo', () => {
+  it('aceita dois sem chefe: cada um lidera o seu ramo', () => {
+    const split = [m(1, null), m(2, 1), m(3, null), m(4, 3)]
+    expect(checkOrg(split)).toBeNull()
+    expect(teamLeaders(split).map((x) => x.id)).toEqual([1, 3])
+    expect(checkOrg([m(1, null), m(2, null)])).toBeNull()
+  })
+
+  it('recusa sem líder, chefe ausente e ciclo, mesmo com outro ramo válido', () => {
     expect(checkOrg([m(1, 2), m(2, 1)])).toMatch(/não tem líder/)
-    expect(checkOrg([m(1, null), m(2, null)])).toMatch(/topo/)
     expect(checkOrg([m(1, null), m(2, 9)])).toMatch(/não encontrado/)
     expect(checkOrg([m(1, null), m(2, 3), m(3, 2)])).toMatch(/ciclo/)
+    expect(checkOrg([m(1, null), m(5, null), m(2, 3), m(3, 2)])).toMatch(/ciclo/)
   })
 })

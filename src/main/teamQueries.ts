@@ -289,7 +289,7 @@ export function getMember(db: SqliteLike, id: number): TeamMember | undefined {
 function orgOf(db: SqliteLike, teamId: number, extraId: number | null = null): OrgMember[] {
   return db
     .prepare(
-      'SELECT id, team_id, reports_to_member_id FROM team_members WHERE team_id = ? OR id = ?'
+      'SELECT id, team_id, reports_to_member_id FROM team_members WHERE team_id = ? OR id = ? ORDER BY id'
     )
     .all(teamId, extraId) as OrgMember[]
 }
@@ -366,18 +366,18 @@ export function updateMember(db: SqliteLike, id: number, input: UpdateTeamMember
   })()
 }
 
-/** O membro vai para o topo e o líder atual passa a responder a ele. */
+/** O membro vai para o topo e todo líder atual (pode haver mais de um ramo) passa a responder a ele. */
 export function setTeamLeader(db: SqliteLike, memberId: number): void {
   const member = getMember(db, memberId)
   if (!member) throw new Error('Membro não encontrado.')
-  const leader = teamLeader(orgOf(db, member.team_id), member.team_id)
-  if (!leader || leader.id === memberId) return
   db.transaction(() => {
-    const stmt = db.prepare(
-      'UPDATE team_members SET reports_to_member_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
-    )
-    stmt.run(memberId, leader.id)
-    stmt.run(null, memberId)
+    db.prepare(
+      `UPDATE team_members SET reports_to_member_id = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE team_id = ? AND reports_to_member_id IS NULL AND id <> ?`
+    ).run(memberId, member.team_id, memberId)
+    db.prepare(
+      'UPDATE team_members SET reports_to_member_id = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(memberId)
   })()
 }
 
