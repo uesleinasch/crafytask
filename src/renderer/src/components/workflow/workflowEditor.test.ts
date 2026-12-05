@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, WorkflowGraph, WorkflowNode } from '@shared/types'
 import {
+  PASTE_OFFSET,
   addSkill,
+  arrangeGraph,
   conditionText,
   connect,
+  copySelection,
   createNode,
   effectiveModel,
+  pasteClip,
   removeSelection,
+  selectNodes,
   stepSessions
 } from './workflowEditor'
 
@@ -73,6 +78,74 @@ describe('removeSelection', () => {
     expect(g.nodes.map((n) => n.id)).not.toContain('rev')
     expect(g.edges.map((e) => e.id)).toEqual(['e1', 'e4'])
     expect(removeSelection(graph(), { kind: 'node', id: 'inicio' }).nodes).toHaveLength(5)
+  })
+
+  it('apaga vários nós de uma vez sem levar o Início', () => {
+    const g = graph()
+    const all = selectNodes(g.nodes.map((n) => n.id))
+    expect(all).toMatchObject({ kind: 'nodes' })
+    const left = removeSelection(g, all)
+    expect(left.nodes.map((n) => n.id)).toEqual(['inicio'])
+    expect(left.edges).toEqual([])
+  })
+})
+
+describe('copySelection e pasteClip', () => {
+  it('copia os nós escolhidos com as ligações entre eles, sem o Início', () => {
+    const clip = copySelection(graph(), { kind: 'nodes', ids: ['inicio', 'exec', 'rev'] })
+    expect(clip?.nodes.map((n) => n.id)).toEqual(['exec', 'rev'])
+    expect(clip?.edges.map((e) => e.id)).toEqual(['e2'])
+    expect(copySelection(graph(), { kind: 'node', id: 'inicio' })).toBeNull()
+    expect(copySelection(graph(), { kind: 'edge', id: 'e1' })).toBeNull()
+  })
+
+  it('cola com ids novos, ligações religadas e deslocamento', () => {
+    const g = graph()
+    const clip = copySelection(g, { kind: 'nodes', ids: ['exec', 'rev'] })
+    if (!clip) throw new Error('sem cópia')
+    const r = pasteClip(g, clip, PASTE_OFFSET)
+    expect(r.ids).toEqual(['n6', 'n7'])
+    const pasted = r.graph.nodes.slice(-2)
+    expect(pasted.map((n) => n.position)).toEqual([
+      { x: 100 + PASTE_OFFSET, y: PASTE_OFFSET },
+      { x: 200 + PASTE_OFFSET, y: PASTE_OFFSET }
+    ])
+    expect(pasted[0]).toMatchObject({ type: 'agente', agent_id: 1, prompt: 'faça' })
+    expect(r.graph.edges.at(-1)).toEqual({ id: 'e5', source: 'n6', target: 'n7' })
+    expect(g.nodes).toHaveLength(5)
+  })
+
+  it('colar de novo não cai em cima da cópia anterior', () => {
+    const clip = copySelection(graph(), { kind: 'node', id: 'exec' })
+    if (!clip) throw new Error('sem cópia')
+    const once = pasteClip(graph(), clip, PASTE_OFFSET).graph
+    const twice = pasteClip(once, clip, PASTE_OFFSET)
+    expect(twice.graph.nodes.at(-1)?.position).toEqual({
+      x: 100 + 2 * PASTE_OFFSET,
+      y: 2 * PASTE_OFFSET
+    })
+  })
+})
+
+describe('arrangeGraph', () => {
+  const size = (): { width: number; height: number } => ({ width: 232, height: 120 })
+
+  it('organiza da esquerda para a direita, na grade, ignorando o laço', () => {
+    const g = graph()
+    g.edges.push({ id: 'e5', source: 'cond', target: 'exec', output: 'nao', max_loops: 3 })
+    const pos = new Map(arrangeGraph(g, 'horizontal', size).nodes.map((n) => [n.id, n.position]))
+    const xs = ['inicio', 'exec', 'rev', 'cond', 'fim'].map((id) => pos.get(id)?.x ?? NaN)
+    expect(xs).toEqual([...xs].sort((a, b) => a - b))
+    expect(new Set(xs).size).toBe(5)
+    for (const p of pos.values()) expect([p.x % 16, p.y % 16]).toEqual([0, 0])
+  })
+
+  it('na vertical, cada nível desce', () => {
+    const pos = new Map(
+      arrangeGraph(graph(), 'vertical', size).nodes.map((n) => [n.id, n.position])
+    )
+    expect(pos.get('exec')!.y).toBeGreaterThan(pos.get('inicio')!.y)
+    expect(pos.get('exec')!.x).toBe(pos.get('inicio')!.x)
   })
 })
 
