@@ -990,7 +990,7 @@ Concluída e Só marcada.
   e minimapa (168×104, nó selecionado na cor primária) no inferior direito, ambos em `elevated`.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
-  Apagar (o protótipo ainda não mostra esse menu); no fundo Colar, Selecionar tudo, Organizar e
+  Apagar; no fundo Colar, Selecionar tudo, Organizar e
   Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
   na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
   rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
@@ -1005,7 +1005,7 @@ Concluída e Só marcada.
   nó que não chegou fica tracejado e esmaecido, a borda dos demais ganha a cor do estado, e o corpo
   ganha volta, duração e custo em mono.
 - **Editor `/workflows/:id`:** paleta (Nós, Membros só em workflow de time, Agentes, Skills, busca)
-  à esquerda, canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
+  à esquerda, com o nome no início da dica de cada item (o texto da linha pode cortar), canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
   abaixo. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
   andamento, indicador Salvo / Salvando / Não salvo, Desfazer, Refazer (a partir de 768px, onde o
   canvas edita), Problemas, Opções, Salvar

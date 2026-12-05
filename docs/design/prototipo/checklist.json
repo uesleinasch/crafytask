@@ -2367,6 +2367,17 @@
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
         "padroes": ["claude\\.pending", "claudeAgentOptions\\(", "projectAgentIssues\\("]
       }
+    },
+    {
+      "id": "W.51",
+      "fase": "W",
+      "titulo": "Editor: clique direito na ligação (Apagar), \"N nós selecionados\" com Duplicar e Apagar os passos, e o nome no title dos itens da paleta · W25 #1086",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["target\\.kind === 'edge'", "nós selecionados", "\\$\\{e\\.title\\}: arraste"]
+      },
+      "guarda": true
     }
   ]
 }

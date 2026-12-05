@@ -224,10 +224,14 @@ em lote depois da W16, da W20 e da W22.
 | W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37, W.49 |
 | W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
 | W23 Agendamento (#1084)                              | Gatilho nas opções (Pela task, Agenda), Mudar gatilho no Início, Pausar e Retomar agenda na central | W.41      |
+| W24 MCP de escrita (#1085)                           | Sem tela: tools de catálogo, times, agentes e escrita de workflows (`docs/mcp-server.md`)          | —         |
+| W25 Documentação e checklist (#1086)                 | Docs do recurso; protótipo e artefato com o menu da ligação, "N nós selecionados" com Duplicar e o nome no title da paleta | W.51 (guarda) |
 | W26 Pasta, teto e modelo da Condição (#1087)         | Escolher pasta e Teto de gasto por passo nas opções, Modelo na Condição por IA                     | W.42–W.44 |
+| W27 Binário do Claude Code (#1088)                   | Detecção automática do binário, alerta "Claude Code não encontrado" com Como instalar, Procurar o binário… e Procurar de novo; `cd <pasta> &&` no Copiar comando do passo | W.5       |
 | W28 Desligar membro (#1089)                          | Desligar a ligação "reporta a" e o membro do chefe; sem chefe = líder do próprio ramo              | W.45      |
 | W29 Funções do mockup que ficaram fora (#1090)       | Times: líderes "+N", delegado pelo, cadeia interrompida, clique direito; Workflows: arquivo do Claude Code, MCP, Copiar comando, pasta herdada | W.46–W.47 |
 | W30 Agentes e skills da pasta do projeto (#1091) | Itens de `<pasta>/.claude` dos projetos ativos nas abas Agentes e Skills, origem "Projeto <nome>", só leitura | W.48 |
+| W31 Pasta real da execução (#1092) | Sem mudança visual: coluna `workflow_runs.working_dir` gravada pelo runner; `runResumeDir` no Copiar comando, Abrir no terminal e detalhe do passo | —     |
 | W32 Ajustes do lote W22 (#1093) | Props depreciadas do antd 6 trocadas no renderer; nome do time e do workflow na largura do texto (`.ct-autow`); conferir o lote W22 | W.40 |
 | W33 Agente do Claude Code no membro (#1094) | Seletor do membro e do nó Agente e as duas paletas com os agentes descobertos no Claude Code; escolher cria o registro (`source = 'claude'`); agente de projeto com aviso, e o runner recusa o passo fora da pasta (ADR 0003) | W.50 |
 
