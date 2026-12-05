@@ -5196,7 +5196,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function ProjectOrigin({ project }) {
     return html`<span className="ct-ellipsis" title=${'Da pasta do projeto ' + project} style=${{ display: 'block', fontSize: 12, color: 'var(--ct-text-2)' }}>Projeto ${project}</span>`;
   }
-  const OriginCell = ({ item }) => html`<div style=${{ minWidth: 0 }}><${SourceTag} source=${item.source} />${item.project ? html`<${ProjectOrigin} project=${item.project} />` : null}</div>`;
+  const OriginCell = ({ item }) => html`<div style=${{ minWidth: 0, maxWidth: 112 }}><${SourceTag} source=${item.source} />${item.project ? html`<${ProjectOrigin} project=${item.project} />` : null}</div>`;
 
   const WF_AGENTS = [
     { id: 1, name: 'Executor', team: null, source: 'local', model: 'sonnet', description: 'Implementa a task no repositório seguindo o CLAUDE.md e as notas da task.', tools: ['Read', 'Grep', 'Edit', 'Write', 'Bash', 'mcp__crafytask'], skills: [1], usedIn: [1, 5] },

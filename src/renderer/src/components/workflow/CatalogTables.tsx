@@ -47,7 +47,7 @@ export function ProjectOrigin({ project }: { project: string }): React.JSX.Eleme
 
 function OriginCell({ row }: { row: CatalogRow }): React.JSX.Element {
   return (
-    <div style={{ minWidth: 0 }}>
+    <div style={{ minWidth: 0, maxWidth: 112 }}>
       <SourceTag source={row.source} />
       {row.project && <ProjectOrigin project={row.project} />}
     </div>
