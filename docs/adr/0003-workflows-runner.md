@@ -225,6 +225,11 @@ com `-`, para nenhum virar flag do Claude Code.
   `changeTaskStatus`, cadeia interrompida e entrada no histórico. Na saída não há notificação.
 - **A fila sobrevive** à saída limpa, como já sobrevivia ao crash: o que estava esperando a vez roda
   na próxima abertura. Antes, sair cancelava a fila inteira e o crash a preservava, sem decisão.
+- **Na abertura, a fila só anda depois de o MCP subir** (ou de a subida falhar), quando ele está
+  ligado nas configurações: `initWorkflowRunner` recebe a promise de `mcpStartSettled` e o `pump`
+  espera por ela. Sem isso, a agenda atrasada e a fila que sobreviveu disputavam com o bind da porta
+  e o nó Membro falhava com "precisa do servidor MCP ligado". A agenda carimba a vez e enfileira
+  normalmente; a execução espera na fila.
 - `stopMcpServer` fecha as conexões abertas (`closeAllConnections`): uma delegação esperando o
   subordinado segura a requisição por horas, e `http.Server.close()` esperaria por ela.
 

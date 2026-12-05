@@ -164,6 +164,7 @@ interface SpawnResult {
 
 const live = new Map<number, LiveRun>()
 let stopping = false
+let released = false
 let pruneTimer: ReturnType<typeof setInterval> | null = null
 
 export const runsDir = (): string => join(app.getPath('userData'), 'workflow-runs')
@@ -1019,7 +1020,7 @@ async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
 }
 
 function pump(): void {
-  if (stopping) return
+  if (stopping || !released) return
   if (claudeBinary()) return startQueued()
   void resolveClaudeBinary().then(startQueued)
 }
@@ -1117,12 +1118,15 @@ function closeInterrupted(status: 'falhou' | 'cancelada'): void {
 }
 
 /** O estado do motor de uma run pausada vive só na memória: depois de reiniciar, ela falha. */
-export function initWorkflowRunner(): void {
+export function initWorkflowRunner(mcpSettled: Promise<void>): void {
   killOrphanSteps()
   closeInterrupted('falhou')
   prune()
   pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS)
-  pump()
+  void mcpSettled.then(() => {
+    released = true
+    pump()
+  })
 }
 
 /** Na saída e antes de restaurar backup: a fila fica para a próxima abertura. */
