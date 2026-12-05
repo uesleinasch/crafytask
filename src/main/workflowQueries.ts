@@ -669,6 +669,35 @@ export function closeRuns(
   return ids
 }
 
+export function activeTaskRuns(
+  db: SqliteLike,
+  taskIds: number[]
+): Pick<WorkflowRun, 'id' | 'status'>[] {
+  if (taskIds.length === 0) return []
+  return db
+    .prepare(
+      `SELECT id, status FROM workflow_runs
+       WHERE task_id IN (${placeholders(taskIds)}) AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})
+       ORDER BY id`
+    )
+    .all(...taskIds, ...ACTIVE_RUN_STATUSES) as Pick<WorkflowRun, 'id' | 'status'>[]
+}
+
+/**
+ * Antes de apagar tarefas: cancela no banco as runs delas na fila ou pausadas e devolve as que
+ * estão rodando, que param pelo sinal do runner.
+ */
+export function cancelTaskRuns(
+  db: SqliteLike,
+  taskIds: number[],
+  reason: string
+): { cancelled: number[]; running: number[] } {
+  const runs = activeTaskRuns(db, taskIds)
+  const cancelled = runs.filter((r) => r.status !== 'rodando').map((r) => r.id)
+  for (const id of cancelled) updateRun(db, id, { status: 'cancelada', error: reason })
+  return { cancelled, running: runs.filter((r) => r.status === 'rodando').map((r) => r.id) }
+}
+
 export function deleteRuns(db: SqliteLike, ids: number[]): void {
   if (ids.length === 0) return
   db.prepare(`DELETE FROM workflow_runs WHERE id IN (${placeholders(ids)})`).run(...ids)

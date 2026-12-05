@@ -2,6 +2,11 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
+export function runsCancelNotice(runs: number): string {
+  if (runs === 0) return ''
+  return ` ${plural(runs, 'execução de workflow ainda não encerrada é cancelada', 'execuções de workflow ainda não encerradas são canceladas')}.`
+}
+
 export function todayToggle(
   items: { scheduled_date?: string | null }[],
   today: string

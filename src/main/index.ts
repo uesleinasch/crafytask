@@ -278,6 +278,8 @@ import { registerNotebookIpc } from './notebookIpc'
 import { registerWorkflowIpc } from './workflowIpc'
 import {
   assignTaskToTeam,
+  cancelRunsOfTasks,
+  countRunsOfTasks,
   getTeam as getWorkflowTeam,
   startWorkflowScheduler,
   stopWorkflowScheduler
@@ -449,10 +451,20 @@ async function afterJiraIssueChange(taskId: number): Promise<void> {
   await autoSyncTask(taskId)
 }
 
+function withSubtasks(taskIds: number[]): number[] {
+  return [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+}
+
+function releaseDeletedTasks(taskIds: number[]): void {
+  cancelRunsOfTasks(taskIds)
+  disposeTerminalsForTasks(taskIds)
+}
+
 async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
   if (taskIds.length === 0) return
 
-  const allIds = [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+  const allIds = withSubtasks(taskIds)
+  releaseDeletedTasks(allIds)
   const calendarIds = filterGcalSyncedIds(allIds)
   const config = getNotionConfig()
   if (config?.autoSync && config.databaseId) {
@@ -467,7 +479,6 @@ async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
     )
   }
 
-  disposeTerminalsForTasks(allIds)
   deleteTasks(taskIds)
   pushToGoogle(calendarIds)
 }
@@ -1083,7 +1094,7 @@ function setupIpcHandlers(): void {
         console.error('Erro ao deletar do Notion:', error)
       })
     }
-    disposeTerminalsForTasks([id, ...getChildTaskIds(id)])
+    releaseDeletedTasks(withSubtasks([id]))
     deleteTask(id)
     pushToGoogle(calendarIds)
   })
@@ -1093,6 +1104,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:countArchivedBefore', (_, cutoff: string) =>
     isIsoDate(cutoff) ? countTasks({ archived: true, archivedBefore: cutoff }) : 0
   )
+  ipcMain.handle('task:countActiveRuns', (_, target: number[] | string) => {
+    if (typeof target !== 'string') return countRunsOfTasks(withSubtasks(normalizeTaskIds(target)))
+    if (!isIsoDate(target)) return 0
+    return countRunsOfTasks(withSubtasks(listTaskIds({ archived: true, archivedBefore: target })))
+  })
   ipcMain.handle('task:deleteArchivedBefore', async (_, cutoff: string) => {
     if (!isIsoDate(cutoff)) throw new Error('Data de corte inválida.')
     const taskIds = listTaskIds({ archived: true, archivedBefore: cutoff })
@@ -1759,7 +1775,7 @@ app.whenReady().then(() => {
     },
     syncTagChange: (ids) => syncTasksAfterTagChange(ids),
     syncCalendar: (ids) => pushToGoogle(ids),
-    disposeTerminals: (ids) => disposeTerminalsForTasks(ids),
+    releaseTasks: (ids) => releaseDeletedTasks(ids),
     disposeProjectTerminals: (ids) => disposeTerminalsForProjects(ids),
     showNotification,
     navigate: navigateMainWindow,

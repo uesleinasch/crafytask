@@ -296,6 +296,8 @@ const api = {
     ipcRenderer.invoke('task:countArchivedBefore', cutoff),
   deleteArchivedBefore: (cutoff: string): Promise<number> =>
     ipcRenderer.invoke('task:deleteArchivedBefore', cutoff),
+  countTaskActiveRuns: (target: number[] | string): Promise<number> =>
+    ipcRenderer.invoke('task:countActiveRuns', target),
   bulkUpdateStatus: (ids: number[], status: TaskStatus): Promise<void> =>
     ipcRenderer.invoke('task:bulkUpdateStatus', ids, status),
   bulkMoveToProject: (ids: number[], projectId: number | null): Promise<void> =>

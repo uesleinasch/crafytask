@@ -33,7 +33,7 @@ import {
 } from '../../database'
 import { taskTeamState } from '../../teamIntake'
 import { listTeams } from '../../teamQueries'
-import { getWorkflow, listWorkflows } from '../../workflowQueries'
+import { activeTaskRuns, getWorkflow, listWorkflows } from '../../workflowQueries'
 import { currentTime, localDateString } from '@shared/dueState'
 import { mergeTaskTimes, taskTimeError } from '@shared/taskTime'
 import { isSafeHttpUrl } from '@shared/externalUrl'
@@ -771,7 +771,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
       if (!args.confirm_token) {
         return fail(
           'needs_confirmation',
-          `Deleção permanente de ${ids.length} task(s), incluindo subtarefas, registros de tempo e blocos agendados. Mostre a lista ao usuário e repita a chamada com o confirm_token.`,
+          `Deleção permanente de ${ids.length} task(s), incluindo subtarefas, registros de tempo e blocos agendados. As execuções de workflow ainda não encerradas (workflow_runs) são canceladas. Mostre a lista ao usuário e repita a chamada com o confirm_token.`,
           {
             confirm_token: ctx.confirmStore.issue(operation),
             preview: found.map((task) => ({
@@ -780,7 +780,9 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
               status: task!.status,
               subtasks: getChildTaskIds(task!.id).length,
               total_seconds: task!.total_seconds,
-              time_blocks: countTimeBlocksForTask(task!.id)
+              time_blocks: countTimeBlocksForTask(task!.id),
+              workflow_runs: activeTaskRuns(workflowDb(), [task!.id, ...getChildTaskIds(task!.id)])
+                .length
             }))
           }
         )

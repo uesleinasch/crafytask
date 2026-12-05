@@ -3,7 +3,10 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { WorkflowGraph } from '@shared/types'
 import {
+  ACTIVE_RUN_STATUSES,
+  activeTaskRuns,
   agentUsage,
+  cancelTaskRuns,
   closeRuns,
   countDelegations,
   recordRefusedDelegation,
@@ -36,6 +39,7 @@ import {
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
 import { createMember, createTeam, ensureTeamSchema } from './teamQueries'
+import { runsToStart } from './workflowRunPlan'
 
 function adapt(raw: DatabaseSync): SqliteLike {
   return {
@@ -391,6 +395,45 @@ describe('runs', () => {
     expect(getRunStep(db, live.id)).toMatchObject({ status: 'falhou' })
     expect(getRunStep(db, live.id)?.ended_at).not.toBeNull()
     expect(closeRuns(db, ['rodando'], 'cancelada', null)).toEqual([])
+  })
+
+  it('tarefas apagadas: cancela as runs ativas delas, nenhuma inicia e o histórico fica', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const other = createWorkflow(db, { name: 'Outro' })
+    raw.exec("INSERT INTO tasks (name) VALUES ('pai'), ('sub'), ('fica')")
+    const queued = createRun(db, { workflow_id: wf.id, origin: 'time', task_id: 1, team_id: 3 })
+    const queuedSub = createRun(db, { workflow_id: other.id, origin: 'manual', task_id: 2 })
+    const running = createRun(db, { workflow_id: wf.id, origin: 'manual', task_id: 2 })
+    updateRun(db, running.id, { status: 'rodando' })
+    const paused = createRun(db, { workflow_id: other.id, origin: 'manual', task_id: 1 })
+    updateRun(db, paused.id, { status: 'rodando' })
+    updateRun(db, paused.id, { status: 'pausada', pause_reason: 'laço' })
+    const old = createRun(db, { workflow_id: wf.id, origin: 'manual', task_id: 1 })
+    updateRun(db, old.id, { status: 'falhou' })
+    const third = createWorkflow(db, { name: 'Terceiro' })
+    const kept = createRun(db, { workflow_id: third.id, origin: 'manual', task_id: 3 })
+
+    expect(activeTaskRuns(db, [1, 2]).map((r) => r.id)).toEqual([
+      queued.id,
+      queuedSub.id,
+      running.id,
+      paused.id
+    ])
+    expect(cancelTaskRuns(db, [1, 2], 'apagada')).toEqual({
+      cancelled: [queued.id, queuedSub.id, paused.id],
+      running: [running.id]
+    })
+    raw.exec('DELETE FROM tasks WHERE id IN (1, 2)')
+
+    expect(getRun(db, queued.id)).toMatchObject({
+      status: 'cancelada',
+      error: 'apagada',
+      task_id: null
+    })
+    expect(getRun(db, old.id)).toMatchObject({ status: 'falhou', task_id: null })
+    const active = listRuns(db, { status: ACTIVE_RUN_STATUSES })
+    expect(runsToStart(active)).toEqual([kept.id])
+    expect(activeTaskRuns(db, [])).toEqual([])
   })
 })
 

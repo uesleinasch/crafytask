@@ -404,7 +404,11 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
 - **Exclusão.** Workflow com execução ativa é recusado (apagar leva as execuções e os logs); time
   com tarefas, workflows ou execução ativa é recusado; membro usado em nó é recusado e apagar membro
   passa os subordinados ao chefe; agente usado por membro ou nó e skill em uso são recusados.
-  Apagar tarefa deixa as execuções dela sem tarefa (`ON DELETE SET NULL`); tirar a tarefa do time
+  Apagar tarefa (IPC `task:delete`/`bulkDelete`/`deleteArchivedBefore` e `delete_tasks` do MCP)
+  passa antes por `cancelRunsOfTasks` (workflowService), com as subtarefas: as execuções ativas
+  dela são canceladas (fila e pausada no banco; a que roda para pelo sinal) e as encerradas ficam
+  no histórico sem tarefa (`ON DELETE SET NULL`). As confirmações de exclusão e o preview do
+  `delete_tasks` dizem quantas serão canceladas (`task:countActiveRuns`). Tirar a tarefa do time
   cancela a fila do time antigo (a execução em curso termina).
 - **Agenda.** `workflowSchedule.ts` + varredura por minuto (`startWorkflowScheduler`), só com o app
   aberto (a bandeja conta): perdidos rodam uma vez ao abrir; ligar, retomar ou mudar zera atrasos;

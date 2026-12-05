@@ -23,7 +23,7 @@ interface WriteEffectDeps {
   integrations: IntegrationActions
   syncTagChange: (taskIds: number[]) => void
   syncCalendar: (taskIds: number[]) => void
-  disposeTerminals: (taskIds: number[]) => void
+  releaseTasks: (taskIds: number[]) => void
   disposeProjectTerminals: (projectIds: number[]) => void
   recordHistory: (taskId: number, summary: string) => void
   showNotification: (title: string, body: string, taskId?: number) => void
@@ -153,9 +153,9 @@ export function afterProjectDeleted(projectId: number): void {
 
 export function afterTasksDeleted(taskIds: number[]): void {
   if (!deps) {
-    warnDepsMissing('o encerramento dos terminais das tasks apagadas')
+    warnDepsMissing('o encerramento dos terminais e das execuções das tasks apagadas')
     return
   }
   if (taskIds.length === 0) return
-  deps.disposeTerminals(taskIds)
+  deps.releaseTasks(taskIds)
 }

@@ -41,6 +41,7 @@ import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { TerminalTaskButton } from '@renderer/components/terminal/TerminalTaskButton'
 import { formatTime } from '@renderer/lib/utils'
 import { blockedLabel } from './taskTableFormat'
+import { runsCancelNotice } from './bulkActionText'
 import { TaskPropertyBar } from './TaskPropertyBar'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 
@@ -205,15 +206,19 @@ export function TaskHeader({
           onOk: onResetTime
         })
       if (key === 'delete')
-        modal.confirm({
-          title: 'Excluir esta tarefa?',
-          content:
-            'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.',
-          okText: 'Excluir',
-          okButtonProps: { danger: true },
-          cancelText: 'Cancelar',
-          onOk: onDelete
-        })
+        void window.api
+          .countTaskActiveRuns([task.id])
+          .catch(() => 0)
+          .then((runs) => {
+            modal.confirm({
+              title: 'Excluir esta tarefa?',
+              content: `Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.${runsCancelNotice(runs)}`,
+              okText: 'Excluir',
+              okButtonProps: { danger: true },
+              cancelText: 'Cancelar',
+              onOk: onDelete
+            })
+          })
     }
   }
 
