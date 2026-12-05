@@ -12,6 +12,7 @@ import type {
   TeamQueueRun,
   WorkflowRunSummary
 } from '@shared/types'
+import { CHAIN_BROKEN } from '@shared/teamTree'
 import { STATUS_COLORS } from '@renderer/theme/semantic'
 import type { RunChipState } from '@renderer/components/workflow/runStateMeta'
 
@@ -29,7 +30,12 @@ export const TASK_QUEUE: Record<
 }
 
 export type IntakeRun = WorkflowRunSummary &
-  Partial<Pick<TeamQueueRun, 'task_name' | 'current_member_id'>>
+  Partial<
+    Pick<
+      TeamQueueRun,
+      'task_name' | 'current_member_id' | 'current_delegated_by_member_id' | 'current_depth'
+    >
+  >
 
 export interface Intake {
   id: number
@@ -115,6 +121,30 @@ export function intakeOutcome(intake: Intake): RunChipState {
 
 export const intakeCost = (intake: Intake): number =>
   intake.runs.reduce((sum, r) => sum + r.cost_usd, 0)
+
+const listJoin = (items: string[]): string =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}` : items[0]
+
+export function chainNote(intake: Intake): string | null {
+  const position = (r: IntakeRun): number => r.intake_position ?? 0
+  const broken = intake.runs.filter((r) => r.error === CHAIN_BROKEN)
+  if (!broken.length) return null
+  const first = position(broken[0])
+  const breaker = intake.runs
+    .filter((r) => position(r) < first && r.intake_mode !== 'isolado' && r.status !== 'ok')
+    .pop()
+  const cancelled = `${listJoin(broken.map((r) => `o ${position(r)}º`))} em cadeia ${broken.length === 1 ? 'foi cancelado' : 'foram cancelados'}`
+  const after = breaker ? position(breaker) : 0
+  const isolated = intake.runs.filter(
+    (r) => r.intake_mode === 'isolado' && r.status !== 'cancelada' && position(r) > after
+  )
+  const ran = !isolated.length
+    ? ''
+    : isolated.length === 1
+      ? ', o isolado rodou'
+      : ', os isolados rodaram'
+  return `Cadeia interrompida${breaker ? ` no ${position(breaker)}º` : ''}: ${cancelled}${ran}.`
+}
 
 export interface EntryStep {
   workflow_id: number

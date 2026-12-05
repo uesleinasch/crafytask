@@ -42,10 +42,13 @@ import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { formatUsd, runTimeLabel } from '@renderer/components/workflow/workflowCentral'
 import { useNow } from '@renderer/hooks/useNow'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { MenuRow } from '@renderer/components/shell/MenuRow'
+import { RowMenuContext } from '@renderer/components/shell/rowMenuContext'
 import { CardTitle } from './TeamConfigTab'
 import { useTeamWork, type TeamWork } from './useTeamWork'
 import {
   TASK_QUEUE,
+  chainNote,
   currentRun,
   intakeCost,
   intakeOutcome,
@@ -122,18 +125,34 @@ function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element 
 
 function MemberNow({
   run,
-  members
+  members,
+  withDepth
 }: {
   run: IntakeRun | null
   members: Members
+  withDepth?: boolean
 }): React.JSX.Element {
   const role = run?.status === 'rodando' ? roleOf(members, run.current_member_id) : null
   if (!role) return <Typography.Text type="secondary">—</Typography.Text>
+  const by = roleOf(members, run?.current_delegated_by_member_id)
+  const detail = by
+    ? withDepth
+      ? `delegado pelo ${by} · nível ${run?.current_depth ?? 1}`
+      : `· delegado pelo ${by}`
+    : null
   return (
     <Flex component="span" align="center" gap={6} style={{ minWidth: 0 }}>
       <LiveDot />
-      <Typography.Text ellipsis={{ tooltip: role }} style={{ minWidth: 0 }}>
+      <Typography.Text
+        ellipsis={{ tooltip: by ? `${role}, delegado pelo ${by}` : role }}
+        style={{ minWidth: 0 }}
+      >
         {role}
+        {detail && (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {` ${detail}`}
+          </Typography.Text>
+        )}
       </Typography.Text>
     </Flex>
   )
@@ -255,7 +274,7 @@ export function TeamQueueTab({
               {paused ? (
                 <Typography.Text type="secondary">Ninguém: a execução espera você</Typography.Text>
               ) : (
-                <MemberNow run={run} members={members} />
+                <MemberNow run={run} members={members} withDepth />
               )}
             </Field>
             <div
@@ -336,28 +355,37 @@ export function TeamQueueTab({
       {recent.length > 0 && (
         <Card size="small" title={<CardTitle icon={History}>Recebimentos recentes</CardTitle>}>
           <Flex vertical>
-            {recent.map((intake, i) => (
-              <Flex
-                key={intake.id}
-                align="center"
-                gap={8}
-                wrap="wrap"
-                style={{
-                  padding: '6px 0',
-                  borderBottom:
-                    i < recent.length - 1 ? `1px solid ${token.colorBorderSecondary}` : undefined
-                }}
-              >
-                <RunStateChip status={intakeOutcome(intake)} />
-                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-                  <TaskLink id={intake.task_id} name={taskName(work, intake)} />
-                </div>
-                <Typography.Text type="secondary" className="ct-wf-mono">
-                  {receivedAt(intake, now)} · {intake.runs.length} exec. ·{' '}
-                  {formatUsd(intakeCost(intake))}
-                </Typography.Text>
-              </Flex>
-            ))}
+            {recent.map((intake, i) => {
+              const note = chainNote(intake)
+              return (
+                <Flex
+                  key={intake.id}
+                  vertical
+                  gap={2}
+                  style={{
+                    padding: '6px 0',
+                    borderBottom:
+                      i < recent.length - 1 ? `1px solid ${token.colorBorderSecondary}` : undefined
+                  }}
+                >
+                  <Flex align="center" gap={8} wrap="wrap">
+                    <RunStateChip status={intakeOutcome(intake)} />
+                    <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                      <TaskLink id={intake.task_id} name={taskName(work, intake)} />
+                    </div>
+                    <Typography.Text type="secondary" className="ct-wf-mono">
+                      {receivedAt(intake, now)} · {intake.runs.length} exec. ·{' '}
+                      {formatUsd(intakeCost(intake))}
+                    </Typography.Text>
+                  </Flex>
+                  {note && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {note}
+                    </Typography.Text>
+                  )}
+                </Flex>
+              )
+            })}
           </Flex>
         </Card>
       )}
@@ -543,14 +571,22 @@ export function TeamTasksTab({
       </Typography.Text>
       {work.tasks.length ? (
         <Card size="small" styles={{ body: { padding: 0 } }}>
-          <Table<Task>
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={work.tasks}
-            pagination={false}
-            scroll={{ x: 'max-content' }}
-          />
+          <RowMenuContext.Provider
+            value={(key) => {
+              const task = work.tasks.find((t) => String(t.id) === key)
+              return task ? menuFor(task) : null
+            }}
+          >
+            <Table<Task>
+              rowKey="id"
+              size="small"
+              columns={columns}
+              dataSource={work.tasks}
+              pagination={false}
+              scroll={{ x: 'max-content' }}
+              components={{ body: { row: MenuRow } }}
+            />
+          </RowMenuContext.Provider>
         </Card>
       ) : (
         <Card size="small">

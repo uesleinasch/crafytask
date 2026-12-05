@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamQueueRun, WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
+import { CHAIN_BROKEN } from '@shared/teamTree'
 import {
+  chainNote,
   entrySummary,
   groupIntakes,
   intakeOutcome,
@@ -150,5 +152,43 @@ describe('teamQueueIndicator', () => {
   })
   it('sem nada some', () => {
     expect(teamQueueIndicator([])).toBeNull()
+  })
+})
+
+describe('chainNote', () => {
+  const intake = (runs: WorkflowRunSummary[]): Parameters<typeof chainNote>[0] => ({
+    id: runs[0].id,
+    task_id: 1,
+    runs,
+    state: 'concluida'
+  })
+
+  it('diz onde a cadeia parou, quem foi cancelado e se o isolado rodou', () => {
+    expect(
+      chainNote(
+        intake([
+          run(1, 1, 1, 1, 'ok'),
+          run(2, 1, 1, 2, 'falhou'),
+          run(3, 1, 1, 3, 'cancelada', { error: CHAIN_BROKEN }),
+          run(4, 1, 1, 4, 'ok', { intake_mode: 'isolado' })
+        ])
+      )
+    ).toBe('Cadeia interrompida no 2º: o 3º em cadeia foi cancelado, o isolado rodou.')
+  })
+
+  it('junta vários cancelados e não cita isolado que não houve', () => {
+    expect(
+      chainNote(
+        intake([
+          run(1, 1, 1, 1, 'cancelada'),
+          run(2, 1, 1, 2, 'cancelada', { error: CHAIN_BROKEN }),
+          run(3, 1, 1, 3, 'cancelada', { error: CHAIN_BROKEN })
+        ])
+      )
+    ).toBe('Cadeia interrompida no 1º: o 2º e o 3º em cadeia foram cancelados.')
+  })
+
+  it('sem cadeia interrompida não há nota', () => {
+    expect(chainNote(intake([run(1, 1, 1, 1, 'falhou'), run(2, 1, 1, 2, 'ok')]))).toBeNull()
   })
 })

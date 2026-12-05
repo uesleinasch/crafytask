@@ -370,6 +370,9 @@ describe('resumo dos times', () => {
     const agent = createAgent(db, { name: 'Arquiteto' })
     const lead = createMember(db, { team_id: team.id, role: 'Tech Lead', agent_id: agent.id })
     createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: lead.id })
+    raw
+      .prepare('INSERT INTO team_members (team_id, role) VALUES (?, ?), (?, ?)')
+      .run(team.id, 'QA', team.id, 'Ops')
     raw.prepare("INSERT INTO tasks (name, team_id) VALUES ('t', ?)").run(team.id)
     const wf = createWorkflow(db, { name: 'Implementar' })
     setEntryWorkflows(db, team.id, [{ workflow_id: wf.id, mode: 'isolado' }])
@@ -389,9 +392,10 @@ describe('resumo dos times', () => {
     const [produto, vazio] = listTeamSummaries(db)
     expect(produto).toMatchObject({
       name: 'Produto',
-      member_count: 2,
+      member_count: 4,
       leader_role: 'Tech Lead',
       leader_agent: 'Arquiteto',
+      other_leaders: ['QA', 'Ops'],
       task_count: 1,
       running_runs: 1,
       paused_runs: 1,
@@ -402,6 +406,7 @@ describe('resumo dos times', () => {
     expect(vazio).toMatchObject({
       member_count: 0,
       leader_role: null,
+      other_leaders: [],
       task_count: 0,
       running_runs: 0,
       running_task_id: null,

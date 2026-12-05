@@ -88,21 +88,37 @@ function LeaderCell({
   const { token } = theme.useToken()
   if (!team.leader_role) return <Typography.Text type="secondary">Sem organograma</Typography.Text>
   const agent = withAgent && team.leader_agent ? ` · ${team.leader_agent}` : ''
+  const others = team.other_leaders
   return (
-    <Typography.Text
-      ellipsis={{
-        tooltip: `${team.leader_role}${team.leader_agent ? ` · ${team.leader_agent}` : ''}`
-      }}
-      style={{ display: 'block', minWidth: 0 }}
-    >
-      <Crown {...ICON} style={{ color: token.colorTextTertiary, verticalAlign: -2 }} />{' '}
-      {team.leader_role}
-      {agent && (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          {agent}
-        </Typography.Text>
+    <Flex align="center" gap={6} style={{ minWidth: 0 }}>
+      <Typography.Text
+        ellipsis={{
+          tooltip: `${team.leader_role}${team.leader_agent ? ` · ${team.leader_agent}` : ''}`
+        }}
+        style={{ display: 'block', minWidth: 0 }}
+      >
+        <Crown {...ICON} style={{ color: token.colorTextTertiary, verticalAlign: -2 }} />{' '}
+        {team.leader_role}
+        {agent && (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {agent}
+          </Typography.Text>
+        )}
+      </Typography.Text>
+      {others.length > 0 && (
+        <Tooltip title={`Outros líderes: ${others.join(', ')}`} trigger={['hover', 'focus']}>
+          <span
+            className="ct-wf-mono"
+            role="img"
+            tabIndex={0}
+            aria-label={`Mais ${others.length} ${others.length === 1 ? 'líder' : 'líderes'}: ${others.join(', ')}`}
+            style={{ fontSize: 12, color: token.colorTextTertiary, flex: 'none' }}
+          >
+            +{others.length}
+          </span>
+        </Tooltip>
       )}
-    </Typography.Text>
+    </Flex>
   )
 }
 

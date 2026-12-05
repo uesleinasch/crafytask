@@ -271,7 +271,13 @@ describe('fila do time', () => {
     const runs = assignTeam(db, taskId, null, team).runs
     updateRun(db, runs[0].id, { status: 'rodando' })
     createRunStep(db, { run_id: runs[0].id, node_type: 'membro', member_id: lead.id })
-    createRunStep(db, { run_id: runs[0].id, node_type: 'delegacao', member_id: dev.id, depth: 1 })
+    createRunStep(db, {
+      run_id: runs[0].id,
+      node_type: 'delegacao',
+      member_id: dev.id,
+      delegated_by_member_id: lead.id,
+      depth: 1
+    })
     assignTeam(db, 2, null, team)
 
     const queue = teamQueue(db, team)
@@ -282,7 +288,12 @@ describe('fila do time', () => {
       ['Outra', 'fila'],
       ['Outra', 'fila']
     ])
-    expect(queue[0].current_member_id).toBe(dev.id)
+    expect(queue[0]).toMatchObject({
+      current_member_id: dev.id,
+      current_delegated_by_member_id: lead.id,
+      current_depth: 1
+    })
+    expect(queue[1]).toMatchObject({ current_member_id: null, current_depth: null })
     expect(teamQueueCounts(db)).toEqual([
       { team_id: team, team_name: 'Jacto', working_tasks: 1, waiting_tasks: 1 }
     ])

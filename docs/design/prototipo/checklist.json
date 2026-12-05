@@ -2303,6 +2303,20 @@
           "unlinkMember\\("
         ]
       }
+    },
+    {
+      "id": "W.46",
+      "fase": "W",
+      "titulo": "Times: \"+N\" com os outros líderes na coluna Líder; \"delegado pelo X · nível N\" no membro da Fila e das Tarefas; nota da cadeia interrompida nos Recebimentos recentes; clique direito na linha das Tarefas · W29 #1090",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padroes": [
+          "Outros líderes",
+          "delegado pelo \\$\\{by\\} · nível",
+          "chainNote\\(intake\\)"
+        ]
+      }
     }
   ]
 }

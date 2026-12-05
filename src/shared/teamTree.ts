@@ -1,5 +1,7 @@
 import type { TeamMember } from './types'
 
+export const CHAIN_BROKEN = 'Cadeia interrompida: uma execução anterior da cadeia não terminou bem.'
+
 export const TEAM_DEFAULT_LIMITS = {
   max_delegation_depth: 3,
   max_delegations_per_run: 10,
