@@ -23,8 +23,7 @@ Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, comp
 
 `?tab=` na URL (`agents`, `skills`, `runs`; sem o parâmetro, Workflows). Abaixo de `md` as abas
 viram um `Select`. A aba Execuções mostra quantas execuções houve em 7 dias e o ponto ao vivo quando
-há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhido. Execuções ainda
-mostra só um estado vazio.
+há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhido.
 
 ## Aba Workflows
 
@@ -60,6 +59,21 @@ Tabelas em `components/workflow/CatalogTables.tsx`; dados de `useAgents`, `useSk
   agente, é recusado num aviso "Não dá para excluir…" com a lista de onde é usado. O main também
   recusa (agente em workflow ou cargo, skill em passo de workflow) e a mensagem dele vira o mesmo
   aviso.
+
+## Aba Execuções (`components/workflow/RunsTab.tsx`)
+
+- Filtros: workflow (os do time escolhido no topo), estado, "Recebidas por time" (só aparece quando
+  existe time) e task (as tasks que aparecem nas execuções). Vão ao main em `listWorkflowRuns`
+  (`workflow_id`, `status`, `team_id`, `task_id`), não são aplicados no renderer; só o time do topo
+  recorta a lista pelos workflows dele. À direita, "Execuções e transcrições ficam 7 dias".
+- Tabela, da mais nova para a mais antiga: `#id` e Workflow (abrem `/workflows/runs/:id`; o nome
+  corta com reticências e dica), Estado (`RunStateChip`, com ponto ao vivo em Rodando), Origem (a
+  partir de `md`: ícone de `RUN_ORIGINS` e o texto de `runOriginText`, com o time e a `#task` quando
+  houver), Início e Duração (a partir de `xl`; a duração conta ao vivo enquanto algo roda; na fila,
+  "—") e Custo. Mais de 50 linhas paginam.
+- Recarrega nos eventos de execução (`onWorkflowRunEvent` sem `text`) e em `workflows:refresh`.
+- Vazio: "Nenhuma execução nos últimos 7 dias."; com filtro, "Nenhuma execução com esses filtros." e
+  "Limpar filtros".
 
 ## Agente e skill (`pages/AgentPage.tsx`, `pages/SkillPage.tsx`)
 
@@ -211,3 +225,12 @@ campo). "Copiar comando" no aviso de falha só aparece quando o erro é de login
 ## Sidebar
 
 Item Workflows (`Waypoints`) no grupo Automação, com o número de execuções pausadas esperando você.
+
+## Barra de status e paleta
+
+- A barra de status (`StatusBar`) mostra `Waypoints` e "N rodando · N pausada(s) · N na fila", só
+  com as partes diferentes de zero, e some quando nada está ativo. Clicar (ou Enter) abre
+  `/workflows?tab=runs`. Conta com `listWorkflowRuns({ status: ACTIVE_RUN })`, relido nos eventos
+  de execução.
+- A paleta (`Ctrl+K`) tem "Ir para Workflows" (como toda tela da sidebar) e o grupo "Execuções
+  recentes": as 5 últimas, "Execução #id · workflow" com o estado na dica, abrindo a execução.

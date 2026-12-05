@@ -110,7 +110,7 @@ baixa".
 │          ├───────────────────────────────────────────────────┤
 │          │ TerminalPanel (quando aberto)                     │
 │          ├───────────────────────────────────────────────────┤
-│          │ StatusBar — 28px: Notion · Google · Jira · MCP    │
+│          │ StatusBar — 28px: Notion · Google · Jira · MCP …  │
 └──────────┴───────────────────────────────────────────────────┘
 Sobrepostos: message e modal do antd (App.useApp()), CommandPalette, NewTaskModal
 ```
@@ -180,7 +180,9 @@ As telas não têm mais botão "Voltar"; só os detalhes (tarefa e projeto) mant
 Faixa de 28px no pé da coluna de conteúdo, com indicadores passivos: Notion, Google Calendar e Jira
 (ponto + texto: sincronizando, sincronizado há X, não conectado, com erro) e o MCP (porta, parado
 ou desligado). Erro vira ponto vermelho com tooltip; clicar abre Configurações. À direita, a dica
-de que fechar a janela mantém o app na bandeja. Abaixo de `md` fica só o Notion. O estado inicial
+de que fechar a janela mantém o app na bandeja. Com execução de workflow ativa, aparece também
+"N rodando · N pausada · N na fila" (`Waypoints`), que abre a aba Execuções (ver
+`18-workflows.md`). Abaixo de `md` ficam só o Notion e as execuções. O estado inicial
 vem das configs (`notionGetConfig`, `gcalGetStatus`, `jiraGetStatus`, `mcpGetStatus`, relidas a
 cada troca de rota) e muda com os eventos de sync; as regras ficam em `integrationStatus.ts`
 (testado). Substituiu o banner `SyncNotification`.
@@ -198,6 +200,8 @@ atalho é do shell. Um `Modal` com campo de busca e lista navegável por setas e
   rodando.
 - **Projetos:** `listProjects` ao abrir a paleta, filtrado pelo nome (sem acento e caixa), até 5,
   abrindo `/project/<id>`; arquivado leva a dica "Arquivado".
+- **Execuções recentes:** `listWorkflowRuns({ limit: 5 })` ao abrir a paleta, "Execução #id ·
+  workflow" com o estado na dica, abrindo `/workflows/runs/<id>`.
 - **Páginas:** `searchPages`, até 5, abrindo `/notebooks?page=<id>`.
 
 A busca espera 150 ms sem digitar e descarta respostas atrasadas. A filtragem de comandos ignora
