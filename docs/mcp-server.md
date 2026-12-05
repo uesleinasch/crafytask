@@ -234,7 +234,8 @@ herdada do time) ou muda `working_dir`: com `total` o Claude Code roda com
 recusados na validação e nunca chegam à linha de comando.
 
 A delegação respeita os limites do time (padrão em `TEAM_DEFAULT_LIMITS`, `shared/teamTree.ts`):
-profundidade máxima (3), delegações por execução (10) e teto de gasto da execução (US$ 5). Só se
+profundidade máxima (3), delegações por execução (10, contando as sub-execuções de `run_workflow`)
+e teto de gasto da execução (US$ 5). Só se
 delega a subordinado direto, uma delegação por vez; passo que não pode delegar (sem subordinados,
 no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
 (`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das

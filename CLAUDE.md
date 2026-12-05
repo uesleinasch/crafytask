@@ -385,8 +385,10 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `workflowSchemas.ts` (zod). Renderer: `components/workflow/`, `components/teams/`, hooks
   `useWorkflows`, `useWorkflowRun`, `useTeams`, `useClaudeAgents`.
 - **Filas.** No máximo 2 execuções rodando no app (`MAX_CONCURRENT_RUNS`), uma por time e uma por
-  workflow fora de time (`runsToStart`); execução pausada segura a vez do time, não a vaga. Sub-execução
-  (disparada por um passo) não passa pela fila. Tarefa entregue ao time (`assignTeam`, único caminho
+  workflow fora de time (`runsToStart`); execução pausada segura a vez do time, não a vaga, e só
+  retoma com vaga (`resumeRefusal`; encerrar sempre pode). Sub-execução (disparada por um passo) não
+  passa pela fila; o limite de delegações conta a árvore da execução raiz (`countDelegations`).
+  Cancelar a fila (`cancelTeamQueue`) segue o recebimento por `followQueueCancel`. Tarefa entregue ao time (`assignTeam`, único caminho
   de `tasks.team_id`; tarefa bloqueada é recusada com `BLOCKED_FOR_TEAM`) põe os workflows de entrada
   na fila, em cadeia (`{{entrada}}` = saída da anterior) ou cada um sozinho, e move a tarefa por
   `changeTaskStatus`. Ao abrir o app, execuções `rodando`/`pausada` viram `falhou` (o estado da
@@ -401,8 +403,9 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `run_workflow` aos workflows do membro, esconde as tools de escrita do catálogo e recusa as
   destrutivas, a troca de time e qualquer `confirm_token` (`mcp/stepPolicy.ts`).
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
-  há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`).
-  Esses logs não entram no backup.
+  há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`),
+  com o plugin de skills de cada execução (`<run>/plugin`, `skillPluginDir`). Nada disso entra no
+  backup.
 - **Colunas locais.** `tasks.team_id`, `tasks.workflow_id` e tudo das tabelas de workflow/time não
   vão ao Notion nem ao Jira.
 - **Exclusão.** Workflow com execução ativa é recusado (apagar leva as execuções e os logs); time
@@ -416,7 +419,8 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   cancela a fila do time antigo (a execução em curso termina).
 - **Agenda.** `workflowSchedule.ts` + varredura por minuto (`startWorkflowScheduler`), só com o app
   aberto (a bandeja conta): perdidos rodam uma vez ao abrir; ligar, retomar ou mudar zera atrasos;
-  execução ativa ou grafo com erro pula a vez. `workflows.by_task` ("Pela task") decide se o
+  execução ativa ou grafo com erro pula a vez (pausada na faixa avisa uma vez por pausa); marca no
+  futuro (relógio para trás) recomeça a contagem. `workflows.by_task` ("Pela task") decide se o
   workflow aparece no campo Workflow da tarefa e no Rodar a partir dela.
 - **Binário do Claude Code.** `resolveClaudeBinary()`/`claudeBinary()` (workflowRunner) para toda
   chamada: o escolhido pelo usuário (`readClaudeBinaryPref`, em `app_prefs`) → locais comuns

@@ -170,7 +170,10 @@ descobertos no Claude Code, não só os já guardados.
   ou trocar o horário não dispara o que ficou para trás.
 - **Fila**: a run entra com origem `agenda` na fila do time ou do workflow, como as outras. Se o
   workflow já tem execução na fila, rodando ou pausada, a vez é pulada (e contada), para não
-  empilhar runs de um intervalo curto.
+  empilhar runs de um intervalo curto. Quando quem segura a vez é uma execução pausada (dele ou do
+  time), a primeira vez pulada avisa por notificação; as seguintes, da mesma pausa, não.
+- **Relógio para trás**: `last_scheduled_at` no futuro recomeça a contagem de agora, sem rodar;
+  antes a agenda congelava até o relógio passar da marca.
 - **Workflow com erro** no canvas: a vez é pulada, contada e avisada por notificação do sistema,
   com a mensagem do erro (`workflowGraphError`, a mesma validação do runner).
 - **Pasta**: a run agendada não tem task, então roda na pasta do workflow, do projeto dele, do time

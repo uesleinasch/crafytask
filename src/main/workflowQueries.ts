@@ -754,10 +754,26 @@ export function listRunSteps(db: SqliteLike, runId: number): WorkflowRunStep[] {
     .all(runId) as WorkflowRunStep[]
 }
 
+/** Conta na árvore inteira da execução raiz: sub-run de run_workflow não ganha um limite novo. */
 export function countDelegations(db: SqliteLike, runId: number): number {
   const row = db
     .prepare(
-      "SELECT COUNT(*) AS n FROM workflow_run_steps WHERE run_id = ? AND node_type = 'delegacao' AND status != 'recusada'"
+      `WITH RECURSIVE up(id, parent_step_id, level) AS (
+         SELECT id, parent_step_id, 0 FROM workflow_runs WHERE id = ?
+         UNION ALL
+         SELECT r.id, r.parent_step_id, up.level + 1 FROM up
+           JOIN workflow_run_steps s ON s.id = up.parent_step_id
+           JOIN workflow_runs r ON r.id = s.run_id
+       ),
+       tree(id) AS (
+         SELECT * FROM (SELECT id FROM up ORDER BY level DESC LIMIT 1)
+         UNION ALL
+         SELECT r.id FROM tree
+           JOIN workflow_run_steps s ON s.run_id = tree.id
+           JOIN workflow_runs r ON r.parent_step_id = s.id
+       )
+       SELECT COUNT(*) AS n FROM workflow_run_steps
+       WHERE run_id IN (SELECT id FROM tree) AND node_type = 'delegacao' AND status != 'recusada'`
     )
     .get(runId) as { n: number }
   return row.n

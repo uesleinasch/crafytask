@@ -10,8 +10,11 @@ import {
   loginShellPathCommand,
   onAbort,
   orphanStepGroups,
+  pausedInLane,
+  resumeRefusal,
   runWorkingDir,
   runsToStart,
+  skillPluginDir,
   skillPluginFiles,
   type QueuedRun
 } from './workflowRunPlan'
@@ -60,6 +63,45 @@ describe('runsToStart', () => {
 
   it('não começa nada com o app cheio', () => {
     expect(runsToStart([run(1, 'rodando', 1), run(2, 'rodando', 2), run(3, 'fila', 3)])).toEqual([])
+  })
+})
+
+describe('resumeRefusal', () => {
+  const continuar = { type: 'continuar' }
+
+  it('recusa retomar com o app no teto e deixa encerrar', () => {
+    const runs = [run(1, 'rodando', 1), run(2, 'rodando', 2), run(3, 'pausada', 3)]
+    expect(resumeRefusal(runs, 3, continuar)).toMatch(/Já há 2 execuções rodando/)
+    expect(resumeRefusal(runs, 3, { type: 'sair' })).not.toBeNull()
+    expect(resumeRefusal(runs, 3, { type: 'encerrar' })).toBeNull()
+  })
+
+  it('retoma com vaga, e sub-run não conta nem é barrada', () => {
+    const sub = { ...run(4, 'rodando', 4), parent_step_id: 9 }
+    expect(
+      resumeRefusal([run(1, 'rodando', 1), sub, run(3, 'pausada', 3)], 3, continuar)
+    ).toBeNull()
+    const pausedSub = { ...run(5, 'pausada', 5), parent_step_id: 9 }
+    expect(
+      resumeRefusal([run(1, 'rodando', 1), run(2, 'rodando', 2), pausedSub], 5, continuar)
+    ).toBeNull()
+  })
+})
+
+describe('pausedInLane', () => {
+  it('acha a pausada que segura o time ou o próprio workflow fora de time', () => {
+    const runs = [run(1, 'pausada', 1, 9), run(2, 'fila', 2, 9), run(3, 'pausada', 3)]
+    expect(pausedInLane({ workflow_id: 2, team_id: 9 }, runs)?.id).toBe(1)
+    expect(pausedInLane({ workflow_id: 3, team_id: null }, runs)?.id).toBe(3)
+    expect(pausedInLane({ workflow_id: 4, team_id: null }, runs)).toBeUndefined()
+    expect(pausedInLane({ workflow_id: 2, team_id: 8 }, runs)).toBeUndefined()
+  })
+})
+
+describe('skillPluginDir', () => {
+  it('uma pasta por execução, dentro da pasta que a poda apaga', () => {
+    expect(skillPluginDir('/d/workflow-runs', 7)).toBe(join('/d/workflow-runs', '7', 'plugin'))
+    expect(skillPluginDir('/d/workflow-runs', 8)).not.toBe(skillPluginDir('/d/workflow-runs', 7))
   })
 })
 
