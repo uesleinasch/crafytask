@@ -43,6 +43,29 @@ export function useWorkflows(): UseWorkflowsReturn {
   return { workflows, runs }
 }
 
+export function useWorkflowList(): Workflow[] | null {
+  const [workflows, setWorkflows] = useState<Workflow[] | null>(null)
+
+  useEffect(() => {
+    let stale = false
+    const reload = (): void =>
+      void window.api
+        .listWorkflows()
+        .then((list) => {
+          if (!stale) setWorkflows(list)
+        })
+        .catch((error) => console.error('Falha ao carregar os workflows:', error))
+    reload()
+    const off = window.api.onWorkflowsRefresh(reload)
+    return () => {
+      stale = true
+      off()
+    }
+  }, [])
+
+  return workflows
+}
+
 export function useWorkflowRuns(filters: WorkflowRunFilters): WorkflowRunSummary[] | null {
   const { showBoundary } = useErrorBoundary()
   const [runs, setRuns] = useState<WorkflowRunSummary[] | null>(null)

@@ -1636,7 +1636,7 @@ button.ct-health:focus-visible {
   min-width: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ant-color-border);
+  border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius-sm);
   background: var(--ant-color-bg-container);
   color: var(--ant-color-text);
@@ -1684,7 +1684,7 @@ button.ct-teamchip {
 }
 
 button.ct-teamchip:hover {
-  border-color: var(--ant-color-text-quaternary);
+  border-color: var(--ant-color-border);
 }
 
 button.ct-teamchip:hover .ct-teamchip-team {

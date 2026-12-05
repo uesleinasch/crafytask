@@ -55,7 +55,7 @@ export function NewTaskTeamPreview({
       style={{
         marginTop: 12,
         padding: '8px 12px',
-        border: `1px solid ${token.colorBorder}`,
+        border: `1px solid ${token.colorBorderSecondary}`,
         borderRadius: token.borderRadius
       }}
     >
@@ -248,7 +248,7 @@ export function TaskTeamSection({
                     {progress}
                   </Typography.Text>
                 ) : (
-                  secondary('Fila concluída')
+                  secondary(intake.state === 'marcada' ? 'Fila cancelada' : 'Fila concluída')
                 )
               })()
             : secondary('Ainda não recebida: use Enviar de novo ao time')}
@@ -283,7 +283,7 @@ export function TaskTeamSection({
         {intake && (
           <div
             style={{
-              border: `1px solid ${token.colorBorder}`,
+              border: `1px solid ${token.colorBorderSecondary}`,
               borderRadius: token.borderRadius,
               padding: 4
             }}
@@ -298,9 +298,11 @@ export function TaskTeamSection({
             title={
               !team.entries.length
                 ? 'O time não tem workflow de entrada ligado'
-                : active
-                  ? 'A fila desta tarefa ainda anda: o novo recebimento entra depois dela'
-                  : 'Roda de novo os workflows de entrada, na mesma ordem'
+                : task.is_blocked
+                  ? 'Tarefa bloqueada por dependências: conclua-as antes de enviar ao time'
+                  : active
+                    ? 'A fila desta tarefa ainda anda: o novo recebimento entra depois dela'
+                    : 'Roda de novo os workflows de entrada, na mesma ordem'
             }
           >
             <Button

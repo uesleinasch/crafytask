@@ -9,7 +9,6 @@ export interface TaskTeam {
   members: TeamMember[]
 }
 
-/** Time da tarefa, o recebimento mais recente e os workflows de entrada; null sem time. */
 export function useTaskTeam(taskId: number, teamId: number | null): TaskTeam | null {
   const [data, setData] = useState<TaskTeam | null>(null)
 

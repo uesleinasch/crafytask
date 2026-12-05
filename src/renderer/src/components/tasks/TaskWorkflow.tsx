@@ -131,12 +131,9 @@ export function TaskRunWorkflowModal({
     try {
       const created = await window.api.runWorkflow(input)
       onClose()
-      message.success({
-        content: active
-          ? `Execução #${created.id} na fila: ${workflow.name} já tem uma em andamento.`
-          : `Execução #${created.id} de ${workflow.name} disparada.`,
-        onClick: () => void navigate(`/workflows/runs/${created.id}`)
-      })
+      if (created.status === 'fila')
+        message.info(`Execução #${created.id} na fila. Ela aparece no Histórico da tarefa.`)
+      else void navigate(`/workflows/runs/${created.id}`)
     } catch (error) {
       message.error(`Não consegui rodar: ${errorMessage(error)}`)
     }

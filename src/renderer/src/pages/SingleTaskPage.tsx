@@ -29,7 +29,8 @@ import { TaskTimePanel } from '@renderer/components/tasks/TaskTimePanel'
 import { TaskDetailsPanel } from '@renderer/components/tasks/TaskDetailsPanel'
 import { TaskRelationsPanel } from '@renderer/components/tasks/TaskRelationsPanel'
 import { useWorkflowPrefs } from '@renderer/lib/workflowPrefs'
-import { useWorkflows } from '@renderer/hooks/useWorkflows'
+import { useWorkflowList } from '@renderer/hooks/useWorkflows'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { TaskTeamSection } from '@renderer/components/tasks/TaskTeamSection'
 import { TASK_TEAM_ANCHOR } from '@renderer/components/teams/teamWork'
 import { taskWorkflows } from '@renderer/components/workflow/workflowCentral'
@@ -79,7 +80,7 @@ export function SingleTaskPage(): React.JSX.Element {
   const [focus, setFocus] = useState(false)
   const [jiraFieldsOpen, setJiraFieldsOpen] = useState(false)
   const [runTarget, setRunTarget] = useState<Workflow | null>(null)
-  const { workflows } = useWorkflows()
+  const workflows = useWorkflowList()
   const taskTeam = useTaskTeam(taskId, task?.id === taskId ? (task.team_id ?? null) : null)
 
   const [syncingNotes, setSyncingNotes] = useState(false)
@@ -485,12 +486,14 @@ export function SingleTaskPage(): React.JSX.Element {
         onOpenJiraFields={() => setJiraFieldsOpen(true)}
         teamSection={<TaskTeamSection task={task} team={taskTeam} refreshTask={refreshTask} />}
         workflowSection={
-          <TaskWorkflowSection
-            task={task}
-            workflows={runnable}
-            refreshTask={refreshTask}
-            onRun={setRunTarget}
-          />
+          <RegionBoundary region="bloco Workflow" resetKeys={[task.id]}>
+            <TaskWorkflowSection
+              task={task}
+              workflows={runnable}
+              refreshTask={refreshTask}
+              onRun={setRunTarget}
+            />
+          </RegionBoundary>
         }
       />
     ),
@@ -512,11 +515,13 @@ export function SingleTaskPage(): React.JSX.Element {
         <JiraFieldsSheet taskId={task.id} open={jiraFieldsOpen} onOpenChange={setJiraFieldsOpen} />
       )}
       {runTarget && (
-        <TaskRunWorkflowModal
-          workflow={runTarget}
-          taskId={task.id}
-          onClose={() => setRunTarget(null)}
-        />
+        <RegionBoundary region="rodar workflow" resetKeys={[runTarget.id]}>
+          <TaskRunWorkflowModal
+            workflow={runTarget}
+            taskId={task.id}
+            onClose={() => setRunTarget(null)}
+          />
+        </RegionBoundary>
       )}
     </>
   )

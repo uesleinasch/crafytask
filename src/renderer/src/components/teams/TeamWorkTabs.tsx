@@ -110,7 +110,7 @@ function TaskLink({
   )
 }
 
-export function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element {
+function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element {
   const { token } = theme.useToken()
   const { mode } = useThemeSettings()
   const { label, icon: Icon, colors } = TASK_QUEUE[state]
