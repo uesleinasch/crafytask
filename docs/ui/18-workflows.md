@@ -125,9 +125,11 @@ partir de `xl`.
 Entrada (`{{entrada}}`), Task (só com o gatilho "Pela task" ligado ou quando o modal abre a
 partir de uma tarefa, que já vem escolhida; tasks ativas), e o resumo de
 pasta (com o caminho herdado do projeto ou do time quando o workflow não tem pasta própria), modelo,
-permissão e limite por passo. Com uma execução do workflow em andamento, avisa e o
-botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
-total" a cada vez. `Ctrl+Enter` roda.
+permissão e limite por passo. Modelo e permissão vazios no workflow herdam os do time
+(`effectiveRunSettings`, a mesma regra do runner); com time, Rodar só libera depois de carregá-lo.
+Com uma execução do workflow em andamento, avisa e o
+botão vira "Pôr na fila". Workflow com acesso total, próprio ou do time, exige marcar "Entendo e
+quero rodar com acesso total" a cada vez. `Ctrl+Enter` roda.
 
 A execução criada abre em `/workflows/runs/:id` (abaixo).
 
