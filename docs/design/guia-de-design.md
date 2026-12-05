@@ -349,7 +349,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   `render-process-gone` e `unresponsive`. Detalhes em
   [resiliência](pesquisa/05-resiliencia-e-responsividade.md).
 - **Falha de carga dentro da tela:** quando só um bloco não carrega (o time da tarefa, a entrada
-  do time no envio, a execução, o workflow no editor), ele mostra `LoadErrorAlert` (`Alert` de
+  do time no envio, a execução, o workflow no editor, o arquivo do Claude Code no agente e na skill), ele mostra `LoadErrorAlert` (`Alert` de
   aviso com `TriangleAlert`, "Não deu para carregar …", a mensagem do erro e "Tentar de novo"), sem
   derrubar a rota; "Tentar de novo" volta ao `Spin` enquanto tenta. Recarga por evento que falha
   mantém o dado na tela e avisa por `message` (um aviso por vez, sem empilhar): "Não deu para
@@ -1023,7 +1023,7 @@ Concluída e Só marcada.
   (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
   de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
   com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
-  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
   selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,

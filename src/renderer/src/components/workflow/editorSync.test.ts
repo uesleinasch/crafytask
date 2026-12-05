@@ -3,6 +3,7 @@ import {
   createSaveTracker,
   notFoundAsNull,
   remoteDecision,
+  sameCatalogItem,
   sameData,
   type SaveState
 } from './editorSync'
@@ -105,5 +106,37 @@ describe('notFoundAsNull', () => {
       'banco travado'
     )
     await expect(notFoundAsNull(Promise.resolve(3))).resolves.toBe(3)
+  })
+})
+
+describe('sameCatalogItem', () => {
+  const agent = {
+    id: 3,
+    name: 'revisor',
+    description: 'Revisa o diff',
+    instructions: 'Leia o diff.',
+    model: null,
+    allowed_tools: ['Read'],
+    skill_ids: [1],
+    team_id: null,
+    created_at: '2026-12-01 10:00:00',
+    updated_at: '2026-12-01 10:00:00'
+  }
+
+  it('ignora só os carimbos de data', () => {
+    expect(sameCatalogItem(agent, { ...agent, updated_at: '2026-12-05 09:00:00' })).toBe(true)
+    expect(sameCatalogItem(agent, { ...agent, instructions: 'Leia o diff e os testes.' })).toBe(
+      false
+    )
+    expect(sameCatalogItem(agent, { ...agent, skill_ids: [1, 2] })).toBe(false)
+  })
+
+  it('recarrega sem edição pendente e para no conflito com edição', () => {
+    const remote = { ...agent, name: 'revisor-pr', updated_at: '2026-12-05 09:00:00' }
+    expect(remoteDecision(agent, remote, false, sameCatalogItem)).toBe('recarregar')
+    expect(remoteDecision(agent, remote, true, sameCatalogItem)).toBe('conflito')
+    expect(
+      remoteDecision(agent, { ...agent, updated_at: '2026-12-05 09:00:00' }, true, sameCatalogItem)
+    ).toBe('nada')
   })
 })

@@ -9,6 +9,7 @@ import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
+import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
 import {
   CLAUDE_ITEM,
@@ -24,6 +25,7 @@ import {
   CatalogWorkspace,
   ClaudeFileBody,
   ClaudeFileSection,
+  ExternalChangeAlert,
   MarkdownEditor,
   SaveIndicator,
   UsageLink
@@ -66,7 +68,9 @@ export function SkillPage(): React.JSX.Element {
   const discovery = useClaudeDiscovery()
 
   const numericId = param && /^\d+$/.test(param) ? Number(param) : null
-  const byId = useCatalogItem(numericId, getSkill)
+  const item = useCatalogItem(numericId, getSkill, 'a skill')
+  const byId = item.data
+  const [revision, setRevision] = useState(0)
 
   let draft: SkillDraft | undefined
   let external: string | null = null
@@ -95,13 +99,18 @@ export function SkillPage(): React.JSX.Element {
       <PageContainer>
         {draft && agents && skills ? (
           <SkillEditor
-            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}`}
+            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}:${revision}`}
             skill={draft}
             isNew={param === NEW_ITEM}
             path={claude?.path ?? null}
             project={claude?.project ?? null}
             agents={agents}
             stored={draft.id === null ? undefined : skills.find((s) => s.id === draft.id)}
+            onReload={(remote) => {
+              if (numericId !== null) item.mutate(remote as AgentSkill)
+              setRevision((n) => n + 1)
+            }}
+            onGone={() => item.mutate(null)}
           />
         ) : (
           <CatalogMissing kind="skills" loading={loading} />
@@ -118,6 +127,8 @@ interface SkillEditorProps {
   project: string | null
   agents: Agent[]
   stored: AgentSkill | undefined
+  onReload: (remote: SkillDraft) => void
+  onGone: () => void
 }
 
 function SkillEditor({
@@ -126,7 +137,9 @@ function SkillEditor({
   path,
   project,
   agents,
-  stored
+  stored,
+  onReload,
+  onGone
 }: SkillEditorProps): React.JSX.Element {
   const { message } = App.useApp()
   const navigate = useNavigate()
@@ -139,12 +152,27 @@ function SkillEditor({
   const body = useRef(skill.body)
   const [teamId, setTeamId] = useState(skill.team_id)
   const [creating, setCreating] = useState(false)
+  const sync = useCatalogSync<SkillDraft>({
+    initial: skill,
+    local: (base) => ({ ...base, name: name.trim(), description, team_id: teamId }),
+    get: getSkill,
+    update: (id, patch) => window.api.updateSkill(id, patch),
+    save,
+    reload: onReload,
+    gone: onGone
+  })
 
   const persist = (
     patch: Partial<Pick<AgentSkill, 'name' | 'description' | 'body' | 'team_id'>>
   ): void => {
-    if (isNew || skill.id === null || readOnly) return
-    void save.track(window.api.updateSkill(skill.id, patch))
+    if (isNew || readOnly) return
+    void sync.write(patch)
+  }
+
+  const keepMine = async (): Promise<void> => {
+    sync.resolve(true)
+    await editorRef.current?.flushSave()
+    persist({ name: name.trim() || sync.base().name, description, team_id: teamId })
   }
 
   const create = async (): Promise<void> => {
@@ -232,19 +260,28 @@ function SkillEditor({
   return (
     <CatalogLayout
       alert={
-        readOnly && (
-          <Alert
-            type="info"
-            showIcon
-            icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
+        sync.conflict ? (
+          <ExternalChangeAlert
+            subject="Esta skill"
+            onReload={() => sync.resolve(false)}
+            onKeep={() => void keepMine()}
             style={{ marginBottom: 12 }}
-            title="Skill do Claude Code · só leitura"
-            description={
-              project
-                ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.`
-                : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.`
-            }
           />
+        ) : (
+          readOnly && (
+            <Alert
+              type="info"
+              showIcon
+              icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
+              style={{ marginBottom: 12 }}
+              title="Skill do Claude Code · só leitura"
+              description={
+                project
+                  ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.`
+                  : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.`
+              }
+            />
+          )
         )
       }
       header={
@@ -267,11 +304,11 @@ function SkillEditor({
           onNameCommit={() => {
             const next = name.trim()
             if (isNew) return
-            if (!next) setName(skill.name)
-            else if (next !== skill.name) persist({ name: next })
+            if (!next) setName(sync.base().name)
+            else if (next !== sync.base().name) persist({ name: next })
           }}
           onDescriptionCommit={() => {
-            if (description !== skill.description) persist({ description })
+            if (description !== sync.base().description) persist({ description })
           }}
           actions={actions}
         />
@@ -290,12 +327,13 @@ function SkillEditor({
               markdown={skill.body}
               placeholder="Escreva o passo a passo da skill: o que fazer, em que ordem e o que conferir. Digite / para ver os blocos."
               onChange={() => {
-                if (!isNew) save.markDirty()
+                if (isNew) return
+                sync.edited()
+                save.markDirty()
               }}
               onSave={async (markdown) => {
                 body.current = markdown
-                if (!isNew && skill.id !== null)
-                  await save.track(window.api.updateSkill(skill.id, { body: markdown }))
+                if (!isNew) await sync.write({ body: markdown }, true)
               }}
             />
           )}

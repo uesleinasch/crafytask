@@ -37,6 +37,7 @@ import {
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 import { ItemIcon, ProjectOrigin, SourceTag } from './CatalogTables'
 import { catalogTabRoute, type CatalogKind } from './catalog'
@@ -84,11 +85,13 @@ export function SaveIndicator({ state }: { state: SaveState }): React.JSX.Elemen
 export function ExternalChangeAlert({
   subject,
   onReload,
-  onKeep
+  onKeep,
+  style
 }: {
   subject: string
   onReload: () => void
   onKeep: () => void
+  style?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <Alert
@@ -106,6 +109,7 @@ export function ExternalChangeAlert({
           </Button>
         </Space>
       }
+      style={style}
     />
   )
 }
@@ -324,7 +328,7 @@ export function MarkdownEditor({
 
 export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Element {
   const [file, setFile] = useState<{ path: string; text: string } | null>(null)
-  const [error, setError] = useState<{ path: string; text: string } | null>(null)
+  const [error, setError] = useState<{ path: string; reason: unknown } | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!path) return
@@ -332,7 +336,7 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
     window.api
       .readClaudeItem(path)
       .then((text) => alive && setFile({ path, text }))
-      .catch((reason: unknown) => alive && setError({ path, text: errorMessage(reason) }))
+      .catch((reason: unknown) => alive && setError({ path, reason }))
     return () => {
       alive = false
     }
@@ -347,22 +351,13 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
   if (error?.path === path)
     return (
       <div style={{ padding: '20px 24px' }}>
-        <Alert
-          type="warning"
-          showIcon
-          title="Não consegui ler o arquivo do Claude Code"
-          description={error.text}
-          action={
-            <Button
-              size="small"
-              onClick={() => {
-                setError(null)
-                setAttempt((n) => n + 1)
-              }}
-            >
-              Tentar de novo
-            </Button>
-          }
+        <LoadErrorAlert
+          title="Não deu para carregar o arquivo do Claude Code"
+          error={error.reason}
+          onRetry={() => {
+            setError(null)
+            setAttempt((n) => n + 1)
+          }}
         />
       </div>
     )

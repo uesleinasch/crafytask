@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useErrorBoundary } from 'react-error-boundary'
 import type { AgentSkill } from '@shared/types'
+import { useLiveLoad } from './useLiveLoad'
+
+const listSkills = (): Promise<AgentSkill[]> => window.api.listSkills()
 
 export function useSkills(): AgentSkill[] | null {
-  const { showBoundary } = useErrorBoundary()
-  const [skills, setSkills] = useState<AgentSkill[] | null>(null)
-
-  const load = useCallback(async () => setSkills(await window.api.listSkills()), [])
-
-  useEffect(() => {
-    const reload = (): void => void load().catch(showBoundary)
-    reload()
-    return window.api.onWorkflowsRefresh(reload)
-  }, [load, showBoundary])
-
-  return skills
+  return (
+    useLiveLoad('skills', listSkills, { what: 'as skills', on: { workflows: true } }).data ?? null
+  )
 }
