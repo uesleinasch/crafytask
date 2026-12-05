@@ -174,7 +174,7 @@ function EntryTag({
       title={`${ref.position}º na entrada do time ${ref.team.name}, ${mode}. Roda quando o time recebe uma tarefa.`}
     >
       <Tag
-        bordered={false}
+        variant="filled"
         icon={<ArrowDownToLine {...ICON} />}
         style={{ margin: 0, flex: 'none' }}
       >

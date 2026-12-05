@@ -50,7 +50,7 @@ export function BlockPopover({
       onContextMenu={(e) => e.stopPropagation()}
     >
       <Flex align="center" gap={8}>
-        <Tag bordered={false} style={{ marginInlineEnd: 0 }}>
+        <Tag variant="filled" style={{ marginInlineEnd: 0 }}>
           {subject.kind === 'event' ? 'Tarefa com horário' : 'Bloco de tempo'}
         </Tag>
         {subject.gcal && (

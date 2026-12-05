@@ -593,7 +593,7 @@ export function TaskListView({
           </Typography.Text>
           <AntTag
             closable
-            bordered={false}
+            variant="filled"
             closeIcon={<X size={12} strokeWidth={1.75} aria-label="Tirar o filtro de time" />}
             onClose={() => setFilterValue((current) => ({ ...current, teamId: null }))}
             style={{ margin: 0, maxWidth: '100%', display: 'inline-flex', alignItems: 'center' }}

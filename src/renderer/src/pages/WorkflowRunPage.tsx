@@ -337,7 +337,7 @@ function RunScreen({
         type="warning"
         showIcon
         icon={<CirclePause {...ICON} />}
-        message={
+        title={
           paused
             ? `Pausada: o laço ${nodeTitle(paused.from)} → ${nodeTitle(paused.to)} chegou ao limite de ${paused.edge.max_loops} ${paused.edge.max_loops === 1 ? 'volta' : 'voltas'}.`
             : 'Pausada no limite do laço.'
@@ -415,7 +415,7 @@ function RunScreen({
         key="falhou"
         type="error"
         showIcon
-        message={
+        title={
           failed
             ? `Problema no nó ${stepTitle(failed, graph, members)}${failed.iteration > 0 ? ` (volta ${failed.iteration + 1})` : ''}`
             : 'A execução falhou'
@@ -456,7 +456,7 @@ function RunScreen({
         type="info"
         showIcon
         icon={<Clock {...ICON} />}
-        message={
+        title={
           wait.lane
             ? team
               ? `Esperando a vez no time ${team.name}`
@@ -485,7 +485,7 @@ function RunScreen({
         type="warning"
         showIcon
         icon={<Gauge {...ICON} />}
-        message={`Gasto perto do teto do time: ${formatUsd(cost)} de ${formatUsd(budget)}.`}
+        title={`Gasto perto do teto do time: ${formatUsd(cost)} de ${formatUsd(budget)}.`}
         description={`O próximo passo recebe só ${formatUsd(Math.max(0, budget - cost))} em --max-budget-usd. Suba o teto na configuração do time se precisar.`}
         action={
           team && (
@@ -503,7 +503,7 @@ function RunScreen({
         type="info"
         showIcon
         icon={<CircleSlash {...ICON} />}
-        message={`Limite de delegações atingido: ${counters.delegations} de ${team.max_delegations_per_run}.`}
+        title={`Limite de delegações atingido: ${counters.delegations} de ${team.max_delegations_per_run}.`}
         description="A próxima delegação é recusada com o motivo e o membro entrega o que tem. A execução segue."
       />
     )
@@ -514,7 +514,7 @@ function RunScreen({
         type="info"
         showIcon
         icon={<Ban {...ICON} />}
-        message="Execução cancelada"
+        title="Execução cancelada"
         description="Os passos que já rodaram e as transcrições ficam guardados por 7 dias."
       />
     )

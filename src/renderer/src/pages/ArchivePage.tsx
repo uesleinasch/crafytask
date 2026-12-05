@@ -590,7 +590,7 @@ export function ArchivePage(): React.JSX.Element {
             type="info"
             showIcon
             style={{ marginBottom: 12 }}
-            message={`${plural(oldCount, 'tarefa está', 'tarefas estão')} no arquivo há mais de um ano.`}
+            title={`${plural(oldCount, 'tarefa está', 'tarefas estão')} no arquivo há mais de um ano.`}
             action={
               <Button size="small" onClick={() => setPurge(12)}>
                 Revisar e limpar

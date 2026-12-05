@@ -357,7 +357,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
         <Alert
           type="info"
           showIcon
-          message="Para editar o organograma, use uma janela com pelo menos 768px. Aqui dá para ver."
+          title="Para editar o organograma, use uma janela com pelo menos 768px. Aqui dá para ver."
         />
       )}
       <div className="ct-wf-body narrow">{canvasRegion}</div>

@@ -808,7 +808,7 @@ function WorkflowEditor({
             <Alert
               type="info"
               showIcon
-              message="Para editar o canvas, use uma janela com pelo menos 768px. Aqui dá para ver, rodar e mudar as opções."
+              title="Para editar o canvas, use uma janela com pelo menos 768px. Aqui dá para ver, rodar e mudar as opções."
             />
           )}
           <div className="ct-wf-body narrow">{canvasRegion}</div>

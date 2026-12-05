@@ -51,7 +51,7 @@ function JiraSection({
       <Field label="Issue">
         <Flex gap={6} align="center" wrap="wrap">
           {task.jira_issue_type && (
-            <Tag bordered={false} style={{ margin: 0 }}>
+            <Tag variant="filled" style={{ margin: 0 }}>
               {task.jira_issue_type}
             </Tag>
           )}
@@ -231,7 +231,7 @@ function EnvironmentSection({ task, refreshTask }: TaskDetailsPanelProps): React
             <Typography.Text type="secondary">Nenhum</Typography.Text>
           )}
           {source === 'project' && (
-            <Tag bordered={false} style={{ margin: 0 }}>
+            <Tag variant="filled" style={{ margin: 0 }}>
               do projeto
             </Tag>
           )}

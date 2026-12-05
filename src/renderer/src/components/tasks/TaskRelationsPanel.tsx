@@ -411,7 +411,7 @@ function JiraChildIssues({
               <List.Item key={child.key} style={{ padding: '4px 0' }}>
                 <Flex gap={6} align="center" style={{ width: '100%', minWidth: 0 }}>
                   {child.issueType && (
-                    <Tag bordered={false} style={{ margin: 0, flex: 'none' }}>
+                    <Tag variant="filled" style={{ margin: 0, flex: 'none' }}>
                       {child.issueType}
                     </Tag>
                   )}

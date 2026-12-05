@@ -218,7 +218,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             key={issue.message}
             type={issue.level === 'erro' ? 'error' : 'warning'}
             showIcon
-            message={issue.message}
+            title={issue.message}
             style={{ marginBottom: 8 }}
           />
         ))}
@@ -298,7 +298,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
                 {subs.map((s) => (
                   <Tooltip key={s.id} title={roleOf(s)}>
                     <Tag
-                      bordered={false}
+                      variant="filled"
                       icon={<UserRound {...ICON} size={12} />}
                       style={{
                         margin: 0,
