@@ -221,7 +221,7 @@ em lote depois da W16, da W20 e da W22.
 | W17 Times e configuração (#1078)                     | Item Times, lista, tela do time com abas, aba Configuração                                          | W.24–W.27 |
 | W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro, Desfazer e Refazer                                     | W.28–W.29 |
 | W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |
-| W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37 |
+| W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37, W.49 |
 | W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
 | W23 Agendamento (#1084)                              | Gatilho Agenda nas opções, Pausar e Retomar agenda na central                                      | W.41      |
 | W26 Pasta, teto e modelo da Condição (#1087)         | Escolher pasta e Teto de gasto por passo nas opções, Modelo na Condição por IA                     | W.42–W.44 |

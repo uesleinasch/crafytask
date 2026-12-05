@@ -27,6 +27,8 @@ interface TaskDetailsPanelProps {
   task: Task
   refreshTask: () => Promise<void>
   onOpenJiraFields: () => void
+  teamSection?: React.ReactNode
+  workflowSection?: React.ReactNode
 }
 
 function JiraSection({
@@ -277,6 +279,8 @@ export function TaskDetailsPanel(props: TaskDetailsPanelProps): React.JSX.Elemen
   return (
     <Flex vertical gap={20}>
       {props.task.jira_key && <JiraSection {...props} />}
+      {props.teamSection}
+      {props.workflowSection}
       <GoogleSection {...props} />
       <EnvironmentSection {...props} />
     </Flex>

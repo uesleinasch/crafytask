@@ -82,6 +82,8 @@ interface TaskHeaderProps {
   onWorkingDirChange: () => Promise<void>
   onUpdate: (data: UpdateTaskInput) => Promise<void>
   onShowRelations: () => void
+  teamChip: React.ReactNode
+  runWorkflow: React.ReactNode
 }
 
 export function TaskHeader({
@@ -108,7 +110,9 @@ export function TaskHeader({
   onOpenJiraFields,
   onWorkingDirChange,
   onUpdate,
-  onShowRelations
+  onShowRelations,
+  teamChip,
+  runWorkflow
 }: TaskHeaderProps): React.JSX.Element {
   const navigate = useNavigate()
   const { token } = theme.useToken()
@@ -306,6 +310,7 @@ export function TaskHeader({
                 }
               })}
             />
+            {teamChip}
             <Tooltip title="Copiar número">
               <Tag
                 bordered={false}
@@ -412,6 +417,8 @@ export function TaskHeader({
               />
             </Tooltip>
           </div>
+
+          {runWorkflow}
 
           <Flex align="center" gap={4}>
             <ConfigProvider componentDisabled={readOnly}>

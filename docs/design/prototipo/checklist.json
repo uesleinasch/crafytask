@@ -2350,6 +2350,12 @@
           "quando o passo roda na pasta do projeto"
         ]
       }
+    },
+    {
+      "id": "W.49",
+      "fase": "W",
+      "titulo": "Tarefa com time conferida no app, claro e escuro: selo no cabeçalho (também estreito), destaque do bloco Time, blocos Time e Workflow e a Nova tarefa com time; nome do time e do workflow não vazam · W21 #1082",
+      "check": { "tipo": "manual" }
     }
   ]
 }

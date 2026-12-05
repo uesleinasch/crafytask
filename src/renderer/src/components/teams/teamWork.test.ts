@@ -6,6 +6,7 @@ import {
   entrySummary,
   groupIntakes,
   intakeOutcome,
+  intakeProgress,
   intakeState,
   latestIntakeByTask,
   moveItem,
@@ -190,5 +191,19 @@ describe('chainNote', () => {
 
   it('sem cadeia interrompida não há nota', () => {
     expect(chainNote(intake([run(1, 1, 1, 1, 'falhou'), run(2, 1, 1, 2, 'ok')]))).toBeNull()
+  })
+})
+
+describe('intakeProgress', () => {
+  it('diz a posição da run em curso, ou nada quando a fila acabou', () => {
+    const [andando] = groupIntakes(
+      [run(1, 9, 5, 1, 'ok'), run(2, 9, 5, 2, 'rodando'), run(3, 9, 5, 3, 'fila')],
+      []
+    )
+    expect(intakeProgress(andando)).toBe('2 de 3 · wf2')
+    const [espera] = groupIntakes([run(4, 10, 6, 1, 'fila'), run(5, 10, 6, 2, 'fila')], [])
+    expect(intakeProgress(espera)).toBe('1 de 2 · wf1')
+    const [fim] = groupIntakes([run(6, 11, 7, 1, 'ok'), run(7, 11, 7, 2, 'falhou')], [])
+    expect(intakeProgress(fim)).toBeNull()
   })
 })

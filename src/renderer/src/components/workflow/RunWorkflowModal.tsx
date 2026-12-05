@@ -26,6 +26,7 @@ interface RunWorkflowModalProps {
   workflow: Workflow | null
   active: WorkflowRunSummary | null
   blocked: string | null
+  presetTaskId?: number | null
   onClose: () => void
   onRun: (input: WorkflowRunInput) => Promise<void>
 }
@@ -34,6 +35,7 @@ export function RunWorkflowModal({
   workflow,
   active,
   blocked,
+  presetTaskId = null,
   onClose,
   onRun
 }: RunWorkflowModalProps): React.JSX.Element {
@@ -49,14 +51,14 @@ export function RunWorkflowModal({
 
   useEffect(() => {
     setInput('')
-    setTaskId(null)
+    setTaskId(presetTaskId)
     setAck(false)
     if (!workflow || !acceptsTask(workflow.graph)) return
     window.api
       .listActiveTasksLight()
       .then(setTasks)
       .catch((error) => console.error('Falha ao carregar as tasks:', error))
-  }, [workflow])
+  }, [workflow, presetTaskId])
 
   useEffect(() => {
     setInherited(undefined)
