@@ -14,6 +14,7 @@ export interface CatalogRow {
   model: string | null
   skill_ids: number[]
   path: string | null
+  project: string | null
 }
 
 export const NEW_ITEM = 'novo'
@@ -32,19 +33,24 @@ export function catalogRows(
   items: readonly CatalogItem[],
   found: readonly ClaudeItem[]
 ): CatalogRow[] {
-  const pathOf = new Map(found.map((item) => [item.name, item.path]))
+  const foundBy = new Map(found.map((item) => [item.name, item]))
   const stored = new Set(items.flatMap((i) => (i.source === 'claude' ? [i.external_name] : [])))
-  const rows: CatalogRow[] = items.map((i) => ({
-    key: `db-${i.id}`,
-    id: i.id,
-    name: i.name,
-    description: i.description,
-    source: i.source,
-    team_id: i.team_id,
-    model: 'model' in i ? i.model : null,
-    skill_ids: 'skill_ids' in i ? i.skill_ids : [],
-    path: i.source === 'claude' && i.external_name ? (pathOf.get(i.external_name) ?? null) : null
-  }))
+  const rows: CatalogRow[] = items.map((i) => {
+    const claude =
+      i.source === 'claude' && i.external_name ? foundBy.get(i.external_name) : undefined
+    return {
+      key: `db-${i.id}`,
+      id: i.id,
+      name: i.name,
+      description: i.description,
+      source: i.source,
+      team_id: i.team_id,
+      model: 'model' in i ? i.model : null,
+      skill_ids: 'skill_ids' in i ? i.skill_ids : [],
+      path: claude?.path ?? null,
+      project: claude?.project ?? null
+    }
+  })
   for (const item of found) {
     if (stored.has(item.name)) continue
     rows.push({
@@ -56,7 +62,8 @@ export function catalogRows(
       team_id: null,
       model: item.model,
       skill_ids: [],
-      path: item.path
+      path: item.path,
+      project: item.project
     })
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))

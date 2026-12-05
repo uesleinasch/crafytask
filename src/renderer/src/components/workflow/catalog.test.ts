@@ -27,13 +27,14 @@ function agent(over: Partial<Agent>): Agent {
   }
 }
 
-function found(name: string): ClaudeItem {
+function found(name: string, project: string | null = null): ClaudeItem {
   return {
     name,
     description: `d ${name}`,
     model: 'opus',
-    source: 'usuario',
+    source: project ? 'projeto' : 'usuario',
     plugin: null,
+    project,
     path: `/h/${name}.md`
   }
 }
@@ -45,12 +46,12 @@ describe('catalogRows', () => {
         agent({ id: 1, name: 'Revisor' }),
         agent({ id: 2, name: 'code-reviewer', source: 'claude', external_name: 'code-reviewer' })
       ],
-      [found('code-reviewer'), found('arquiteto')]
+      [found('code-reviewer', 'Loja'), found('arquiteto')]
     )
-    expect(rows.map((r) => [r.key, r.id, r.source, r.path])).toEqual([
-      ['claude-arquiteto', null, 'claude', '/h/arquiteto.md'],
-      ['db-2', 2, 'claude', '/h/code-reviewer.md'],
-      ['db-1', 1, 'local', null]
+    expect(rows.map((r) => [r.key, r.id, r.source, r.path, r.project])).toEqual([
+      ['claude-arquiteto', null, 'claude', '/h/arquiteto.md', null],
+      ['db-2', 2, 'claude', '/h/code-reviewer.md', 'Loja'],
+      ['db-1', 1, 'local', null, null]
     ])
     expect(rows[0].model).toBe('opus')
   })

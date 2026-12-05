@@ -327,7 +327,7 @@ export function WorkflowsPage(): React.JSX.Element {
         />
         <div style={{ flex: 1 }} />
         <Tooltip
-          title={`Procura ${agentsTab ? 'agentes' : 'skills'} em ~/.claude e nos plugins instalados`}
+          title={`Procura ${agentsTab ? 'agentes' : 'skills'} em ~/.claude, nas pastas dos projetos e nos plugins`}
         >
           <Button
             icon={<RefreshCw {...ICON} />}

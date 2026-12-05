@@ -33,6 +33,27 @@ export function SourceTag({ source }: { source: AgentSource }): React.JSX.Elemen
   )
 }
 
+export function ProjectOrigin({ project }: { project: string }): React.JSX.Element {
+  return (
+    <Typography.Text
+      type="secondary"
+      ellipsis={{ tooltip: `Da pasta do projeto ${project}` }}
+      style={{ fontSize: 12, display: 'block', minWidth: 0 }}
+    >
+      Projeto {project}
+    </Typography.Text>
+  )
+}
+
+function OriginCell({ row }: { row: CatalogRow }): React.JSX.Element {
+  return (
+    <div style={{ minWidth: 0 }}>
+      <SourceTag source={row.source} />
+      {row.project && <ProjectOrigin project={row.project} />}
+    </div>
+  )
+}
+
 export function ItemIcon({ icon: Icon }: { icon: LucideIcon }): React.JSX.Element {
   const { token } = theme.useToken()
   return (
@@ -205,7 +226,7 @@ export function AgentTable({
       title: 'Origem',
       key: 'source',
       width: 128,
-      render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
+      render: (_: unknown, r: CatalogRow) => <OriginCell row={r} />
     },
     ...(screens.xl
       ? [
@@ -369,7 +390,7 @@ export function SkillTable({
       title: 'Origem',
       key: 'source',
       width: 128,
-      render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
+      render: (_: unknown, r: CatalogRow) => <OriginCell row={r} />
     },
     ...(screens.xl
       ? [

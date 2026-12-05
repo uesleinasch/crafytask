@@ -36,7 +36,7 @@ import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
-import { ItemIcon, SourceTag } from './CatalogTables'
+import { ItemIcon, ProjectOrigin, SourceTag } from './CatalogTables'
 import { catalogTabRoute, type CatalogKind } from './catalog'
 import type { SaveState } from './useSaveState'
 
@@ -83,6 +83,7 @@ export interface CatalogHeaderProps {
   kind: CatalogKind
   icon: LucideIcon
   source: AgentSource
+  project?: string | null
   name: string
   description: string
   namePlaceholder: string
@@ -122,9 +123,14 @@ export function CatalogHeader(props: CatalogHeaderProps): React.JSX.Element {
       </Button>
       <Flex align="start" gap={16} wrap="wrap" style={{ marginTop: 12 }}>
         <div style={{ flex: '1 1 380px', minWidth: 0 }}>
-          <Flex align="center" gap={8} wrap="wrap">
+          <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0 }}>
             <ItemIcon icon={Icon} />
             <SourceTag source={props.source} />
+            {props.project && (
+              <div style={{ minWidth: 0, flex: '0 1 auto' }}>
+                <ProjectOrigin project={props.project} />
+              </div>
+            )}
           </Flex>
           {props.readOnly ? (
             <Typography.Text
