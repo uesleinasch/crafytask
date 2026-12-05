@@ -1908,7 +1908,7 @@ button.ct-teamchip:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   flex: 0 1 auto;
   min-width: 48px;
-  max-width: 420px;
+  max-width: 400px;
 }
 
 .ct-autow::after {
@@ -1924,6 +1924,9 @@ button.ct-teamchip:focus-visible {
 
 .ct-autow > input {
   grid-area: 1 / 1;
+  width: 0 !important;
+  min-width: calc(100% + 16px);
+  text-overflow: ellipsis;
 }
 
 .ct-wf-live {
