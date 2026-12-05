@@ -341,6 +341,24 @@ describe('runs', () => {
     expect(countDelegations(db, run.id)).toBe(2)
   })
 
+  it('conta as delegações da execução raiz e das sub-runs dela, de qualquer nível', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const root = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const step = createRunStep(db, { run_id: root.id, node_id: 'n1', node_type: 'membro' })
+    createRunStep(db, { run_id: root.id, node_id: 'n1', node_type: 'delegacao', depth: 1 })
+    const sub = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: step.id })
+    const subStep = createRunStep(db, { run_id: sub.id, node_id: 'n1', node_type: 'membro' })
+    createRunStep(db, { run_id: sub.id, node_id: 'n1', node_type: 'delegacao', depth: 1 })
+    const deep = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: subStep.id })
+    createRunStep(db, { run_id: deep.id, node_id: 'n1', node_type: 'delegacao', depth: 1 })
+    const unrelated = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    createRunStep(db, { run_id: unrelated.id, node_id: 'n1', node_type: 'delegacao' })
+
+    expect(countDelegations(db, root.id)).toBe(3)
+    expect(countDelegations(db, sub.id)).toBe(3)
+    expect(countDelegations(db, deep.id)).toBe(3)
+  })
+
   it('poda só runs encerradas há mais de 7 dias, com os logs dos passos', () => {
     const wf = createWorkflow(db, { name: 'W' })
     const old = createRun(db, { workflow_id: wf.id, origin: 'manual' })
