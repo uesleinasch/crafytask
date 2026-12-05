@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@shared/types'
 import {
   findClaudeBinary,
+  isClaudeVersionOutput,
+  LOGIN_SHELL_PATH_MARKER,
+  loginShellPath,
+  loginShellPathCommand,
   runWorkingDir,
   runsToStart,
   skillPluginFiles,
@@ -57,13 +61,71 @@ describe('runsToStart', () => {
 })
 
 describe('findClaudeBinary', () => {
+  const home = '/home/u'
+  const only =
+    (...paths: string[]) =>
+    (p: string): boolean =>
+      paths.includes(p)
+
   it('prefere ~/.local/bin e depois procura no PATH', () => {
-    const local = join('/home/u', '.local', 'bin', 'claude')
-    expect(findClaudeBinary('/home/u', '/usr/bin', (p) => p === local)).toBe(local)
-    expect(findClaudeBinary('/home/u', '/a::/usr/bin', (p) => p === '/usr/bin/claude')).toBe(
-      '/usr/bin/claude'
+    const local = join(home, '.local', 'bin', 'claude')
+    expect(findClaudeBinary({ home, pathEnv: '/opt/x', isExecutable: only(local) })).toBe(local)
+    expect(
+      findClaudeBinary({ home, pathEnv: '/a::/opt/x', isExecutable: only('/opt/x/claude') })
+    ).toBe('/opt/x/claude')
+    expect(findClaudeBinary({ home, pathEnv: '', isExecutable: () => false })).toBeNull()
+  })
+
+  it('acha instalações por npm, bun e volta fora do PATH', () => {
+    for (const dir of ['.claude/local', '.npm-global/bin', '.bun/bin', '.volta/bin']) {
+      const bin = join(home, dir, 'claude')
+      expect(findClaudeBinary({ home, pathEnv: '', isExecutable: only(bin) })).toBe(bin)
+    }
+    expect(
+      findClaudeBinary({ home, pathEnv: '', isExecutable: only('/usr/local/bin/claude') })
+    ).toBe('/usr/local/bin/claude')
+  })
+
+  it('procura no nvm da versão mais nova para a mais velha', () => {
+    const nvm = join(home, '.nvm', 'versions', 'node')
+    const bin = (v: string): string => join(nvm, v, 'bin', 'claude')
+    const listDir = (p: string): string[] => (p === nvm ? ['v9.1.0', 'v20.3.1', 'v18.0.0'] : [])
+    expect(
+      findClaudeBinary({
+        home,
+        pathEnv: '',
+        listDir,
+        isExecutable: only(bin('v9.1.0'), bin('v18.0.0'))
+      })
+    ).toBe(bin('v18.0.0'))
+  })
+
+  it('usa o binário escolhido enquanto ele for executável', () => {
+    const local = join(home, '.local', 'bin', 'claude')
+    const chosen = '/opt/claude/claude'
+    expect(findClaudeBinary({ home, pathEnv: '', chosen, isExecutable: only(chosen, local) })).toBe(
+      chosen
     )
-    expect(findClaudeBinary('/home/u', '', () => false)).toBeNull()
+    expect(findClaudeBinary({ home, pathEnv: '', chosen, isExecutable: only(local) })).toBe(local)
+  })
+})
+
+describe('loginShellPath', () => {
+  it('lê o PATH do shell de login ignorando o que o rc imprime', () => {
+    const out = `bem-vindo\n${LOGIN_SHELL_PATH_MARKER}/home/u/.nvm/bin:/usr/bin\n`
+    expect(loginShellPath(out)).toBe('/home/u/.nvm/bin:/usr/bin')
+    expect(loginShellPath('nada aqui')).toBe('')
+  })
+
+  it('o comando imprime a marca que a leitura procura', () => {
+    expect(loginShellPathCommand()).toContain(LOGIN_SHELL_PATH_MARKER)
+  })
+})
+
+describe('isClaudeVersionOutput', () => {
+  it('só aceita a saída do Claude Code', () => {
+    expect(isClaudeVersionOutput('2.1.337 (Claude Code)\n')).toBe(true)
+    expect(isClaudeVersionOutput('ls (GNU coreutils) 9.4')).toBe(false)
   })
 })
 

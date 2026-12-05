@@ -1,10 +1,11 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import {
   accessSync,
   constants,
   createWriteStream,
   existsSync,
   mkdirSync,
+  readdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -70,13 +71,22 @@ import {
   type ResumeAction
 } from './workflowEngine'
 import * as wq from './workflowQueries'
-import { findClaudeBinary, runWorkingDir, runsToStart, skillPluginFiles } from './workflowRunPlan'
+import {
+  findClaudeBinary,
+  loginShellPath,
+  loginShellPathCommand,
+  runWorkingDir,
+  runsToStart,
+  skillPluginFiles
+} from './workflowRunPlan'
+import { readClaudeBinaryPref } from './workflowPrefsStore'
 
 const KILL_GRACE_MS = 5000
 const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
 // Teto do "timeout" do MCP no passo de membro: delegate_to_member e run_workflow esperam o filho.
 const MEMBER_TOOL_TIMEOUT_MS = 6 * 60 * 60 * 1000
 const PROGRESS_INTERVAL_MS = 30_000
+const LOGIN_SHELL_TIMEOUT_MS = 5000
 const NO_DELEGATION: DelegationLimits = { max_delegation_depth: 0, max_delegations_per_run: 0 }
 
 type StepOptions = Omit<EngineOptions, 'signal'>
@@ -169,8 +179,47 @@ function isExecutable(path: string): boolean {
   }
 }
 
+function listDir(path: string): string[] {
+  try {
+    return readdirSync(path)
+  } catch {
+    return []
+  }
+}
+
+let loginShellPathEnv = ''
+let loginShellProbe: Promise<void> | null = null
+
 export function claudeBinary(): string | null {
-  return findClaudeBinary(homedir(), process.env.PATH ?? '', isExecutable)
+  return findClaudeBinary({
+    home: homedir(),
+    pathEnv: `${process.env.PATH ?? ''}:${loginShellPathEnv}`,
+    chosen: readClaudeBinaryPref(workflowDb()),
+    isExecutable,
+    listDir
+  })
+}
+
+function probeLoginShell(): Promise<void> {
+  return new Promise((resolve) => {
+    execFile(
+      process.env.SHELL || '/bin/sh',
+      ['-lic', loginShellPathCommand()],
+      { timeout: LOGIN_SHELL_TIMEOUT_MS, cwd: homedir() },
+      (_err, stdout) => {
+        loginShellPathEnv = loginShellPath(String(stdout ?? ''))
+        resolve()
+      }
+    )
+  })
+}
+
+export async function resolveClaudeBinary(retry = false): Promise<string | null> {
+  const found = claudeBinary()
+  if (found) return found
+  if (retry || !loginShellProbe) loginShellProbe = probeLoginShell()
+  await loginShellProbe
+  return claudeBinary()
 }
 
 function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -218,7 +267,9 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
   }
   const binary = claudeBinary()
   if (!binary) {
-    throw new Error('Não achei o Claude Code: instale-o em ~/.local/bin/claude ou no PATH.')
+    throw new Error(
+      'Não achei o Claude Code. Instale-o ou aponte o binário na central de Workflows.'
+    )
   }
   const task =
     run.task_id != null
@@ -968,6 +1019,12 @@ async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
 }
 
 function pump(): void {
+  if (stopping) return
+  if (claudeBinary()) return startQueued()
+  void resolveClaudeBinary().then(startQueued)
+}
+
+function startQueued(): void {
   if (stopping) return
   const runs = wq.listRuns(workflowDb(), { status: wq.ACTIVE_RUN_STATUSES })
   for (const id of runsToStart(runs)) void execute(id)

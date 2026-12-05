@@ -36,20 +36,62 @@ export function runsToStart(all: QueuedRun[], max = MAX_CONCURRENT_RUNS): number
   return start
 }
 
-export function findClaudeBinary(
+export interface ClaudeBinaryLookup {
+  home: string
+  pathEnv: string
+  chosen?: string | null
+  isExecutable: (path: string) => boolean
+  listDir?: (path: string) => string[]
+}
+
+export function claudeBinaryCandidates(
   home: string,
   pathEnv: string,
-  isExecutable: (path: string) => boolean
-): string | null {
-  const candidates = [
-    join(home, '.local', 'bin', 'claude'),
-    ...pathEnv
-      .split(':')
-      .filter(Boolean)
-      .map((dir) => join(dir, 'claude'))
+  listDir: (path: string) => string[] = () => []
+): string[] {
+  const nvm = join(home, '.nvm', 'versions', 'node')
+  const nvmBins = listDir(nvm)
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    .map((version) => join(nvm, version, 'bin'))
+  const dirs = [
+    join(home, '.local', 'bin'),
+    join(home, '.claude', 'local'),
+    join(home, '.npm-global', 'bin'),
+    join(home, '.bun', 'bin'),
+    join(home, '.volta', 'bin'),
+    ...nvmBins,
+    ...pathEnv.split(':').filter(Boolean),
+    '/usr/local/bin',
+    '/usr/bin'
   ]
-  return candidates.find(isExecutable) ?? null
+  return [...new Set(dirs.map((dir) => join(dir, 'claude')))]
 }
+
+export function findClaudeBinary({
+  home,
+  pathEnv,
+  chosen,
+  isExecutable,
+  listDir
+}: ClaudeBinaryLookup): string | null {
+  if (chosen && isExecutable(chosen)) return chosen
+  return claudeBinaryCandidates(home, pathEnv, listDir).find(isExecutable) ?? null
+}
+
+export const LOGIN_SHELL_PATH_MARKER = '__crafytask_path__'
+
+export const loginShellPathCommand = (): string =>
+  `printf '\\n${LOGIN_SHELL_PATH_MARKER}%s\\n' "$PATH"`
+
+export function loginShellPath(stdout: string): string {
+  const line = stdout
+    .split('\n')
+    .reverse()
+    .find((l) => l.startsWith(LOGIN_SHELL_PATH_MARKER))
+  return line ? line.slice(LOGIN_SHELL_PATH_MARKER.length).trim() : ''
+}
+
+export const isClaudeVersionOutput = (stdout: string): boolean => /\(Claude Code\)/.test(stdout)
 
 function slug(text: string): string {
   return text
