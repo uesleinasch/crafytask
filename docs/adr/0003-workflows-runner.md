@@ -192,6 +192,15 @@ sem chefe passa a ser líder.
   ter um líder só (`setTeamLeader`, `makeLeader`).
 - Apagar continua recusado para líder com subordinados.
 
+## Token do passo
+
+Cada passo fala com o MCP do app por um token próprio (`stepTokens` em `mcp/auth.ts`), emitido ao
+lançar o passo, gravado no arquivo do `--mcp-config` e revogado, com o arquivo apagado, quando o
+passo termina. O token só existe na memória do app. Com ele, o servidor sabe a execução, o passo, o
+membro, o time e a profundidade de quem chama: libera `my_team` e `delegate_to_member`, limita
+`run_workflow` aos workflows do membro, deixa `workflow_runs` só leitura e esconde as tools que
+escrevem workflows, agentes e times. Um passo não reescreve o que está rodando.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`
