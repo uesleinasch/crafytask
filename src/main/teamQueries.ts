@@ -1,0 +1,403 @@
+import type {
+  CreateTeamInput,
+  CreateTeamMemberInput,
+  Team,
+  TeamEntryWorkflow,
+  TeamEntryWorkflowInput,
+  TeamMember,
+  UpdateTeamInput,
+  UpdateTeamMemberInput,
+  WorkflowUsage
+} from '@shared/types'
+import { checkMemberRemoval, checkReportsTo, teamLeader, type OrgMember } from '@shared/teamTree'
+import type { SqliteLike } from './tagQueries'
+import { insertId, setFields } from './notebookQueries'
+import { ACTIVE_RUN_STATUSES, placeholders, usageNames } from './workflowQueries'
+
+export const TEAM_DEFAULT_LIMITS = {
+  max_delegation_depth: 3,
+  max_delegations_per_run: 10,
+  run_budget_usd: 5
+}
+
+// Os triggers limpam as colunas de time e membro que workflowQueries criou sem FOREIGN KEY.
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS agent_teams (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    color TEXT,
+    working_dir TEXT,
+    default_model TEXT,
+    permission_mode TEXT,
+    allowed_tools TEXT NOT NULL DEFAULT '[]',
+    max_delegation_depth INTEGER NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.max_delegation_depth},
+    max_delegations_per_run INTEGER NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.max_delegations_per_run},
+    run_budget_usd REAL NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.run_budget_usd},
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS team_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    responsibility TEXT NOT NULL DEFAULT '',
+    agent_id INTEGER,
+    reports_to_member_id INTEGER,
+    can_delegate INTEGER NOT NULL DEFAULT 1,
+    pos_x REAL NOT NULL DEFAULT 0,
+    pos_y REAL NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (team_id) REFERENCES agent_teams(id) ON DELETE CASCADE,
+    FOREIGN KEY (agent_id) REFERENCES agents(id),
+    FOREIGN KEY (reports_to_member_id) REFERENCES team_members(id) ON DELETE SET NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_team_members_team ON team_members(team_id)`,
+  `CREATE TABLE IF NOT EXISTS team_member_workflows (
+    member_id INTEGER NOT NULL,
+    workflow_id INTEGER NOT NULL,
+    PRIMARY KEY (member_id, workflow_id),
+    FOREIGN KEY (member_id) REFERENCES team_members(id) ON DELETE CASCADE,
+    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS team_entry_workflows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id INTEGER NOT NULL,
+    workflow_id INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'cadeia',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    UNIQUE (team_id, workflow_id),
+    FOREIGN KEY (team_id) REFERENCES agent_teams(id) ON DELETE CASCADE,
+    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
+  )`,
+  `CREATE TRIGGER IF NOT EXISTS agent_teams_clear_refs AFTER DELETE ON agent_teams BEGIN
+    UPDATE agents SET team_id = NULL WHERE team_id = OLD.id;
+    UPDATE agent_skills SET team_id = NULL WHERE team_id = OLD.id;
+    UPDATE workflows SET team_id = NULL WHERE team_id = OLD.id;
+    UPDATE workflow_runs SET team_id = NULL WHERE team_id = OLD.id;
+  END`,
+  `CREATE TRIGGER IF NOT EXISTS team_members_clear_refs AFTER DELETE ON team_members BEGIN
+    UPDATE workflow_run_steps SET member_id = NULL WHERE member_id = OLD.id;
+    UPDATE workflow_run_steps SET delegated_by_member_id = NULL
+      WHERE delegated_by_member_id = OLD.id;
+  END`
+]
+
+/** Roda depois de ensureWorkflowSchema: as tabelas daqui apontam para agents e workflows. */
+export function ensureTeamSchema(db: SqliteLike): void {
+  for (const sql of SCHEMA) db.prepare(sql).run()
+  const columns = db.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
+  if (!columns.some((c) => c.name === 'team_id')) {
+    db.prepare('ALTER TABLE tasks ADD COLUMN team_id INTEGER REFERENCES agent_teams(id)').run()
+  }
+  db.prepare('CREATE INDEX IF NOT EXISTS idx_tasks_team ON tasks(team_id)').run()
+}
+
+function requireText(value: string, message: string): string {
+  const trimmed = value.trim()
+  if (!trimmed) throw new Error(message)
+  return trimmed
+}
+
+function checkLimits(input: UpdateTeamInput): void {
+  const {
+    max_delegation_depth: depth,
+    max_delegations_per_run: count,
+    run_budget_usd: budget
+  } = input
+  if (depth !== undefined && !(Number.isInteger(depth) && depth >= 1)) {
+    throw new Error('A profundidade de delegação precisa ser um inteiro a partir de 1.')
+  }
+  if (count !== undefined && !(Number.isInteger(count) && count >= 0)) {
+    throw new Error('O máximo de delegações por execução precisa ser um inteiro a partir de 0.')
+  }
+  if (budget !== undefined && !(Number.isFinite(budget) && budget > 0)) {
+    throw new Error('O teto de gasto por execução precisa ser maior que zero.')
+  }
+}
+
+// ===================== TIMES =====================
+
+type TeamRow = Omit<Team, 'allowed_tools'> & { allowed_tools: string }
+
+function toTeam(row: TeamRow): Team {
+  return { ...row, allowed_tools: JSON.parse(row.allowed_tools) }
+}
+
+export function listTeams(db: SqliteLike): Team[] {
+  return (db.prepare('SELECT * FROM agent_teams ORDER BY name, id').all() as TeamRow[]).map(toTeam)
+}
+
+export function getTeam(db: SqliteLike, id: number): Team | undefined {
+  const row = db.prepare('SELECT * FROM agent_teams WHERE id = ?').get(id) as TeamRow | undefined
+  return row && toTeam(row)
+}
+
+export function createTeam(db: SqliteLike, input: CreateTeamInput): Team {
+  checkLimits(input)
+  const id = insertId(
+    db
+      .prepare(
+        `INSERT INTO agent_teams (name, color, working_dir, default_model, permission_mode,
+           allowed_tools, max_delegation_depth, max_delegations_per_run, run_budget_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        requireText(input.name, 'O nome do time não pode ficar vazio.'),
+        input.color ?? null,
+        input.working_dir ?? null,
+        input.default_model ?? null,
+        input.permission_mode ?? null,
+        JSON.stringify(input.allowed_tools ?? []),
+        input.max_delegation_depth ?? TEAM_DEFAULT_LIMITS.max_delegation_depth,
+        input.max_delegations_per_run ?? TEAM_DEFAULT_LIMITS.max_delegations_per_run,
+        input.run_budget_usd ?? TEAM_DEFAULT_LIMITS.run_budget_usd
+      )
+  )
+  return getTeam(db, id) as Team
+}
+
+export function updateTeam(db: SqliteLike, id: number, input: UpdateTeamInput): void {
+  checkLimits(input)
+  setFields(db, 'agent_teams', id, {
+    name:
+      input.name === undefined
+        ? undefined
+        : requireText(input.name, 'O nome do time não pode ficar vazio.'),
+    color: input.color,
+    working_dir: input.working_dir,
+    default_model: input.default_model,
+    permission_mode: input.permission_mode,
+    allowed_tools:
+      input.allowed_tools === undefined ? undefined : JSON.stringify(input.allowed_tools),
+    max_delegation_depth: input.max_delegation_depth,
+    max_delegations_per_run: input.max_delegations_per_run,
+    run_budget_usd: input.run_budget_usd
+  })
+}
+
+/** Recusa time com tarefas, workflows (do time ou com nó de membro dele) ou execução ativa. */
+export function deleteTeam(db: SqliteLike, id: number): void {
+  const tasks = db.prepare('SELECT COUNT(*) AS n FROM tasks WHERE team_id = ?').get(id) as {
+    n: number
+  }
+  if (tasks.n > 0) throw new Error(`O time tem ${tasks.n} tarefa(s) atrelada(s).`)
+  const workflows = db
+    .prepare(
+      `SELECT DISTINCT w.name FROM workflows w
+       WHERE w.team_id = ? OR EXISTS (
+         SELECT 1 FROM json_each(w.graph, '$.nodes') n
+         JOIN team_members m ON m.id = json_extract(n.value, '$.member_id')
+         WHERE m.team_id = ?)
+       ORDER BY w.name`
+    )
+    .all(id, id) as { name: string }[]
+  if (workflows.length > 0) {
+    throw new Error(`O time é usado pelos workflows: ${workflows.map((w) => w.name).join(', ')}.`)
+  }
+  const runs = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM workflow_runs
+       WHERE team_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
+    )
+    .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
+  if (runs.n > 0) throw new Error('O time tem execução na fila, rodando ou pausada.')
+  db.prepare('DELETE FROM agent_teams WHERE id = ?').run(id)
+}
+
+// ===================== MEMBROS =====================
+
+type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids'> & {
+  can_delegate: number
+  workflow_ids: string | null
+}
+
+const MEMBER_SELECT = `SELECT m.*, (
+    SELECT group_concat(workflow_id) FROM team_member_workflows WHERE member_id = m.id
+  ) AS workflow_ids FROM team_members m`
+
+function toMember(row: MemberRow): TeamMember {
+  return {
+    ...row,
+    can_delegate: row.can_delegate === 1,
+    workflow_ids: row.workflow_ids
+      ? row.workflow_ids
+          .split(',')
+          .map(Number)
+          .sort((a, b) => a - b)
+      : []
+  }
+}
+
+export function listMembers(db: SqliteLike, teamId: number): TeamMember[] {
+  return (
+    db.prepare(`${MEMBER_SELECT} WHERE m.team_id = ? ORDER BY m.id`).all(teamId) as MemberRow[]
+  ).map(toMember)
+}
+
+export function getMember(db: SqliteLike, id: number): TeamMember | undefined {
+  const row = db.prepare(`${MEMBER_SELECT} WHERE m.id = ?`).get(id) as MemberRow | undefined
+  return row && toMember(row)
+}
+
+/** O time inteiro, mais o chefe pedido quando ele é de outro time. */
+function orgOf(db: SqliteLike, teamId: number, extraId: number | null = null): OrgMember[] {
+  return db
+    .prepare(
+      'SELECT id, team_id, reports_to_member_id FROM team_members WHERE team_id = ? OR id = ?'
+    )
+    .all(teamId, extraId) as OrgMember[]
+}
+
+function assertReportsTo(
+  db: SqliteLike,
+  member: { id: number | null; team_id: number },
+  reportsTo: number | null
+): void {
+  const error = checkReportsTo(orgOf(db, member.team_id, reportsTo), member, reportsTo)
+  if (error) throw new Error(error)
+}
+
+function writeMemberWorkflows(db: SqliteLike, memberId: number, workflowIds: number[]): void {
+  db.prepare('DELETE FROM team_member_workflows WHERE member_id = ?').run(memberId)
+  const stmt = db.prepare(
+    'INSERT OR IGNORE INTO team_member_workflows (member_id, workflow_id) VALUES (?, ?)'
+  )
+  for (const workflowId of workflowIds) stmt.run(memberId, workflowId)
+}
+
+/** Sem `reports_to_member_id`, o membro novo responde ao líder (ou vira líder do time vazio). */
+export function createMember(db: SqliteLike, input: CreateTeamMemberInput): TeamMember {
+  const role = requireText(input.role, 'O cargo não pode ficar vazio.')
+  const reportsTo =
+    input.reports_to_member_id === undefined
+      ? (teamLeader(orgOf(db, input.team_id), input.team_id)?.id ?? null)
+      : input.reports_to_member_id
+  assertReportsTo(db, { id: null, team_id: input.team_id }, reportsTo)
+  let id = 0
+  db.transaction(() => {
+    id = insertId(
+      db
+        .prepare(
+          `INSERT INTO team_members (team_id, role, responsibility, agent_id,
+             reports_to_member_id, can_delegate, pos_x, pos_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          input.team_id,
+          role,
+          input.responsibility ?? '',
+          input.agent_id ?? null,
+          reportsTo,
+          input.can_delegate === false ? 0 : 1,
+          input.pos_x ?? 0,
+          input.pos_y ?? 0
+        )
+    )
+    writeMemberWorkflows(db, id, input.workflow_ids ?? [])
+  })()
+  return getMember(db, id) as TeamMember
+}
+
+export function updateMember(db: SqliteLike, id: number, input: UpdateTeamMemberInput): void {
+  const current = getMember(db, id)
+  if (!current) throw new Error('Membro não encontrado.')
+  if (input.reports_to_member_id !== undefined) {
+    assertReportsTo(db, current, input.reports_to_member_id)
+  }
+  db.transaction(() => {
+    setFields(db, 'team_members', id, {
+      role:
+        input.role === undefined
+          ? undefined
+          : requireText(input.role, 'O cargo não pode ficar vazio.'),
+      responsibility: input.responsibility,
+      agent_id: input.agent_id,
+      reports_to_member_id: input.reports_to_member_id,
+      can_delegate: input.can_delegate === undefined ? undefined : input.can_delegate ? 1 : 0,
+      pos_x: input.pos_x,
+      pos_y: input.pos_y
+    })
+    if (input.workflow_ids) writeMemberWorkflows(db, id, input.workflow_ids)
+  })()
+}
+
+/** O membro vai para o topo e o líder atual passa a responder a ele. */
+export function setTeamLeader(db: SqliteLike, memberId: number): void {
+  const member = getMember(db, memberId)
+  if (!member) throw new Error('Membro não encontrado.')
+  const leader = teamLeader(orgOf(db, member.team_id), member.team_id)
+  if (!leader || leader.id === memberId) return
+  db.transaction(() => {
+    const stmt = db.prepare(
+      'UPDATE team_members SET reports_to_member_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    )
+    stmt.run(memberId, leader.id)
+    stmt.run(null, memberId)
+  })()
+}
+
+/** Nós de workflow que chamam o membro. Cópias de grafo nas runs não contam. */
+export function memberUsage(db: SqliteLike, memberId: number): WorkflowUsage[] {
+  return db
+    .prepare(
+      `SELECT w.id AS workflow_id, w.name AS workflow_name, json_extract(n.value, '$.id') AS node_id
+       FROM workflows w, json_each(w.graph, '$.nodes') n
+       WHERE json_extract(n.value, '$.member_id') = ?
+       ORDER BY w.name, w.id`
+    )
+    .all(memberId) as WorkflowUsage[]
+}
+
+/** Os subordinados diretos passam ao chefe do membro. */
+export function deleteMember(db: SqliteLike, id: number): void {
+  const member = getMember(db, id)
+  if (!member) throw new Error('Membro não encontrado.')
+  const usage = memberUsage(db, id)
+  if (usage.length > 0) {
+    throw new Error(`O membro está em uso nos workflows: ${usageNames(usage)}.`)
+  }
+  const error = checkMemberRemoval(orgOf(db, member.team_id), id)
+  if (error) throw new Error(error)
+  db.transaction(() => {
+    db.prepare(
+      `UPDATE team_members SET reports_to_member_id = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE reports_to_member_id = ?`
+    ).run(member.reports_to_member_id, id)
+    db.prepare('DELETE FROM team_members WHERE id = ?').run(id)
+  })()
+}
+
+// ===================== WORKFLOWS DE ENTRADA =====================
+
+export function listEntryWorkflows(db: SqliteLike, teamId: number): TeamEntryWorkflow[] {
+  const rows = db
+    .prepare(
+      `SELECT e.id, e.team_id, e.workflow_id, w.name AS workflow_name, e.position, e.mode, e.enabled
+       FROM team_entry_workflows e JOIN workflows w ON w.id = e.workflow_id
+       WHERE e.team_id = ? ORDER BY e.position, e.id`
+    )
+    .all(teamId) as (Omit<TeamEntryWorkflow, 'enabled'> & { enabled: number })[]
+  return rows.map((r) => ({ ...r, enabled: r.enabled === 1 }))
+}
+
+/** Troca a lista inteira; a ordem do array vira a ordem da fila. */
+export function setEntryWorkflows(
+  db: SqliteLike,
+  teamId: number,
+  entries: TeamEntryWorkflowInput[]
+): void {
+  if (new Set(entries.map((e) => e.workflow_id)).size !== entries.length) {
+    throw new Error('Cada workflow entra uma vez só na lista do time.')
+  }
+  db.transaction(() => {
+    db.prepare('DELETE FROM team_entry_workflows WHERE team_id = ?').run(teamId)
+    const stmt = db.prepare(
+      `INSERT INTO team_entry_workflows (team_id, workflow_id, position, mode, enabled)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    entries.forEach((e, i) =>
+      stmt.run(teamId, e.workflow_id, i, e.mode ?? 'cadeia', e.enabled === false ? 0 : 1)
+    )
+  })()
+}

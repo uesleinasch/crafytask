@@ -1,0 +1,257 @@
+import { DatabaseSync } from 'node:sqlite'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { WorkflowGraph } from '@shared/types'
+import {
+  TEAM_DEFAULT_LIMITS,
+  createMember,
+  createTeam,
+  deleteMember,
+  deleteTeam,
+  ensureTeamSchema,
+  getMember,
+  getTeam,
+  listEntryWorkflows,
+  listMembers,
+  memberUsage,
+  setEntryWorkflows,
+  setTeamLeader,
+  updateMember,
+  updateTeam
+} from './teamQueries'
+import {
+  agentMembers,
+  createAgent,
+  createRun,
+  createRunStep,
+  createSkill,
+  createWorkflow,
+  deleteAgent,
+  deleteWorkflow,
+  ensureWorkflowSchema,
+  getAgent,
+  getRunStep,
+  getSkill,
+  updateRun
+} from './workflowQueries'
+import type { SqliteLike } from './tagQueries'
+
+function adapt(raw: DatabaseSync): SqliteLike {
+  return {
+    prepare: (sql) => raw.prepare(sql),
+    transaction: (fn) => () => {
+      raw.exec('BEGIN')
+      try {
+        fn()
+        raw.exec('COMMIT')
+      } catch (error) {
+        raw.exec('ROLLBACK')
+        throw error
+      }
+    }
+  }
+}
+
+let raw: DatabaseSync
+let db: SqliteLike
+
+beforeEach(() => {
+  raw = new DatabaseSync(':memory:')
+  raw.exec(`
+    CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+  `)
+  db = adapt(raw)
+  ensureWorkflowSchema(db)
+  ensureTeamSchema(db)
+})
+
+function memberGraph(memberId: number): WorkflowGraph {
+  return {
+    nodes: [
+      { id: 'inicio', type: 'inicio', position: { x: 0, y: 0 } },
+      { id: 'm1', type: 'membro', position: { x: 1, y: 0 }, member_id: memberId }
+    ],
+    edges: [{ id: 'e1', source: 'inicio', target: 'm1' }]
+  }
+}
+
+function orgOfTeam(teamId: number): Record<string, number | null> {
+  return Object.fromEntries(listMembers(db, teamId).map((m) => [m.role, m.reports_to_member_id]))
+}
+
+describe('ensureTeamSchema', () => {
+  it('roda duas vezes sem erro e adiciona tasks.team_id uma vez', () => {
+    ensureTeamSchema(db)
+    const columns = raw.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
+    expect(columns.filter((c) => c.name === 'team_id')).toHaveLength(1)
+  })
+})
+
+describe('times', () => {
+  it('nasce com os limites de fábrica e aceita editar', () => {
+    const team = createTeam(db, { name: ' Produto ' })
+    expect(team).toMatchObject({ name: 'Produto', allowed_tools: [], ...TEAM_DEFAULT_LIMITS })
+    expect(TEAM_DEFAULT_LIMITS).toEqual({
+      max_delegation_depth: 3,
+      max_delegations_per_run: 10,
+      run_budget_usd: 5
+    })
+    updateTeam(db, team.id, { run_budget_usd: 2.5, allowed_tools: ['Read'] })
+    expect(getTeam(db, team.id)).toMatchObject({ run_budget_usd: 2.5, allowed_tools: ['Read'] })
+  })
+
+  it('recusa nome vazio e limites inválidos', () => {
+    expect(() => createTeam(db, { name: ' ' })).toThrow(/vazio/)
+    const team = createTeam(db, { name: 'T' })
+    expect(() => updateTeam(db, team.id, { max_delegation_depth: 0 })).toThrow(/profundidade/)
+    expect(() => updateTeam(db, team.id, { max_delegations_per_run: 1.5 })).toThrow(/delegações/)
+    expect(() => updateTeam(db, team.id, { run_budget_usd: 0 })).toThrow(/teto/)
+  })
+
+  it('recusa apagar time com tarefa atrelada', () => {
+    const team = createTeam(db, { name: 'T' })
+    raw.prepare("INSERT INTO tasks (name, team_id) VALUES ('t', ?)").run(team.id)
+    expect(() => deleteTeam(db, team.id)).toThrow(/1 tarefa/)
+  })
+
+  it('recusa apagar time com workflow do time ou com nó de membro dele', () => {
+    const team = createTeam(db, { name: 'T' })
+    const wf = createWorkflow(db, { name: 'Do time', team_id: team.id })
+    expect(() => deleteTeam(db, team.id)).toThrow(/Do time/)
+    deleteWorkflow(db, wf.id)
+
+    const member = createMember(db, { team_id: team.id, role: 'CEO' })
+    createWorkflow(db, { name: 'Global', graph: memberGraph(member.id) })
+    expect(() => deleteTeam(db, team.id)).toThrow(/Global/)
+  })
+
+  it('recusa apagar time com execução ativa', () => {
+    const team = createTeam(db, { name: 'T' })
+    const wf = createWorkflow(db, { name: 'Global' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'time', team_id: team.id })
+    updateRun(db, run.id, { status: 'rodando' })
+    expect(() => deleteTeam(db, team.id)).toThrow(/execução/)
+    updateRun(db, run.id, { status: 'ok' })
+    deleteTeam(db, team.id)
+    expect(getTeam(db, team.id)).toBeUndefined()
+  })
+
+  it('apagar o time apaga membros e solta agentes, skills, runs e passos', () => {
+    const team = createTeam(db, { name: 'T' })
+    const agent = createAgent(db, { name: 'Dev', team_id: team.id })
+    const skill = createSkill(db, { name: 'Revisar', team_id: team.id })
+    const member = createMember(db, { team_id: team.id, role: 'CEO', agent_id: agent.id })
+    const wf = createWorkflow(db, { name: 'Global' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'time', team_id: team.id })
+    const step = createRunStep(db, { run_id: run.id, node_type: 'delegacao', member_id: member.id })
+    updateRun(db, run.id, { status: 'cancelada' })
+
+    deleteTeam(db, team.id)
+    expect(listMembers(db, team.id)).toEqual([])
+    expect(getAgent(db, agent.id)?.team_id).toBeNull()
+    expect(getSkill(db, skill.id)?.team_id).toBeNull()
+    expect(raw.prepare('SELECT team_id FROM workflow_runs').get()).toEqual({ team_id: null })
+    expect(getRunStep(db, step.id)?.member_id).toBeNull()
+  })
+})
+
+describe('membros', () => {
+  it('o primeiro vira líder e os próximos respondem a ele', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO', workflow_ids: [] })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    expect(ceo.reports_to_member_id).toBeNull()
+    expect(dev).toMatchObject({ reports_to_member_id: ceo.id, can_delegate: true })
+  })
+
+  it('recusa segundo líder, ciclo e chefe de outro time', () => {
+    const team = createTeam(db, { name: 'T' })
+    const other = createTeam(db, { name: 'Outro' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    const boss = createMember(db, { team_id: other.id, role: 'Chefe' })
+    expect(() =>
+      createMember(db, { team_id: team.id, role: 'X', reports_to_member_id: null })
+    ).toThrow(/líder/)
+    expect(() => updateMember(db, ceo.id, { reports_to_member_id: dev.id })).toThrow(/ciclo/)
+    expect(() =>
+      createMember(db, { team_id: team.id, role: 'X', reports_to_member_id: boss.id })
+    ).toThrow(/mesmo time/)
+    expect(() => createMember(db, { team_id: team.id, role: ' ' })).toThrow(/cargo/)
+  })
+
+  it('guarda os workflows que o membro pode disparar', () => {
+    const team = createTeam(db, { name: 'T' })
+    const w1 = createWorkflow(db, { name: 'A' })
+    const w2 = createWorkflow(db, { name: 'B' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO', workflow_ids: [w2.id, w1.id] })
+    expect(ceo.workflow_ids).toEqual([w1.id, w2.id])
+    updateMember(db, ceo.id, { workflow_ids: [w2.id], can_delegate: false })
+    expect(getMember(db, ceo.id)).toMatchObject({ workflow_ids: [w2.id], can_delegate: false })
+    deleteWorkflow(db, w2.id)
+    expect(getMember(db, ceo.id)?.workflow_ids).toEqual([])
+  })
+
+  it('promove outro membro a líder', () => {
+    const team = createTeam(db, { name: 'T' })
+    createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    setTeamLeader(db, dev.id)
+    expect(orgOfTeam(team.id)).toEqual({ CEO: dev.id, Dev: null })
+  })
+
+  it('apagar membro passa os subordinados ao chefe dele', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const arq = createMember(db, { team_id: team.id, role: 'Arquiteto' })
+    createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: arq.id })
+    deleteMember(db, arq.id)
+    expect(orgOfTeam(team.id)).toEqual({ CEO: null, Dev: ceo.id })
+  })
+
+  it('recusa apagar líder com subordinados e membro usado em nó', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    expect(() => deleteMember(db, ceo.id)).toThrow(/líder/)
+
+    createWorkflow(db, { name: 'Entrega', team_id: team.id, graph: memberGraph(dev.id) })
+    expect(memberUsage(db, dev.id)).toEqual([
+      expect.objectContaining({ workflow_name: 'Entrega', node_id: 'm1' })
+    ])
+    expect(() => deleteMember(db, dev.id)).toThrow(/Entrega/)
+  })
+
+  it('o agente usado por membro não pode ser apagado', () => {
+    const team = createTeam(db, { name: 'Produto' })
+    const agent = createAgent(db, { name: 'Dev' })
+    const member = createMember(db, { team_id: team.id, role: 'CEO', agent_id: agent.id })
+    expect(agentMembers(db, agent.id)).toEqual([
+      { member_id: member.id, role: 'CEO', team_id: team.id, team_name: 'Produto' }
+    ])
+    expect(() => deleteAgent(db, agent.id)).toThrow(/CEO \(Produto\)/)
+    deleteMember(db, member.id)
+    deleteAgent(db, agent.id)
+    expect(getAgent(db, agent.id)).toBeUndefined()
+  })
+})
+
+describe('workflows de entrada', () => {
+  it('troca a lista mantendo a ordem e recusa workflow repetido', () => {
+    const team = createTeam(db, { name: 'T' })
+    const w1 = createWorkflow(db, { name: 'Triagem' })
+    const w2 = createWorkflow(db, { name: 'Revisão' })
+    setEntryWorkflows(db, team.id, [
+      { workflow_id: w2.id, mode: 'isolado' },
+      { workflow_id: w1.id, enabled: false }
+    ])
+    expect(listEntryWorkflows(db, team.id)).toMatchObject([
+      { workflow_name: 'Revisão', position: 0, mode: 'isolado', enabled: true },
+      { workflow_name: 'Triagem', position: 1, mode: 'cadeia', enabled: false }
+    ])
+    expect(() =>
+      setEntryWorkflows(db, team.id, [{ workflow_id: w1.id }, { workflow_id: w1.id }])
+    ).toThrow(/uma vez/)
+    expect(listEntryWorkflows(db, team.id)).toHaveLength(2)
+  })
+})

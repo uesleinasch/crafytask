@@ -1222,3 +1222,86 @@ export interface WorkflowUsage {
   workflow_name: string
   node_id: string
 }
+
+// ===================== TIMES =====================
+
+export interface Team {
+  id: number
+  name: string
+  color: string | null
+  working_dir: string | null
+  default_model: string | null
+  permission_mode: string | null
+  allowed_tools: string[]
+  max_delegation_depth: number
+  max_delegations_per_run: number
+  run_budget_usd: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateTeamInput {
+  name: string
+  color?: string | null
+  working_dir?: string | null
+  default_model?: string | null
+  permission_mode?: string | null
+  allowed_tools?: string[]
+  max_delegation_depth?: number
+  max_delegations_per_run?: number
+  run_budget_usd?: number
+}
+
+export type UpdateTeamInput = Partial<CreateTeamInput>
+
+export interface TeamMember {
+  id: number
+  team_id: number
+  role: string
+  responsibility: string
+  agent_id: number | null
+  reports_to_member_id: number | null
+  can_delegate: boolean
+  pos_x: number
+  pos_y: number
+  workflow_ids: number[]
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateTeamMemberInput {
+  team_id: number
+  role: string
+  responsibility?: string
+  agent_id?: number | null
+  reports_to_member_id?: number | null
+  can_delegate?: boolean
+  pos_x?: number
+  pos_y?: number
+  workflow_ids?: number[]
+}
+
+export type UpdateTeamMemberInput = Partial<Omit<CreateTeamMemberInput, 'team_id'>>
+
+export interface TeamEntryWorkflow {
+  id: number
+  team_id: number
+  workflow_id: number
+  workflow_name: string
+  position: number
+  mode: TeamIntakeMode
+  enabled: boolean
+}
+
+export interface TeamEntryWorkflowInput {
+  workflow_id: number
+  mode?: TeamIntakeMode
+  enabled?: boolean
+}
+
+export interface AgentMemberUsage {
+  member_id: number
+  role: string
+  team_id: number
+  team_name: string
+}

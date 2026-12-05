@@ -72,6 +72,7 @@ import {
 } from './contextQueries'
 import { ensureNotebookSchema } from './notebookQueries'
 import { ensureWorkflowSchema } from './workflowQueries'
+import { ensureTeamSchema } from './teamQueries'
 import {
   ensurePrefsSchema,
   readAppPrefs,
@@ -519,6 +520,7 @@ export function initDatabase(): void {
   ensurePrefsSchema(tagDb())
   ensureMilestoneSchema(tagDb())
   ensureWorkflowSchema(tagDb())
+  ensureTeamSchema(tagDb())
 }
 
 // ===================== MIGRAÇÃO: someday status =====================
