@@ -77,6 +77,7 @@ export function screenTitle(pathname: string): string {
   if (pathname.startsWith('/project/')) return 'Projeto'
   if (pathname.startsWith('/workflows/agents/')) return 'Agente'
   if (pathname.startsWith('/workflows/skills/')) return 'Skill'
+  if (/^\/workflows\/\d+/.test(pathname)) return 'Workflow'
   const key = navKeyFor(pathname)
   return ALL_ROUTES.find((item) => item.key === key)?.label ?? 'CrafyTask'
 }
