@@ -241,6 +241,22 @@ com `-`, para nenhum virar flag do Claude Code.
 - `stopMcpServer` fecha as conexões abertas (`closeAllConnections`): uma delegação esperando o
   subordinado segura a requisição por horas, e `http.Server.close()` esperaria por ela.
 
+## Skills do passo e cópia do organograma
+
+- **Skills do passo**: o passo recebe só as skills locais do agente dele (vínculo N:N feito na
+  edição do agente) mais as extras do nó (`skill_ids`), entre as que o time da execução enxerga
+  (globais ou do time). `stepSkills` (`workflowRunPlan.ts`) escolhe; o runner grava o plugin numa
+  pasta por passo (`skillPluginDir(runsDir, runId, stepId)` = `<execução>/<passo>.plugin`), apagada
+  com a execução na poda. Delegação usa as skills do agente do membro; Instrução, sem agente, não
+  leva skill local. Skill com origem `claude` vinculada não muda nada: o Claude Code já enxerga
+  todas as instaladas e o runner não as esconde.
+- **Organograma**: `createRun` grava `team_snapshot` (membros com cargo, chefe, "pode delegar",
+  agente e instruções dele) em toda execução de time, inclusive sub-execução e recebimento. A tela
+  da execução e o `workflow_runs` do MCP leem os cargos dessa cópia; execução antiga, sem cópia, cai
+  nos membros de hoje. Apagar membro não zera mais `member_id` nos passos (o gatilho
+  `team_members_clear_refs` saiu): o id não é reusado (`AUTOINCREMENT`) e a cópia ainda o resolve.
+  O runner continua usando o organograma vivo para delegar.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`

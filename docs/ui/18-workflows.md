@@ -270,6 +270,9 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   Prompt (Instrução na delegação; o prompt já com as variáveis trocadas) e Saída; a aba escolhida
   vale para o próximo passo aberto. A recusada mostra o motivo; ela é um passo `recusada` gravado
   pelo runner, fora da contagem do limite de delegações.
+- **Membros**: cargos no canvas, nos passos e em "Delegado por" vêm da cópia do organograma
+  guardada na run (`team_snapshot`, `runMembers` em `runView.ts`), então membro apagado ou cargo
+  renomeado depois não muda a execução antiga. Run de antes da cópia usa os membros de hoje do time.
 - **Abrir no terminal**: abre o terminal embutido da task da execução (ou do projeto do workflow) e
   roda `cd <pasta da execução> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
   A pasta é a que a execução usou de fato (`workflow_runs.working_dir`, gravada pelo runner);
