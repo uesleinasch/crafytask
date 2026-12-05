@@ -151,6 +151,30 @@ descobertos no Claude Code, não só os já guardados.
   do time.
 - **Modelo da Condição por IA**: `node.model` do nó Condição, no JSON do grafo; vazio usa haiku.
 
+## Agenda
+
+- **Onde roda**: uma varredura por minuto no main (`startWorkflowScheduler`, em
+  `workflowService.ts`), no desenho de `startNotificationScheduler`. Só com o app aberto; a bandeja
+  conta. A regra de quando vencer é pura (`workflowSchedule.ts`): diário, dias da semana + hora, ou
+  intervalo em minutos (a tela usa horas).
+- **App fechado na hora marcada**: `last_scheduled_at` guarda a última vez em que a agenda contou.
+  Se uma ou mais horas marcadas caíram depois dela, o workflow roda **uma vez** e a marca vira
+  agora; os atrasos acumulados não disparam em rajada. Reabrir o app às 10h depois de três dias
+  fechado roda o diário das 06h uma vez, às 10h.
+- **Ligar ou mudar a agenda recomeça a contagem** (`scheduleRestarts`): retomar uma agenda pausada
+  ou trocar o horário não dispara o que ficou para trás.
+- **Fila**: a run entra com origem `agenda` na fila do time ou do workflow, como as outras. Se o
+  workflow já tem execução na fila, rodando ou pausada, a vez é pulada (e contada), para não
+  empilhar runs de um intervalo curto.
+- **Workflow com erro** no canvas: a vez é pulada, contada e avisada por notificação do sistema,
+  com a mensagem do erro (`workflowGraphError`, a mesma validação do runner).
+- **Pasta**: a run agendada não tem task, então roda na pasta do workflow, do projeto dele, do time
+  ou na pessoal (`runWorkingDir`). Agente de projeto do Claude Code fora dessa pasta falha o passo
+  (`claudeAgentRefusal`), como em qualquer run.
+- **Pela task** é escolha do workflow (`workflows.by_task`), não mais deduzida de `{{task.*}}` no
+  prompt: decide se ele aparece no campo Workflow das tarefas e se o modal Rodar oferece a task. A
+  migração liga a coluna nos workflows que já usavam `{{task.*}}`.
+
 ## Organograma: membro sem chefe é líder
 
 Decisão do usuário (2026-12-05): o organograma pode **desligar** um membro do chefe, e quem fica

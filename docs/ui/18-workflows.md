@@ -42,8 +42,8 @@ há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhi
   (`TeamLabel`, a partir de `xl`), Última
   execução (chip de estado, `#id` e hora; o chip abre `/workflows/runs/:id`), 7 dias (execuções e
   custo, a partir de `xl`), "Rodar" e `⋯`.
-- Gatilho: "Tarefa recebida" (`ArrowDownToLine`, quando está na entrada de um time), agenda (`CalendarClock`, "· pausada" quando desligada), "Pela task" (`ListTodo`, quando
-  algum prompt usa `{{task.*}}`) ou "Manual". Mais de um gatilho mostra `+N` e todos na dica.
+- Gatilho: "Tarefa recebida" (`ArrowDownToLine`, quando está na entrada de um time), agenda (`CalendarClock`, "· pausada" quando desligada), "Pela task" (`ListTodo`, com o
+  interruptor "Pela task" ligado nas opções, `workflows.by_task`) ou "Manual". Mais de um gatilho mostra `+N` e todos na dica.
 - `⋯` (e clique direito no card): Abrir, Rodar…, Duplicar (a cópia nasce com a agenda desligada),
   Pausar/Retomar agenda (só com agenda), Excluir… (confirma; o histórico de execuções sai junto e as
   tasks que usam o workflow ficam sem workflow).
@@ -190,7 +190,17 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   "Escolher pasta", que abre o seletor do sistema por `workflow:pickDirectory` e só preenche o
   campo), Execução (modelo, sessão única ou nova por passo, tempo limite e teto de gasto por passo,
   `workflows.step_budget_usd`; vazio, sem teto por passo) e Permissões (Restrita ou Acesso total,
-  que pede confirmação). Os times e membros vêm de `workflow:editorContext`.
+  que pede confirmação) e Gatilho: "Tarefa recebida" (só leitura, quando o workflow está na
+  entrada de um time), Manual (sempre), "Pela task" (interruptor; aparece no campo Workflow das
+  tarefas e o modal Rodar oferece a task) e Agenda (interruptor; Diário, Dias da semana ou
+  Intervalo em horas, com a hora). Desligar a agenda guarda o horário e a central mostra
+  "· pausada". Os times e membros vêm de `workflow:editorContext`; a entrada do time, de `team:list`.
+- **Início**: o cartão e o painel mostram o gatilho que vale (entrada do time, agenda ligada,
+  "Manual ou pela task" ou "Manual"); o painel tem "Mudar gatilho", que abre as opções, e o menu do
+  nó (clique direito) também. O resumo do workflow lista agenda ligada, "Pela task" e "Manual".
+- **Agenda**: varredura por minuto no main, só com o app aberto. Hora perdida com o app fechado
+  roda uma vez ao abrir, não uma por atraso; workflow com erro pula a vez com notificação. Regras
+  no ADR 0003.
 - **Pasta da run**: a da task (ou do projeto dela), depois a do workflow, a do projeto do
   workflow, a do time e por fim a pasta pessoal (`runWorkingDir` em `workflowRunPlan.ts`). O modal
   Rodar mostra a que vale. O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
@@ -207,8 +217,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 
 "Abrir no organograma" também aparece no painel do nó Membro, abaixo do campo Membro.
 
-Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Mudar gatilho" no menu do Início e a seção Gatilho das
-opções (W23).
+Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano).
 
 ## Execução (`pages/WorkflowRunPage.tsx`)
 
