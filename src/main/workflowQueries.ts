@@ -463,7 +463,7 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
 }
 
 export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
-const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
+export const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
 
 export function placeholders(values: unknown[]): string {
   return values.map(() => '?').join(', ')
@@ -496,7 +496,7 @@ const RUN_TRANSITIONS: Record<WorkflowRunStatus, WorkflowRunStatus[]> = {
   cancelada: []
 }
 
-const RUN_SUMMARY_COLUMNS = `r.id, r.workflow_id, w.name AS workflow_name, r.origin, r.task_id,
+export const RUN_SUMMARY_COLUMNS = `r.id, r.workflow_id, w.name AS workflow_name, r.origin, r.task_id,
   r.team_id, r.intake_id, r.intake_position, r.intake_mode, r.parent_step_id, r.input, r.output,
   r.status, r.pause_reason, r.created_at, r.started_at, r.ended_at, r.error, r.cost_usd`
 
@@ -587,6 +587,7 @@ export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunIn
   const sets: string[] = ['status = ?']
   const params: SqliteParam[] = [status]
   const fields = {
+    input: input.input,
     output: input.output,
     error: input.error,
     cost_usd: input.cost_usd,

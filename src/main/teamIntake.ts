@@ -1,0 +1,278 @@
+import type {
+  TaskStatus,
+  TaskTeamState,
+  TeamQueueCount,
+  TeamQueueRun,
+  WorkflowRunStatus,
+  WorkflowRunSummary
+} from '@shared/types'
+import type { SqliteLike } from './tagQueries'
+import { listEntryWorkflows } from './teamQueries'
+import {
+  ACTIVE_RUN_STATUSES,
+  RUN_SUMMARY_COLUMNS,
+  createRun,
+  placeholders,
+  updateRun
+} from './workflowQueries'
+
+export const CHAIN_BROKEN = 'Cadeia interrompida: uma execução anterior da cadeia não terminou bem.'
+export const LEFT_TEAM = 'A tarefa saiu do time.'
+export const QUEUE_CANCELLED = 'Fila cancelada.'
+export const BLOCKED_FOR_TEAM =
+  'Tarefa bloqueada por dependências não concluídas: foi recusada e não entrou na fila do time.'
+export const NO_ENTRY_WORKFLOWS = 'O time não tem workflow de entrada ligado.'
+
+export const runRoute = (runId: number): string => `/workflows/runs/${runId}`
+
+const ENDED: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
+const ended = (status: WorkflowRunStatus): boolean => ENDED.includes(status)
+
+type IntakeRun = Pick<
+  WorkflowRunSummary,
+  'id' | 'status' | 'intake_position' | 'intake_mode' | 'output' | 'team_id'
+>
+
+type IntakeTask = { status: TaskStatus; team_id?: number | null }
+
+export function teamAssignmentRefusal(
+  task: { is_blocked?: boolean },
+  teamId: number | null
+): string | null {
+  return teamId !== null && task.is_blocked ? BLOCKED_FOR_TEAM : null
+}
+
+const position = (run: IntakeRun): number => run.intake_position ?? 0
+
+/** A run em cadeia anterior do mesmo recebimento: a saída dela vira {{entrada}}; se não deu certo, a cadeia parou. */
+export function chainPrevious<T extends IntakeRun>(runs: T[], run: IntakeRun): T | undefined {
+  if (run.intake_mode !== 'cadeia') return undefined
+  return runs
+    .filter((r) => r.intake_mode === 'cadeia' && position(r) < position(run))
+    .sort((a, b) => position(b) - position(a))[0]
+}
+
+export function chainBroken(runs: IntakeRun[], run: IntakeRun): number[] {
+  if (run.intake_mode !== 'cadeia' || (run.status !== 'falhou' && run.status !== 'cancelada')) {
+    return []
+  }
+  return runs
+    .filter((r) => r.intake_mode === 'cadeia' && r.status === 'fila' && position(r) > position(run))
+    .map((r) => r.id)
+}
+
+export function intakeTaskStatus(runs: IntakeRun[]): TaskStatus | null {
+  if (runs.length === 0) return null
+  if (runs.some((r) => r.status === 'rodando')) return 'executando'
+  if (runs.some((r) => r.status === 'pausada')) return 'aguardando'
+  if (runs.some((r) => r.status === 'fila')) return null
+  return runs.some((r) => r.status === 'falhou') ? 'aguardando' : 'proximas'
+}
+
+export interface IntakeReaction {
+  cancel: number[]
+  status: TaskStatus | null
+  finished: boolean
+}
+
+/**
+ * O que fazer quando uma run do recebimento muda de estado. A task só se move enquanto ainda é do
+ * time da run (quem trocou de time deixa a run em curso terminar sem mexer nela) e nunca sai de
+ * finalizada.
+ */
+export function intakeReaction(
+  task: IntakeTask | undefined,
+  run: IntakeRun,
+  runs: IntakeRun[]
+): IntakeReaction {
+  const cancel = chainBroken(runs, run)
+  const after = runs.map((r) =>
+    cancel.includes(r.id) ? { ...r, status: 'cancelada' as WorkflowRunStatus } : r
+  )
+  const current = !!task && (task.team_id ?? null) === run.team_id
+  const target = current ? intakeTaskStatus(after) : null
+  return {
+    cancel,
+    status: target && task!.status !== 'finalizada' && target !== task!.status ? target : null,
+    finished: current && ended(run.status) && after.every((r) => ended(r.status))
+  }
+}
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+
+export function receivedSummary(teamName: string, runs: number): string {
+  return runs > 0
+    ? `Recebida pelo time ${teamName}: ${plural(runs, 'workflow', 'workflows')} na fila.`
+    : `Recebida pelo time ${teamName}: o time não tem workflow de entrada.`
+}
+
+export function leftTeamSummary(teamName: string, cancelled: number): string {
+  return cancelled > 0
+    ? `Saiu do time ${teamName}: ${plural(cancelled, 'execução da fila cancelada', 'execuções da fila canceladas')}.`
+    : `Saiu do time ${teamName}.`
+}
+
+const RESULT: Record<WorkflowRunStatus, string> = {
+  fila: 'na fila',
+  rodando: 'rodando',
+  pausada: 'pausada',
+  ok: 'concluída',
+  falhou: 'falhou',
+  cancelada: 'cancelada'
+}
+
+export function runEndSummary(
+  run: Pick<
+    WorkflowRunSummary,
+    'id' | 'workflow_name' | 'status' | 'cost_usd' | 'error' | 'intake_position'
+  >,
+  teamName: string,
+  total: number,
+  chainCancelled = 0
+): string {
+  const where = run.intake_position !== null ? ` (${run.intake_position}/${total})` : ''
+  const error = run.status === 'falhou' && run.error ? ` — ${run.error}` : ''
+  const chain =
+    chainCancelled > 0
+      ? ` Cadeia interrompida: ${plural(chainCancelled, 'execução cancelada', 'execuções canceladas')}.`
+      : ''
+  return `Time ${teamName}, workflow "${run.workflow_name}"${where}: ${RESULT[run.status]}${error} · US$ ${run.cost_usd.toFixed(2)} · ${runRoute(run.id)}.${chain}`
+}
+
+// ===================== BANCO =====================
+
+const QUEUE_SELECT = `SELECT ${RUN_SUMMARY_COLUMNS}, t.name AS task_name,
+    (SELECT s.member_id FROM workflow_run_steps s
+      WHERE s.run_id = r.id AND s.status = 'rodando' AND s.member_id IS NOT NULL
+      ORDER BY s.depth DESC, s.id DESC LIMIT 1) AS current_member_id
+  FROM workflow_runs r
+  JOIN workflows w ON w.id = r.workflow_id
+  LEFT JOIN tasks t ON t.id = r.task_id`
+
+function intakeRuns(db: SqliteLike, intakeId: number): TeamQueueRun[] {
+  return db
+    .prepare(`${QUEUE_SELECT} WHERE r.intake_id = ? ORDER BY r.intake_position, r.id`)
+    .all(intakeId) as TeamQueueRun[]
+}
+
+/** Uma run por workflow de entrada ligado, na ordem da lista; intake_id é o id da primeira. */
+function createIntake(db: SqliteLike, taskId: number, teamId: number): TeamQueueRun[] {
+  const entries = listEntryWorkflows(db, teamId).filter((e) => e.enabled)
+  const ids = entries.map(
+    (e, i) =>
+      createRun(db, {
+        workflow_id: e.workflow_id,
+        origin: 'time',
+        task_id: taskId,
+        team_id: teamId,
+        intake_position: i + 1,
+        intake_mode: e.mode
+      }).id
+  )
+  if (ids.length === 0) return []
+  db.prepare(`UPDATE workflow_runs SET intake_id = ? WHERE id IN (${placeholders(ids)})`).run(
+    ids[0],
+    ...ids
+  )
+  return intakeRuns(db, ids[0])
+}
+
+export interface QueuedFilter {
+  team_id: number
+  task_id?: number
+  intakeOnly?: boolean
+}
+
+export function queuedRunIds(db: SqliteLike, filter: QueuedFilter): number[] {
+  const where = ["status = 'fila'", 'parent_step_id IS NULL', 'team_id = ?']
+  const params: number[] = [filter.team_id]
+  if (filter.task_id !== undefined) {
+    where.push('task_id = ?')
+    params.push(filter.task_id)
+  }
+  if (filter.intakeOnly) where.push('intake_id IS NOT NULL')
+  const rows = db
+    .prepare(`SELECT id FROM workflow_runs WHERE ${where.join(' AND ')} ORDER BY id`)
+    .all(...params) as { id: number }[]
+  return rows.map((r) => r.id)
+}
+
+export function cancelQueuedRuns(db: SqliteLike, ids: number[], reason: string): number[] {
+  for (const id of ids) updateRun(db, id, { status: 'cancelada', error: reason })
+  return ids
+}
+
+export interface TeamAssignment {
+  cancelled: number[]
+  runs: TeamQueueRun[]
+}
+
+/** A run em curso no time antigo termina; a recusa por bloqueio e o "mesmo time" ficam com quem chama. */
+export function assignTeam(
+  db: SqliteLike,
+  taskId: number,
+  from: number | null,
+  to: number | null
+): TeamAssignment {
+  const result: TeamAssignment = { cancelled: [], runs: [] }
+  db.transaction(() => {
+    if (from !== null) {
+      result.cancelled = cancelQueuedRuns(
+        db,
+        queuedRunIds(db, { team_id: from, task_id: taskId, intakeOnly: true }),
+        LEFT_TEAM
+      )
+    }
+    db.prepare('UPDATE tasks SET team_id = ? WHERE id = ?').run(to, taskId)
+    if (to !== null) result.runs = createIntake(db, taskId, to)
+  })()
+  return result
+}
+
+export function resendIntake(db: SqliteLike, taskId: number, teamId: number): TeamQueueRun[] {
+  let runs: TeamQueueRun[] = []
+  db.transaction(() => {
+    runs = createIntake(db, taskId, teamId)
+  })()
+  return runs
+}
+
+export function teamQueue(db: SqliteLike, teamId: number): TeamQueueRun[] {
+  return db
+    .prepare(
+      `${QUEUE_SELECT} WHERE r.team_id = ? AND r.parent_step_id IS NULL
+         AND r.status IN (${placeholders(ACTIVE_RUN_STATUSES)}) ORDER BY r.id`
+    )
+    .all(teamId, ...ACTIVE_RUN_STATUSES) as TeamQueueRun[]
+}
+
+/** Por time: tarefas com execução rodando ou pausada, e as que só esperam a vez. */
+export function teamQueueCounts(db: SqliteLike): TeamQueueCount[] {
+  return db
+    .prepare(
+      `SELECT team_id, team_name, SUM(working) AS working_tasks, SUM(1 - working) AS waiting_tasks
+       FROM (
+         SELECT a.id AS team_id, a.name AS team_name, r.task_id,
+           MAX(r.status IN ('rodando', 'pausada')) AS working
+         FROM workflow_runs r JOIN agent_teams a ON a.id = r.team_id
+         WHERE r.intake_id IS NOT NULL AND r.task_id IS NOT NULL AND r.parent_step_id IS NULL
+           AND r.status IN (${placeholders(ACTIVE_RUN_STATUSES)})
+         GROUP BY a.id, r.task_id)
+       GROUP BY team_id ORDER BY team_name, team_id`
+    )
+    .all(...ACTIVE_RUN_STATUSES) as TeamQueueCount[]
+}
+
+export function taskTeamState(db: SqliteLike, taskId: number): TaskTeamState | null {
+  const row = db
+    .prepare(
+      `SELECT a.id AS team_id, a.name AS team_name, a.color AS team_color,
+         (SELECT MAX(r.intake_id) FROM workflow_runs r
+           WHERE r.task_id = t.id AND r.team_id = a.id) AS intake_id
+       FROM tasks t JOIN agent_teams a ON a.id = t.team_id WHERE t.id = ?`
+    )
+    .get(taskId) as (Omit<TaskTeamState, 'intake'> & { intake_id: number | null }) | undefined
+  if (!row) return null
+  const { intake_id, ...team } = row
+  return { ...team, intake: intake_id === null ? [] : intakeRuns(db, intake_id) }
+}

@@ -35,7 +35,7 @@ import {
   type StepSession
 } from './claudeArgs'
 import { createClaudeStreamParser, type ClaudeStreamEvent } from '@shared/claudeStream'
-import { workflowDb } from './database'
+import { addTaskHistory, getTask, workflowDb } from './database'
 import {
   canDelegateBelow,
   crossedBudgetWarning,
@@ -46,7 +46,15 @@ import {
 } from './delegationRules'
 import { stepTokens, type StepIdentity } from './mcp/auth'
 import { readMcpConfig } from './mcp/store'
+import { broadcastRefresh, changeTaskStatus, notifyUser } from './mcp/effects'
 import { isMcpRunning } from './mcp/transport'
+import {
+  CHAIN_BROKEN,
+  cancelQueuedRuns,
+  chainPrevious,
+  intakeReaction,
+  runEndSummary
+} from './teamIntake'
 import { getTeam, listMembers } from './teamQueries'
 import {
   createStepClock,
@@ -836,6 +844,49 @@ function engineOptions(ctx: RunContext, entry: LiveRun): StepOptions {
   }
 }
 
+function intakeChanged(runId: number): void {
+  const db = workflowDb()
+  const run = wq.getRun(db, runId)
+  if (run?.intake_id == null) return
+  try {
+    const runs = wq.listRuns(db, { intake_id: run.intake_id })
+    const task = run.task_id != null ? getTask(run.task_id) : undefined
+    const reaction = intakeReaction(task, run, runs)
+    cancelQueuedRuns(db, reaction.cancel, CHAIN_BROKEN)
+    for (const id of reaction.cancel) emit({ run_id: id, status: 'cancelada' })
+    if (!task) return
+    const teamName = run.team_id != null ? (getTeam(db, run.team_id)?.name ?? '') : ''
+    if (wq.ENDED_RUN_STATUSES.includes(run.status)) {
+      addTaskHistory(
+        {
+          task_id: task.id,
+          kind: 'operation',
+          summary: runEndSummary(run, teamName, runs.length, reaction.cancel.length)
+        },
+        'app'
+      )
+    }
+    if (reaction.status) {
+      try {
+        changeTaskStatus(task.id, reaction.status)
+      } catch (err) {
+        console.warn(`[workflows] a tarefa ${task.id} não mudou de status:`, err)
+      }
+    }
+    if (reaction.finished) {
+      const ok = runs.filter((r) => r.status === 'ok').length
+      notifyUser(
+        `${task.name}: recebimento concluído`,
+        `Time ${teamName}: ${ok} de ${runs.length} execuções concluídas.`,
+        task.id
+      )
+    }
+    broadcastRefresh()
+  } catch (err) {
+    console.error('[workflows] falha ao seguir o recebimento do time:', err)
+  }
+}
+
 function afterChange(runId: number, status: WorkflowRunStatus, detail: string | null): void {
   emit({ run_id: runId, status })
   if ((status === 'falhou' || status === 'pausada') && Notification.isSupported()) {
@@ -845,6 +896,7 @@ function afterChange(runId: number, status: WorkflowRunStatus, detail: string | 
       body: detail ?? ''
     }).show()
   }
+  intakeChanged(runId)
   pump()
 }
 
@@ -883,6 +935,15 @@ async function advance(
 async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
   const run = wq.getRun(workflowDb(), runId)
   if (run?.status !== 'fila') return
+  if (run.intake_mode === 'cadeia' && run.intake_id != null) {
+    const previous = chainPrevious(wq.listRuns(workflowDb(), { intake_id: run.intake_id }), run)
+    if (previous && previous.status !== 'ok') {
+      close(runId, 'cancelada', CHAIN_BROKEN)
+      return
+    }
+    run.input = previous?.output ?? null
+    wq.updateRun(workflowDb(), runId, { input: run.input })
+  }
   let ctx: RunContext
   try {
     ctx = prepare(run, sub)
@@ -900,6 +961,7 @@ async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
   live.set(runId, entry)
   wq.updateRun(workflowDb(), runId, { status: 'rodando' })
   emit({ run_id: runId, status: 'rodando' })
+  intakeChanged(runId)
   await advance(runId, entry, engineOptions(ctx, entry), (opts) =>
     driveRun(startRun(run.graph_snapshot), opts)
   ).catch((err) => console.error('[workflows] falha ao encerrar a run:', err))
@@ -929,6 +991,15 @@ export function enqueueRun(input: CreateWorkflowRunInput): WorkflowRun {
   return wq.getRun(workflowDb(), run.id) ?? run
 }
 
+/** Runs que o serviço pôs na fila ou cancelou direto no banco. */
+export function queueChanged(runIds: number[]): void {
+  for (const id of runIds) {
+    const run = wq.getRun(workflowDb(), id)
+    if (run) emit({ run_id: id, status: run.status })
+  }
+  pump()
+}
+
 export function cancelRun(runId: number): void {
   const run = wq.getRun(workflowDb(), runId)
   if (!run) throw new Error('Execução não encontrada.')
@@ -948,6 +1019,7 @@ export function resumeLoop(runId: number, action: ResumeAction): void {
   entry.controller = new AbortController()
   wq.updateRun(workflowDb(), runId, { status: 'rodando' })
   emit({ run_id: runId, status: 'rodando' })
+  intakeChanged(runId)
   advance(runId, entry, opts, (o) => resumeRun(state, action, o)).catch((err) =>
     console.error('[workflows] falha ao encerrar a run:', err)
   )

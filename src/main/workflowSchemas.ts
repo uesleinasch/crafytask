@@ -146,6 +146,16 @@ export const TEAM_ORG = z
   )
   .max(200)
 
+export const TEAM_ENTRY = z
+  .array(
+    z.object({
+      workflow_id: id,
+      mode: z.enum(['cadeia', 'isolado']).optional(),
+      enabled: z.boolean().optional()
+    })
+  )
+  .max(50)
+
 export const RUN_INPUT = z.object({
   workflow_id: id,
   task_id: id.nullable().optional(),
