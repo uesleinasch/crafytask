@@ -130,7 +130,7 @@ export function WfOptions({
   projects: Project[]
   onChange: (patch: WorkflowPatch) => void
 }): React.JSX.Element {
-  const { modal } = App.useApp()
+  const { modal, message } = App.useApp()
   const { token } = theme.useToken()
   const team = teams.find((t) => t.id === wf.team_id)
   const project = projects.find((p) => p.id === wf.project_id)
@@ -231,6 +231,7 @@ export function WfOptions({
                         void window.api
                           .pickWorkflowDirectory(wf.working_dir ?? null)
                           .then((dir) => dir && onChange({ working_dir: dir }))
+                          .catch(() => message.error('Não consegui abrir o seletor de pasta.'))
                       }
                     />
                   </Tooltip>

@@ -196,8 +196,11 @@ function Summary({
                 .join(' · ')}
             </Field>
             <Field label="Limites">
-              <Typography.Text ellipsis={{ tooltip: stepLimitsText(wf) }} className="ct-wf-mono">
-                {stepLimitsText(wf)}
+              <Typography.Text
+                ellipsis={{ tooltip: stepLimitsText(wf, ' · ') }}
+                className="ct-wf-mono"
+              >
+                {stepLimitsText(wf, ' · ')}
               </Typography.Text>
             </Field>
             <Button

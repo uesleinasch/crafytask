@@ -205,7 +205,14 @@ export function RunWorkflowModal({
               {
                 key: 'limits',
                 label: 'Limites',
-                children: <span style={mono}>{stepLimitsText(workflow)}</span>
+                children: (
+                  <Typography.Text
+                    ellipsis={{ tooltip: stepLimitsText(workflow) }}
+                    style={{ ...mono, display: 'block' }}
+                  >
+                    {stepLimitsText(workflow)}
+                  </Typography.Text>
+                )
               }
             ]}
           />

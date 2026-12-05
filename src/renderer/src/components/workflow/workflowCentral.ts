@@ -116,10 +116,11 @@ export function filterWorkflows(
 export const formatUsd = (value: number): string => `US$ ${value.toFixed(2).replace('.', ',')}`
 
 export function stepLimitsText(
-  wf: Pick<Workflow, 'step_timeout_seconds' | 'step_budget_usd'>
+  wf: Pick<Workflow, 'step_timeout_seconds' | 'step_budget_usd'>,
+  separator = ' e '
 ): string {
   const minutes = `${Math.round(wf.step_timeout_seconds / 60)} min por passo`
-  return wf.step_budget_usd ? `${formatUsd(wf.step_budget_usd)} e ${minutes}` : minutes
+  return wf.step_budget_usd ? `${formatUsd(wf.step_budget_usd)}${separator}${minutes}` : minutes
 }
 
 export function runFolderText(

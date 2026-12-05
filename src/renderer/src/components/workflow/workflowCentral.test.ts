@@ -181,6 +181,9 @@ it('formata dólar com vírgula', () => {
 it('mostra o teto por passo só quando definido', () => {
   expect(stepLimitsText(workflow())).toBe('10 min por passo')
   expect(stepLimitsText(workflow({ step_budget_usd: 1 }))).toBe('US$ 1,00 e 10 min por passo')
+  expect(stepLimitsText(workflow({ step_budget_usd: 1 }), ' · ')).toBe(
+    'US$ 1,00 · 10 min por passo'
+  )
 })
 
 it('mostra a pasta da run na ordem task, workflow, projeto, time', () => {
