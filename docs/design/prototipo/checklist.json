@@ -2288,6 +2288,21 @@
           "node\\.model\\?\\.trim\\(\\) \\|\\| CONDITION_MODEL"
         ]
       }
+    },
+    {
+      "id": "W.45",
+      "fase": "W",
+      "titulo": "Desligar a ligação \"reporta a\" (painel, menu e Delete) e Desligar do chefe no membro; sem chefe vira líder do próprio ramo · W28 #1089",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padroes": [
+          "<Unplug",
+          ">\\s*Desligar\\s*<",
+          "Desligar do chefe",
+          "unlinkMember\\("
+        ]
+      }
     }
   ]
 }

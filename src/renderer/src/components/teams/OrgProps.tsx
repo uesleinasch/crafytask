@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Spline,
   Trash2,
+  Unplug,
   UserRound
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -56,24 +57,24 @@ export interface OrgPropsProps {
   onUpdate: (id: number, patch: Patch, key?: string) => void
   onLink: (bossId: number, memberId: number) => void
   onLeader: (id: number) => void
+  onUnlink: (id: number) => void
   onRemove: (id: number) => void
 }
 
 function Summary({ view }: { view: OrgView }): React.JSX.Element {
-  const leader = view.members.find((m) => m.id === view.leaderId)
+  const leaders = view.members.filter((m) => view.leaderIds.includes(m.id))
+  const names = leaders.map(roleOf).join(', ')
   return (
     <>
       <Head icon={Network} title="Organograma" />
       <div className="ct-wf-panel-body">
         <Flex vertical gap={18}>
           <Section icon={SlidersHorizontal} title="Resumo">
-            <Field label="Líder">
-              {leader ? (
+            <Field label={leaders.length > 1 ? 'Líderes' : 'Líder'}>
+              {leaders.length ? (
                 <Flex gap={6} align="center" style={{ minWidth: 0 }}>
                   <Crown {...ICON} style={{ flex: 'none' }} />
-                  <Typography.Text ellipsis={{ tooltip: roleOf(leader) }}>
-                    {roleOf(leader)}
-                  </Typography.Text>
+                  <Typography.Text ellipsis={{ tooltip: names }}>{names}</Typography.Text>
                 </Flex>
               ) : (
                 <Typography.Text type="secondary">Nenhum</Typography.Text>
@@ -93,9 +94,10 @@ function Summary({ view }: { view: OrgView }): React.JSX.Element {
           </Section>
           <Section icon={Info} title="Regras">
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              Um líder só, no topo. Cada membro responde a um chefe; ligação que fecha ciclo é
-              recusada. Na delegação livre, cada um passa trabalho só a quem está logo abaixo dele.
-              No workflow, o nó Membro chama qualquer membro, em qualquer ordem.
+              Quem não responde a ninguém é líder, no topo do seu ramo; Tornar líder junta os ramos
+              sob um só. Cada membro responde a um chefe; ligação que fecha ciclo é recusada. Na
+              delegação livre, cada um passa trabalho só a quem está logo abaixo dele. No workflow,
+              o nó Membro chama qualquer membro, em qualquer ordem.
             </Typography.Text>
           </Section>
           <Section icon={Keyboard} title="Atalhos">
@@ -115,7 +117,8 @@ function Summary({ view }: { view: OrgView }): React.JSX.Element {
 }
 
 export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
-  const { view, workflows, selection, savedId, onUpdate, onLink, onLeader, onRemove } = props
+  const { view, workflows, selection, savedId, onUpdate, onLink, onLeader, onUnlink, onRemove } =
+    props
   const navigate = useNavigate()
   const { team, members, agents } = view
   if (!selection || selection.kind === 'nodes') return <Summary view={view} />
@@ -134,9 +137,19 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               <b>{roleOf(boss)}</b>
             </Typography.Paragraph>
             <Typography.Text type="secondary">
-              Cada membro tem um chefe só. Para trocar, puxe a base de outro membro até este ou
-              escolha em Reporta a, no painel do membro.
+              Para trocar o chefe, puxe a base de outro membro até este, ou escolha no painel do
+              membro. Desligado, ele vira líder do próprio ramo e leva quem está abaixo dele.
             </Typography.Text>
+            <Tooltip title="Delete">
+              <Button
+                danger
+                icon={<Unplug {...ICON} />}
+                onClick={() => onUnlink(member.id)}
+                style={{ alignSelf: 'start' }}
+              >
+                Desligar
+              </Button>
+            </Tooltip>
           </Flex>
         </div>
       </>
@@ -145,7 +158,8 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
 
   const member = memberOfNode(members, selection.id)
   if (!member) return <Summary view={view} />
-  const leader = member.id === view.leaderId
+  const leader = view.leaderIds.includes(member.id)
+  const soleLeader = leader && view.leaderIds.length === 1
   const boss = members.find((m) => m.id === member.reports_to_member_id) ?? null
   const subs = reportsOf(members, member.id)
   const below = new Set<number>()
@@ -258,19 +272,18 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
           </F>
           <F
             label="Reporta a"
-            extra={leader ? undefined : 'Quem está abaixo dele não aparece: fecharia um ciclo.'}
+            extra={soleLeader ? undefined : 'Quem está abaixo dele não aparece: fecharia um ciclo.'}
           >
-            {leader ? (
+            {soleLeader ? (
               <Typography.Text type="secondary">
                 <Crown {...ICON} style={{ verticalAlign: -2 }} /> Líder do time: fica no topo e não
                 responde a ninguém.
               </Typography.Text>
             ) : (
               <Select
-                placeholder="Escolha o chefe"
+                placeholder={leader ? 'Ninguém: lidera o próprio ramo' : 'Escolha o chefe'}
                 aria-label="Reporta a"
                 value={boss?.id}
-                status={boss ? undefined : 'error'}
                 options={members
                   .filter((m) => m.id !== member.id && !below.has(m.id))
                   .map((m) => ({ value: m.id, label: roleOf(m) }))}
@@ -356,9 +369,14 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
         />
         <Divider style={{ margin: '8px 0 12px' }} />
         <Flex gap={8} wrap="wrap">
-          {!leader && (
+          {!soleLeader && (
             <Button icon={<Crown {...ICON} />} onClick={() => onLeader(member.id)}>
               Tornar líder
+            </Button>
+          )}
+          {boss && (
+            <Button icon={<Unplug {...ICON} />} onClick={() => onUnlink(member.id)}>
+              Desligar do chefe
             </Button>
           )}
           <Tooltip title="Delete">

@@ -26,7 +26,7 @@ export interface OrgView {
   members: OrgDraft[]
   agents: Agent[]
   issues: OrgIssue[]
-  leaderId: number | null
+  leaderIds: number[]
 }
 
 export function OrgNodeCard({
@@ -40,7 +40,7 @@ export function OrgNodeCard({
   sides: HandleSides
   view: OrgView
 }): React.JSX.Element {
-  const leader = member.id === view.leaderId
+  const leader = view.leaderIds.includes(member.id)
   const issues = view.issues.filter((i) => i.node_id === String(member.id))
   const error = issues.some((i) => i.level === 'erro')
   const agent = view.agents.find((a) => a.id === member.agent_id)
@@ -54,7 +54,7 @@ export function OrgNodeCard({
       className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}`}
       aria-label={`${leader ? 'Líder' : 'Membro'}: ${title}${state}`}
     >
-      {!leader && <Handle type="target" position={sides.target} />}
+      {!(leader && view.leaderIds.length === 1) && <Handle type="target" position={sides.target} />}
       <div className="ct-wf-node-head">
         <span className="ct-wf-ico">{leader ? <Crown {...ICON} /> : <UserRound {...ICON} />}</span>
         <div style={{ minWidth: 0, flex: 1 }}>

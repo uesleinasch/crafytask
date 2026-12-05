@@ -100,6 +100,23 @@ houver pedido.
   do time.
 - **Modelo da Condição por IA**: `node.model` do nó Condição, no JSON do grafo; vazio usa haiku.
 
+## Organograma: membro sem chefe é líder
+
+Decisão do usuário (2026-12-05): o organograma pode **desligar** um membro do chefe, e quem fica
+sem chefe passa a ser líder.
+
+- **Subordinados do desligado** continuam com ele: o membro vira líder do próprio ramo e leva quem
+  está abaixo. É o que desfazer a ligação no canvas mostra, e nada mais se mexe.
+- **Dois ou mais membros sem chefe** são válidos: cada um é líder do seu ramo, com a coroa e o
+  texto "Você é o líder do time" na identidade. `checkOrg` (`shared/teamTree.ts`) só exige ao
+  menos um líder, chefe do mesmo time e nenhum ciclo; `saveOrg` e `updateMember` gravam o
+  desligamento. A delegação continua só para quem está logo abaixo, então o ramo de um líder não
+  recebe trabalho delegado pelo outro (Problemas avisa). Membro novo sem chefe escolhido nasce sob o
+  primeiro líder (menor id).
+- **Tornar líder** põe o escolhido no topo e todos os líderes atuais abaixo dele: o time volta a
+  ter um líder só (`setTeamLeader`, `makeLeader`).
+- Apagar continua recusado para líder com subordinados.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`

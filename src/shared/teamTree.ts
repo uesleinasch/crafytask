@@ -46,13 +46,7 @@ export function checkReportsTo(
   member: { id: number | null; team_id: number },
   reportsTo: number | null
 ): string | null {
-  if (reportsTo === null) {
-    const leader = teamLeader(
-      members.filter((m) => m.id !== member.id),
-      member.team_id
-    )
-    return leader ? 'O time já tem um líder: só um membro fica no topo.' : null
-  }
+  if (reportsTo === null) return null
   const boss = members.find((m) => m.id === reportsTo)
   if (!boss) return 'Chefe não encontrado.'
   if (boss.team_id !== member.team_id) return 'O chefe precisa ser do mesmo time.'
@@ -75,19 +69,22 @@ export function checkMemberRemoval(members: OrgMember[], id: number): string | n
   return null
 }
 
-/** O organograma inteiro: um líder só, todo chefe no mesmo time e nenhum ciclo. */
+/** Quem não responde a ninguém é líder do próprio ramo: pode haver mais de um. */
+export function teamLeaders<T extends OrgMember>(members: T[]): T[] {
+  return members.filter((m) => m.reports_to_member_id === null)
+}
+
+/** O organograma inteiro: ao menos um líder, todo chefe no mesmo time e nenhum ciclo. */
 export function checkOrg(members: OrgMember[]): string | null {
   if (members.length === 0) return null
-  const roots = members.filter((m) => m.reports_to_member_id === null)
-  if (roots.length === 0) return 'O time não tem líder: use Tornar líder em um membro.'
-  if (roots.length > 1) return 'Só um membro fica no topo: ligue os outros a um chefe.'
+  const roots = new Set(teamLeaders(members).map((m) => m.id))
+  if (roots.size === 0) return 'O time não tem líder: use Tornar líder em um membro.'
   const ids = new Set(members.map((m) => m.id))
   if (members.some((m) => m.reports_to_member_id !== null && !ids.has(m.reports_to_member_id)))
     return 'Chefe não encontrado.'
-  const root = roots[0].id
   for (const m of members) {
     const chain = bossChain(members, m.id)
-    if (m.id !== root && chain[chain.length - 1] !== root)
+    if (!roots.has(m.id) && !roots.has(chain[chain.length - 1]))
       return 'Ligação recusada: fecharia um ciclo no organograma.'
   }
   return null

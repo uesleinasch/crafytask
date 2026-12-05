@@ -7,10 +7,12 @@ import {
   Maximize,
   PanelRightOpen,
   Trash2,
+  Unplug,
   UserPlus
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { Team, WorkflowNode } from '@shared/types'
+import { teamLeaders } from '@shared/teamTree'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { catalogRoute } from '@renderer/components/workflow/catalog'
 import {
@@ -21,13 +23,14 @@ import {
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import {
   addMember,
-  leaderOf,
   linkMember,
   makeLeader,
+  memberOfEdge,
   memberOfNode,
   orgGraph,
   removeMember,
   roleOf,
+  unlinkMember,
   updateMember,
   withPositions,
   type OrgChange
@@ -49,10 +52,9 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
   const { members, agents, issues, selection, setSelection, canvas, change } = org
   const list = useMemo(() => members ?? [], [members])
   const graph = useMemo(() => orgGraph(list), [list])
-  const leaderId = leaderOf(list)?.id ?? null
   const view = useMemo<OrgView>(
-    () => ({ team, members: list, agents, issues, leaderId }),
-    [team, list, agents, issues, leaderId]
+    () => ({ team, members: list, agents, issues, leaderIds: teamLeaders(list).map((m) => m.id) }),
+    [team, list, agents, issues]
   )
 
   const focused = useRef(false)
@@ -102,6 +104,10 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
 
   const link = (bossId: number, memberId: number): void => apply(linkMember(list, bossId, memberId))
   const lead = (id: number): void => apply(makeLeader(list, id))
+  const unlink = (id: number): void => {
+    apply(unlinkMember(list, id))
+    setSelection({ kind: 'node', id: String(id) })
+  }
 
   const remove = async (id: number): Promise<void> => {
     const member = list.find((m) => m.id === id)
@@ -161,14 +167,29 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
     if (selection?.kind === 'node') {
       const member = memberOfNode(list, selection.id)
       if (member) void remove(member.id)
-    } else if (selection?.kind === 'edge')
-      message.info(
-        'Cada membro responde a um chefe. Para trocar, puxe a base de outro membro até ele ou escolha em Reporta a.'
-      )
+    } else if (selection?.kind === 'edge') {
+      const member = memberOfEdge(list, selection.id)
+      if (member) unlink(member.id)
+    }
   }
 
   const menuFor = (target: CanvasTarget): MenuProps | null => {
-    if (target.kind === 'edge') return null
+    if (target.kind === 'edge') {
+      const member = memberOfEdge(list, target.id)
+      if (!member) return null
+      return {
+        items: [
+          {
+            key: 'unlink',
+            icon: <Unplug {...ICON} />,
+            label: 'Desligar',
+            extra: 'Delete',
+            danger: true
+          }
+        ],
+        onClick: () => unlink(member.id)
+      }
+    }
     if (target.kind === 'pane')
       return {
         items: [
@@ -191,15 +212,19 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
     const agent = agents.find((a) => a.id === member.agent_id)
     return {
       items: [
-        ...(member.id !== leaderId
+        ...(member.reports_to_member_id !== null || view.leaderIds.length > 1
           ? [{ key: 'lead', icon: <Crown {...ICON} />, label: 'Tornar líder' }]
           : []),
         { key: 'agent', icon: <Bot {...ICON} />, label: 'Abrir agente', disabled: !agent },
+        ...(member.reports_to_member_id !== null
+          ? [{ key: 'unlink', icon: <Unplug {...ICON} />, label: 'Desligar do chefe' }]
+          : []),
         { type: 'divider' as const },
         { key: 'del', icon: <Trash2 {...ICON} />, label: 'Apagar', extra: 'Delete', danger: true }
       ],
       onClick: ({ key }) => {
         if (key === 'lead') lead(member.id)
+        else if (key === 'unlink') unlink(member.id)
         else if (key === 'agent' && agent) void navigate(catalogRoute('agents', agent))
         else if (key === 'del') void remove(member.id)
       }
@@ -258,6 +283,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
         onUpdate={(id, patch, key) => change((current) => updateMember(current, id, patch), key)}
         onLink={link}
         onLeader={lead}
+        onUnlink={unlink}
         onRemove={(id) => void remove(id)}
       />
     </RegionBoundary>

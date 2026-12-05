@@ -1,5 +1,11 @@
 import type { Agent, TeamMember, TeamOrgMemberInput, WorkflowGraph } from '@shared/types'
-import { checkMemberRemoval, checkOrg, checkReportsTo, memberDepth } from '@shared/teamTree'
+import {
+  checkMemberRemoval,
+  checkOrg,
+  checkReportsTo,
+  memberDepth,
+  teamLeaders
+} from '@shared/teamTree'
 import { layoutPositions } from '@renderer/components/workflow/canvasLayout'
 import { GRID } from '@renderer/components/workflow/workflowEditor'
 
@@ -86,27 +92,23 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
 export function orgIssues(members: OrgDraft[], agents: Agent[] | null): OrgIssue[] {
   if (members.length === 0) return []
   const issues: OrgIssue[] = []
-  const leader = leaderOf(members)
-  if (!leader)
+  const leaders = teamLeaders(members)
+  if (!leaders.length)
     issues.push({ level: 'erro', message: 'O time não tem líder: use Tornar líder em um membro.' })
-  let orphans = false
+  if (leaders.length > 1)
+    issues.push({
+      level: 'aviso',
+      message: `O time tem ${leaders.length} líderes: a delegação de um não chega ao ramo do outro. Tornar líder junta os ramos.`
+    })
   for (const m of members) {
     const node_id = String(m.id)
-    if (m.reports_to_member_id === null && m !== leader) {
-      orphans = true
-      issues.push({
-        level: 'erro',
-        node_id,
-        message: 'Sem chefe: ligue a alguém. Só o líder fica no topo.'
-      })
-    }
     if (!m.role.trim()) issues.push({ level: 'erro', node_id, message: 'O cargo está vazio.' })
     if (agents && !agents.some((a) => a.id === m.agent_id))
       issues.push({ level: 'erro', node_id, message: 'Escolha o agente deste cargo.' })
     if (m.can_delegate && reportsOf(members, m.id).length === 0)
       issues.push({ level: 'aviso', node_id, message: 'Pode delegar, mas ninguém responde a ele.' })
   }
-  const structure = leader && !orphans ? checkOrg(members) : null
+  const structure = leaders.length ? checkOrg(members) : null
   if (structure) issues.push({ level: 'erro', message: structure })
   return issues
 }
@@ -160,7 +162,7 @@ export function linkMember(
   const member = members.find((m) => m.id === memberId)
   const boss = members.find((m) => m.id === bossId)
   if (!member || !boss || bossId === memberId || member.reports_to_member_id === bossId) return null
-  if (member === leaderOf(members))
+  if (member.reports_to_member_id === null && teamLeaders(members).length === 1)
     return {
       error:
         'O líder fica no topo e não responde a ninguém. Para trocar o líder, use Tornar líder no outro membro.'
@@ -183,17 +185,29 @@ export function linkMember(
 
 export function makeLeader(members: OrgDraft[], id: number): OrgChange | null {
   const member = members.find((m) => m.id === id)
-  const old = leaderOf(members)
-  if (!member || old === member) return null
+  const old = teamLeaders(members).filter((m) => m.id !== id)
+  if (!member || (member.reports_to_member_id === null && !old.length)) return null
+  const moved = old.map(roleOf).join(', ')
   return {
     members: members.map((m) =>
       m.id === id
         ? { ...m, reports_to_member_id: null }
-        : m === old
+        : old.includes(m)
           ? { ...m, reports_to_member_id: id }
           : m
     ),
-    message: `${roleOf(member)} é o novo líder.${old ? ` ${roleOf(old)} passa a responder a ele.` : ''}`
+    message: `${roleOf(member)} é o novo líder.${old.length ? ` ${moved} ${old.length === 1 ? 'passa' : 'passam'} a responder a ele.` : ''}`
+  }
+}
+
+export function unlinkMember(members: OrgDraft[], id: number): OrgChange | null {
+  const member = members.find((m) => m.id === id)
+  const boss = members.find((m) => m.id === member?.reports_to_member_id)
+  if (!member || !boss) return null
+  const below = reportsOf(members, id).length
+  return {
+    members: updateMember(members, id, { reports_to_member_id: null }),
+    message: `${roleOf(member)} saiu de baixo de ${roleOf(boss)} e agora lidera o próprio ramo${below ? `, com ${below === 1 ? '1 membro' : `${below} membros`} abaixo dele` : ''}.`
   }
 }
 

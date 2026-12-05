@@ -1029,18 +1029,22 @@ Concluída e Só marcada.
 - **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder, membros, entrada, fila,
   em curso e 7 dias; vazio que explica o que é um time. O cabeçalho da tela do time tem o nome
   editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
-  indicador de salvamento, Problemas do organograma (sem líder, sem chefe, cargo vazio, sem agente),
+  indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente),
   Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A
   cor fica na aba Configuração, na paleta fixa de dez dos cadernos, cada amostra com nome. Abas Organograma (`Network`), Tarefas (`ListTodo`), Entrada
   (`ArrowDownToLine`), Fila (`ListOrdered`) e Configuração (`Settings2`); as abas que não são canvas
   ficam no contêiner de página com largura máxima.
 - **Organograma:** o canvas na vertical. O cartão do membro mostra cargo, agente, modelo, quantos
   abaixo e quantos workflows; o líder tem a coroa (`Crown`). A ligação "reporta a" sai da base do
-  chefe para o topo do subordinado; cada membro tem um chefe só e a ligação não se desliga (trocar o
-  chefe é ligar outro), então membro novo nasce sob o líder. "Sem chefe" em Problemas só aparece
-  para dado antigo ou gravado fora do canvas. A paleta tem Novo membro e os agentes (arrastar um agente cria o
+  chefe para o topo do subordinado; cada membro tem um chefe só (trocar o chefe é ligar outro) e
+  membro novo nasce sob o líder. **Desligar** (`Unplug`: no painel e no menu da ligação, Delete com
+  a ligação selecionada, e "Desligar do chefe" no painel e no menu do membro) tira o chefe: quem
+  fica sem chefe é líder do próprio ramo, com a coroa, e leva quem está abaixo dele. Com mais de um
+  líder, Problemas avisa que a delegação de um não chega ao ramo do outro, e Tornar líder junta os
+  ramos sob o escolhido. A paleta tem Novo membro e os agentes (arrastar um agente cria o
   membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
-  workflows que dispara, Tornar líder e Apagar (recusado com a lista quando o membro é usado).
+  workflows que dispara, Tornar líder, Desligar do chefe e Apagar (recusado com a lista quando o
+  membro é usado).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
   atual, quem espera a vez (Tirar da fila) e "Fila parada" com Resolver quando uma execução pausou.
