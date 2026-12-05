@@ -144,7 +144,7 @@ function MemberNow({
     <Flex component="span" align="center" gap={6} style={{ minWidth: 0 }}>
       <LiveDot />
       <Typography.Text
-        ellipsis={{ tooltip: by ? `${role}, ${detail?.replace(/^· /, '')}` : role }}
+        ellipsis={{ tooltip: by ? `${role}, delegado pelo ${by}` : role }}
         style={{ minWidth: 0 }}
       >
         {role}

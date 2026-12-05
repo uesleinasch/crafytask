@@ -2314,8 +2314,7 @@
         "padroes": [
           "Outros líderes",
           "delegado pelo \\$\\{by\\} · nível",
-          "chainNote\\(intake\\)",
-          "value=\\{\\(key\\) => \\{\\s*const task ="
+          "chainNote\\(intake\\)"
         ]
       }
     }

@@ -134,8 +134,9 @@ export function chainNote(intake: Intake): string | null {
     .filter((r) => position(r) < first && r.intake_mode !== 'isolado' && r.status !== 'ok')
     .pop()
   const cancelled = `${listJoin(broken.map((r) => `o ${position(r)}º`))} em cadeia ${broken.length === 1 ? 'foi cancelado' : 'foram cancelados'}`
+  const after = breaker ? position(breaker) : 0
   const isolated = intake.runs.filter(
-    (r) => r.intake_mode === 'isolado' && r.status !== 'cancelada'
+    (r) => r.intake_mode === 'isolado' && r.status !== 'cancelada' && position(r) > after
   )
   const ran = !isolated.length
     ? ''

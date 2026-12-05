@@ -106,9 +106,10 @@ function LeaderCell({
         )}
       </Typography.Text>
       {others.length > 0 && (
-        <Tooltip title={`Outros líderes: ${others.join(', ')}`}>
+        <Tooltip title={`Outros líderes: ${others.join(', ')}`} trigger={['hover', 'focus']}>
           <span
             className="ct-wf-mono"
+            role="img"
             tabIndex={0}
             aria-label={`Mais ${others.length} ${others.length === 1 ? 'líder' : 'líderes'}: ${others.join(', ')}`}
             style={{ fontSize: 12, color: token.colorTextTertiary, flex: 'none' }}

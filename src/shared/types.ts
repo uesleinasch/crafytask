@@ -1337,7 +1337,6 @@ export interface TeamSummary extends Team {
   member_count: number
   leader_role: string | null
   leader_agent: string | null
-  /** Cargos dos outros membros sem chefe, em ordem de id. */
   other_leaders: string[]
   task_count: number
   entry: Pick<TeamEntryWorkflow, 'workflow_id' | 'workflow_name' | 'mode' | 'enabled'>[]

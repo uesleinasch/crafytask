@@ -1047,9 +1047,10 @@ Concluída e Só marcada.
   membro é usado).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
-  atual, quem espera a vez (Tirar da fila) e "Fila parada" com Resolver quando uma execução pausou.
-  Tarefas é a tabela das tarefas do time (status, fila, workflow em curso, membro agora, Tirar do
-  time).
+  atual ("delegado pelo X · nível N" numa delegação), quem espera a vez (Tirar da fila), "Fila
+  parada" com Resolver quando uma execução pausou e, nos recebimentos recentes, a nota da cadeia
+  interrompida. Tarefas é a tabela das tarefas do time (status, fila, workflow em curso, membro
+  agora com "· delegado pelo X", Tirar do time), com o menu `⋯` também no clique direito da linha.
 - **Selo do time** (`TeamChip`): 24px, borda `border`, raio 6; à esquerda o ponto na cor do time e
   o nome (reticências, 160px por padrão, 220px no cabeçalho da tarefa e 96px na tabela; nome inteiro
   na dica), à direita o estado da fila com ícone e texto no fundo do status correspondente (só o
