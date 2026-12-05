@@ -5,6 +5,8 @@ import type {
   TeamEntryWorkflow,
   TeamEntryWorkflowInput,
   TeamMember,
+  TeamOrgMemberInput,
+  TeamOrgSaved,
   TeamSummary,
   UpdateTeamInput,
   UpdateTeamMemberInput,
@@ -13,6 +15,7 @@ import type {
 import {
   TEAM_DEFAULT_LIMITS,
   checkMemberRemoval,
+  checkOrg,
   checkReportsTo,
   teamLeader,
   type OrgMember
@@ -407,6 +410,69 @@ export function deleteMember(db: SqliteLike, id: number): void {
     ).run(member.reports_to_member_id, id)
     db.prepare('DELETE FROM team_members WHERE id = ?').run(id)
   })()
+}
+
+/**
+ * Grava o organograma inteiro numa transação: some quem não veio, entra quem é novo e o resto é
+ * atualizado. Um id positivo que não existe mais volta com o mesmo id (refazer depois de apagar);
+ * a validação vale para o resultado, não para cada passo.
+ */
+export function saveOrg(db: SqliteLike, teamId: number, input: TeamOrgMemberInput[]): TeamOrgSaved {
+  const current = listMembers(db, teamId)
+  const kept = new Set(input.map((m) => m.id))
+  const removed = current.filter((m) => !kept.has(m.id))
+  for (const m of removed) {
+    const usage = memberUsage(db, m.id)
+    if (usage.length > 0)
+      throw new Error(`${m.role} está em uso nos workflows: ${usageNames(usage)}.`)
+  }
+  const roles = input.map((m) => ({
+    ...m,
+    role: requireText(m.role, 'O cargo não pode ficar vazio.')
+  }))
+  const error = checkOrg(
+    roles.map((m) => ({
+      id: m.id,
+      team_id: teamId,
+      reports_to_member_id: m.reports_to_member_id
+    }))
+  )
+  if (error) throw new Error(error)
+
+  const existing = new Set(current.map((m) => m.id))
+  const saved: TeamOrgSaved = []
+  db.transaction(() => {
+    const ids = new Map<number, number>()
+    for (const m of roles) {
+      if (existing.has(m.id)) {
+        ids.set(m.id, m.id)
+        continue
+      }
+      const id = insertId(
+        db
+          .prepare('INSERT INTO team_members (id, team_id, role) VALUES (?, ?, ?)')
+          .run(m.id > 0 ? m.id : null, teamId, m.role)
+      )
+      ids.set(m.id, id)
+      if (m.id < 0) saved.push([m.id, id])
+    }
+    for (const m of roles) {
+      const id = ids.get(m.id) as number
+      setFields(db, 'team_members', id, {
+        role: m.role,
+        responsibility: m.responsibility,
+        agent_id: m.agent_id,
+        reports_to_member_id:
+          m.reports_to_member_id === null ? null : (ids.get(m.reports_to_member_id) ?? null),
+        can_delegate: m.can_delegate ? 1 : 0,
+        pos_x: m.pos_x,
+        pos_y: m.pos_y
+      })
+      writeMemberWorkflows(db, id, m.workflow_ids)
+    }
+    for (const m of removed) db.prepare('DELETE FROM team_members WHERE id = ?').run(m.id)
+  })()
+  return saved
 }
 
 // ===================== WORKFLOWS DE ENTRADA =====================

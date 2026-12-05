@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   canDelegateTo,
   checkMemberRemoval,
+  checkOrg,
   checkReportsTo,
   directReports,
   memberDepth,
@@ -56,5 +57,26 @@ describe('teamTree', () => {
     expect(checkMemberRemoval(members, 2)).toBeNull()
     expect(checkMemberRemoval(members, 10)).toBeNull()
     expect(checkMemberRemoval(members, 99)).toMatch(/não encontrado/)
+  })
+})
+
+describe('checkOrg', () => {
+  const team1 = members.filter((m) => m.team_id === 1)
+  const m = (id: number, boss: number | null): OrgMember => ({
+    id,
+    team_id: 1,
+    reports_to_member_id: boss
+  })
+
+  it('aceita a árvore válida e o time vazio', () => {
+    expect(checkOrg(team1)).toBeNull()
+    expect(checkOrg([])).toBeNull()
+  })
+
+  it('recusa sem líder, dois no topo, chefe ausente e ciclo', () => {
+    expect(checkOrg([m(1, 2), m(2, 1)])).toMatch(/não tem líder/)
+    expect(checkOrg([m(1, null), m(2, null)])).toMatch(/topo/)
+    expect(checkOrg([m(1, null), m(2, 9)])).toMatch(/não encontrado/)
+    expect(checkOrg([m(1, null), m(2, 3), m(3, 2)])).toMatch(/ciclo/)
   })
 })

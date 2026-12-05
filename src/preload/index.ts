@@ -97,7 +97,11 @@ import type {
   WorkflowRunEvent,
   WorkflowEditorContext,
   Team,
+  TeamMember,
+  TeamOrgMemberInput,
+  TeamOrgSaved,
   TeamSummary,
+  WorkflowUsage,
   CreateTeamInput,
   UpdateTeamInput,
   ClaudeStatus,
@@ -190,6 +194,10 @@ const api = {
   updateTeam: (id: number, input: UpdateTeamInput): Promise<Team> =>
     ipcRenderer.invoke('team:update', id, input),
   deleteTeam: (id: number): Promise<void> => ipcRenderer.invoke('team:delete', id),
+  listMembers: (teamId: number): Promise<TeamMember[]> => ipcRenderer.invoke('member:list', teamId),
+  saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]): Promise<TeamOrgSaved> =>
+    ipcRenderer.invoke('member:saveOrg', teamId, members),
+  memberUsage: (id: number): Promise<WorkflowUsage[]> => ipcRenderer.invoke('member:usage', id),
   listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
   getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
   getWorkflowEditorContext: (): Promise<WorkflowEditorContext> =>

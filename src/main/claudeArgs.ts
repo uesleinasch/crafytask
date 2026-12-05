@@ -7,6 +7,9 @@ import type {
   WorkflowStepSessionMode
 } from '@shared/types'
 import { resolveModel } from '@shared/workflowGraph'
+import { memberIdentity } from '@shared/teamTree'
+
+export { memberIdentity }
 
 export const MCP_SERVER_NAME = 'crafytask'
 export const MCP_SERVER_TOOLS = `mcp__${MCP_SERVER_NAME}`
@@ -44,25 +47,6 @@ export function canDelegate(input: ClaudeStepInput): boolean {
   const ctx = input.member
   if (!ctx || ctx.delegationBlocked) return false
   return ctx.member.can_delegate && input.node?.can_delegate !== false && ctx.reports.length > 0
-}
-
-export function memberIdentity(ctx: MemberContext, delegate: boolean): string {
-  const { member, teamName, boss, reports } = ctx
-  const lines = [`Você é ${member.role} do time ${teamName}.`]
-  if (member.responsibility.trim())
-    lines.push(`Sua responsabilidade: ${member.responsibility.trim()}`)
-  lines.push(boss ? `Você responde a ${boss.role}.` : 'Você é o líder do time.')
-  if (delegate) {
-    lines.push('Abaixo de você:')
-    for (const r of reports) {
-      const resp = r.responsibility.trim()
-      lines.push(`- ${r.role} (membro ${r.id})${resp ? `: ${resp}` : ''}`)
-    }
-    lines.push(
-      'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
-    )
-  }
-  return lines.join('\n')
 }
 
 function agentFlags(agent: Agent | null | undefined): { name: string; json: string | null } | null {

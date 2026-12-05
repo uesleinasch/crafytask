@@ -20,6 +20,11 @@ export function registerWorkflowIpc(): void {
   ipcMain.handle('team:create', (_, input: unknown) => ws.createTeam(input))
   ipcMain.handle('team:update', (_, id: unknown, input: unknown) => ws.updateTeam(id, input))
   ipcMain.handle('team:delete', (_, id: unknown) => ws.deleteTeam(id))
+  ipcMain.handle('member:list', (_, teamId: unknown) => ws.listMembers(teamId))
+  ipcMain.handle('member:saveOrg', (_, teamId: unknown, members: unknown) =>
+    ws.saveTeamOrg(teamId, members)
+  )
+  ipcMain.handle('member:usage', (_, id: unknown) => ws.memberUsage(id))
 
   ipcMain.handle('workflow:list', () => ws.listWorkflows())
   ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))

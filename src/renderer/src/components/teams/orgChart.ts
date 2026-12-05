@@ -1,0 +1,240 @@
+import type { Agent, TeamMember, TeamOrgMemberInput, WorkflowGraph } from '@shared/types'
+import { checkMemberRemoval, checkOrg, checkReportsTo, memberDepth } from '@shared/teamTree'
+import { layoutPositions } from '@renderer/components/workflow/canvasLayout'
+import { GRID } from '@renderer/components/workflow/workflowEditor'
+
+export type OrgDraft = Omit<TeamMember, 'created_at' | 'updated_at'>
+
+export interface OrgIssue {
+  level: 'erro' | 'aviso'
+  message: string
+  node_id?: string
+}
+
+export type OrgChange = { members: OrgDraft[]; message: string } | { error: string }
+
+export const ORG_NODE = { width: 232, height: 152 }
+
+export const toDraft = (m: TeamMember): OrgDraft => ({
+  id: m.id,
+  team_id: m.team_id,
+  role: m.role,
+  responsibility: m.responsibility,
+  agent_id: m.agent_id,
+  reports_to_member_id: m.reports_to_member_id,
+  can_delegate: m.can_delegate,
+  pos_x: m.pos_x,
+  pos_y: m.pos_y,
+  workflow_ids: m.workflow_ids
+})
+
+export const roleOf = (m: Pick<OrgDraft, 'role'> | undefined): string =>
+  m?.role.trim() || 'membro sem cargo'
+
+export const leaderOf = (members: OrgDraft[]): OrgDraft | undefined =>
+  members.find((m) => m.reports_to_member_id === null)
+
+export const reportsOf = (members: OrgDraft[], id: number): OrgDraft[] =>
+  members.filter((m) => m.reports_to_member_id === id)
+
+export const memberOfNode = (members: OrgDraft[], nodeId: string): OrgDraft | undefined =>
+  members.find((m) => String(m.id) === nodeId)
+
+export const memberOfEdge = (members: OrgDraft[], edgeId: string): OrgDraft | undefined =>
+  members.find((m) => `r${m.id}` === edgeId)
+
+export function orgGraph(members: OrgDraft[]): WorkflowGraph {
+  return {
+    nodes: members.map((m) => ({
+      id: String(m.id),
+      type: 'membro',
+      position: { x: m.pos_x, y: m.pos_y },
+      title: m.role,
+      member_id: m.id
+    })),
+    edges: members.flatMap((m) =>
+      m.reports_to_member_id === null
+        ? []
+        : [{ id: `r${m.id}`, source: String(m.reports_to_member_id), target: String(m.id) }]
+    )
+  }
+}
+
+export function withPositions(members: OrgDraft[], graph: WorkflowGraph): OrgDraft[] {
+  const at = new Map(graph.nodes.map((n) => [n.id, n.position]))
+  return members.map((m) => {
+    const p = at.get(String(m.id))
+    return p && (p.x !== m.pos_x || p.y !== m.pos_y) ? { ...m, pos_x: p.x, pos_y: p.y } : m
+  })
+}
+
+export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
+  const spots = new Set(members.map((m) => `${m.pos_x},${m.pos_y}`))
+  if (members.length < 2 || spots.size > 1) return members
+  const positions = layoutPositions(
+    members.map((m) => ({ id: String(m.id), ...ORG_NODE })),
+    orgGraph(members).edges,
+    'vertical',
+    GRID
+  )
+  return members.map((m) => {
+    const p = positions.get(String(m.id))
+    return p ? { ...m, pos_x: p.x, pos_y: p.y } : m
+  })
+}
+
+export function orgIssues(members: OrgDraft[], agents: Agent[] | null): OrgIssue[] {
+  if (members.length === 0) return []
+  const issues: OrgIssue[] = []
+  const leader = leaderOf(members)
+  if (!leader)
+    issues.push({ level: 'erro', message: 'O time não tem líder: use Tornar líder em um membro.' })
+  let orphans = false
+  for (const m of members) {
+    const node_id = String(m.id)
+    if (m.reports_to_member_id === null && m !== leader) {
+      orphans = true
+      issues.push({
+        level: 'erro',
+        node_id,
+        message: 'Sem chefe: ligue a alguém. Só o líder fica no topo.'
+      })
+    }
+    if (!m.role.trim()) issues.push({ level: 'erro', node_id, message: 'O cargo está vazio.' })
+    if (agents && !agents.some((a) => a.id === m.agent_id))
+      issues.push({ level: 'erro', node_id, message: 'Escolha o agente deste cargo.' })
+    if (m.can_delegate && reportsOf(members, m.id).length === 0)
+      issues.push({ level: 'aviso', node_id, message: 'Pode delegar, mas ninguém responde a ele.' })
+  }
+  const structure = leader && !orphans ? checkOrg(members) : null
+  if (structure) issues.push({ level: 'erro', message: structure })
+  return issues
+}
+
+/** Membro novo ainda sem cargo fica de fora da gravação; o resto do organograma não espera por ele. */
+export const savableDraft = (members: OrgDraft[]): OrgDraft[] =>
+  members.filter(
+    (m) => m.id > 0 || m.role.trim() || members.some((x) => x.reports_to_member_id === m.id)
+  )
+
+export const canSave = (members: OrgDraft[]): boolean =>
+  members.every((m) => m.role.trim()) && checkOrg(members) === null
+
+export const orgLevels = (members: OrgDraft[]): number =>
+  Math.max(0, ...members.map((m) => memberDepth(members, m.id)))
+
+export function addMember(
+  members: OrgDraft[],
+  teamId: number,
+  fields: { role: string; agent_id: number | null; x: number; y: number }
+): { members: OrgDraft[]; member: OrgDraft } {
+  const snap = (v: number): number => Math.round(v / GRID) * GRID
+  const member: OrgDraft = {
+    id: Math.min(0, ...members.map((m) => m.id)) - 1,
+    team_id: teamId,
+    role: fields.role,
+    responsibility: '',
+    agent_id: fields.agent_id,
+    reports_to_member_id: leaderOf(members)?.id ?? null,
+    can_delegate: false,
+    pos_x: snap(fields.x),
+    pos_y: snap(fields.y),
+    workflow_ids: []
+  }
+  return { members: [...members, member], member }
+}
+
+export function updateMember(
+  members: OrgDraft[],
+  id: number,
+  patch: Partial<Omit<OrgDraft, 'id' | 'team_id'>>
+): OrgDraft[] {
+  return members.map((m) => (m.id === id ? { ...m, ...patch } : m))
+}
+
+export function linkMember(
+  members: OrgDraft[],
+  bossId: number,
+  memberId: number
+): OrgChange | null {
+  const member = members.find((m) => m.id === memberId)
+  const boss = members.find((m) => m.id === bossId)
+  if (!member || !boss || bossId === memberId || member.reports_to_member_id === bossId) return null
+  if (member === leaderOf(members))
+    return {
+      error:
+        'O líder fica no topo e não responde a ninguém. Para trocar o líder, use Tornar líder no outro membro.'
+    }
+  const refused = checkReportsTo(members, member, bossId)
+  if (refused)
+    return {
+      error: /ciclo/.test(refused)
+        ? `Esta ligação fecha um ciclo: ${roleOf(boss)} já está abaixo de ${roleOf(member)}. Cada membro tem um chefe só, acima dele.`
+        : refused
+    }
+  const old = members.find((m) => m.id === member.reports_to_member_id)
+  return {
+    members: updateMember(members, memberId, { reports_to_member_id: bossId }),
+    message: old
+      ? `${roleOf(member)} agora responde a ${roleOf(boss)} (antes: ${roleOf(old)}).`
+      : `${roleOf(member)} responde a ${roleOf(boss)}.`
+  }
+}
+
+export function makeLeader(members: OrgDraft[], id: number): OrgChange | null {
+  const member = members.find((m) => m.id === id)
+  const old = leaderOf(members)
+  if (!member || old === member) return null
+  return {
+    members: members.map((m) =>
+      m.id === id
+        ? { ...m, reports_to_member_id: null }
+        : m === old
+          ? { ...m, reports_to_member_id: id }
+          : m
+    ),
+    message: `${roleOf(member)} é o novo líder.${old ? ` ${roleOf(old)} passa a responder a ele.` : ''}`
+  }
+}
+
+export function removeMember(members: OrgDraft[], id: number): OrgChange {
+  const refused = checkMemberRemoval(members, id)
+  if (refused) return { error: refused }
+  const member = members.find((m) => m.id === id) as OrgDraft
+  const boss = members.find((m) => m.id === member.reports_to_member_id)
+  const moved = reportsOf(members, id)
+  return {
+    members: members
+      .filter((m) => m.id !== id)
+      .map((m) =>
+        m.reports_to_member_id === id
+          ? { ...m, reports_to_member_id: member.reports_to_member_id }
+          : m
+      ),
+    message:
+      moved.length && boss
+        ? `${moved.length === 1 ? '1 membro responde' : `${moved.length} membros respondem`} a ele e ${moved.length === 1 ? 'passa' : 'passam'} a responder a ${roleOf(boss)}.`
+        : ''
+  }
+}
+
+export const realId = (id: number, saved: ReadonlyMap<number, number>): number =>
+  id < 0 ? (saved.get(id) ?? id) : id
+
+export function orgPayload(
+  members: OrgDraft[],
+  saved: ReadonlyMap<number, number>
+): TeamOrgMemberInput[] {
+  return members.map((m) => ({
+    id: realId(m.id, saved),
+    role: m.role,
+    responsibility: m.responsibility,
+    agent_id: m.agent_id,
+    reports_to_member_id:
+      m.reports_to_member_id === null ? null : realId(m.reports_to_member_id, saved),
+    can_delegate: m.can_delegate,
+    pos_x: m.pos_x,
+    pos_y: m.pos_y,
+    workflow_ids: m.workflow_ids
+  }))
+}

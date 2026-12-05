@@ -1356,6 +1356,12 @@ export interface CreateTeamMemberInput {
 
 export type UpdateTeamMemberInput = Partial<Omit<CreateTeamMemberInput, 'team_id'>>
 
+/** O organograma inteiro de um time. Id negativo é membro novo. */
+export type TeamOrgMemberInput = Omit<TeamMember, 'team_id' | 'created_at' | 'updated_at'>
+
+/** Pares [id enviado, id gravado] dos membros novos. */
+export type TeamOrgSaved = [number, number][]
+
 export interface TeamEntryWorkflow {
   id: number
   team_id: number

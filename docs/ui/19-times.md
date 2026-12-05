@@ -29,14 +29,56 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
 
 - Cabeçalho: "Times" (volta à lista), ponto de cor, nome editável no lugar (o campo acompanha o
   tamanho do texto, classe `ct-autow`; fica vermelho vazio e não salva assim), estado da fila a 8 px
-  do nome, indicador de salvo, **Salvar** (Ctrl+S; texto só
-  a partir de `xl`) e `⋯` (Ver workflows do time, Excluir time…).
+  do nome, indicador de salvo, na aba Organograma **Desfazer**/**Refazer** (a partir de `md`) e
+  **Problemas**, **Salvar** (Ctrl+S; texto só a partir de `xl`) e `⋯` (Ver workflows do time,
+  Excluir time…).
 - Salvar é automático 1,5 s depois da última mudança e ao sair da tela (`team:update` com o time
-  inteiro), como no editor de workflow.
+  inteiro e `member:saveOrg` com o organograma inteiro), como no editor de workflow.
 - Abas em `?tab=` (`tarefas`, `entrada`, `fila`, `config`; sem o parâmetro, Organograma), cada uma
   com ícone e contagem: membros, tarefas, workflows de entrada e execuções ativas; Fila ganha o ponto
-  ao vivo quando o time trabalha. Organograma, Tarefas, Entrada e Fila ainda mostram só um aviso.
+  ao vivo quando o time trabalha. Tarefas, Entrada e Fila ainda mostram só um aviso.
+- O Organograma ocupa a altura toda, fora do contêiner de página (como o editor de workflow); as
+  outras abas ficam no `PageContainer`.
 - Time inexistente: "Time não encontrado" com o botão para a lista.
+
+## Aba Organograma (`TeamOrgTab`)
+
+O mesmo `WfCanvas` do editor de workflow, com `orientation="vertical"` e o cartão `OrgNodeCard`.
+Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar membro" e
+"Propriedades" abrem gavetas; abaixo de `md`, só leitura com o aviso.
+
+- **Cartão do membro**: coroa (`Crown`) e "Líder" ou `UserRound` e "Membro", cargo (reticências e
+  dica), ícone de erro/aviso com os problemas na dica; agente (`Lock` se do Claude Code, "Sem
+  agente" em erro), modelo (do agente, senão do time, senão "modelo herdado"), "Delega a N
+  subordinados", "Não delega" ou "Ninguém abaixo" e quantos workflows dispara. Entrada no topo (o
+  líder não tem) e saída na base.
+- **Reporta a**: puxar da base do chefe ao topo do subordinado troca o chefe dele (cada um tem um
+  só), com a mensagem "X agora responde a Y (antes: Z)". Ciclo e ligação até o líder são recusados
+  com a explicação. Não há ligação solta: para trocar o chefe, ligue outro ou escolha em Reporta a.
+- **Paleta**: busca, **Novo membro** (cargo vazio) e os agentes do time, globais e do Claude Code,
+  com quantos cargos do time usam cada um. Arrastar ou dar duplo clique cria o membro sob o líder
+  (o primeiro vira o líder), seleciona e abre o painel.
+- **Painel do membro**: problemas no topo, Cargo, Responsabilidade, Agente (agrupado em Do time,
+  Globais e Do Claude Code, com "Abrir agente"), Reporta a (sem quem está abaixo dele), Abaixo
+  dele, Pode delegar (com os limites do time), Workflows que dispara, "O que o Claude Code recebe"
+  (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa), **Tornar líder**
+  e **Apagar membro**. Sem seleção: Resumo (líder, membros, níveis), Regras e Atalhos; ligação
+  selecionada: quem responde a quem.
+- **Apagar**: recusado com a lista dos workflows quando um nó Membro usa o membro (`member:usage`)
+  e quando é o líder com subordinados ("Escolha outro líder antes"); senão confirma, e os
+  subordinados passam ao chefe dele.
+- **Problemas**: time sem líder, membro sem chefe, cargo vazio, sem agente (erros) e "Pode delegar,
+  mas ninguém responde a ele" (aviso). Cargo vazio ou organograma inválido não são gravados: o
+  indicador fica em "não salvo" até corrigir.
+- **Menu do botão direito**: no membro Tornar líder, Abrir agente e Apagar; no fundo Novo membro
+  aqui, Organizar em árvore (dagre, `canvasLayout.ts`) e Ajustar à tela. Travar edição nos
+  controles do canvas.
+- **Desfazer/Refazer** (`useEditHistory`, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y), Delete, Shift+1 e Esc.
+- `?member=<id>` abre a aba com o membro selecionado (vem de "Abrir no organograma" no editor de
+  workflow). Membros criados fora do canvas, todos em (0, 0), abrem já organizados.
+- Gravação (`member:saveOrg`, `saveOrg` em `teamQueries.ts`): o organograma inteiro numa
+  transação, validado por `checkOrg`. Membro novo nasce com id negativo no rascunho e o main devolve
+  o id gravado; membro apagado que volta pelo Refazer é regravado com o mesmo id.
 
 ## Aba Configuração (`TeamConfigTab`)
 

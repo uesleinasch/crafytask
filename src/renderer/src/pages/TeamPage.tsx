@@ -7,6 +7,7 @@ import {
   Grid,
   Input,
   Result,
+  Space,
   Spin,
   Tabs,
   Tooltip,
@@ -19,9 +20,11 @@ import {
   ListOrdered,
   ListTodo,
   Network,
+  Redo2,
   Save,
   Settings2,
   Trash2,
+  Undo2,
   Waypoints,
   type LucideIcon
 } from 'lucide-react'
@@ -29,10 +32,15 @@ import { useErrorBoundary } from 'react-error-boundary'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Team, UpdateTeamInput } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
+import { ProblemsButton } from '@renderer/components/workflow/WfOptions'
 import { TeamConfigTab } from '@renderer/components/teams/TeamConfigTab'
+import { TeamOrgTab } from '@renderer/components/teams/TeamOrgTab'
+import { useOrgEditor } from '@renderer/components/teams/useOrgEditor'
+import { orgGraph } from '@renderer/components/teams/orgChart'
 import { TeamDot, TeamQueueChip } from '@renderer/components/teams/TeamLabel'
 import { useTeamDelete } from '@renderer/components/teams/useTeamDelete'
 import { isTeamTab, teamQueueState, type TeamTab } from '@renderer/components/teams/teamMeta'
@@ -43,11 +51,7 @@ const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const AUTOSAVE_MS = 1500
 
 const TAB_META: Record<TeamTab, { label: string; icon: LucideIcon; soon?: string }> = {
-  org: {
-    label: 'Organograma',
-    icon: Network,
-    soon: 'O organograma do time, com os cargos e quem responde a quem, vai aparecer aqui.'
-  },
+  org: { label: 'Organograma', icon: Network },
   tarefas: {
     label: 'Tarefas',
     icon: ListTodo,
@@ -125,6 +129,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const wide = screens.xl === true
+  const canEdit = screens.md === true
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
@@ -135,6 +140,13 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   const summary = useTeams(true)?.find((t) => t.id === initial.id)
   const deleteTeam = useTeamDelete()
   const save = useSaveState()
+  const memberParam = Number(params.get('member'))
+  const org = useOrgEditor(
+    initial.id,
+    save,
+    Number.isInteger(memberParam) && memberParam > 0 ? memberParam : null
+  )
+  const orgPersist = org.persist
   const [team, setTeam] = useState(initial)
   const latest = useRef(initial)
   const dirty = useRef(false)
@@ -150,7 +162,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   }
 
   const { track } = save
-  const persist = useCallback(async () => {
+  const persistTeam = useCallback(async () => {
     if (!dirty.current || !latest.current.name.trim()) return
     dirty.current = false
     const t = latest.current
@@ -161,12 +173,16 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
       })
     )
   }, [track])
+  const persist = useCallback(
+    async () => void (await Promise.all([persistTeam(), orgPersist()])),
+    [persistTeam, orgPersist]
+  )
 
   useEffect(() => {
     if (!dirty.current) return
-    const timer = setTimeout(() => void persist(), AUTOSAVE_MS)
+    const timer = setTimeout(() => void persistTeam(), AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [team, persist])
+  }, [team, persistTeam])
 
   useEffect(() => {
     const pending = dirty
@@ -192,7 +208,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
 
   const queue = summary ? teamQueueState(summary) : 'vazia'
   const counts: Partial<Record<TeamTab, number>> = {
-    org: summary?.member_count,
+    org: org.members?.length ?? summary?.member_count,
     tarefas: summary?.task_count,
     entrada: summary?.entry.length,
     fila: summary ? summary.running_runs + summary.paused_runs : undefined
@@ -236,83 +252,127 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
 
   const soon = TAB_META[tab].soon
 
+  const head = (
+    <div className="ct-wf-head" style={{ paddingBottom: 0 }}>
+      <Flex align="center" gap={4}>
+        <Button
+          size="small"
+          type="text"
+          icon={<ArrowLeft {...ICON} />}
+          onClick={() => void navigate('/teams')}
+          style={{ marginInline: -7 }}
+        >
+          Times
+        </Button>
+      </Flex>
+      <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0 }}>
+        <Flex align="center" gap={8} style={{ flex: '1 1 280px', minWidth: 0 }}>
+          <TeamDot color={team.color} size={10} />
+          <span className="ct-autow" data-value={team.name || 'Time sem nome'}>
+            <Input
+              variant="borderless"
+              value={team.name}
+              placeholder="Time sem nome"
+              aria-label="Nome do time"
+              title={team.name}
+              status={team.name.trim() ? undefined : 'error'}
+              onChange={(e) => change({ name: e.target.value })}
+              onPressEnter={(e) => e.currentTarget.blur()}
+              style={inlineEditStyle({ fontSize: 16, fontWeight: 600 })}
+            />
+          </span>
+          <TeamQueueChip state={queue} />
+        </Flex>
+        <Flex align="center" gap={8} justify="end">
+          <SaveIndicator state={save.state} />
+          {tab === 'org' && canEdit && (
+            <Space.Compact>
+              <Tooltip title="Desfazer (Ctrl+Z)">
+                <Button
+                  aria-label="Desfazer"
+                  icon={<Undo2 {...ICON} />}
+                  disabled={!org.canUndo}
+                  onClick={org.undo}
+                />
+              </Tooltip>
+              <Tooltip title="Refazer (Ctrl+Shift+Z)">
+                <Button
+                  aria-label="Refazer"
+                  icon={<Redo2 {...ICON} />}
+                  disabled={!org.canRedo}
+                  onClick={org.redo}
+                />
+              </Tooltip>
+            </Space.Compact>
+          )}
+          {tab === 'org' && org.members && (
+            <ProblemsButton
+              issues={org.issues}
+              graph={orgGraph(org.members)}
+              compact={!wide}
+              onPick={org.pick}
+              hint="Erros impedem salvar ou delegar. Clique num item para ir ao membro."
+              none="O organograma está completo."
+            />
+          )}
+          <Tooltip title="Salvar agora (Ctrl+S)">
+            <Button
+              aria-label="Salvar"
+              icon={<Save {...ICON} />}
+              disabled={save.state === 'saved'}
+              onClick={() => void persist()}
+            >
+              {wide ? 'Salvar' : null}
+            </Button>
+          </Tooltip>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{
+              items: [
+                { key: 'wfs', icon: <Waypoints {...ICON} />, label: 'Ver workflows do time' },
+                { type: 'divider' },
+                {
+                  key: 'del',
+                  icon: <Trash2 {...ICON} />,
+                  label: 'Excluir time…',
+                  danger: true
+                }
+              ],
+              onClick: ({ key }) => {
+                if (key === 'del') remove()
+                if (key === 'wfs') void navigate(`/workflows?team=${team.id}`)
+              }
+            }}
+          >
+            <Button aria-label="Mais ações" icon={<Ellipsis {...ICON} />} />
+          </Dropdown>
+        </Flex>
+      </Flex>
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => setTab(key as TeamTab)}
+        items={tabs}
+        tabBarStyle={{ marginBottom: 0 }}
+      />
+    </div>
+  )
+
+  if (tab === 'org')
+    return (
+      <div className={`ct-wf-editor h-full${screens.md ? '' : ' narrow'}`}>
+        {head}
+        <RegionBoundary region="aba Organograma" resetKeys={[team.id]}>
+          <TeamOrgTab team={team} org={org} />
+        </RegionBoundary>
+      </div>
+    )
+
   return (
     <div className="h-full overflow-y-auto">
       <PageContainer>
         <Flex vertical gap={12}>
-          <div className="ct-wf-head" style={{ paddingBottom: 0 }}>
-            <Flex align="center" gap={4}>
-              <Button
-                size="small"
-                type="text"
-                icon={<ArrowLeft {...ICON} />}
-                onClick={() => void navigate('/teams')}
-                style={{ marginInline: -7 }}
-              >
-                Times
-              </Button>
-            </Flex>
-            <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0 }}>
-              <Flex align="center" gap={8} style={{ flex: '1 1 280px', minWidth: 0 }}>
-                <TeamDot color={team.color} size={10} />
-                <span className="ct-autow" data-value={team.name || 'Time sem nome'}>
-                  <Input
-                    variant="borderless"
-                    value={team.name}
-                    placeholder="Time sem nome"
-                    aria-label="Nome do time"
-                    title={team.name}
-                    status={team.name.trim() ? undefined : 'error'}
-                    onChange={(e) => change({ name: e.target.value })}
-                    onPressEnter={(e) => e.currentTarget.blur()}
-                    style={inlineEditStyle({ fontSize: 16, fontWeight: 600 })}
-                  />
-                </span>
-                <TeamQueueChip state={queue} />
-              </Flex>
-              <Flex align="center" gap={8} justify="end">
-                <SaveIndicator state={save.state} />
-                <Tooltip title="Salvar agora (Ctrl+S)">
-                  <Button
-                    aria-label="Salvar"
-                    icon={<Save {...ICON} />}
-                    disabled={save.state === 'saved'}
-                    onClick={() => void persist()}
-                  >
-                    {wide ? 'Salvar' : null}
-                  </Button>
-                </Tooltip>
-                <Dropdown
-                  trigger={['click']}
-                  placement="bottomRight"
-                  menu={{
-                    items: [
-                      { key: 'wfs', icon: <Waypoints {...ICON} />, label: 'Ver workflows do time' },
-                      { type: 'divider' },
-                      {
-                        key: 'del',
-                        icon: <Trash2 {...ICON} />,
-                        label: 'Excluir time…',
-                        danger: true
-                      }
-                    ],
-                    onClick: ({ key }) => {
-                      if (key === 'del') remove()
-                      if (key === 'wfs') void navigate(`/workflows?team=${team.id}`)
-                    }
-                  }}
-                >
-                  <Button aria-label="Mais ações" icon={<Ellipsis {...ICON} />} />
-                </Dropdown>
-              </Flex>
-            </Flex>
-            <Tabs
-              activeKey={tab}
-              onChange={(key) => setTab(key as TeamTab)}
-              items={tabs}
-              tabBarStyle={{ marginBottom: 0 }}
-            />
-          </div>
+          {head}
           {soon ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}

@@ -96,7 +96,11 @@ import type {
   WorkflowRunEvent,
   WorkflowEditorContext,
   Team,
+  TeamMember,
+  TeamOrgMemberInput,
+  TeamOrgSaved,
   TeamSummary,
+  WorkflowUsage,
   CreateTeamInput,
   UpdateTeamInput,
   ClaudeStatus,
@@ -167,6 +171,9 @@ interface API {
   createTeam: (input: CreateTeamInput) => Promise<Team>
   updateTeam: (id: number, input: UpdateTeamInput) => Promise<Team>
   deleteTeam: (id: number) => Promise<void>
+  listMembers: (teamId: number) => Promise<TeamMember[]>
+  saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]) => Promise<TeamOrgSaved>
+  memberUsage: (id: number) => Promise<WorkflowUsage[]>
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
   getWorkflowEditorContext: () => Promise<WorkflowEditorContext>
