@@ -506,13 +506,12 @@ function AgentEditor({
     <CatalogLayout
       alert={
         sync.conflict ? (
-          <div style={{ marginBottom: 12 }}>
-            <ExternalChangeAlert
-              subject="Este agente"
-              onReload={() => sync.resolve(false)}
-              onKeep={() => void keepMine()}
-            />
-          </div>
+          <ExternalChangeAlert
+            subject="Este agente"
+            onReload={() => sync.resolve(false)}
+            onKeep={() => void keepMine()}
+            style={{ marginBottom: 12 }}
+          />
         ) : (
           readOnly && (
             <Alert

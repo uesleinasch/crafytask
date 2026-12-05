@@ -85,11 +85,13 @@ export function SaveIndicator({ state }: { state: SaveState }): React.JSX.Elemen
 export function ExternalChangeAlert({
   subject,
   onReload,
-  onKeep
+  onKeep,
+  style
 }: {
   subject: string
   onReload: () => void
   onKeep: () => void
+  style?: React.CSSProperties
 }): React.JSX.Element {
   return (
     <Alert
@@ -107,6 +109,7 @@ export function ExternalChangeAlert({
           </Button>
         </Space>
       }
+      style={style}
     />
   )
 }
@@ -349,7 +352,7 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
     return (
       <div style={{ padding: '20px 24px' }}>
         <LoadErrorAlert
-          title="Não consegui ler o arquivo do Claude Code"
+          title="Não deu para carregar o arquivo do Claude Code"
           error={error.reason}
           onRetry={() => {
             setError(null)

@@ -261,13 +261,12 @@ function SkillEditor({
     <CatalogLayout
       alert={
         sync.conflict ? (
-          <div style={{ marginBottom: 12 }}>
-            <ExternalChangeAlert
-              subject="Esta skill"
-              onReload={() => sync.resolve(false)}
-              onKeep={() => void keepMine()}
-            />
-          </div>
+          <ExternalChangeAlert
+            subject="Esta skill"
+            onReload={() => sync.resolve(false)}
+            onKeep={() => void keepMine()}
+            style={{ marginBottom: 12 }}
+          />
         ) : (
           readOnly && (
             <Alert
