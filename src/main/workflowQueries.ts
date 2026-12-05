@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type {
   Agent,
+  AgentMemberUsage,
   AgentSkill,
   CreateAgentInput,
   CreateAgentSkillInput,
@@ -161,7 +162,7 @@ function json(value: unknown): string | null | undefined {
   return value === null ? null : JSON.stringify(value)
 }
 
-function usageNames(usage: WorkflowUsage[]): string {
+export function usageNames(usage: WorkflowUsage[]): string {
   return [...new Set(usage.map((u) => u.workflow_name))].join(', ')
 }
 
@@ -260,10 +261,26 @@ export function agentUsage(db: SqliteLike, agentId: number): WorkflowUsage[] {
     .all(agentId) as WorkflowUsage[]
 }
 
+export function agentMembers(db: SqliteLike, agentId: number): AgentMemberUsage[] {
+  return db
+    .prepare(
+      `SELECT m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
+       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
+       WHERE m.agent_id = ?
+       ORDER BY t.name, m.role, m.id`
+    )
+    .all(agentId) as AgentMemberUsage[]
+}
+
 export function deleteAgent(db: SqliteLike, id: number): void {
   const usage = agentUsage(db, id)
   if (usage.length > 0) {
     throw new Error(`O agente está em uso nos workflows: ${usageNames(usage)}.`)
+  }
+  const members = agentMembers(db, id)
+  if (members.length > 0) {
+    const names = members.map((m) => `${m.role} (${m.team_name})`).join(', ')
+    throw new Error(`O agente está em uso pelos membros: ${names}.`)
   }
   db.prepare('DELETE FROM agents WHERE id = ?').run(id)
 }
@@ -404,10 +421,10 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
   })
 }
 
-const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
 const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
 
-function placeholders(values: unknown[]): string {
+export function placeholders(values: unknown[]): string {
   return values.map(() => '?').join(', ')
 }
 

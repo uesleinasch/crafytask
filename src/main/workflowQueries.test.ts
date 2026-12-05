@@ -29,6 +29,7 @@ import {
   updateWorkflow
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
+import { ensureTeamSchema } from './teamQueries'
 
 function adapt(raw: DatabaseSync): SqliteLike {
   return {
@@ -57,6 +58,7 @@ beforeEach(() => {
   `)
   db = adapt(raw)
   ensureWorkflowSchema(db)
+  ensureTeamSchema(db)
 })
 
 function graphWith(agentId: number, skillIds: number[] = []): WorkflowGraph {
