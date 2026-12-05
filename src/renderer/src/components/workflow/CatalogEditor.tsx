@@ -11,7 +11,9 @@ import {
   Grid,
   Input,
   Row,
+  Space,
   Spin,
+  Tooltip,
   Typography,
   theme
 } from 'antd'
@@ -76,6 +78,38 @@ export function SaveIndicator({ state }: { state: SaveState }): React.JSX.Elemen
       />
       {state === 'saving' ? 'Salvando…' : 'Salvo'}
     </Typography.Text>
+  )
+}
+
+export function ExternalChangeAlert({
+  subject,
+  onReload,
+  onKeep
+}: {
+  subject: string
+  onReload: () => void
+  onKeep: () => void
+}): React.JSX.Element {
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      title={`${subject} mudou fora desta tela e você tem mudanças não salvas.`}
+      action={
+        <Space wrap>
+          <Tooltip title="Salva as suas mudanças por cima">
+            <Button size="small" type="primary" onClick={onKeep}>
+              Manter as minhas
+            </Button>
+          </Tooltip>
+          <Tooltip title="Descarta as suas mudanças e mostra a versão nova">
+            <Button size="small" type="text" onClick={onReload}>
+              Carregar a nova
+            </Button>
+          </Tooltip>
+        </Space>
+      }
+    />
   )
 }
 

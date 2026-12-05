@@ -64,8 +64,10 @@ import { useClaudeStatus } from '@renderer/hooks/useWorkflows'
 import { useTeams } from '@renderer/hooks/useTeams'
 import { entryOf } from '@renderer/components/teams/teamMeta'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
-import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
+import { ExternalChangeAlert, SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
+import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
+import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
 import { RunWorkflowModal } from '@renderer/components/workflow/RunWorkflowModal'
 import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { claudeState, runBlockedReason } from '@renderer/components/workflow/workflowCentral'
@@ -174,6 +176,7 @@ export function WorkflowEditorPage(): React.JSX.Element {
         skills={skills}
         projects={projects}
         context={context}
+        onGone={() => setLoaded(null)}
       />
     )
   return (
@@ -198,6 +201,7 @@ interface EditorProps {
   skills: AgentSkill[]
   projects: Project[]
   context: WorkflowEditorContext
+  onGone: () => void
 }
 
 function WorkflowEditor({
@@ -205,7 +209,8 @@ function WorkflowEditor({
   agents,
   skills,
   projects,
-  context
+  context,
+  onGone
 }: EditorProps): React.JSX.Element {
   const { message } = App.useApp()
   const navigate = useNavigate()
@@ -231,21 +236,46 @@ function WorkflowEditor({
     undo: undoHistory,
     redo: redoHistory,
     canUndo,
-    canRedo
+    canRedo,
+    clear: clearHistory
   } = useEditHistory<WorkflowGraph>()
 
-  const { track, markDirty } = save
-  const persist = useCallback(async () => {
-    if (!dirty.current) return
-    dirty.current = false
-    const w = latest.current
-    await track(
-      window.api.updateWorkflow(w.id, toInput(w)).catch((error: unknown) => {
-        dirty.current = true
-        throw error
-      })
-    )
-  }, [track])
+  const { track, markDirty, markSaved } = save
+  const sync = useRemoteChanges<Workflow>({
+    initial,
+    fetch: () => notFoundAsNull(window.api.getWorkflow(initial.id)),
+    same: (a, b) => sameData(toInput(a), toInput(b)),
+    pending: () => dirty.current,
+    reload: (remote) => {
+      latest.current = remote
+      dirty.current = false
+      markSaved()
+      clearHistory()
+      setWf(remote)
+      setSelection((s) => keepExisting(s, remote.graph))
+    },
+    gone: () => {
+      dirty.current = false
+      onGone()
+    }
+  })
+  const { run: serial, saved, blocked: conflictOpen } = sync
+  const persist = useCallback(
+    () =>
+      serial(async () => {
+        if (!dirty.current) return true
+        if (conflictOpen()) return false
+        dirty.current = false
+        const w = latest.current
+        return track(
+          window.api.updateWorkflow(w.id, toInput(w)).then(saved, (error: unknown) => {
+            dirty.current = true
+            throw error
+          })
+        )
+      }),
+    [serial, saved, conflictOpen, track]
+  )
 
   useEffect(() => {
     if (!dirty.current) return
@@ -257,12 +287,12 @@ function WorkflowEditor({
     const pending = dirty
     const current = latest
     return () => {
-      if (pending.current)
+      if (pending.current && !conflictOpen())
         void window.api
           .updateWorkflow(current.current.id, toInput(current.current))
           .catch((error) => console.error('Falha ao salvar o workflow ao sair:', error))
     }
-  }, [])
+  }, [conflictOpen])
 
   useEffect(() => {
     const load = (): void =>
@@ -554,8 +584,10 @@ function WorkflowEditor({
       return void message.error(
         `Corrija ${errors} ${errors === 1 ? 'erro' : 'erros'} para rodar. O workflow fica salvo como rascunho.`
       )
-    await persist()
-    setRunOpen(true)
+    if (blocked) return void message.warning(blocked)
+    if (conflictOpen())
+      return void message.warning('Escolha entre manter as suas mudanças ou carregar a nova.')
+    if (await persist()) setRunOpen(true)
   }
   const startRun = async (input: WorkflowRunInput): Promise<void> => {
     try {
@@ -819,6 +851,16 @@ function WorkflowEditor({
           </Flex>
         </Flex>
       </div>
+      {sync.conflict && (
+        <ExternalChangeAlert
+          subject="Este workflow"
+          onReload={() => sync.resolve(false)}
+          onKeep={() => {
+            sync.resolve(true)
+            void persist()
+          }}
+        />
+      )}
       {wide ? (
         <div className="ct-wf-body">
           <aside className="ct-wf-panel" aria-label="Paleta">
