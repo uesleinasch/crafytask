@@ -1,7 +1,6 @@
 import type {
   ClaudeStatus,
   Workflow,
-  WorkflowGraph,
   WorkflowRunStatus,
   WorkflowRunSummary,
   WorkflowSchedule
@@ -54,7 +53,27 @@ export function runTimeLabel(run: WorkflowRunSummary, now: Date): string {
     : `${pad(at.getDate())}/${pad(at.getMonth() + 1)} ${time}`
 }
 
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+const DEFAULT_TIME = '09:00'
+export const DEFAULT_SCHEDULE: WorkflowSchedule = { type: 'diario', time: DEFAULT_TIME }
+
+export function withScheduleKind(
+  schedule: WorkflowSchedule | null,
+  type: WorkflowSchedule['type']
+): WorkflowSchedule {
+  const time = schedule && 'time' in schedule ? schedule.time : DEFAULT_TIME
+  if (type === 'diario') return { type, time }
+  if (type === 'semanal')
+    return { type, time, days: schedule?.type === 'semanal' ? schedule.days : [1, 2, 3, 4, 5] }
+  return { type, minutes: schedule?.type === 'intervalo' ? schedule.minutes : 120 }
+}
+
+/** A agenda semanal precisa de pelo menos um dia: desmarcar o último não vale. */
+export function toggleScheduleDay(days: readonly number[], day: number, on: boolean): number[] {
+  const next = on ? [...new Set([...days, day])] : days.filter((d) => d !== day)
+  return (next.length ? next : [...days]).sort((a, b) => a - b)
+}
 
 export function scheduleLabel(schedule: WorkflowSchedule): string {
   if (schedule.type === 'diario') return `Diário ${schedule.time}`
@@ -68,11 +87,8 @@ export function scheduleLabel(schedule: WorkflowSchedule): string {
   return `${label} ${schedule.time}`
 }
 
-export const acceptsTask = (graph: WorkflowGraph): boolean =>
-  graph.nodes.some((node) => /\{\{\s*task\./.test(node.prompt ?? ''))
-
 export const taskWorkflows = (workflows: Workflow[] | null, keepId?: number | null): Workflow[] =>
-  (workflows ?? []).filter((w) => acceptsTask(w.graph) || w.id === keepId)
+  (workflows ?? []).filter((w) => w.by_task || w.id === keepId)
 
 export type TriggerKind = 'entrada' | 'agenda' | 'task' | 'manual'
 
@@ -91,8 +107,26 @@ export function workflowTriggers(workflow: Workflow, teamEntry = false): Workflo
       text: scheduleLabel(workflow.schedule) + (workflow.schedule_enabled ? '' : ' · pausada'),
       off: !workflow.schedule_enabled
     })
-  if (acceptsTask(workflow.graph)) triggers.push({ kind: 'task', text: 'Pela task', off: false })
+  if (workflow.by_task) triggers.push({ kind: 'task', text: 'Pela task', off: false })
   return triggers.length ? triggers : [{ kind: 'manual', text: 'Manual', off: true }]
+}
+
+const agendaOn = (workflow: Workflow): WorkflowSchedule | null =>
+  workflow.schedule_enabled ? workflow.schedule : null
+
+export function startTrigger(workflow: Workflow, entryTeam: string | null): WorkflowTrigger {
+  const schedule = agendaOn(workflow)
+  if (entryTeam) return { kind: 'entrada', text: `Tarefa recebida · ${entryTeam}`, off: false }
+  if (schedule) return { kind: 'agenda', text: scheduleLabel(schedule), off: false }
+  if (workflow.by_task) return { kind: 'task', text: 'Manual ou pela task', off: false }
+  return { kind: 'manual', text: 'Manual', off: false }
+}
+
+export function triggerSummary(workflow: Workflow): string {
+  const schedule = agendaOn(workflow)
+  return [schedule && scheduleLabel(schedule), workflow.by_task && 'Pela task', 'Manual']
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export type TeamFilter = 'all' | 'global' | number

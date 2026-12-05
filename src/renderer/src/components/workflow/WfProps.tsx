@@ -18,6 +18,7 @@ import {
   ArrowRight,
   Bot,
   Braces,
+  CalendarClock,
   Check,
   CircleCheck,
   CircleX,
@@ -58,8 +59,8 @@ import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { CLAUDE_AGENT, catalogRoute, claudeAgentOptions, type AgentOption } from './catalog'
-import { NODE_ICONS } from './workflowIcons'
-import { formatUsd, stepLimitsText, workflowTriggers } from './workflowCentral'
+import { NODE_ICONS, TRIGGER_ICONS } from './workflowIcons'
+import { formatUsd, startTrigger, stepLimitsText, triggerSummary } from './workflowCentral'
 import type { WfView } from './WfNode'
 import {
   CONDITION_RULES,
@@ -201,9 +202,9 @@ function Summary({
               <PermissionLabel total={total} />
             </Field>
             <Field label="Gatilho">
-              {workflowTriggers(wf)
-                .map((t) => t.text)
-                .join(' · ')}
+              <Typography.Text ellipsis={{ tooltip: triggerSummary(wf) }}>
+                {triggerSummary(wf)}
+              </Typography.Text>
             </Field>
             <Field label="Limites">
               <Typography.Text
@@ -238,7 +239,7 @@ function Summary({
 }
 
 export function WfProps(props: WfPropsProps): React.JSX.Element | null {
-  const { view, claude, selection, onGraph, onSelect, onRemove, onDuplicate } = props
+  const { view, claude, selection, onGraph, onSelect, onRemove, onDuplicate, onOptions } = props
   const navigate = useNavigate()
   const graph = view.workflow.graph
   if (!selection) return <Summary {...props} />
@@ -354,6 +355,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
           set={(patch) => onGraph((g) => updateNode(g, node.id, patch))}
           select={onSelect}
           open={(route) => void navigate(route)}
+          onOptions={onOptions}
         />
         {node.type !== 'inicio' && (
           <>
@@ -384,9 +386,18 @@ interface NodeFormProps {
   set: (patch: Partial<WorkflowNode>) => void
   select: (selection: Selection) => void
   open: (route: string) => void
+  onOptions: () => void
 }
 
-function NodeForm({ node, view, claude, set, select, open }: NodeFormProps): React.JSX.Element {
+function NodeForm({
+  node,
+  view,
+  claude,
+  set,
+  select,
+  open,
+  onOptions
+}: NodeFormProps): React.JSX.Element {
   const { workflow: wf, team, agents, skills, members } = view
   const graph = wf.graph
   const member = node.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
@@ -396,13 +407,27 @@ function NodeForm({ node, view, claude, set, select, open }: NodeFormProps): Rea
   const session = view.sessions.get(node.id)
 
   if (node.type === 'inicio') {
-    const t = workflowTriggers(wf)[0]
+    const t = startTrigger(wf, view.entryTeam)
+    const TriggerIcon = TRIGGER_ICONS[t.kind]
     return (
       <Flex vertical gap={16}>
         <Typography.Text type="secondary">
-          O Início nasce com o workflow e não pode ser apagado. O nó só mostra o gatilho.
+          O Início nasce com o workflow e não pode ser apagado. O gatilho fica nas opções do
+          workflow; o nó só mostra qual é.
         </Typography.Text>
-        <Field label="Gatilho">{t.text}</Field>
+        <Field label="Gatilho">
+          <Flex gap={6} align="center" style={{ minWidth: 0 }}>
+            <TriggerIcon {...ICON} style={{ flex: 'none' }} />
+            <Typography.Text ellipsis={{ tooltip: t.text }}>{t.text}</Typography.Text>
+          </Flex>
+        </Field>
+        <Button
+          icon={<CalendarClock {...ICON} />}
+          onClick={onOptions}
+          style={{ alignSelf: 'start' }}
+        >
+          Mudar gatilho
+        </Button>
         <Section icon={Braces} title="Variáveis da entrada">
           {[
             ['{{entrada}}', 'Texto digitado ao rodar'],

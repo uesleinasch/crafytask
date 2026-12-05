@@ -18,6 +18,7 @@ import {
   AlignHorizontalDistributeCenter,
   ArrowLeft,
   Bot,
+  CalendarClock,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -55,6 +56,8 @@ import { useClaudeAgents } from '@renderer/hooks/useClaudeAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useProjects } from '@renderer/hooks/useProjects'
 import { useClaudeStatus } from '@renderer/hooks/useWorkflows'
+import { useTeams } from '@renderer/hooks/useTeams'
+import { entryOf } from '@renderer/components/teams/teamMeta'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
@@ -123,6 +126,9 @@ const toInput = (w: Workflow): WorkflowPatch & { graph: WorkflowGraph } => ({
   permission_mode: w.permission_mode,
   step_timeout_seconds: w.step_timeout_seconds,
   step_budget_usd: w.step_budget_usd,
+  schedule: w.schedule,
+  schedule_enabled: w.schedule_enabled,
+  by_task: w.by_task,
   graph: w.graph
 })
 
@@ -306,6 +312,9 @@ function WorkflowEditor({
   const redo = (): void => travel(redoHistory)
 
   const team = teamOf(context.teams, wf.team_id)
+  const teamSummaries = useTeams(true)
+  const entry = entryOf(teamSummaries ?? [], wf.id)
+  const entryTeam = entry?.team.name ?? null
   const members = context.members
   const claudeAgents = useClaudeAgents(agents)
   const issues = useMemo(
@@ -321,8 +330,8 @@ function WorkflowEditor({
     [wf.graph, wf.session_mode]
   )
   const view = useMemo<WfView>(
-    () => ({ workflow: wf, agents, skills, members, team, sessions, issues }),
-    [wf, agents, skills, members, team, sessions, issues]
+    () => ({ workflow: wf, agents, skills, members, team, sessions, issues, entryTeam }),
+    [wf, agents, skills, members, team, sessions, issues, entryTeam]
   )
   const renderNode = useCallback(
     (node: WorkflowNode, selected: boolean, sides: HandleSides) => (
@@ -501,6 +510,9 @@ function WorkflowEditor({
               }
             ]
           : []),
+        ...(node?.type === 'inicio'
+          ? [{ key: 'opts', icon: <CalendarClock {...ICON} />, label: 'Mudar gatilho' }]
+          : []),
         { type: 'divider' as const },
         {
           key: 'del',
@@ -515,6 +527,7 @@ function WorkflowEditor({
         if (key === 'dup') duplicate(target)
         else if (key === 'copy') copy(target)
         else if (key === 'del') remove(target)
+        else if (key === 'opts') setOptionsOpen(true)
         else if (key === 'agent' && agent) void navigate(catalogRoute('agents', agent))
         else if (key === 'org' && member)
           void navigate(`/teams/${member.team_id}?member=${member.id}`)
@@ -859,6 +872,7 @@ function WorkflowEditor({
         workflow={wf}
         teams={context.teams}
         projects={projects}
+        entry={entry}
         onChange={change}
       />
       <RunWorkflowModal

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ClaudeStatus, Workflow, WorkflowNode, WorkflowRunSummary } from '@shared/types'
+import type { ClaudeStatus, Workflow, WorkflowRunSummary } from '@shared/types'
 import {
-  acceptsTask,
   activeRunCounts,
   claudeState,
   filterWorkflows,
@@ -12,8 +11,12 @@ import {
   runFolderText,
   runTimeLabel,
   scheduleLabel,
+  startTrigger,
   stepLimitsText,
   taskWorkflows,
+  toggleScheduleDay,
+  triggerSummary,
+  withScheduleKind,
   workflowTriggers
 } from './workflowCentral'
 
@@ -33,6 +36,7 @@ const workflow = (over: Partial<Workflow> = {}): Workflow => ({
   schedule: null,
   schedule_enabled: false,
   last_scheduled_at: null,
+  by_task: false,
   created_at: '2026-12-01 10:00:00',
   updated_at: '2026-12-01 10:00:00',
   ...over
@@ -103,29 +107,53 @@ describe('gatilho', () => {
     expect(scheduleLabel({ type: 'intervalo', minutes: 45 })).toBe('A cada 45 min')
   })
 
-  it('aceita task quando algum prompt usa {{task.*}}', () => {
-    const node = (prompt: string): WorkflowNode => ({
-      id: 'a',
-      type: 'agente',
-      position: { x: 0, y: 0 },
-      prompt
-    })
-    expect(acceptsTask({ nodes: [node('Revise {{ task.nome }}')], edges: [] })).toBe(true)
-    expect(acceptsTask({ nodes: [node('Revise {{entrada}}')], edges: [] })).toBe(false)
+  it('oferece à tarefa os workflows com Pela task, mais o já escolhido nela', () => {
+    const list = [workflow({ id: 1, by_task: true }), workflow({ id: 2 })]
+    expect(taskWorkflows(list).map((w) => w.id)).toEqual([1])
+    expect(taskWorkflows(list, 2).map((w) => w.id)).toEqual([1, 2])
+    expect(taskWorkflows(null)).toEqual([])
   })
 
-  it('oferece à tarefa os workflows que a usam, mais o já escolhido nela', () => {
-    const node = (prompt: string): WorkflowNode => ({
-      id: 'a',
-      type: 'agente',
-      position: { x: 0, y: 0 },
-      prompt
+  it('Início mostra o gatilho que vale e o resumo junta todos', () => {
+    const daily = { schedule: { type: 'diario' as const, time: '06:00' } }
+    expect(startTrigger(workflow(), null).text).toBe('Manual')
+    expect(startTrigger(workflow({ by_task: true }), null).text).toBe('Manual ou pela task')
+    expect(startTrigger(workflow({ ...daily, by_task: true }), null).text).toBe(
+      'Manual ou pela task'
+    )
+    expect(startTrigger(workflow({ ...daily, schedule_enabled: true }), null).text).toBe(
+      'Diário 06:00'
+    )
+    expect(startTrigger(workflow({ ...daily, schedule_enabled: true }), 'Dev').text).toBe(
+      'Tarefa recebida · Dev'
+    )
+    expect(triggerSummary(workflow({ ...daily, by_task: true }))).toBe('Pela task · Manual')
+    expect(triggerSummary(workflow({ ...daily, schedule_enabled: true, by_task: true }))).toBe(
+      'Diário 06:00 · Pela task · Manual'
+    )
+  })
+
+  it('troca o tipo da agenda guardando a hora e os dias que dá', () => {
+    expect(withScheduleKind(null, 'diario')).toEqual({ type: 'diario', time: '09:00' })
+    expect(withScheduleKind({ type: 'diario', time: '06:00' }, 'semanal')).toEqual({
+      type: 'semanal',
+      time: '06:00',
+      days: [1, 2, 3, 4, 5]
     })
-    const usa = workflow({ id: 1, graph: { nodes: [node('{{task.nome}}')], edges: [] } })
-    const outro = workflow({ id: 2, graph: { nodes: [node('{{entrada}}')], edges: [] } })
-    expect(taskWorkflows([usa, outro]).map((w) => w.id)).toEqual([1])
-    expect(taskWorkflows([usa, outro], 2).map((w) => w.id)).toEqual([1, 2])
-    expect(taskWorkflows(null)).toEqual([])
+    expect(withScheduleKind({ type: 'semanal', time: '06:00', days: [0] }, 'intervalo')).toEqual({
+      type: 'intervalo',
+      minutes: 120
+    })
+    expect(withScheduleKind({ type: 'intervalo', minutes: 60 }, 'diario')).toEqual({
+      type: 'diario',
+      time: '09:00'
+    })
+  })
+
+  it('marca e desmarca dias sem deixar a semana vazia', () => {
+    expect(toggleScheduleDay([1, 3], 0, true)).toEqual([0, 1, 3])
+    expect(toggleScheduleDay([1, 3], 3, false)).toEqual([1])
+    expect(toggleScheduleDay([1], 1, false)).toEqual([1])
   })
 
   it('lista agenda pausada e cai em Manual sem nada', () => {

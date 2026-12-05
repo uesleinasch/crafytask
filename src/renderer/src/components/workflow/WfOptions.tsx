@@ -10,31 +10,49 @@ import {
   InputNumber,
   Popover,
   Button,
+  Segmented,
   Select,
   Space,
+  Switch,
+  Tag,
+  TimePicker,
   Tooltip,
   Typography,
   theme
 } from 'antd'
+import dayjs from 'dayjs'
 import {
+  ArrowDownToLine,
+  CalendarClock,
   CircleCheck,
   CircleX,
   Cpu,
   FolderOpen,
+  ListTodo,
   MessagesSquare,
+  MousePointerClick,
   Shield,
   ShieldAlert,
   ShieldCheck,
   SquarePlus,
   TriangleAlert,
   Waypoints,
+  Zap,
   type LucideIcon
 } from 'lucide-react'
-import type { Project, Team, Workflow, WorkflowGraph } from '@shared/types'
+import type { Project, Team, Workflow, WorkflowGraph, WorkflowSchedule } from '@shared/types'
 import type { WorkflowIssue } from '@shared/workflowGraph'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { nodeTitle } from './workflowEditor'
-import { inheritedDirText } from './workflowCentral'
+import type { TeamEntryRef } from '@renderer/components/teams/teamMeta'
+import {
+  DEFAULT_SCHEDULE,
+  WEEKDAYS,
+  inheritedDirText,
+  scheduleLabel,
+  toggleScheduleDay,
+  withScheduleKind
+} from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const MODELS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
@@ -52,6 +70,9 @@ export type WorkflowPatch = Partial<
     | 'permission_mode'
     | 'step_timeout_seconds'
     | 'step_budget_usd'
+    | 'schedule'
+    | 'schedule_enabled'
+    | 'by_task'
   >
 >
 
@@ -116,12 +137,109 @@ const F = ({
   </Form.Item>
 )
 
+const SCHEDULE_KINDS: { value: WorkflowSchedule['type']; label: string }[] = [
+  { value: 'diario', label: 'Diário' },
+  { value: 'semanal', label: 'Dias da semana' },
+  { value: 'intervalo', label: 'Intervalo' }
+]
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
+
+function TriggerRow({
+  icon: Icon,
+  title,
+  desc,
+  control
+}: {
+  icon: LucideIcon
+  title: string
+  desc: ReactNode
+  control?: ReactNode
+}): React.JSX.Element {
+  const { token } = theme.useToken()
+  return (
+    <Flex gap={10} align="start" justify="space-between">
+      <Flex gap={10} align="start" style={{ minWidth: 0 }}>
+        <Icon {...ICON} color={token.colorTextTertiary} style={{ flex: 'none', marginTop: 4 }} />
+        <div style={{ minWidth: 0 }}>
+          <div>{title}</div>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {desc}
+          </Typography.Text>
+        </div>
+      </Flex>
+      {control}
+    </Flex>
+  )
+}
+
+function ScheduleFields({
+  schedule,
+  onChange
+}: {
+  schedule: WorkflowSchedule
+  onChange: (schedule: WorkflowSchedule) => void
+}): React.JSX.Element {
+  return (
+    <Flex vertical gap={10} style={{ paddingInlineStart: 24 }}>
+      <Segmented<WorkflowSchedule['type']>
+        value={schedule.type}
+        options={SCHEDULE_KINDS}
+        onChange={(type) => onChange(withScheduleKind(schedule, type))}
+      />
+      {schedule.type === 'semanal' && (
+        <Flex gap={4} wrap="wrap" role="group" aria-label="Dias da semana">
+          {WEEK_ORDER.map((day) => (
+            <Tag.CheckableTag
+              key={day}
+              checked={schedule.days.includes(day)}
+              onChange={(on) =>
+                onChange({ ...schedule, days: toggleScheduleDay(schedule.days, day, on) })
+              }
+            >
+              {WEEKDAYS[day]}
+            </Tag.CheckableTag>
+          ))}
+        </Flex>
+      )}
+      {schedule.type === 'intervalo' ? (
+        <InputNumber
+          min={1}
+          max={24}
+          value={Math.max(1, Math.round(schedule.minutes / 60))}
+          prefix="A cada"
+          suffix="h"
+          aria-label="Intervalo em horas"
+          style={{ width: 180 }}
+          onChange={(v) => onChange({ ...schedule, minutes: Math.max(1, Number(v) || 1) * 60 })}
+        />
+      ) : (
+        <TimePicker
+          format="HH:mm"
+          allowClear={false}
+          needConfirm={false}
+          aria-label="Hora"
+          value={dayjs(`2026-01-01 ${schedule.time}`)}
+          style={{ width: 120 }}
+          onChange={(v) => {
+            if (v) onChange({ ...schedule, time: v.format('HH:mm') })
+          }}
+        />
+      )}
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        Só roda com o CrafyTask aberto (a bandeja conta). Com erro no canvas, a vez é pulada e você
+        é avisado.
+      </Typography.Text>
+    </Flex>
+  )
+}
+
 export function WfOptions({
   open,
   onClose,
   workflow: wf,
   teams,
   projects,
+  entry,
   onChange
 }: {
   open: boolean
@@ -129,6 +247,7 @@ export function WfOptions({
   workflow: Workflow
   teams: Team[]
   projects: Project[]
+  entry: TeamEntryRef | null
   onChange: (patch: WorkflowPatch) => void
 }): React.JSX.Element {
   const { modal, message } = App.useApp()
@@ -335,6 +454,60 @@ export function WfOptions({
                   icon={<ShieldAlert {...ICON} />}
                   title="Este workflow roda com acesso total"
                   description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia."
+                />
+              )}
+            </Flex>
+          </Section>
+          <Section icon={Zap} title="Gatilho">
+            <Flex vertical gap={12}>
+              {entry && (
+                <TriggerRow
+                  icon={ArrowDownToLine}
+                  title="Tarefa recebida"
+                  desc={`${entry.position}º na entrada do time ${entry.team.name}, ${entry.mode === 'cadeia' ? 'em cadeia' : 'isolado'}. Mude na aba Entrada do time.`}
+                />
+              )}
+              <TriggerRow
+                icon={MousePointerClick}
+                title="Manual"
+                desc="Sempre: botão Rodar, Ctrl+Enter e o MCP."
+              />
+              <TriggerRow
+                icon={ListTodo}
+                title="Pela task"
+                desc="Aparece no campo Workflow das tarefas; a task vira a entrada."
+                control={
+                  <Switch
+                    size="small"
+                    checked={wf.by_task}
+                    aria-label="Pode rodar pela task"
+                    onChange={(on) => onChange({ by_task: on })}
+                  />
+                }
+              />
+              <TriggerRow
+                icon={CalendarClock}
+                title="Agenda"
+                desc={wf.schedule_enabled && wf.schedule ? scheduleLabel(wf.schedule) : 'Desligada'}
+                control={
+                  <Switch
+                    size="small"
+                    checked={wf.schedule_enabled}
+                    aria-label="Agenda"
+                    onChange={(on) =>
+                      onChange(
+                        on
+                          ? { schedule_enabled: true, schedule: wf.schedule ?? DEFAULT_SCHEDULE }
+                          : { schedule_enabled: false }
+                      )
+                    }
+                  />
+                }
+              />
+              {wf.schedule_enabled && wf.schedule && (
+                <ScheduleFields
+                  schedule={wf.schedule}
+                  onChange={(schedule) => onChange({ schedule })}
                 />
               )}
             </Flex>

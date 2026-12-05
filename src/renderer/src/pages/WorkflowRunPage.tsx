@@ -207,7 +207,8 @@ function RunScreen({
       members,
       team,
       sessions,
-      issues: []
+      issues: [],
+      entryTeam: null
     }),
     [view.workflow, view.agents, view.skills, members, team, sessions]
   )
