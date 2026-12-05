@@ -305,6 +305,8 @@ export interface Task {
   jira_issue_kind?: JiraIssueKind | null
   jira_parent_key?: string | null
   jira_parent_summary?: string | null
+  team_id?: number | null
+  workflow_id?: number | null
 }
 
 export type JiraIssueKind = 'epic' | 'story' | 'task' | 'bug' | 'subtask'
@@ -347,6 +349,8 @@ export interface CreateTaskInput {
   due_time?: string | null
   external_url?: string | null
   waiting_for?: string | null
+  team_id?: number | null
+  workflow_id?: number | null
 }
 
 export interface UpdateTaskInput {
@@ -373,6 +377,8 @@ export interface UpdateTaskInput {
   external_url?: string | null
   waiting_for?: string | null
   milestone_id?: number | null
+  team_id?: number | null
+  workflow_id?: number | null
 }
 
 export type GoogleClientMode = 'builtin' | 'custom'
@@ -1153,6 +1159,7 @@ export interface CreateWorkflowRunInput {
 
 export interface UpdateWorkflowRunInput {
   status?: WorkflowRunStatus
+  input?: string | null
   pause_reason?: string | null
   output?: string | null
   error?: string | null
@@ -1376,6 +1383,27 @@ export interface TeamEntryWorkflowInput {
   workflow_id: number
   mode?: TeamIntakeMode
   enabled?: boolean
+}
+
+export interface TeamQueueRun extends WorkflowRunSummary {
+  task_name: string | null
+  /** Membro do passo mais fundo rodando agora (inclui o subordinado numa delegação). */
+  current_member_id: number | null
+}
+
+export interface TeamQueueCount {
+  team_id: number
+  team_name: string
+  working_tasks: number
+  waiting_tasks: number
+}
+
+export interface TaskTeamState {
+  team_id: number
+  team_name: string
+  team_color: string | null
+  /** Runs do recebimento mais recente da tarefa, na ordem da fila. */
+  intake: TeamQueueRun[]
 }
 
 export interface AgentMemberUsage {

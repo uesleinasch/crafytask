@@ -1,0 +1,316 @@
+import { DatabaseSync } from 'node:sqlite'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
+import {
+  BLOCKED_FOR_TEAM,
+  CHAIN_BROKEN,
+  LEFT_TEAM,
+  assignTeam,
+  cancelQueuedRuns,
+  chainBroken,
+  chainPrevious,
+  intakeReaction,
+  intakeTaskStatus,
+  queuedRunIds,
+  receivedSummary,
+  resendIntake,
+  runEndSummary,
+  taskTeamState,
+  teamAssignmentRefusal,
+  teamQueue,
+  teamQueueCounts
+} from './teamIntake'
+import { createMember, createTeam, ensureTeamSchema, setEntryWorkflows } from './teamQueries'
+import {
+  createRun,
+  createRunStep,
+  createWorkflow,
+  ensureWorkflowSchema,
+  getRun,
+  updateRun
+} from './workflowQueries'
+import type { SqliteLike } from './tagQueries'
+
+function adapt(raw: DatabaseSync): SqliteLike {
+  return {
+    prepare: (sql) => raw.prepare(sql),
+    transaction: (fn) => () => {
+      raw.exec('BEGIN')
+      try {
+        fn()
+        raw.exec('COMMIT')
+      } catch (error) {
+        raw.exec('ROLLBACK')
+        throw error
+      }
+    }
+  }
+}
+
+let db: SqliteLike
+let taskId: number
+
+beforeEach(() => {
+  const raw = new DatabaseSync(':memory:')
+  raw.exec(`
+    CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    INSERT INTO tasks (name) VALUES ('Revisar contrato'), ('Outra');
+  `)
+  db = adapt(raw)
+  ensureWorkflowSchema(db)
+  ensureTeamSchema(db)
+  taskId = 1
+})
+
+function teamWith(
+  name: string,
+  entries: { name: string; mode?: 'cadeia' | 'isolado'; enabled?: boolean }[]
+): number {
+  const team = createTeam(db, { name })
+  setEntryWorkflows(
+    db,
+    team.id,
+    entries.map((e) => ({
+      workflow_id: createWorkflow(db, { name: e.name }).id,
+      mode: e.mode,
+      enabled: e.enabled
+    }))
+  )
+  return team.id
+}
+
+const status = (id: number): WorkflowRunStatus | undefined => getRun(db, id)?.status
+
+function run(
+  id: number,
+  position: number,
+  mode: 'cadeia' | 'isolado',
+  runStatus: WorkflowRunStatus,
+  output: string | null = null
+): WorkflowRunSummary {
+  return {
+    id,
+    workflow_id: 1,
+    workflow_name: `W${position}`,
+    origin: 'time',
+    task_id: 1,
+    team_id: 7,
+    intake_id: 1,
+    intake_position: position,
+    intake_mode: mode,
+    parent_step_id: null,
+    input: null,
+    output,
+    status: runStatus,
+    pause_reason: null,
+    created_at: '',
+    started_at: null,
+    ended_at: null,
+    error: null,
+    cost_usd: 0
+  }
+}
+
+describe('assignTeam', () => {
+  it('cria uma run por workflow de entrada ligado, na ordem, com o id da primeira como recebimento', () => {
+    const team = teamWith('Jacto', [
+      { name: 'Triagem' },
+      { name: 'Desligado', enabled: false },
+      { name: 'Revisão', mode: 'isolado' },
+      { name: 'Entrega' }
+    ])
+
+    const { cancelled, runs } = assignTeam(db, taskId, null, team)
+
+    expect(cancelled).toEqual([])
+    expect(runs.map((r) => [r.workflow_name, r.intake_position, r.intake_mode])).toEqual([
+      ['Triagem', 1, 'cadeia'],
+      ['Revisão', 2, 'isolado'],
+      ['Entrega', 3, 'cadeia']
+    ])
+    expect(new Set(runs.map((r) => r.intake_id))).toEqual(new Set([runs[0].id]))
+    expect(
+      runs.every((r) => r.origin === 'time' && r.team_id === team && r.status === 'fila')
+    ).toBe(true)
+    expect(taskTeamState(db, taskId)?.intake.map((r) => r.id)).toEqual(runs.map((r) => r.id))
+  })
+
+  it('time sem workflow de entrada só marca a task', () => {
+    const team = teamWith('Vazio', [{ name: 'Desligado', enabled: false }])
+
+    const { runs } = assignTeam(db, taskId, null, team)
+
+    expect(runs).toEqual([])
+    expect(taskTeamState(db, taskId)).toMatchObject({ team_id: team, intake: [] })
+    expect(receivedSummary('Vazio', 0)).toContain('não tem workflow de entrada')
+  })
+
+  it('trocar de time cancela o pendente no antigo, deixa a run em curso e recebe no novo', () => {
+    const old = teamWith('Antigo', [{ name: 'A1' }, { name: 'A2' }, { name: 'A3' }])
+    const next = teamWith('Novo', [{ name: 'N1' }])
+    const first = assignTeam(db, taskId, null, old).runs
+    updateRun(db, first[0].id, { status: 'rodando' })
+    const manual = createRun(db, { workflow_id: first[1].workflow_id, origin: 'task', task_id: 1 })
+
+    const { cancelled, runs } = assignTeam(db, taskId, old, next)
+
+    expect(cancelled).toEqual([first[1].id, first[2].id])
+    expect(getRun(db, first[1].id)).toMatchObject({ status: 'cancelada', error: LEFT_TEAM })
+    expect(status(first[0].id)).toBe('rodando')
+    expect(status(manual.id)).toBe('fila')
+    expect(runs.map((r) => [r.workflow_name, r.team_id])).toEqual([['N1', next]])
+    expect(taskTeamState(db, taskId)?.team_name).toBe('Novo')
+  })
+
+  it('tirar o time cancela o pendente sem recebimento novo', () => {
+    const team = teamWith('Jacto', [{ name: 'A1' }, { name: 'A2' }])
+    const first = assignTeam(db, taskId, null, team).runs
+
+    const { cancelled, runs } = assignTeam(db, taskId, team, null)
+
+    expect(cancelled).toEqual(first.map((r) => r.id))
+    expect(runs).toEqual([])
+    expect(taskTeamState(db, taskId)).toBeNull()
+  })
+})
+
+describe('recusa por bloqueio', () => {
+  it('recusa entregar task bloqueada a um time, mas deixa tirar o time', () => {
+    expect(teamAssignmentRefusal({ is_blocked: true }, 3)).toBe(BLOCKED_FOR_TEAM)
+    expect(teamAssignmentRefusal({ is_blocked: true }, null)).toBeNull()
+    expect(teamAssignmentRefusal({ is_blocked: false }, 3)).toBeNull()
+  })
+})
+
+describe('cadeia', () => {
+  it('passa a saída da run em cadeia anterior, pulando as isoladas', () => {
+    const runs = [
+      run(1, 1, 'cadeia', 'ok', 'resumo'),
+      run(2, 2, 'isolado', 'ok', 'à parte'),
+      run(3, 3, 'cadeia', 'fila')
+    ]
+    expect(chainPrevious(runs, runs[0])).toBeUndefined()
+    expect(chainPrevious(runs, runs[1])).toBeUndefined()
+    expect(chainPrevious(runs, runs[2])?.output).toBe('resumo')
+  })
+
+  it('cadeia que falha cancela o resto da cadeia; os isolados seguem', () => {
+    const runs = [
+      run(1, 1, 'cadeia', 'falhou'),
+      run(2, 2, 'isolado', 'fila'),
+      run(3, 3, 'cadeia', 'fila'),
+      run(4, 4, 'cadeia', 'fila')
+    ]
+    expect(chainBroken(runs, runs[0])).toEqual([3, 4])
+    expect(chainBroken(runs, { ...runs[0], status: 'cancelada' })).toEqual([3, 4])
+    expect(chainBroken(runs, { ...runs[0], status: 'ok' })).toEqual([])
+    expect(chainBroken(runs, { ...runs[1], status: 'falhou' })).toEqual([])
+
+    const reaction = intakeReaction({ status: 'executando', team_id: 7 }, runs[0], runs)
+    expect(reaction).toEqual({ cancel: [3, 4], status: null, finished: false })
+  })
+
+  it('cancela no banco com o motivo e só as que estão na fila', () => {
+    const team = teamWith('Jacto', [{ name: 'A1' }, { name: 'A2' }])
+    const runs = assignTeam(db, taskId, null, team).runs
+    updateRun(db, runs[0].id, { status: 'rodando' })
+
+    expect(queuedRunIds(db, { team_id: team })).toEqual([runs[1].id])
+    cancelQueuedRuns(db, [runs[1].id], CHAIN_BROKEN)
+
+    expect(getRun(db, runs[1].id)).toMatchObject({ status: 'cancelada', error: CHAIN_BROKEN })
+  })
+})
+
+describe('status automático da task', () => {
+  it('rodando = executando, pausada = aguardando, esperando a vez = sem mudança', () => {
+    expect(intakeTaskStatus([run(1, 1, 'cadeia', 'ok'), run(2, 2, 'cadeia', 'rodando')])).toBe(
+      'executando'
+    )
+    expect(intakeTaskStatus([run(1, 1, 'cadeia', 'pausada'), run(2, 2, 'cadeia', 'fila')])).toBe(
+      'aguardando'
+    )
+    expect(intakeTaskStatus([run(1, 1, 'isolado', 'falhou'), run(2, 2, 'isolado', 'fila')])).toBe(
+      null
+    )
+    expect(intakeTaskStatus([])).toBeNull()
+  })
+
+  it('no fim: tudo certo = proximas; com erro = aguardando', () => {
+    expect(intakeTaskStatus([run(1, 1, 'cadeia', 'ok'), run(2, 2, 'isolado', 'ok')])).toBe(
+      'proximas'
+    )
+    expect(
+      intakeTaskStatus([run(1, 1, 'cadeia', 'falhou'), run(2, 2, 'cadeia', 'cancelada')])
+    ).toBe('aguardando')
+  })
+
+  it('avisa o fim uma vez e não mexe na task que mudou de time ou foi finalizada', () => {
+    const runs = [run(1, 1, 'cadeia', 'ok'), run(2, 2, 'cadeia', 'ok')]
+    expect(intakeReaction({ status: 'executando', team_id: 7 }, runs[1], runs)).toEqual({
+      cancel: [],
+      status: 'proximas',
+      finished: true
+    })
+    expect(intakeReaction({ status: 'executando', team_id: 8 }, runs[1], runs)).toEqual({
+      cancel: [],
+      status: null,
+      finished: false
+    })
+    expect(intakeReaction({ status: 'finalizada', team_id: 7 }, runs[1], runs).status).toBeNull()
+    expect(intakeReaction({ status: 'proximas', team_id: 7 }, runs[1], runs).status).toBeNull()
+  })
+})
+
+describe('fila do time', () => {
+  it('lista as runs ativas do time em ordem, com a task e o membro do passo mais fundo', () => {
+    const team = teamWith('Jacto', [{ name: 'A1' }, { name: 'A2' }])
+    const lead = createMember(db, { team_id: team, role: 'Líder' })
+    const dev = createMember(db, { team_id: team, role: 'Dev' })
+    const runs = assignTeam(db, taskId, null, team).runs
+    updateRun(db, runs[0].id, { status: 'rodando' })
+    createRunStep(db, { run_id: runs[0].id, node_type: 'membro', member_id: lead.id })
+    createRunStep(db, { run_id: runs[0].id, node_type: 'delegacao', member_id: dev.id, depth: 1 })
+    assignTeam(db, 2, null, team)
+
+    const queue = teamQueue(db, team)
+
+    expect(queue.map((r) => [r.task_name, r.status])).toEqual([
+      ['Revisar contrato', 'rodando'],
+      ['Revisar contrato', 'fila'],
+      ['Outra', 'fila'],
+      ['Outra', 'fila']
+    ])
+    expect(queue[0].current_member_id).toBe(dev.id)
+    expect(teamQueueCounts(db)).toEqual([
+      { team_id: team, team_name: 'Jacto', working_tasks: 1, waiting_tasks: 1 }
+    ])
+  })
+
+  it('enviar de novo cria outro recebimento, que passa a ser o da task', () => {
+    const team = teamWith('Jacto', [{ name: 'A1' }])
+    const first = assignTeam(db, taskId, null, team).runs
+    updateRun(db, first[0].id, { status: 'rodando' })
+    updateRun(db, first[0].id, { status: 'ok' })
+
+    const again = resendIntake(db, taskId, team)
+
+    expect(again[0].intake_id).not.toBe(first[0].intake_id)
+    expect(taskTeamState(db, taskId)?.intake.map((r) => r.id)).toEqual([again[0].id])
+  })
+})
+
+describe('textos do histórico', () => {
+  it('fim da run com posição, custo, link e cadeia interrompida', () => {
+    const text = runEndSummary(
+      { ...run(9, 2, 'cadeia', 'falhou'), error: 'Sem saída', cost_usd: 0.125 },
+      'Jacto',
+      3,
+      1
+    )
+    expect(text).toBe(
+      'Time Jacto, workflow "W2" (2/3): falhou — Sem saída · US$ 0.13 · /workflows/runs/9. Cadeia interrompida: 1 execução cancelada.'
+    )
+  })
+})

@@ -28,8 +28,12 @@ import {
   setTaskGitLink,
   setTaskWorkspace,
   unarchiveTask,
-  updateTask
+  updateTask,
+  workflowDb
 } from '../../database'
+import { taskTeamState } from '../../teamIntake'
+import { listTeams } from '../../teamQueries'
+import { getWorkflow, listWorkflows } from '../../workflowQueries'
 import { currentTime, localDateString } from '@shared/dueState'
 import { mergeTaskTimes, taskTimeError } from '@shared/taskTime'
 import { isSafeHttpUrl } from '@shared/externalUrl'
@@ -109,6 +113,39 @@ function resolveProject(input: string | number): Resolution {
     })
   }
 }
+
+function resolveIn(
+  rows: { id: number; name: string }[],
+  input: string | number,
+  what: string
+): Resolution {
+  const resolved = resolveByName(rows, input)
+  if (resolved.ok) return { ok: true, id: resolved.id }
+  return {
+    ok: false,
+    response: fail(resolved.code, `${what} não encontrado ou ambíguo.`, {
+      candidates: resolved.candidates
+    })
+  }
+}
+
+const resolveTeam = (input: string | number): Resolution =>
+  resolveIn(listTeams(workflowDb()), input, 'Time')
+
+const resolveWorkflow = (input: string | number): Resolution =>
+  resolveIn(listWorkflows(workflowDb()), input, 'Workflow')
+
+const teamService = (): Promise<typeof import('../../workflowService')> =>
+  import('../../workflowService')
+
+const TEAM_ARG = z
+  .union([z.string(), z.number()])
+  .describe(
+    'Time que recebe a task (nome ou id): os workflows de entrada dele entram na fila do time. Task bloqueada por dependência é recusada.'
+  )
+const WORKFLOW_ARG = z
+  .union([z.string(), z.number()])
+  .describe('Workflow da tarefa (nome ou id), o que "Rodar workflow" usa.')
 
 function resolveMilestone(
   projectId: number | null | undefined,
@@ -228,7 +265,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Detalhe de uma task',
       description:
-        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências e registros de tempo.',
+        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências, registros de tempo, o workflow da tarefa e o time com o estado da fila do recebimento.',
       inputSchema: { id: z.number().int().positive() }
     },
     async ({ id }) => {
@@ -237,8 +274,11 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
 
       const notesMarkdown = task.notes ? notesToMarkdown(task.notes) : null
 
+      const workflow = task.workflow_id ? getWorkflow(workflowDb(), task.workflow_id) : undefined
       return ok({
         task: fullTask(task),
+        team: taskTeamState(workflowDb(), id),
+        workflow: workflow ? { id: workflow.id, name: workflow.name } : null,
         notes_markdown: notesMarkdown,
         subtasks: getSubtasks(id).map(compactTask),
         depends_on: getTaskDependencies(id),
@@ -300,6 +340,8 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         waiting_for: WAITING_FOR.optional().describe(
           'Quem ou o quê a task aguarda (ex.: "Revisor externo"), até 120 caracteres. Aparece na lista de tarefas.'
         ),
+        team: TEAM_ARG.optional(),
+        workflow: WORKFLOW_ARG.optional(),
         detail: DETAIL.optional()
       }
     },
@@ -337,6 +379,18 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         const project = resolveProject(args.project)
         if (!project.ok) return project.response
         input.project_id = project.id
+      }
+
+      let teamId: number | undefined
+      if (args.team !== undefined) {
+        const team = resolveTeam(args.team)
+        if (!team.ok) return team.response
+        teamId = team.id
+      }
+      if (args.workflow !== undefined) {
+        const workflow = resolveWorkflow(args.workflow)
+        if (!workflow.ok) return workflow.response
+        input.workflow_id = workflow.id
       }
 
       let milestoneId: number | undefined
@@ -392,6 +446,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         if (args.status !== undefined) {
           updateTask(task.id, { status: args.status })
         }
+        if (teamId !== undefined) (await teamService()).assignTaskToTeam(task.id, teamId, 'mcp')
       } finally {
         if (task.parent_task_id) {
           recordOperation(task.parent_task_id, subtasksCreatedSummary([task]))
@@ -477,6 +532,13 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         start_command: z.union([START_COMMAND, z.null()]).optional(),
         git_branch: z.union([GIT_BRANCH, z.null()]).optional().describe('null remove.'),
         pr_url: z.union([PR_URL, z.null()]).optional().describe('null remove.'),
+        team: z
+          .union([TEAM_ARG, z.null()])
+          .optional()
+          .describe(
+            'Time que recebe a task (nome ou id); trocar ou null cancela o que ela ainda tem na fila do time antigo (a execução em curso termina). O mesmo time não dispara de novo. Task bloqueada por dependência é recusada.'
+          ),
+        workflow: z.union([WORKFLOW_ARG, z.null()]).optional().describe('null remove.'),
         detail: DETAIL.optional()
       }
     },
@@ -534,6 +596,31 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
 
       if (args.tags !== undefined) {
         patch.tagNames = args.tags
+      }
+
+      if (args.workflow !== undefined) {
+        if (args.workflow === null) {
+          patch.workflow_id = null
+        } else {
+          const workflow = resolveWorkflow(args.workflow)
+          if (!workflow.ok) return workflow.response
+          patch.workflow_id = workflow.id
+        }
+      }
+
+      if (args.team !== undefined) {
+        let teamId: number | null = null
+        if (args.team !== null) {
+          const team = resolveTeam(args.team)
+          if (!team.ok) return team.response
+          teamId = team.id
+        }
+        const { assignTaskToTeam } = await teamService()
+        try {
+          assignTaskToTeam(args.id, teamId, 'mcp')
+        } catch (error) {
+          return fail('app_state', error instanceof Error ? error.message : String(error))
+        }
       }
 
       if (args.status !== undefined && args.status !== current.status) {

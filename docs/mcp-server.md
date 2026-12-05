@@ -63,7 +63,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `server_info` | Confirma que o CrafyTask está aberto e respondendo (`app: 'CrafyTask'`). |
 | `search_tasks` | Lista tasks com filtros (status, categoria, energia, projeto, contexto, busca, datas), no [formato compacto](#formato-compacto); `detail=full` devolve a task inteira. Não inclui subtarefas. |
 | `search` | Busca geral por texto (`query`, mínimo 2 caracteres): tasks (nome, descrição e corpo das notas), páginas de caderno, histórico das tasks e projetos. Cada resultado traz `kind`, `id`, `title`, `snippet`, `updated_at` e, no histórico, `task_id`; título que casa vem antes (`title_match`), depois o mais recente. `kinds` limita as fontes, `limit` vai até 50 (padrão 20), `include_archived` inclui tasks arquivadas. |
-| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo. |
+| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`) e o time com as execuções do recebimento mais recente (`team`). |
 | `create_task` | Cria uma task; projeto/contexto por nome ou id, tags criadas se não existirem. Aceita `scheduled_time`/`scheduled_end_time` (exigem `scheduled_date`) e `due_time` (exige `due_date`), em `HH:MM`, `external_url` (`http(s)`), `waiting_for` (quem ou o quê a task aguarda, até 120 caracteres), `time_limit_minutes`, `recurrence` (`daily`/`weekly`/`monthly`), `working_dir` (caminho absoluto) e `start_command` (terminal da task), `git_branch` (sem espaço, até 200 caracteres) e `pr_url` (`http(s)`). Com `subtasks` (até 30; `name`, `description`, `status`, `category`, `energy`, `due_date`, `project`, `tags`) cria a task e as subtarefas numa transação só: falhou uma, nada é criado. Subtarefa herda projeto e tags da task; não combina com `parent_task_id` nem pede `confirm_token`. A resposta traz a task compacta (`detail=full` para inteira) e, com `subtasks`, a lista `{id, name, status}`. `milestone` (nome ou id de um marco do projeto da task) põe a task no marco. |
 | `update_task` | Altera campos de uma task; passar `tags`/`contexts` substitui a lista inteira. Horários em `HH:MM`, `null` remove; limpar a data remove a hora dela, limpar o início remove o fim. `external_url` aceita `http(s)` ou `null` (remove); `waiting_for` aceita texto ou `null`. Fim ≤ início ou hora sem data → erro `validation`. Também aceita `time_limit_minutes`, `recurrence` (`null` remove), `working_dir`, `start_command`, `git_branch` e `pr_url` (`null` remove). A resposta traz a task compacta (`detail=full` para inteira). `milestone` (nome ou id de um marco do projeto da task) põe a task no marco; `null` tira, e trocar de projeto tira do marco antigo. |
 | `bulk_update_tasks` | Altera status/projeto/arquivamento de várias tasks; acima do `bulkThreshold` exige `confirm_token`. O status segue as regras de status abaixo; as tasks recusadas voltam em `status_refused`, e as demais mudam. |
@@ -177,6 +177,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Recorrência, limite de tempo, aguardando, link externo | `create_task`, `update_task` |
 | Branch, pull request e sessão do Claude ligados à task | `update_task` (`git_branch`, `pr_url`), `work_session` e `task_history` (`session_id`, `git_branch`); ainda sem campo na tela |
 | Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`); abrir o terminal é só na tela |
+| Entregar a task a um time e escolher o workflow dela | `create_task` e `update_task` (`team`, `workflow`; `team: null` tira do time) |
 | Notas | `read_notes`, `write_notes` |
 | Desenho | `read_drawing`, `write_drawing`, `drawing_guide` |
 | Histórico e memória da task | `task_history`, `work_session` |
@@ -217,6 +218,14 @@ apontando para `work_session start`, que liga o timer e devolve o histórico. Pa
 (`work_session`, `timer stop`, sair de `executando`) emite `tasks:refresh`, e o app ressincroniza os timers
 abertos (`syncWithDatabase` em `stores/timerStore.ts`) a cada refresh: sem isso a tela e o timer
 flutuante seguiam contando uma sessão já encerrada no banco.
+
+Task entregue a um time (`team` em `create_task`/`update_task`, ou pela tela) é recusada se
+estiver bloqueada por dependência. Os workflows de entrada do time entram na fila dele (uma
+execução por vez por time; em cadeia, cada uma recebe em `{{entrada}}` a saída da anterior, e a
+cadeia que falha cancela o resto dela). Enquanto isso o app move a task sozinho, pelo mesmo
+`taskStatusService.ts`: `executando` quando a execução dela começa, `aguardando` se uma pausa ou
+termina com erro, `proximas` quando o recebimento termina bem; as que esperam a vez mantêm o
+status, e task finalizada não se move. O timer não é ligado.
 
 ## Histórico automático
 

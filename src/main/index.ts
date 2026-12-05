@@ -276,6 +276,7 @@ import {
 } from './terminal'
 import { registerNotebookIpc } from './notebookIpc'
 import { registerWorkflowIpc } from './workflowIpc'
+import { assignTaskToTeam, getTeam as getWorkflowTeam } from './workflowService'
 import { resolveUserDataOverride } from './devUserData'
 import type {
   CreateTaskInput,
@@ -998,11 +999,13 @@ function setupIpcHandlers(): void {
   ipcMain.handle('window:close', () => mainWindow?.close())
 
   // Task CRUD
-  ipcMain.handle('task:create', (_, data: CreateTaskInput) => {
+  ipcMain.handle('task:create', (_, { team_id, ...data }: CreateTaskInput) => {
+    if (team_id != null) getWorkflowTeam(team_id)
     const task = createTask(data)
+    if (team_id != null) assignTaskToTeam(task.id, team_id, 'app')
     autoSyncTask(task.id)
     mainWindow?.webContents.send('tasks:refresh')
-    return task
+    return getTask(task.id) ?? task
   })
   ipcMain.handle('task:list', (_, filters?: TaskListFilters) => listTasks(filters))
   ipcMain.handle('task:count', (_, filters?: TaskListFilters) => countTasks(filters))
@@ -1010,7 +1013,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:listActiveLight', () => listActiveTasksLight())
   ipcMain.handle('task:listRunning', () => listRunningTasks())
   ipcMain.handle('task:get', (_, id: number) => getTask(id))
-  ipcMain.handle('task:update', (_, id: number, { status, ...data }: UpdateTaskInput) => {
+  ipcMain.handle('task:update', (_, id: number, { status, team_id, ...data }: UpdateTaskInput) => {
+    if (team_id !== undefined) assignTaskToTeam(id, team_id, 'app')
     if (status !== undefined) applyStatusChange(id, status)
     updateTask(id, data)
     autoSyncTask(id)

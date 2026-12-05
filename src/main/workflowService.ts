@@ -13,8 +13,12 @@ import type {
   Team,
   TeamMember,
   TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamQueueCount,
+  TeamQueueRun,
   TeamSummary,
   TaskHistoryOrigin,
+  TaskTeamState,
   Workflow,
   WorkflowEditorContext,
   WorkflowRun,
@@ -26,9 +30,17 @@ import type {
 import { discoverClaude } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning } from './mcp/transport'
-import { claudeBinary, cancelRun, enqueueRun, resumeLoop, runsDir } from './workflowRunner'
+import {
+  claudeBinary,
+  cancelRun,
+  enqueueRun,
+  queueChanged,
+  resumeLoop,
+  runsDir
+} from './workflowRunner'
 import * as wq from './workflowQueries'
 import * as tq from './teamQueries'
+import * as it from './teamIntake'
 import {
   CREATE_AGENT,
   CREATE_SKILL,
@@ -39,6 +51,7 @@ import {
   RESUME_ACTION,
   RUN_FILTERS,
   RUN_INPUT,
+  TEAM_ENTRY,
   TEAM_ORG,
   UPDATE_AGENT,
   UPDATE_SKILL,
@@ -62,9 +75,7 @@ function required<T>(value: T | undefined, what: string): T {
   return value
 }
 
-export function runRoute(runId: number): string {
-  return `/workflows/runs/${runId}`
-}
+export const runRoute = it.runRoute
 
 // ===================== AGENTES E SKILLS =====================
 
@@ -268,6 +279,107 @@ export function cancelWorkflowRun(id: unknown): void {
 
 export function resumeWorkflowRun(id: unknown, action: unknown): void {
   resumeLoop(parseInput(ID, id), parseInput(RESUME_ACTION, action))
+}
+
+// ===================== RECEBIMENTO DO TIME =====================
+
+export const listEntryWorkflows = (teamId: unknown): TeamEntryWorkflow[] =>
+  tq.listEntryWorkflows(workflowDb(), getTeam(teamId).id)
+
+export function setEntryWorkflows(teamId: unknown, entries: unknown): TeamEntryWorkflow[] {
+  const team = getTeam(teamId)
+  const parsed = parseInput(TEAM_ENTRY, entries)
+  for (const e of parsed) getWorkflow(e.workflow_id)
+  tq.setEntryWorkflows(workflowDb(), team.id, parsed)
+  refreshWorkflows()
+  return tq.listEntryWorkflows(workflowDb(), team.id)
+}
+
+export const intakePreview = (teamId: unknown): TeamEntryWorkflow[] =>
+  listEntryWorkflows(teamId).filter((e) => e.enabled)
+
+export const teamQueue = (teamId: unknown): TeamQueueRun[] =>
+  it.teamQueue(workflowDb(), getTeam(teamId).id)
+
+export const teamQueueCounts = (): TeamQueueCount[] => it.teamQueueCounts(workflowDb())
+
+export const taskTeamState = (taskId: unknown): TaskTeamState | null =>
+  it.taskTeamState(workflowDb(), parseInput(ID, taskId))
+
+function afterQueueChange(runIds: number[]): void {
+  queueChanged(runIds)
+  send('tasks:refresh')
+  refreshWorkflows()
+}
+
+function taskOf(taskId: unknown): NonNullable<ReturnType<typeof getTask>> {
+  return required(getTask(parseInput(ID, taskId)), 'Tarefa')
+}
+
+/** Único caminho que troca tasks.team_id. Gravar o mesmo time não faz nada. */
+export function assignTaskToTeam(
+  taskId: unknown,
+  teamId: unknown,
+  origin: TaskHistoryOrigin
+): TaskTeamState | null {
+  const task = taskOf(taskId)
+  const to = parseInput(ID.nullable(), teamId)
+  const from = task.team_id ?? null
+  if (to === from) return it.taskTeamState(workflowDb(), task.id)
+  const team = to === null ? null : getTeam(to)
+  const refusal = it.teamAssignmentRefusal(task, to)
+  if (refusal) throw new Error(refusal)
+  const db = workflowDb()
+  const oldName = from === null ? null : (tq.getTeam(db, from)?.name ?? null)
+  const { cancelled, runs } = it.assignTeam(db, task.id, from, to)
+  if (oldName !== null) {
+    addTaskHistory(
+      {
+        task_id: task.id,
+        kind: 'operation',
+        summary: it.leftTeamSummary(oldName, cancelled.length)
+      },
+      origin
+    )
+  }
+  if (team) {
+    addTaskHistory(
+      { task_id: task.id, kind: 'operation', summary: it.receivedSummary(team.name, runs.length) },
+      origin
+    )
+  }
+  afterQueueChange([...cancelled, ...runs.map((r) => r.id)])
+  return it.taskTeamState(db, task.id)
+}
+
+export function resendToTeam(taskId: unknown, origin: TaskHistoryOrigin): TaskTeamState {
+  const task = taskOf(taskId)
+  if (task.team_id == null) throw new Error('A tarefa não está com nenhum time.')
+  const refusal = it.teamAssignmentRefusal(task, task.team_id)
+  if (refusal) throw new Error(refusal)
+  const team = getTeam(task.team_id)
+  const db = workflowDb()
+  const runs = it.resendIntake(db, task.id, team.id)
+  if (runs.length === 0) throw new Error(it.NO_ENTRY_WORKFLOWS)
+  addTaskHistory(
+    { task_id: task.id, kind: 'operation', summary: it.receivedSummary(team.name, runs.length) },
+    origin
+  )
+  afterQueueChange(runs.map((r) => r.id))
+  return required(it.taskTeamState(db, task.id) ?? undefined, 'Time da tarefa')
+}
+
+/** Cancela o que espera a vez no time (só da task, se informada); a run em curso termina. */
+export function cancelTeamQueue(teamId: unknown, taskId?: unknown): number {
+  const team = getTeam(teamId)
+  const db = workflowDb()
+  const ids = it.queuedRunIds(db, {
+    team_id: team.id,
+    task_id: taskId == null ? undefined : parseInput(ID, taskId)
+  })
+  it.cancelQueuedRuns(db, ids, it.QUEUE_CANCELLED)
+  afterQueueChange(ids)
+  return ids.length
 }
 
 // ===================== CLAUDE CODE =====================

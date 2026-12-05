@@ -989,8 +989,8 @@ export function createTask(data: CreateTaskInput): Task {
       INSERT INTO tasks (name, description, time_limit_seconds, category, project_id,
                          scheduled_date, due_date, recurrence_rule, parent_task_id, recurrence_source_id,
                          energy_level, gcal_sync, scheduled_time, scheduled_end_time, due_time, external_url,
-                         waiting_for)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         waiting_for, workflow_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     const result = stmt.run(
       data.name,
@@ -1009,7 +1009,8 @@ export function createTask(data: CreateTaskInput): Task {
       times.scheduled_end_time,
       times.due_time,
       data.external_url || null,
-      normalizeWaitingFor(data.waiting_for)
+      normalizeWaitingFor(data.waiting_for),
+      data.workflow_id ?? null
     )
     const taskId = result.lastInsertRowid as number
 
@@ -1333,6 +1334,10 @@ export function updateTask(id: number, data: UpdateTaskInput): void {
     if (data.waiting_for !== undefined) {
       updates.push('waiting_for = ?')
       values.push(normalizeWaitingFor(data.waiting_for))
+    }
+    if (data.workflow_id !== undefined) {
+      updates.push('workflow_id = ?')
+      values.push(data.workflow_id)
     }
     const touchesTime = (
       ['scheduled_date', 'scheduled_time', 'scheduled_end_time', 'due_date', 'due_time'] as const
