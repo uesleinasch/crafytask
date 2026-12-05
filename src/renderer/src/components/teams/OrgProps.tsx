@@ -235,7 +235,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             type={issue.level === 'erro' ? 'error' : 'warning'}
             showIcon
             title={issue.message}
-            style={{ marginBottom: 8 }}
+            style={{ marginBottom: 8, overflowWrap: 'anywhere' }}
           />
         ))}
         <Form layout="vertical" component="div">
@@ -270,6 +270,8 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               aria-label="Agente"
               value={agent?.id}
               status={agent ? undefined : 'error'}
+              loading={claude.busy}
+              disabled={claude.busy}
               options={agentGroups}
               onChange={(v: number | string) => {
                 if (typeof v === 'number') return set({ agent_id: v })
