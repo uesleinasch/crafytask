@@ -22,7 +22,7 @@ import { CREATE_WORKFLOW } from '../../workflowSchemas'
 import { fail, ok } from '../reply'
 import type { ToolContext } from '../toolContext'
 import { WORKFLOW_GUIDE } from '../workflowGuide'
-import { failFrom, service } from './workflows'
+import { confirmRisky, failFrom, service } from './workflows'
 
 type Service = Awaited<ReturnType<typeof service>>
 
@@ -120,6 +120,7 @@ function claudeItem(found: ClaudeDiscovery, kind: 'agent' | 'skill', name: strin
 interface RunSettings {
   permission_mode?: string | null
   working_dir?: string | null
+  run_dir?: string
 }
 
 function riskyChanges(current: RunSettings | null, next: RunSettings): string[] {
@@ -129,27 +130,14 @@ function riskyChanges(current: RunSettings | null, next: RunSettings): string[] 
   }
   if (next.working_dir !== undefined && next.working_dir !== (current?.working_dir ?? null)) {
     changes.push(`pasta de trabalho: ${next.working_dir ?? 'nenhuma'}`)
+  } else if (
+    next.permission_mode === FULL_ACCESS &&
+    next.run_dir !== undefined &&
+    next.run_dir !== current?.run_dir
+  ) {
+    changes.push(`pasta efetiva: ${next.run_dir}`)
   }
   return changes
-}
-
-function confirmRisky(
-  ctx: ToolContext,
-  changes: string[],
-  operation: { kind: string; payload: unknown },
-  confirmToken: string | undefined,
-  target: string
-): ReturnType<typeof fail> | null {
-  if (changes.length === 0) return null
-  if (!confirmToken) {
-    return fail(
-      'needs_confirmation',
-      `${target} passa a rodar o Claude Code com ${changes.join('; ')}. Confirme com o usuário.`,
-      { confirm_token: ctx.confirmStore.issue(operation), preview: { changes } }
-    )
-  }
-  const consumed = ctx.confirmStore.consume(confirmToken, operation)
-  return consumed.ok ? null : fail(consumed.code, consumed.message)
 }
 
 export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext): void {
@@ -437,7 +425,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Gravar workflow',
       description:
-        'Cria (sem workflow_id) ou altera um workflow: dados, grafo e agenda. Só os campos enviados mudam; graph troca o grafo inteiro. Leia workflow_guide antes. O grafo é validado antes de gravar: com erro, nada é gravado e issues diz onde. A resposta traz o workflow resumido e os avisos. Passar a permissão total (própria ou herdada do time) ou mudar working_dir exige confirm_token. Para rodar, use run_workflow.',
+        'Cria (sem workflow_id) ou altera um workflow: dados, grafo e agenda. Só os campos enviados mudam; graph troca o grafo inteiro. Leia workflow_guide antes. O grafo é validado antes de gravar: com erro, nada é gravado e issues diz onde. A resposta traz o workflow resumido e os avisos. Passar a permissão total (própria ou herdada do time), mudar working_dir ou, com permissão total, mudar a pasta efetiva (project_id, team_id) exige confirm_token. Para rodar, use run_workflow.',
       inputSchema: {
         workflow_id: id.optional(),
         ...CREATE_WORKFLOW.partial().shape,
@@ -469,9 +457,22 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
           riskyChanges(
             current && {
               permission_mode: current.permission_mode ?? teamMode(current.team_id),
-              working_dir: current.working_dir
+              working_dir: current.working_dir,
+              run_dir: svc.workflowRunDir(current)
             },
-            { permission_mode: ownMode ?? teamMode(teamId), working_dir: input.working_dir }
+            {
+              permission_mode: ownMode ?? teamMode(teamId),
+              working_dir: input.working_dir,
+              run_dir: svc.workflowRunDir({
+                working_dir:
+                  input.working_dir !== undefined
+                    ? input.working_dir
+                    : (current?.working_dir ?? null),
+                project_id:
+                  input.project_id !== undefined ? input.project_id : (current?.project_id ?? null),
+                team_id: teamId
+              })
+            }
           ),
           { kind: 'workflow_permission', payload: { workflow_id: workflow_id ?? null, input } },
           confirm_token,

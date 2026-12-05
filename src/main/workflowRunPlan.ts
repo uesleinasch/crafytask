@@ -1,6 +1,8 @@
 import { join } from 'node:path'
-import type { Agent, AgentSkill, WorkflowNode, WorkflowRunStatus } from '@shared/types'
+import type { Agent, AgentSkill, Workflow, WorkflowNode, WorkflowRunStatus } from '@shared/types'
 import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
+import { effectiveWorkingDir } from '@shared/workingDir'
+import type { SqliteLike } from './tagQueries'
 
 export const SKILL_PLUGIN_NAME = 'crafytask'
 
@@ -219,4 +221,35 @@ export interface RunDirs {
 
 export function runWorkingDir(dirs: RunDirs, home: string): string {
   return dirs.task || dirs.workflow || dirs.project || dirs.team || home
+}
+
+type DirRow = { working_dir: string | null } | undefined
+
+export function readRunDirs(
+  db: SqliteLike,
+  workflow: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
+  taskId: number | null
+): RunDirs {
+  const dirOf = (table: 'projects' | 'agent_teams', id: number | null): string | null =>
+    id == null
+      ? null
+      : ((db.prepare(`SELECT working_dir FROM ${table} WHERE id = ?`).get(id) as DirRow)
+          ?.working_dir ?? null)
+  const task =
+    taskId == null
+      ? undefined
+      : (db
+          .prepare(
+            `SELECT t.working_dir, p.working_dir AS project_working_dir
+             FROM tasks t LEFT JOIN projects p ON p.id = t.project_id WHERE t.id = ?`
+          )
+          .get(taskId) as
+          | { working_dir: string | null; project_working_dir: string | null }
+          | undefined)
+  return {
+    task: task ? effectiveWorkingDir(task).dir : null,
+    workflow: workflow.working_dir,
+    project: dirOf('projects', workflow.project_id),
+    team: dirOf('agent_teams', workflow.team_id)
+  }
 }

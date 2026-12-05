@@ -27,7 +27,6 @@ import type {
 } from '@shared/types'
 import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
-import { effectiveWorkingDir } from '@shared/workingDir'
 import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/workflowGraph'
 import {
   buildClaudeArgs,
@@ -85,6 +84,7 @@ import {
   loginShellPath,
   loginShellPathCommand,
   orphanStepGroups,
+  readRunDirs,
   runWorkingDir,
   resumeRefusal,
   runsToStart,
@@ -284,30 +284,8 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
       'Não achei o Claude Code. Instale-o ou aponte o binário na central de Workflows.'
     )
   }
-  const task =
-    run.task_id != null
-      ? (db
-          .prepare(
-            `SELECT t.working_dir, p.working_dir AS project_working_dir
-             FROM tasks t LEFT JOIN projects p ON p.id = t.project_id WHERE t.id = ?`
-          )
-          .get(run.task_id) as
-          | { working_dir: string | null; project_working_dir: string | null }
-          | undefined)
-      : undefined
-  const project =
-    workflow.project_id != null
-      ? (db.prepare('SELECT working_dir FROM projects WHERE id = ?').get(workflow.project_id) as
-          | { working_dir: string | null }
-          | undefined)
-      : undefined
   const cwd = runWorkingDir(
-    {
-      task: task ? effectiveWorkingDir(task).dir : null,
-      workflow: workflow.working_dir,
-      project: project?.working_dir ?? null,
-      team: team?.working_dir ?? null
-    },
+    readRunDirs(db, { ...workflow, team_id: team?.id ?? null }, run.task_id),
     homedir()
   )
   if (!existsSync(cwd)) throw new Error(`A pasta de trabalho não existe: ${cwd}`)

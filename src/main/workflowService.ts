@@ -44,7 +44,7 @@ import {
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
 import { readStepLogTail } from './stepLog'
-import { isClaudeVersionOutput, pausedInLane } from './workflowRunPlan'
+import { isClaudeVersionOutput, pausedInLane, readRunDirs, runWorkingDir } from './workflowRunPlan'
 import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
 import * as tq from './teamQueries'
@@ -143,6 +143,11 @@ export const listWorkflows = (): Workflow[] => wq.listWorkflows(workflowDb())
 
 export const getWorkflow = (id: unknown): Workflow =>
   required(wq.getWorkflow(workflowDb(), parseInput(ID, id)), 'Workflow')
+
+export const workflowRunDir = (
+  workflow: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
+  taskId: number | null = null
+): string => runWorkingDir(readRunDirs(workflowDb(), workflow, taskId), homedir())
 
 // ===================== TIMES =====================
 

@@ -97,7 +97,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
 | `notify` | Notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja. Com `task_id`, o clique abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
-| `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
+| `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, e os workflows da lista dele. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando ou pausada) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). |
@@ -230,8 +230,12 @@ token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app in
 Pelo token do usuário, `write_workflow` e `manage_teams` (`create`/`update` de time) pedem
 `confirm_token` quando o resultado passa a ter `permission_mode` `total` (no workflow, também a
 herdada do time) ou muda `working_dir`: com `total` o Claude Code roda com
-`--dangerously-skip-permissions` naquela pasta. Itens de `allowed_tools` que começam com `-` são
-recusados na validação e nunca chegam à linha de comando.
+`--dangerously-skip-permissions` naquela pasta. Num workflow com `total` (próprio ou do time),
+`write_workflow` também pede quando a pasta efetiva muda por outra via (`project_id` ou `team_id`),
+e `run_workflow` com `task_id` pede quando a pasta da task (ou do projeto dela) não é a do próprio
+workflow (`working_dir` → projeto → time → pasta pessoal); essa confirmação vale para uma chamada.
+Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
+comando.
 
 A delegação respeita os limites do time (padrão em `TEAM_DEFAULT_LIMITS`, `shared/teamTree.ts`):
 profundidade máxima (3), delegações por execução (10, contando as sub-execuções de `run_workflow`)

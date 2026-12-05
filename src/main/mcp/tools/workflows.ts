@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import type { WorkflowRunDetail, WorkflowRunStepNode } from '@shared/types'
-import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { effectiveRunSettings, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { workflowDb } from '../../database'
 import { listMembers } from '../../teamQueries'
 import { RUN_STATUS } from '../../workflowSchemas'
@@ -21,6 +21,25 @@ export function failFrom(error: unknown): ReturnType<typeof fail> {
   if (message.startsWith('Entrada inválida')) return fail('validation', message)
   if (/não (encontrad|existe)/.test(message)) return fail('not_found', message)
   return fail('app_state', message)
+}
+
+export function confirmRisky(
+  ctx: ToolContext,
+  changes: string[],
+  operation: { kind: string; payload: unknown },
+  confirmToken: string | undefined,
+  target: string
+): ReturnType<typeof fail> | null {
+  if (changes.length === 0) return null
+  if (!confirmToken) {
+    return fail(
+      'needs_confirmation',
+      `${target} passa a rodar o Claude Code com ${changes.join('; ')}. Confirme com o usuário.`,
+      { confirm_token: ctx.confirmStore.issue(operation), preview: { changes } }
+    )
+  }
+  const consumed = ctx.confirmStore.consume(confirmToken, operation)
+  return consumed.ok ? null : fail(consumed.code, consumed.message)
 }
 
 function runView(detail: WorkflowRunDetail, runRoute: (id: number) => string): unknown {
@@ -62,14 +81,15 @@ export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void
       title: 'Rodar um workflow',
       description: fromStep
         ? 'Roda um workflow da sua lista (veja my_team) como sub-execução e espera terminar: devolve a saída final, o estado e o custo. input é o texto da variável {{entrada}}. Conta na profundidade e no teto de gasto da execução.'
-        : 'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
+        : 'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução; se o workflow tem permissão total e a pasta da task não é a dele, exige confirm_token. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
       inputSchema: {
         workflow_id: z.number().int().positive(),
         task_id: z.number().int().positive().optional(),
-        input: z.string().max(100_000).optional()
+        input: z.string().max(100_000).optional(),
+        ...(fromStep ? {} : { confirm_token: z.string().optional() })
       }
     },
-    async ({ workflow_id, task_id, input }, extra) => {
+    async ({ workflow_id, task_id, input, confirm_token }, extra) => {
       if (caller.kind === 'step') {
         try {
           const { runMemberWorkflow } = await runner()
@@ -93,7 +113,24 @@ export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void
         }
       }
       try {
-        const { runWorkflow, runRoute } = await service()
+        const svc = await service()
+        const { runWorkflow, runRoute } = svc
+        if (task_id !== undefined) {
+          const workflow = svc.getWorkflow(workflow_id)
+          const team = workflow.team_id == null ? null : svc.getTeam(workflow.team_id)
+          const dir = svc.workflowRunDir(workflow, task_id)
+          const refusal =
+            effectiveRunSettings(workflow, team).fullAccess && dir !== svc.workflowRunDir(workflow)
+              ? confirmRisky(
+                  ctx,
+                  [`permissão total na pasta ${dir}`],
+                  { kind: 'workflow_run_dir', payload: { workflow_id, task_id, input, dir } },
+                  confirm_token,
+                  `O workflow "${workflow.name}"`
+                )
+              : null
+          if (refusal) return refusal
+        }
         const run = runWorkflow({ workflow_id, task_id, input }, 'mcp', 'mcp')
         return ok({
           run_id: run.id,

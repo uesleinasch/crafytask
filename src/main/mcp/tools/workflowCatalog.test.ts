@@ -27,6 +27,7 @@ vi.mock('../../workflowService', () => ({
   getMember: vi.fn(),
   createWorkflow: vi.fn(),
   updateWorkflow: vi.fn(),
+  workflowRunDir: vi.fn(),
   createAgent: vi.fn(),
   updateAgent: vi.fn(),
   deleteAgent: vi.fn(),
@@ -140,6 +141,12 @@ beforeEach(() => {
   vi.mocked(service.getTeam).mockImplementation(
     (id) => ({ id, name: 'Dev' }) as ReturnType<typeof service.getTeam>
   )
+  vi.mocked(service.workflowRunDir).mockImplementation(
+    (w) =>
+      w.working_dir ??
+      (w.project_id != null ? `/projeto${w.project_id}` : null) ??
+      (w.team_id != null ? `/time${w.team_id}` : '/home')
+  )
 })
 
 describe('registro', () => {
@@ -244,6 +251,32 @@ describe('write_workflow', () => {
     )
     expect(body(await write({ workflow_id: 3, team_id: 2 })).code).toBe('needs_confirmation')
     expect(service.updateWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('trocar projeto ou time de um workflow total muda a pasta efetiva e pede confirmação', async () => {
+    vi.mocked(service.getWorkflow).mockReturnValue(
+      workflow({ permission_mode: 'total', graph: emptyWorkflowGraph() })
+    )
+    vi.mocked(service.updateWorkflow).mockReturnValue(workflow())
+    const write = tools().get('write_workflow')!
+    const byProject = body(await write({ workflow_id: 3, project_id: 7 }))
+    expect(byProject).toMatchObject({
+      code: 'needs_confirmation',
+      preview: { changes: ['pasta efetiva: /projeto7'] }
+    })
+    expect(body(await write({ workflow_id: 3, team_id: 4 })).preview).toEqual({
+      changes: ['pasta efetiva: /time4']
+    })
+    expect(service.updateWorkflow).not.toHaveBeenCalled()
+    await write({ workflow_id: 3, project_id: 7, confirm_token: byProject.confirm_token })
+    expect(service.updateWorkflow).toHaveBeenCalledWith(3, { project_id: 7 })
+  })
+
+  it('trocar o projeto de um workflow sem permissão total não pede confirmação', async () => {
+    vi.mocked(service.getWorkflow).mockReturnValue(workflow({ graph: emptyWorkflowGraph() }))
+    vi.mocked(service.updateWorkflow).mockReturnValue(workflow())
+    const result = await tools().get('write_workflow')!({ workflow_id: 3, project_id: 7 })
+    expect(result.isError).toBeUndefined()
   })
 
   it('mantém sem confirmação o que já era total e a mesma pasta', async () => {

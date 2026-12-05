@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@shared/types'
 import {
@@ -11,6 +12,7 @@ import {
   onAbort,
   orphanStepGroups,
   pausedInLane,
+  readRunDirs,
   resumeRefusal,
   runWorkingDir,
   runsToStart,
@@ -245,6 +247,35 @@ describe('runWorkingDir', () => {
     expect(runWorkingDir({ ...all, task: null, workflow: null }, '/home')).toBe('/p')
     expect(runWorkingDir({ ...none, team: '/time' }, '/home')).toBe('/time')
     expect(runWorkingDir(none, '/home')).toBe('/home')
+  })
+})
+
+describe('readRunDirs', () => {
+  it('lê a pasta da task (ou do projeto dela), do projeto e do time do workflow', () => {
+    const raw = new DatabaseSync(':memory:')
+    raw.exec(`
+      CREATE TABLE projects (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE tasks (id INTEGER PRIMARY KEY, working_dir TEXT, project_id INTEGER);
+      INSERT INTO projects VALUES (1, '/p1'), (2, '/p2');
+      INSERT INTO agent_teams VALUES (4, '/time');
+      INSERT INTO tasks VALUES (10, '/t', NULL), (11, NULL, 2);
+    `)
+    const db = { prepare: (sql: string) => raw.prepare(sql), transaction: (fn: () => void) => fn }
+    const workflow = { working_dir: null, project_id: 1, team_id: 4 }
+    expect(readRunDirs(db, workflow, 10)).toEqual({
+      task: '/t',
+      workflow: null,
+      project: '/p1',
+      team: '/time'
+    })
+    expect(readRunDirs(db, workflow, 11).task).toBe('/p2')
+    expect(readRunDirs(db, { working_dir: '/w', project_id: null, team_id: null }, null)).toEqual({
+      task: null,
+      workflow: '/w',
+      project: null,
+      team: null
+    })
   })
 })
 
