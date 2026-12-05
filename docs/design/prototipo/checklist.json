@@ -2243,6 +2243,47 @@
           "Pela task"
         ]
       }
+    },
+    {
+      "id": "W.42",
+      "fase": "W",
+      "titulo": "Opções: pasta de trabalho com o botão Escolher pasta (seletor do sistema); a run usa a pasta da task, do workflow, do projeto ou do time · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Escolher pasta",
+          "workflow:pickDirectory",
+          "runWorkingDir\\("
+        ]
+      }
+    },
+    {
+      "id": "W.43",
+      "fase": "W",
+      "titulo": "Opções: Teto de gasto por passo em US$ (--max-budget-usd, o menor entre ele e o que sobra da run); Limites no resumo e no Rodar · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Teto de gasto por passo",
+          "stepUsd: workflow\\.step_budget_usd",
+          "Limites"
+        ]
+      }
+    },
+    {
+      "id": "W.44",
+      "fase": "W",
+      "titulo": "Condição por IA com o campo Modelo (vazio usa haiku) · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Vazio usa haiku",
+          "node\\.model\\?\\.trim\\(\\) \\|\\| CONDITION_MODEL"
+        ]
+      }
     }
   ]
 }

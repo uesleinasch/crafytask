@@ -5990,7 +5990,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Field} label="Sessão">${wf.session === 'nova' ? 'Nova sessão por passo' : 'Sessão única'}<//>
             <${Field} label="Permissão"><${PermLabel} p=${wf.permission} /><//>
             <${Field} label="Gatilho">${[wf.schedule && wf.schedule.on ? schedLabel(wf.schedule) : null, wf.task ? 'Pela task' : null, 'Manual'].filter(Boolean).join(' · ')}<//>
-            <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${usd(wf.budget)} · ${wf.timeout} min por passo</span><//>
+            <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${wf.budget ? usd(wf.budget) + ' · ' : ''}${wf.timeout} min por passo</span><//>
             <${Button} icon=${lu('Settings2')} onClick=${openOptions} style=${{ alignSelf: 'start' }}>Opções do workflow<//>
           <//>
           <${Section} icon=${lu('Keyboard')} title="Atalhos">
@@ -6111,7 +6111,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>` : html`<div>
           ${F('Critério', html`<${Input.TextArea} autoSize=${{ minRows: 2, maxRows: 6 }} value=${c.criterio} status=${(c.criterio || '').trim() ? '' : 'error'} placeholder="Ex.: O revisor aprovou o diff sem pedir mudanças?" onFocus=${checkpoint} onChange=${e => setC({ criterio: e.target.value }, true)} />`,
             'A IA lê a saída do passo anterior e escolhe Sim ou Não. É uma chamada curta, perto de US$ 0,01.')}
-          ${F('Modelo', html`<${AutoComplete} value=${c.model || ''} options=${[{ value: 'haiku' }, { value: 'sonnet' }, { value: 'opus' }]} placeholder="haiku" onChange=${v => setC({ model: v || 'haiku' }, true)} style=${{ width: '100%' }} />`)}
+          ${F('Modelo', html`<${AutoComplete} value=${c.model || ''} options=${[{ value: 'haiku' }, { value: 'sonnet' }, { value: 'opus' }]} placeholder="haiku" onChange=${v => setC({ model: v || 'haiku' }, true)} style=${{ width: '100%' }} />`, 'Vazio usa haiku, o mais barato.')}
         </div>`}
         ${F('Saídas', html`<${Flex} vertical gap=${8}>${['sim', 'nao'].map(o => {
           const e = graph.edges.find(x => x.from === n.id && x.out === o);
@@ -6182,7 +6182,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
               <//>`, 'Cada nó pode trocar para Continuar, Nova sessão ou Bifurcar.')}
               <${Flex} gap=${12} wrap="wrap">
                 ${F('Tempo limite por passo', html`<${InputNumber} min=${1} max=${240} value=${wf.timeout} onChange=${v => setWf({ timeout: v || 30 })} addonAfter="min" style=${{ width: 150 }} />`)}
-                ${F('Teto de gasto por passo', html`<${InputNumber} min=${0.1} max=${50} step=${0.5} precision=${2} decimalSeparator="," value=${wf.budget} onChange=${v => setWf({ budget: v || 1 })} addonBefore="US$" style=${{ width: 160 }} />`, '--max-budget-usd: o passo para ao chegar no teto.')}
+                ${F('Teto de gasto por passo', html`<${InputNumber} min=${0.1} max=${50} step=${0.5} precision=${2} decimalSeparator="," value=${wf.budget} placeholder="Sem teto" onChange=${v => setWf({ budget: v || null })} addonBefore="US$" style=${{ width: 160 }} />`, '--max-budget-usd: o passo para ao chegar no teto. Vazio, sem teto por passo.')}
               <//>
             </div>
           <//>
@@ -6252,7 +6252,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Field} label="Pasta"><span className="ct-mono ct-ellipsis" style=${{ fontSize: 12, display: 'block' }}>${task ? '~/Code/pessoal/crafytask · da task' : d.dir + (d.from ? ' · ' + d.from : '')}</span><//>
           <${Field} label="Modelo"><span className="ct-mono" style=${{ fontSize: 13 }}>${em}</span><//>
           <${Field} label="Permissão"><${PermLabel} p=${wf.permission} /><//>
-          <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${usd(wf.budget)} e ${wf.timeout} min por passo</span><//>
+          <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${wf.budget ? usd(wf.budget) + ' e ' : ''}${wf.timeout} min por passo</span><//>
         </div>
         ${act ? html`<${Alert} type="info" showIcon style=${{ marginTop: 12 }} message=${'Já há uma execução de ' + wf.name + ' em andamento (#' + act.id + ', ' + RUN_STATE[act.status].label.toLowerCase() + ').'} description="Uma execução por workflow de cada vez: esta entra na fila e começa quando a outra terminar." />` : null}
         ${blocked ? html`<${Alert} type="warning" showIcon style=${{ marginTop: 12 }} message=${blocked} />` : null}
@@ -6630,7 +6630,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Text} type="secondary" style=${{ fontSize: 12 }}>${sel.session.own ? (sel.session.mode === 'continuar' ? 'do membro, continua a dele' : 'do membro, nova') : sel.session.mode === 'continuar' ? 'continua a anterior' : sel.session.mode === 'bifurcar' ? 'bifurcada de ' + sel.session.from : 'nova'}<//>
             <${Tooltip} title=${'Abrir no terminal: claude --resume ' + sel.session.id}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal na pasta do workflow com claude --resume ' + sel.session.id); }} /><//>
           <//><//>` : null}
-          <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.cost ? usd(sel.cost) : '—'} <${Text} type="secondary" style=${{ fontSize: 12, fontFamily: 'var(--ct-font)' }}>teto ${usd(wf.budget)} por passo<//></span><//>
+          <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.cost ? usd(sel.cost) : '—'} <${Text} type="secondary" style=${{ fontSize: 12, fontFamily: 'var(--ct-font)' }}>${wf.budget ? 'teto ' + usd(wf.budget) + ' por passo' : ''}<//></span><//>
         </div>` : null}
         <${Tabs} size="small" activeKey=${tab} onChange=${setTab} items=${[
           { key: 'log', label: html`<${Space} size=${4}>${sel.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${sel.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`,
@@ -6682,7 +6682,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${nextRun ? html`<span><${Lu} n="ArrowRight" /> Próxima: <a className="ct-mono" onClick=${() => setRunId(nextRun.id)}>#${nextRun.id}</a> ${wfOf(nextRun.wf).name}</span>` : null}
           <${Tooltip} title="Início"><span className="ct-mono"><${Lu} n="CalendarClock" /> ${run.start}</span><//>
           <${Tooltip} title="Duração"><span className="ct-mono"><${Lu} n="Timer" /> ${run.status === 'fila' ? '—' : fmtSecs(dur)}</span><//>
-          <${Tooltip} title=${team ? 'Custo da execução · teto do time ' + usd(team.budgetRun) + ' por execução' : 'Custo da execução · teto de ' + usd(wf.budget) + ' por passo'}><span className="ct-mono" style=${capPct >= 0.8 ? { color: 'var(--ct-warning)' } : undefined}><${Lu} n="Coins" /> ${usd(sim.cost)}${team ? ' de ' + usd(team.budgetRun) : ''}</span><//>
+          <${Tooltip} title=${team ? 'Custo da execução · teto do time ' + usd(team.budgetRun) + ' por execução' : wf.budget ? 'Custo da execução · teto de ' + usd(wf.budget) + ' por passo' : 'Custo da execução'}><span className="ct-mono" style=${capPct >= 0.8 ? { color: 'var(--ct-warning)' } : undefined}><${Lu} n="Coins" /> ${usd(sim.cost)}${team ? ' de ' + usd(team.budgetRun) : ''}</span><//>
           ${team && run.status !== 'fila' ? html`<${Tooltip} title=${'Delegações nesta execução, somando níveis e voltas · limite do time ' + team.maxDeleg}><span style=${usedDeleg >= team.maxDeleg ? { color: 'var(--ct-warning)' } : undefined}><${Lu} n="Forward" /> <span className="ct-mono">${usedDeleg}</span> de <span className="ct-mono">${team.maxDeleg}</span> delegações</span><//>
             <${Tooltip} title=${'Nível mais fundo alcançado · limite do time ' + team.maxDepth}><span><${Lu} n="Network" /> nível <span className="ct-mono">${depthMax}</span> de <span className="ct-mono">${team.maxDepth}</span></span><//>` : null}
           <${Tooltip} title="Sessões do Claude Code usadas"><span><${Lu} n="MessagesSquare" /> ${sim.sessions} ${sim.sessions === 1 ? 'sessão' : 'sessões'}</span><//>
