@@ -134,7 +134,7 @@ estão ligados a nenhum botão**.
 
 ### Sidebar (`components/shell/SiderNav.tsx`)
 
-Em todas as rotas. Logo "CrafyTask" (Denk One; só "C" com a sidebar recolhida) e três grupos, como
+Em todas as rotas. Logo "CrafyTask" (Denk One; só "C" com a sidebar recolhida) e quatro grupos, como
 no guia de design §7. Itens e rotas em `navigation.ts`:
 
 | Grupo | Item | Ícone | Rota | Indicador |
@@ -148,12 +148,14 @@ no guia de design §7. Itens e rotas em `navigation.ts`:
 | Organizar | Contextos e tags | `Tags` | `/contexts` (e `/tags`) | — |
 | Conhecimento | Cadernos | `NotebookTabs` | `/notebooks` | — |
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
+| Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas esperando você |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
 | Rodapé | Configurações | `Settings` | `/settings` | — |
 | Rodapé | Recolher menu | `PanelLeftClose` | alterna 232px ⇄ 64px (`ticktask:siderCollapsed`) | — |
 
-Os contadores (`useNavCounts`) são relidos a cada troca de rota e a cada `tasks:refresh`.
+Os contadores (`useNavCounts`) são relidos a cada troca de rota e a cada `tasks:refresh`; o de
+Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execução.
 
 ### Header (`components/shell/ShellHeader.tsx`)
 
@@ -210,6 +212,7 @@ acento e caixa (`paletteCommands.ts`, testado).
 | `/today` | Plano do dia | [03](03-plano-do-dia.md) | sim |
 | `/calendar` | Calendário | [04](04-calendario.md) | sim |
 | `/notebooks` | Cadernos | [17](17-cadernos.md) | sim |
+| `/workflows` | Central de Workflows | [18](18-workflows.md) | sim |
 | `/projects` | Projetos | [05](05-projetos.md) | sim |
 | `/project/:id` | Detalhe do projeto | [05](05-projetos.md) | sim |
 | `/horizons` | Horizontes GTD | [06](06-horizontes.md) | sim |

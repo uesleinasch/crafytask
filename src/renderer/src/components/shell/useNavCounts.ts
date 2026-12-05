@@ -7,12 +7,20 @@ export interface NavCounts {
   today: number
   activeProjects: number
   reviewOverdue: boolean
+  pausedRuns: number
 }
 
-const EMPTY: NavCounts = { inbox: 0, today: 0, activeProjects: 0, reviewOverdue: false }
+const EMPTY: NavCounts = {
+  inbox: 0,
+  today: 0,
+  activeProjects: 0,
+  reviewOverdue: false,
+  pausedRuns: 0
+}
 
 export function useNavCounts(pathname: string): NavCounts {
-  const [counts, setCounts] = useState<NavCounts>(EMPTY)
+  const [counts, setCounts] = useState<Omit<NavCounts, 'pausedRuns'>>(EMPTY)
+  const [pausedRuns, setPausedRuns] = useState(0)
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -40,5 +48,22 @@ export function useNavCounts(pathname: string): NavCounts {
 
   useEffect(() => window.api.onTasksRefresh(() => void load()), [load])
 
-  return counts
+  useEffect(() => {
+    const loadPaused = (): void =>
+      void window.api
+        .listWorkflowRuns({ status: ['pausada'] })
+        .then((runs) => setPausedRuns(runs.length))
+        .catch((error) => console.error('Falha ao contar as execuções pausadas:', error))
+    loadPaused()
+    const offRefresh = window.api.onWorkflowsRefresh(loadPaused)
+    const offRun = window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) loadPaused()
+    })
+    return () => {
+      offRefresh()
+      offRun()
+    }
+  }, [])
+
+  return { ...counts, pausedRuns }
 }

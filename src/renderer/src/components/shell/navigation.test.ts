@@ -17,8 +17,13 @@ const review = (completed_at?: string): WeeklyReview => ({
 })
 
 describe('navegação', () => {
-  it('tem os três grupos do guia e o rodapé', () => {
-    expect(NAV_GROUPS.map((group) => group.label)).toEqual(['Fluxo', 'Organizar', 'Conhecimento'])
+  it('tem os grupos do guia e o rodapé', () => {
+    expect(NAV_GROUPS.map((group) => group.label)).toEqual([
+      'Fluxo',
+      'Organizar',
+      'Conhecimento',
+      'Automação'
+    ])
     expect(NAV_FOOTER.map((item) => item.route)).toEqual(['/archived', '/settings'])
   })
 
@@ -29,6 +34,8 @@ describe('navegação', () => {
     expect(navKeyFor('/tags')).toBe('labels')
     expect(navKeyFor('/contexts')).toBe('labels')
     expect(navKeyFor('/settings')).toBe('settings')
+    expect(navKeyFor('/workflows')).toBe('workflows')
+    expect(navKeyFor('/workflows/3')).toBe('workflows')
     expect(navKeyFor('/float')).toBeNull()
   })
 
@@ -39,6 +46,7 @@ describe('navegação', () => {
     expect(screenTitle('/tags')).toBe('Contextos e tags')
     expect(screenTitle('/contexts')).toBe('Contextos e tags')
     expect(screenTitle('/archived')).toBe('Arquivo')
+    expect(screenTitle('/workflows')).toBe('Workflows')
   })
 })
 
