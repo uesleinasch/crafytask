@@ -1,0 +1,363 @@
+import { Button, Dropdown, Flex, Grid, Table, Tag, Tooltip, Typography, theme } from 'antd'
+import { Bot, Ellipsis, Eye, Lock, Pencil, Puzzle, Trash2, type LucideIcon } from 'lucide-react'
+import type { Agent, AgentSkill, AgentSource, AgentUsage } from '@shared/types'
+import {
+  catalogRoute,
+  skillUsers,
+  usagePlaces,
+  usageSummary,
+  type CatalogKind,
+  type CatalogRow
+} from './catalog'
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+
+export function SourceTag({ source }: { source: AgentSource }): React.JSX.Element {
+  if (source === 'local')
+    return (
+      <Tag bordered={false} style={{ margin: 0 }}>
+        CrafyTask
+      </Tag>
+    )
+  return (
+    <Tooltip title="Instalado no Claude Code: só leitura aqui">
+      <Tag
+        bordered={false}
+        icon={<Lock size={12} strokeWidth={1.75} aria-hidden />}
+        style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+      >
+        Claude Code
+      </Tag>
+    </Tooltip>
+  )
+}
+
+function NameCell({
+  row,
+  kind,
+  icon: Icon,
+  maxWidth,
+  onOpen
+}: {
+  row: CatalogRow
+  kind: CatalogKind
+  icon: LucideIcon
+  maxWidth: number
+  onOpen: (route: string) => void
+}): React.JSX.Element {
+  const { token } = theme.useToken()
+  const route = catalogRoute(kind, row)
+  const ItemIcon = row.source === 'claude' ? Lock : Icon
+  return (
+    <Flex align="start" gap={8} style={{ minWidth: 0, maxWidth }}>
+      <ItemIcon {...ICON} style={{ flex: 'none', marginTop: 4, color: token.colorTextTertiary }} />
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <Typography.Text
+          ellipsis={{ tooltip: row.name }}
+          style={{ display: 'block', minWidth: 0, fontWeight: 500 }}
+        >
+          <a
+            href={`#${route}`}
+            onClick={(e) => {
+              e.preventDefault()
+              onOpen(route)
+            }}
+            style={{ color: token.colorText }}
+          >
+            {row.name}
+          </a>
+        </Typography.Text>
+        {row.description && (
+          <Typography.Text
+            type="secondary"
+            ellipsis={{ tooltip: row.description }}
+            style={{ fontSize: 12, display: 'block' }}
+          >
+            {row.description}
+          </Typography.Text>
+        )}
+      </div>
+    </Flex>
+  )
+}
+
+function RowMenu({
+  row,
+  onOpen,
+  onDelete
+}: {
+  row: CatalogRow
+  onOpen: () => void
+  onDelete: () => void
+}): React.JSX.Element {
+  const readOnly = row.source === 'claude'
+  return (
+    <Dropdown
+      trigger={['click']}
+      placement="bottomRight"
+      menu={{
+        items: [
+          {
+            key: 'open',
+            icon: readOnly ? <Eye {...ICON} /> : <Pencil {...ICON} />,
+            label: readOnly ? 'Ver' : 'Editar'
+          },
+          ...(readOnly
+            ? []
+            : [
+                { type: 'divider' as const },
+                { key: 'del', icon: <Trash2 {...ICON} />, label: 'Excluir…', danger: true }
+              ])
+        ],
+        onClick: ({ key }) => (key === 'open' ? onOpen() : onDelete())
+      }}
+    >
+      <Button
+        size="small"
+        type="text"
+        aria-label={`Mais ações de ${row.name}`}
+        icon={<Ellipsis {...ICON} />}
+      />
+    </Dropdown>
+  )
+}
+
+const muted = <Typography.Text type="secondary">—</Typography.Text>
+
+export interface AgentTableProps {
+  rows: CatalogRow[]
+  agents: Agent[]
+  skills: AgentSkill[]
+  usage: Map<number, AgentUsage>
+  onOpen: (route: string) => void
+  onDelete: (agent: Agent) => void
+}
+
+export function AgentTable({
+  rows,
+  agents,
+  skills,
+  usage,
+  onOpen,
+  onDelete
+}: AgentTableProps): React.JSX.Element {
+  const screens = Grid.useBreakpoint()
+  const { token } = theme.useToken()
+  const skillName = new Map(skills.map((s) => [s.id, s.name]))
+  const agentOf = new Map(agents.map((a) => [a.id, a]))
+
+  const columns = [
+    {
+      title: 'Agente',
+      key: 'name',
+      render: (_: unknown, r: CatalogRow) => (
+        <NameCell
+          row={r}
+          kind="agents"
+          icon={Bot}
+          maxWidth={screens.xl ? 360 : 240}
+          onOpen={onOpen}
+        />
+      )
+    },
+    {
+      title: 'Origem',
+      key: 'source',
+      width: 128,
+      render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
+    },
+    {
+      title: 'Modelo',
+      key: 'model',
+      width: 110,
+      render: (_: unknown, r: CatalogRow) =>
+        r.model ? (
+          <Typography.Text
+            ellipsis={{ tooltip: r.model }}
+            style={{ fontFamily: token.fontFamilyCode, maxWidth: 94 }}
+          >
+            {r.model}
+          </Typography.Text>
+        ) : (
+          <Typography.Text type="secondary">herda</Typography.Text>
+        )
+    },
+    ...(screens.xl
+      ? [
+          {
+            title: 'Skills',
+            key: 'skills',
+            width: 220,
+            render: (_: unknown, r: CatalogRow) =>
+              r.skill_ids.length ? (
+                <Tooltip title={r.skill_ids.map((id) => skillName.get(id) ?? '').join(', ')}>
+                  <Flex gap={4} align="center" style={{ minWidth: 0, maxWidth: 204 }}>
+                    {r.skill_ids.slice(0, 2).map((id) => (
+                      <Tag
+                        key={id}
+                        bordered={false}
+                        icon={<Puzzle size={12} strokeWidth={1.75} aria-hidden />}
+                        style={{
+                          margin: 0,
+                          minWidth: 0,
+                          maxWidth: 88,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                      >
+                        <span className="ct-ellipsis">{skillName.get(id)}</span>
+                      </Tag>
+                    ))}
+                    {r.skill_ids.length > 2 && (
+                      <Typography.Text type="secondary" style={{ flex: 'none' }}>
+                        +{r.skill_ids.length - 2}
+                      </Typography.Text>
+                    )}
+                  </Flex>
+                </Tooltip>
+              ) : (
+                muted
+              )
+          }
+        ]
+      : []),
+    ...(screens.md
+      ? [
+          {
+            title: 'Usado em',
+            key: 'used',
+            width: 170,
+            render: (_: unknown, r: CatalogRow) => {
+              const used = r.id === null ? undefined : usage.get(r.id)
+              const summary = usageSummary(used)
+              return summary ? (
+                <Tooltip title={usagePlaces(used).join(', ')}>
+                  <span className="ct-ellipsis" style={{ display: 'block', maxWidth: 154 }}>
+                    {summary}
+                  </span>
+                </Tooltip>
+              ) : (
+                muted
+              )
+            }
+          }
+        ]
+      : []),
+    {
+      title: <span className="sr-only">Ações</span>,
+      key: 'actions',
+      width: 48,
+      render: (_: unknown, r: CatalogRow) => {
+        const agent = r.id === null ? undefined : agentOf.get(r.id)
+        return (
+          <RowMenu
+            row={r}
+            onOpen={() => onOpen(catalogRoute('agents', r))}
+            onDelete={() => agent && onDelete(agent)}
+          />
+        )
+      }
+    }
+  ]
+
+  return (
+    <Table<CatalogRow>
+      rowKey="key"
+      size={screens.xxl ? 'middle' : 'small'}
+      columns={columns}
+      dataSource={rows}
+      pagination={false}
+      scroll={{ x: 'max-content' }}
+    />
+  )
+}
+
+export interface SkillTableProps {
+  rows: CatalogRow[]
+  skills: AgentSkill[]
+  agents: Agent[]
+  onOpen: (route: string) => void
+  onDelete: (skill: AgentSkill) => void
+}
+
+export function SkillTable({
+  rows,
+  skills,
+  agents,
+  onOpen,
+  onDelete
+}: SkillTableProps): React.JSX.Element {
+  const screens = Grid.useBreakpoint()
+  const skillOf = new Map(skills.map((s) => [s.id, s]))
+
+  const columns = [
+    {
+      title: 'Skill',
+      key: 'name',
+      render: (_: unknown, r: CatalogRow) => (
+        <NameCell
+          row={r}
+          kind="skills"
+          icon={Puzzle}
+          maxWidth={screens.xl ? 420 : 260}
+          onOpen={onOpen}
+        />
+      )
+    },
+    {
+      title: 'Origem',
+      key: 'source',
+      width: 128,
+      render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
+    },
+    ...(screens.md
+      ? [
+          {
+            title: 'Agentes que usam',
+            key: 'users',
+            width: 220,
+            render: (_: unknown, r: CatalogRow) => {
+              const names = r.id === null ? [] : skillUsers(r.id, agents).map((a) => a.name)
+              return names.length ? (
+                <Typography.Text
+                  ellipsis={{ tooltip: names.join(', ') }}
+                  style={{ display: 'block', maxWidth: 204 }}
+                >
+                  {names.join(', ')}
+                </Typography.Text>
+              ) : (
+                muted
+              )
+            }
+          }
+        ]
+      : []),
+    {
+      title: <span className="sr-only">Ações</span>,
+      key: 'actions',
+      width: 48,
+      render: (_: unknown, r: CatalogRow) => {
+        const skill = r.id === null ? undefined : skillOf.get(r.id)
+        return (
+          <RowMenu
+            row={r}
+            onOpen={() => onOpen(catalogRoute('skills', r))}
+            onDelete={() => skill && onDelete(skill)}
+          />
+        )
+      }
+    }
+  ]
+
+  return (
+    <Table<CatalogRow>
+      rowKey="key"
+      size={screens.xxl ? 'middle' : 'small'}
+      columns={columns}
+      dataSource={rows}
+      pagination={false}
+      scroll={{ x: 'max-content' }}
+    />
+  )
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useErrorBoundary } from 'react-error-boundary'
-import type { ClaudeStatus, Workflow, WorkflowRunSummary } from '@shared/types'
+import type { ClaudeDiscovery, ClaudeStatus, Workflow, WorkflowRunSummary } from '@shared/types'
 
 export interface UseWorkflowsReturn {
   workflows: Workflow[] | null
@@ -66,4 +66,37 @@ export function useClaudeStatus(): UseClaudeStatusReturn {
   }, [recheck])
 
   return { status, checking, recheck }
+}
+
+export interface UseClaudeDiscoveryReturn {
+  found: ClaudeDiscovery
+  searching: boolean
+  search: () => Promise<ClaudeDiscovery | null>
+}
+
+const NOTHING_FOUND: ClaudeDiscovery = { agents: [], skills: [] }
+
+export function useClaudeDiscovery(): UseClaudeDiscoveryReturn {
+  const [found, setFound] = useState<ClaudeDiscovery>(NOTHING_FOUND)
+  const [searching, setSearching] = useState(true)
+
+  const search = useCallback(async () => {
+    setSearching(true)
+    try {
+      const next = await window.api.discoverClaude()
+      setFound(next)
+      return next
+    } catch (error) {
+      console.error('Falha ao procurar no Claude Code:', error)
+      return null
+    } finally {
+      setSearching(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void search()
+  }, [search])
+
+  return { found, searching, search }
 }
