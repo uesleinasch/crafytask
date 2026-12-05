@@ -187,8 +187,7 @@ export function TaskWorkflowSection({
       <Field label="Workflow">
         <Select<number>
           allowClear
-          showSearch
-          optionFilterProp="title"
+          showSearch={{ optionFilterProp: 'title' }}
           placeholder="Sem workflow"
           aria-label="Workflow da tarefa"
           value={current?.id}

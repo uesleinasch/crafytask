@@ -33,7 +33,7 @@ soma dos blocos de tempo de hoje, a mesma conta do calendário; a jornada vem de
 `colorWarningText` com "· passa da jornada". Nunca vermelho. Abaixo de `sm`, a barra cai para
 48px e o aviso vira tooltip, para o título caber.
 
-**Lista** (`List size="small"`), sem arrasto. A ordem vem do SQL de `getTasksForDate`:
+**Lista** (`Listy` com `smallListyProps`), sem arrasto. A ordem vem do SQL de `getTasksForDate`:
 
 1. com horário (`scheduled_time`), pela hora;
 2. com prazo hoje e hora (`due_time`), pela hora;

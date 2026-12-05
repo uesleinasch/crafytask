@@ -69,8 +69,7 @@ export function BulkActionBar({
         />
         <Select<number>
           size="small"
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           placeholder="Mover para projeto…"
           aria-label="Mover para projeto"
           value={null}

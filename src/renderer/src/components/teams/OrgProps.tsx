@@ -264,8 +264,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             extra="Instruções, modelo, ferramentas e skills vêm do agente. O membro só dá o cargo e o lugar na árvore."
           >
             <Select
-              showSearch
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               placeholder="Escolha o agente"
               aria-label="Agente"
               value={agent?.id}
@@ -367,7 +366,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               placeholder="Nenhum"
               value={member.workflow_ids}
               options={workflowOptions}
-              optionFilterProp="label"
+              showSearch={{ optionFilterProp: 'label' }}
               maxTagTextLength={24}
               onChange={(v: number[]) => set({ workflow_ids: v })}
               style={{ width: '100%' }}

@@ -8,7 +8,7 @@ import {
   Empty,
   Flex,
   Grid,
-  List,
+  Listy,
   Progress,
   Row,
   Space,
@@ -24,6 +24,7 @@ import { localDateString } from '@shared/dueState'
 import { formatTimeRange } from '@shared/taskTime'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { smallListyProps } from '@renderer/components/shell/listy'
 import { ProjectLabel } from '@renderer/components/tasks/ProjectLabel'
 import { ListTeamChip } from '@renderer/components/teams/TaskTeamChip'
 import { formatShortDuration } from '@renderer/components/tasks/taskTableFormat'
@@ -50,15 +51,9 @@ function PlanItem({ task, today }: { task: Task; today: string }): React.JSX.Ele
   const dueTime = task.due_date?.slice(0, 10) === today ? task.due_time : null
 
   return (
-    <List.Item
-      actions={[
-        <Typography.Text key="time" style={mono}>
-          {dueTime || formatShortDuration(seconds)}
-        </Typography.Text>
-      ]}
-    >
-      <List.Item.Meta
-        title={
+    <>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ marginBottom: token.marginXXS }}>
           <Typography.Link
             href={`#/task/${task.id}`}
             onClick={(event) => {
@@ -69,8 +64,8 @@ function PlanItem({ task, today }: { task: Task; today: string }): React.JSX.Ele
           >
             {task.name}
           </Typography.Link>
-        }
-        description={
+        </div>
+        <div style={{ color: token.colorTextDescription }}>
           <Space size={6} wrap>
             {range && (
               <Tooltip title="Horário fixo: tarefas com horário vêm primeiro, pela hora">
@@ -91,9 +86,19 @@ function PlanItem({ task, today }: { task: Task; today: string }): React.JSX.Ele
             )}
             <ListTeamChip task={task} />
           </Space>
-        }
-      />
-    </List.Item>
+        </div>
+      </div>
+      <Typography.Text
+        style={{
+          ...mono,
+          flex: 'none',
+          marginInlineStart: token.marginXXL,
+          paddingInlineEnd: token.paddingXS
+        }}
+      >
+        {dueTime || formatShortDuration(seconds)}
+      </Typography.Text>
+    </>
   )
 }
 
@@ -180,11 +185,11 @@ export function TodayPage(): React.JSX.Element {
               styles={tasks.length ? { body: { paddingTop: 4, paddingBottom: 4 } } : undefined}
             >
               {tasks.length ? (
-                <List
-                  size="small"
-                  dataSource={tasks}
+                <Listy
+                  items={tasks}
                   rowKey="id"
-                  renderItem={(task) => <PlanItem task={task} today={today} />}
+                  {...smallListyProps(token)}
+                  itemRender={(task) => <PlanItem task={task} today={today} />}
                 />
               ) : (
                 <Empty

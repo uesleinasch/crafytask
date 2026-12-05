@@ -200,9 +200,8 @@ export function RunWorkflowModal({
                 style={{ marginBottom: 14 }}
               >
                 <Select
-                  showSearch
                   allowClear
-                  optionFilterProp="title"
+                  showSearch={{ optionFilterProp: 'title' }}
                   placeholder="Sem task"
                   value={taskId ?? undefined}
                   onChange={(value?: number) => setTaskId(value ?? null)}

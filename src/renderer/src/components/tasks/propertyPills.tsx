@@ -199,12 +199,11 @@ export function ProjectPill({
         <Flex vertical gap={8}>
           <Select
             autoFocus
-            showSearch
             allowClear
             placeholder="Sem projeto"
             aria-label="Projeto"
             value={value ?? undefined}
-            optionFilterProp="title"
+            showSearch={{ optionFilterProp: 'title' }}
             options={options}
             onChange={(next: number | undefined) => void onChange(next ?? null)}
           />
@@ -246,12 +245,11 @@ export function TeamPill({
         <Flex vertical gap={8}>
           <Select
             autoFocus
-            showSearch
             allowClear
             placeholder="Sem time"
             aria-label="Time"
             value={selected?.id}
-            optionFilterProp="title"
+            showSearch={{ optionFilterProp: 'title' }}
             options={teams.map((t) => ({
               value: t.id,
               title: t.name,

@@ -416,8 +416,7 @@ function AgentEditor({
         )}
         {!readOnly && (
           <Select<string>
-            showSearch
-            optionFilterProp="label"
+            showSearch={{ optionFilterProp: 'label' }}
             placeholder="Vincular skill…"
             value={null}
             options={skillOptions}
