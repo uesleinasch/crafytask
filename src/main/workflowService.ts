@@ -155,6 +155,7 @@ export function duplicateWorkflow(id: unknown): Workflow {
     working_dir: source.working_dir,
     permission_mode: source.permission_mode,
     step_timeout_seconds: source.step_timeout_seconds,
+    step_budget_usd: source.step_budget_usd,
     schedule: source.schedule,
     schedule_enabled: false
   })

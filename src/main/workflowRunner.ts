@@ -24,6 +24,7 @@ import type {
   WorkflowRunStep
 } from '@shared/types'
 import { directReports } from '@shared/teamTree'
+import { effectiveWorkingDir } from '@shared/workingDir'
 import { resolveModel, validateWorkflowGraph } from '@shared/workflowGraph'
 import {
   buildClaudeArgs,
@@ -61,7 +62,7 @@ import {
   type ResumeAction
 } from './workflowEngine'
 import * as wq from './workflowQueries'
-import { findClaudeBinary, runsToStart, skillPluginFiles } from './workflowRunPlan'
+import { findClaudeBinary, runWorkingDir, runsToStart, skillPluginFiles } from './workflowRunPlan'
 
 const KILL_GRACE_MS = 5000
 const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
@@ -211,7 +212,32 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
   if (!binary) {
     throw new Error('Não achei o Claude Code: instale-o em ~/.local/bin/claude ou no PATH.')
   }
-  const cwd = workflow.working_dir || team?.working_dir || homedir()
+  const task =
+    run.task_id != null
+      ? (db
+          .prepare(
+            `SELECT t.working_dir, p.working_dir AS project_working_dir
+             FROM tasks t LEFT JOIN projects p ON p.id = t.project_id WHERE t.id = ?`
+          )
+          .get(run.task_id) as
+          | { working_dir: string | null; project_working_dir: string | null }
+          | undefined)
+      : undefined
+  const project =
+    workflow.project_id != null
+      ? (db.prepare('SELECT working_dir FROM projects WHERE id = ?').get(workflow.project_id) as
+          | { working_dir: string | null }
+          | undefined)
+      : undefined
+  const cwd = runWorkingDir(
+    {
+      task: task ? effectiveWorkingDir(task).dir : null,
+      workflow: workflow.working_dir,
+      project: project?.working_dir ?? null,
+      team: team?.working_dir ?? null
+    },
+    homedir()
+  )
   if (!existsSync(cwd)) throw new Error(`A pasta de trabalho não existe: ${cwd}`)
   return {
     run,
@@ -231,7 +257,7 @@ function failureText(result: ResultEvent, loginError: string | null): string {
   if (result.failure === 'login') {
     return `Erro de login no Claude Code${loginError ? `: ${loginError}` : ''}. Rode claude num terminal e faça /login.`
   }
-  if (result.failure === 'budget') return 'O passo parou no teto de gasto da run.'
+  if (result.failure === 'budget') return 'O passo parou no teto de gasto (do passo ou da run).'
   return (
     result.text ||
     `O Claude Code terminou com erro (${result.terminalReason ?? result.subtype ?? 'sem detalhe'}).`
@@ -356,7 +382,7 @@ async function launchStep(
     team,
     pluginDir: ctx.pluginDir,
     session: l.session,
-    budget: { runRemainingUsd: l.budgetUsd }
+    budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
   if (canDelegate(input)) entry.tree?.delegates.add(l.step.id)
 

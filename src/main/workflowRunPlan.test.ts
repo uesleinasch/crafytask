@@ -1,7 +1,13 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@shared/types'
-import { findClaudeBinary, runsToStart, skillPluginFiles, type QueuedRun } from './workflowRunPlan'
+import {
+  findClaudeBinary,
+  runWorkingDir,
+  runsToStart,
+  skillPluginFiles,
+  type QueuedRun
+} from './workflowRunPlan'
 
 const run = (
   id: number,
@@ -91,5 +97,18 @@ describe('skillPluginFiles', () => {
       '---\nname: revisao-de-codigo\ndescription: "Revisa \\"o diff\\""\n---\n\nFaça assim.\n'
     )
     expect(files[2].content).toContain('description: "revisão de código"')
+  })
+})
+
+describe('runWorkingDir', () => {
+  const none = { task: null, workflow: null, project: null, team: null }
+
+  it('segue task, workflow, projeto, time e por fim a pasta pessoal', () => {
+    const all = { task: '/t', workflow: '/w', project: '/p', team: '/time' }
+    expect(runWorkingDir(all, '/home')).toBe('/t')
+    expect(runWorkingDir({ ...all, task: null }, '/home')).toBe('/w')
+    expect(runWorkingDir({ ...all, task: null, workflow: null }, '/home')).toBe('/p')
+    expect(runWorkingDir({ ...none, team: '/time' }, '/home')).toBe('/time')
+    expect(runWorkingDir(none, '/home')).toBe('/home')
   })
 })

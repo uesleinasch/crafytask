@@ -77,6 +77,7 @@ const SCHEMA = [
     working_dir TEXT,
     permission_mode TEXT,
     step_timeout_seconds INTEGER NOT NULL DEFAULT ${DEFAULT_STEP_TIMEOUT_SECONDS},
+    step_budget_usd REAL,
     schedule TEXT,
     schedule_enabled INTEGER NOT NULL DEFAULT 0,
     last_scheduled_at DATETIME,
@@ -146,6 +147,10 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
     db.prepare(
       'ALTER TABLE tasks ADD COLUMN workflow_id INTEGER REFERENCES workflows(id) ON DELETE SET NULL'
     ).run()
+  }
+  const wfColumns = db.prepare("PRAGMA table_info('workflows')").all() as { name: string }[]
+  if (!wfColumns.some((c) => c.name === 'step_budget_usd')) {
+    db.prepare('ALTER TABLE workflows ADD COLUMN step_budget_usd REAL').run()
   }
 }
 
@@ -415,8 +420,8 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
     db
       .prepare(
         `INSERT INTO workflows (team_id, project_id, name, description, graph, default_model,
-           session_mode, working_dir, permission_mode, step_timeout_seconds, schedule,
-           schedule_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           session_mode, working_dir, permission_mode, step_timeout_seconds, step_budget_usd,
+           schedule, schedule_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.team_id ?? null,
@@ -429,6 +434,7 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
         input.working_dir ?? null,
         input.permission_mode ?? null,
         input.step_timeout_seconds ?? DEFAULT_STEP_TIMEOUT_SECONDS,
+        input.step_budget_usd ?? null,
         json(input.schedule ?? null) as string | null,
         input.schedule_enabled ? 1 : 0
       )
@@ -448,6 +454,7 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
     working_dir: input.working_dir,
     permission_mode: input.permission_mode,
     step_timeout_seconds: input.step_timeout_seconds,
+    step_budget_usd: input.step_budget_usd,
     schedule: json(input.schedule),
     schedule_enabled:
       input.schedule_enabled === undefined ? undefined : input.schedule_enabled ? 1 : 0,

@@ -1077,6 +1077,7 @@ export interface Workflow {
   working_dir: string | null
   permission_mode: string | null
   step_timeout_seconds: number
+  step_budget_usd: number | null
   schedule: WorkflowSchedule | null
   schedule_enabled: boolean
   last_scheduled_at: string | null
@@ -1095,6 +1096,7 @@ export interface CreateWorkflowInput {
   working_dir?: string | null
   permission_mode?: string | null
   step_timeout_seconds?: number
+  step_budget_usd?: number | null
   schedule?: WorkflowSchedule | null
   schedule_enabled?: boolean
 }

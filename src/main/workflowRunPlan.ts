@@ -81,3 +81,14 @@ export function skillPluginFiles(skills: AgentSkill[]): { path: string; content:
   }
   return files
 }
+
+export interface RunDirs {
+  task: string | null
+  workflow: string | null
+  project: string | null
+  team: string | null
+}
+
+export function runWorkingDir(dirs: RunDirs, home: string): string {
+  return dirs.task || dirs.workflow || dirs.project || dirs.team || home
+}
