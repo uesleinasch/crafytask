@@ -433,11 +433,10 @@ export async function chooseClaudeBinary(path: string): Promise<ClaudeStatus> {
   return claudeStatus()
 }
 
-export function discoverClaudeItems(projectDir?: unknown): ClaudeDiscovery {
-  const dir = typeof projectDir === 'string' && projectDir.trim() ? projectDir.trim() : null
+export function discoverClaudeItems(): ClaudeDiscovery {
   return discoverClaude({
     home: homedir(),
-    projectDir: dir,
+    projects: wq.listClaudeProjectDirs(workflowDb()),
     fs: {
       readDir: (path) => {
         try {

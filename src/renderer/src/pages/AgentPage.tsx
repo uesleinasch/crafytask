@@ -113,19 +113,19 @@ export function AgentPage(): React.JSX.Element {
   const byId = useCatalogItem(numericId, getAgent)
 
   let draft: AgentDraft | undefined
-  let path: string | null = null
+  let claude: ClaudeItem | undefined
   if (param === NEW_ITEM) draft = NEW_DRAFT
   else if (param === CLAUDE_ITEM) {
     const name = params.get('name') ?? ''
     const found = discovery.found.agents.find((item) => item.name === name)
-    path = found?.path ?? null
+    claude = found
     draft =
       agents?.find((a) => a.source === 'claude' && a.external_name === name) ??
       (found ? draftFromClaude(found) : undefined)
   } else {
     draft = byId ?? undefined
     if (byId?.source === 'claude') {
-      path = discovery.found.agents.find((item) => item.name === byId.external_name)?.path ?? null
+      claude = discovery.found.agents.find((item) => item.name === byId.external_name)
     }
   }
 
@@ -143,7 +143,8 @@ export function AgentPage(): React.JSX.Element {
             key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}`}
             agent={draft}
             isNew={param === NEW_ITEM}
-            path={path}
+            path={claude?.path ?? null}
+            project={claude?.project ?? null}
             agents={agents}
             skills={skills}
             foundSkills={discovery.found.skills}
@@ -161,6 +162,7 @@ interface AgentEditorProps {
   agent: AgentDraft
   isNew: boolean
   path: string | null
+  project: string | null
   agents: Agent[]
   skills: AgentSkill[]
   foundSkills: ClaudeItem[]
@@ -171,6 +173,7 @@ function AgentEditor({
   agent,
   isNew,
   path,
+  project,
   agents,
   skills,
   foundSkills,
@@ -467,7 +470,11 @@ function AgentEditor({
             icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
             style={{ marginBottom: 12 }}
             message="Agente do Claude Code · só leitura"
-            description={`Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`}
+            description={
+              project
+                ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`
+                : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`
+            }
           />
         )
       }
@@ -476,6 +483,7 @@ function AgentEditor({
           kind="agents"
           icon={Bot}
           source={agent.source}
+          project={project}
           name={name}
           description={description}
           namePlaceholder="Nome do agente"

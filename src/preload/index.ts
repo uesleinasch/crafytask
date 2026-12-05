@@ -243,8 +243,7 @@ const api = {
     ipcRenderer.invoke('workflowRun:resumeLoop', id, action),
   getClaudeStatus: (): Promise<ClaudeStatus> => ipcRenderer.invoke('claude:status'),
   pickClaudeBinary: (): Promise<ClaudeStatus | null> => ipcRenderer.invoke('claude:pickBinary'),
-  discoverClaude: (projectDir?: string): Promise<ClaudeDiscovery> =>
-    ipcRenderer.invoke('claude:discover', projectDir),
+  discoverClaude: (): Promise<ClaudeDiscovery> => ipcRenderer.invoke('claude:discover'),
   readClaudeItem: (path: string): Promise<string> => ipcRenderer.invoke('claude:readItem', path),
   showClaudeItem: (path: string): Promise<void> => ipcRenderer.invoke('claude:showItem', path),
   onWorkflowsRefresh: (callback: () => void): (() => void) => {

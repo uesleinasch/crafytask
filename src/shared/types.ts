@@ -1264,6 +1264,7 @@ export interface ClaudeItem {
   model: string | null
   source: ClaudeItemSource
   plugin: string | null
+  project: string | null
   path: string
 }
 

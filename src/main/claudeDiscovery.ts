@@ -52,7 +52,8 @@ function item(
   path: string,
   fallbackName: string,
   source: ClaudeItemSource,
-  plugin: string | null
+  plugin: string | null,
+  project: string | null
 ): ClaudeItem | null {
   const text = fs.readFile(path)
   if (text === null) return null
@@ -65,6 +66,7 @@ function item(
     model: model && model !== 'inherit' ? model : null,
     source,
     plugin,
+    project,
     path
   }
 }
@@ -73,17 +75,18 @@ function scan(
   fs: DiscoveryFs,
   root: string,
   source: ClaudeItemSource,
-  plugin: string | null
+  plugin: string | null,
+  project: string | null = null
 ): ClaudeDiscovery {
   const agentsDir = join(root, 'agents')
   const skillsDir = join(root, 'skills')
   const agents = fs
     .readDir(agentsDir)
     .filter((f) => f.endsWith('.md'))
-    .map((f) => item(fs, join(agentsDir, f), f.slice(0, -3), source, plugin))
+    .map((f) => item(fs, join(agentsDir, f), f.slice(0, -3), source, plugin, project))
   const skills = fs
     .readDir(skillsDir)
-    .map((d) => item(fs, join(skillsDir, d, 'SKILL.md'), d, source, plugin))
+    .map((d) => item(fs, join(skillsDir, d, 'SKILL.md'), d, source, plugin, project))
   return {
     agents: agents.filter((a): a is ClaudeItem => a !== null),
     skills: skills.filter((s): s is ClaudeItem => s !== null)
@@ -93,7 +96,7 @@ function scan(
 function installedPlugins(
   fs: DiscoveryFs,
   home: string,
-  projectDir: string | null
+  projectDirs: ReadonlySet<string>
 ): { name: string; path: string }[] {
   const text = fs.readFile(join(home, '.claude', 'plugins', 'installed_plugins.json'))
   if (!text) return []
@@ -106,29 +109,47 @@ function installedPlugins(
   const found: { name: string; path: string }[] = []
   for (const [key, installs] of Object.entries(plugins)) {
     const install = (Array.isArray(installs) ? installs : []).find(
-      (i) => i.installPath && (i.scope === 'user' || (!!projectDir && i.projectPath === projectDir))
+      (i) =>
+        i.installPath && (i.scope === 'user' || (!!i.projectPath && projectDirs.has(i.projectPath)))
     )
     if (install?.installPath) found.push({ name: key.split('@')[0], path: install.installPath })
   }
   return found
 }
 
-/** Agentes e skills do usuário (~/.claude), do projeto (<pasta>/.claude) e dos plugins instalados. */
+export interface ClaudeProjectDir {
+  name: string
+  dir: string
+}
+
+/** Agentes e skills do usuário (~/.claude), das pastas dos projetos (<pasta>/.claude) e dos plugins instalados. */
 export function discoverClaude(opts: {
   home: string
-  projectDir: string | null
+  projects: readonly ClaudeProjectDir[]
   fs: DiscoveryFs
 }): ClaudeDiscovery {
-  const { home, projectDir, fs } = opts
+  const { home, fs } = opts
+  const userRoot = join(home, '.claude')
+  const projects = new Map<string, string>()
+  for (const p of opts.projects) {
+    const dir = p.dir.replace(/\/+$/, '')
+    if (dir && join(dir, '.claude') !== userRoot && !projects.has(dir)) projects.set(dir, p.name)
+  }
   const parts = [
-    scan(fs, join(home, '.claude'), 'usuario', null),
-    ...(projectDir ? [scan(fs, join(projectDir, '.claude'), 'projeto', null)] : []),
-    ...installedPlugins(fs, home, projectDir).map((p) => scan(fs, p.path, 'plugin', p.name))
+    scan(fs, userRoot, 'usuario', null),
+    ...[...projects].map(([dir, name]) => scan(fs, join(dir, '.claude'), 'projeto', null, name)),
+    ...installedPlugins(fs, home, new Set(projects.keys())).map((p) =>
+      scan(fs, p.path, 'plugin', p.name)
+    )
   ]
-  const byName = (a: ClaudeItem, b: ClaudeItem): number => a.name.localeCompare(b.name)
+  const firstByName = (items: ClaudeItem[]): ClaudeItem[] => {
+    const byName = new Map<string, ClaudeItem>()
+    for (const i of items) if (!byName.has(i.name)) byName.set(i.name, i)
+    return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }
   return {
-    agents: parts.flatMap((p) => p.agents).sort(byName),
-    skills: parts.flatMap((p) => p.skills).sort(byName)
+    agents: firstByName(parts.flatMap((p) => p.agents)),
+    skills: firstByName(parts.flatMap((p) => p.skills))
   }
 }
 

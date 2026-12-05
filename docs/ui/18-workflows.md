@@ -52,12 +52,16 @@ há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhi
 ## Abas Agentes e Skills
 
 Tabelas em `components/workflow/CatalogTables.tsx`; dados de `useAgents`, `useSkills` e
-`useClaudeDiscovery` (`claude:discover`, sem pasta de projeto: lê `~/.claude` e os plugins).
+`useClaudeDiscovery` (`claude:discover`: lê `~/.claude`, os plugins e `<pasta>/.claude` dos
+projetos `active`/`someday` com pasta de trabalho; regras no ADR 0003, "Agentes e skills da pasta
+do projeto").
 
 - **Linhas** (`catalogRows` em `catalog.ts`): os do banco (`agent:list`, `skill:list`) mais os
   achados no Claude Code que ainda não têm registro com `source = 'claude'` e o mesmo
   `external_name`. Os do Claude Code levam `Lock` no lugar do ícone e o selo "Claude Code" na
-  Origem, e abrem só para leitura.
+  Origem, e abrem só para leitura. Os da pasta de um projeto têm "Projeto <nome>" sob o selo
+  (`ProjectOrigin`, com reticências e dica), também no cabeçalho do item, cujo aviso de só leitura
+  diz que o Claude Code só os acha quando o passo roda na pasta do projeto.
 - **Barra**: busca (nome e descrição), origem (Todos, CrafyTask, Claude Code), "Procurar no Claude
   Code" (relê a descoberta e diz quantos achou) e "Novo agente" / "Nova skill". O filtro de time do
   topo vale aqui como na aba Workflows. Sem nenhum item do CrafyTask, um `Alert` explica e oferece

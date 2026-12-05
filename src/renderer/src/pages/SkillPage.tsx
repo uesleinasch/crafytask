@@ -81,10 +81,8 @@ export function SkillPage(): React.JSX.Element {
     draft = byId ?? undefined
     if (byId?.source === 'claude') external = byId.external_name
   }
-  const path =
-    external === null
-      ? null
-      : (discovery.found.skills.find((item) => item.name === external)?.path ?? null)
+  const claude =
+    external === null ? undefined : discovery.found.skills.find((item) => item.name === external)
 
   const loading =
     !agents ||
@@ -100,7 +98,8 @@ export function SkillPage(): React.JSX.Element {
             key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}`}
             skill={draft}
             isNew={param === NEW_ITEM}
-            path={path}
+            path={claude?.path ?? null}
+            project={claude?.project ?? null}
             agents={agents}
             stored={draft.id === null ? undefined : skills.find((s) => s.id === draft.id)}
           />
@@ -116,11 +115,19 @@ interface SkillEditorProps {
   skill: SkillDraft
   isNew: boolean
   path: string | null
+  project: string | null
   agents: Agent[]
   stored: AgentSkill | undefined
 }
 
-function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): React.JSX.Element {
+function SkillEditor({
+  skill,
+  isNew,
+  path,
+  project,
+  agents,
+  stored
+}: SkillEditorProps): React.JSX.Element {
   const { message } = App.useApp()
   const navigate = useNavigate()
   const save = useSaveState()
@@ -232,7 +239,11 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
             icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
             style={{ marginBottom: 12 }}
             message="Skill do Claude Code · só leitura"
-            description={`Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.`}
+            description={
+              project
+                ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.`
+                : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.`
+            }
           />
         )
       }
@@ -241,6 +252,7 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
           kind="skills"
           icon={Puzzle}
           source={skill.source}
+          project={project}
           name={name}
           description={description}
           namePlaceholder="nome-da-skill"
