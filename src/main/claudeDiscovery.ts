@@ -15,7 +15,7 @@ interface InstalledPlugin {
 }
 
 export function parseFrontmatter(text: string): Record<string, string> {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/)
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   if (lines[0]?.trim() !== '---') return {}
   const fields: Record<string, string> = {}
   let key: string | null = null
