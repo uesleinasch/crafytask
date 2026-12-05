@@ -1003,3 +1003,222 @@ export interface WorkflowGraph {
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
 }
+
+// ===================== AGENTES, SKILLS, WORKFLOWS E RUNS =====================
+
+export type AgentSource = 'local' | 'claude'
+
+export interface Agent {
+  id: number
+  team_id: number | null
+  name: string
+  description: string
+  instructions: string
+  model: string | null
+  allowed_tools: string[]
+  source: AgentSource
+  external_name: string | null
+  skill_ids: number[]
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateAgentInput {
+  name: string
+  team_id?: number | null
+  description?: string
+  instructions?: string
+  model?: string | null
+  allowed_tools?: string[]
+  source?: AgentSource
+  external_name?: string | null
+  skill_ids?: number[]
+}
+
+export type UpdateAgentInput = Partial<CreateAgentInput>
+
+export interface AgentSkill {
+  id: number
+  team_id: number | null
+  name: string
+  description: string
+  body: string
+  source: AgentSource
+  external_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateAgentSkillInput {
+  name: string
+  team_id?: number | null
+  description?: string
+  body?: string
+  source?: AgentSource
+  external_name?: string | null
+}
+
+export type UpdateAgentSkillInput = Partial<CreateAgentSkillInput>
+
+export type WorkflowSchedule =
+  | { type: 'diario'; time: string }
+  | { type: 'semanal'; days: number[]; time: string }
+  | { type: 'intervalo'; minutes: number }
+
+export interface Workflow {
+  id: number
+  team_id: number | null
+  project_id: number | null
+  name: string
+  description: string
+  graph: WorkflowGraph
+  default_model: string | null
+  session_mode: WorkflowSessionMode
+  working_dir: string | null
+  permission_mode: string | null
+  step_timeout_seconds: number
+  schedule: WorkflowSchedule | null
+  schedule_enabled: boolean
+  last_scheduled_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateWorkflowInput {
+  name: string
+  team_id?: number | null
+  project_id?: number | null
+  description?: string
+  graph?: WorkflowGraph
+  default_model?: string | null
+  session_mode?: WorkflowSessionMode
+  working_dir?: string | null
+  permission_mode?: string | null
+  step_timeout_seconds?: number
+  schedule?: WorkflowSchedule | null
+  schedule_enabled?: boolean
+}
+
+export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {
+  last_scheduled_at?: string | null
+}
+
+export type WorkflowRunStatus = 'fila' | 'rodando' | 'pausada' | 'ok' | 'falhou' | 'cancelada'
+
+export type WorkflowRunOrigin = 'manual' | 'agenda' | 'task' | 'time' | 'mcp' | 'membro'
+
+export type TeamIntakeMode = 'cadeia' | 'isolado'
+
+export interface WorkflowRunSummary {
+  id: number
+  workflow_id: number
+  workflow_name: string
+  origin: WorkflowRunOrigin
+  task_id: number | null
+  team_id: number | null
+  intake_id: number | null
+  intake_position: number | null
+  intake_mode: TeamIntakeMode | null
+  parent_step_id: number | null
+  input: string | null
+  output: string | null
+  status: WorkflowRunStatus
+  pause_reason: string | null
+  created_at: string
+  started_at: string | null
+  ended_at: string | null
+  error: string | null
+  cost_usd: number
+}
+
+export interface WorkflowRun extends WorkflowRunSummary {
+  graph_snapshot: WorkflowGraph
+  team_snapshot: unknown
+}
+
+export interface CreateWorkflowRunInput {
+  workflow_id: number
+  origin: WorkflowRunOrigin
+  task_id?: number | null
+  team_id?: number | null
+  intake_id?: number | null
+  intake_position?: number | null
+  intake_mode?: TeamIntakeMode | null
+  parent_step_id?: number | null
+  input?: string | null
+  team_snapshot?: unknown
+}
+
+export interface UpdateWorkflowRunInput {
+  status?: WorkflowRunStatus
+  pause_reason?: string | null
+  output?: string | null
+  error?: string | null
+  cost_usd?: number
+}
+
+export interface WorkflowRunFilters {
+  workflow_id?: number
+  team_id?: number
+  task_id?: number
+  status?: WorkflowRunStatus[]
+  limit?: number
+  offset?: number
+}
+
+export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada'
+
+export type WorkflowStepNodeType = WorkflowNodeType | 'delegacao'
+
+export type WorkflowStepSessionMode = 'nova' | 'continuar' | 'bifurcar'
+
+export interface WorkflowRunStep {
+  id: number
+  run_id: number
+  node_id: string | null
+  node_type: WorkflowStepNodeType
+  member_id: number | null
+  parent_step_id: number | null
+  delegated_by_member_id: number | null
+  depth: number
+  instruction: string | null
+  iteration: number
+  status: WorkflowStepStatus
+  model: string | null
+  claude_session_id: string | null
+  session_mode: WorkflowStepSessionMode | null
+  output: string | null
+  error: string | null
+  cost_usd: number
+  started_at: string
+  ended_at: string | null
+}
+
+export interface CreateWorkflowRunStepInput {
+  run_id: number
+  node_id?: string | null
+  node_type: WorkflowStepNodeType
+  member_id?: number | null
+  parent_step_id?: number | null
+  delegated_by_member_id?: number | null
+  depth?: number
+  instruction?: string | null
+  iteration?: number
+  model?: string | null
+  claude_session_id?: string | null
+  session_mode?: WorkflowStepSessionMode | null
+}
+
+export interface UpdateWorkflowRunStepInput {
+  status?: WorkflowStepStatus
+  claude_session_id?: string | null
+  output?: string | null
+  error?: string | null
+  cost_usd?: number
+}
+
+export interface WorkflowUsage {
+  workflow_id: number
+  workflow_name: string
+  node_id: string
+}
