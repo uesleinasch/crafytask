@@ -42,10 +42,10 @@ export function RunsTab({
 }: RunsTabProps): React.JSX.Element {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
-  const [workflowId, setWorkflowId] = useState<number | null>(null)
+  const [pickedWorkflow, setWorkflowId] = useState<number | null>(null)
   const [status, setStatus] = useState<WorkflowRunStatus | null>(null)
   const [teamId, setTeamId] = useState<number | null>(null)
-  const [taskId, setTaskId] = useState<number | null>(null)
+  const [pickedTask, setTaskId] = useState<number | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
 
   useEffect(() => {
@@ -55,6 +55,13 @@ export function RunsTab({
       .catch((error) => console.error('Falha ao carregar os times:', error))
   }, [])
 
+  const taskIds = [...new Set(recentRuns.flatMap((r) => (r.task_id === null ? [] : [r.task_id])))]
+  const workflowId = workflows.some((w) => w.id === pickedWorkflow) ? pickedWorkflow : null
+  const taskId = pickedTask !== null && taskIds.includes(pickedTask) ? pickedTask : null
+  const intakeTotals = new Map<number, number>()
+  for (const r of recentRuns)
+    if (r.intake_id !== null)
+      intakeTotals.set(r.intake_id, (intakeTotals.get(r.intake_id) ?? 0) + 1)
   const filters: WorkflowRunFilters = {
     ...(workflowId !== null && { workflow_id: workflowId }),
     ...(status !== null && { status: [status] }),
@@ -69,7 +76,6 @@ export function RunsTab({
   const now = useNow(!!runs?.some((r) => r.status === 'rodando'))
   const teamName = (id: number | null): string | null =>
     teams.find((t) => t.id === id)?.name ?? null
-  const taskIds = [...new Set(recentRuns.flatMap((r) => (r.task_id === null ? [] : [r.task_id])))]
   const filtered = workflowId !== null || status !== null || teamId !== null || taskId !== null
   const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' } as const
 
@@ -106,7 +112,7 @@ export function RunsTab({
       render: (_: unknown, r: WorkflowRunSummary) => (
         <Typography.Text
           ellipsis={{ tooltip: r.workflow_name }}
-          style={{ display: 'block', fontWeight: 500, maxWidth: screens.xl ? 300 : 200 }}
+          style={{ display: 'block', fontWeight: 500, maxWidth: screens.xl ? 300 : 220 }}
         >
           {link(r, r.workflow_name)}
         </Typography.Text>
@@ -123,12 +129,16 @@ export function RunsTab({
           {
             title: 'Origem',
             key: 'origin',
-            width: 190,
+            width: 170,
             render: (_: unknown, r: WorkflowRunSummary) => {
               const { icon: Icon } = RUN_ORIGINS[r.origin]
-              const text = runOriginText(r, teamName(r.team_id))
+              const text = runOriginText(
+                r,
+                teamName(r.team_id),
+                r.intake_id === null ? 0 : intakeTotals.get(r.intake_id)
+              )
               return (
-                <Flex align="center" gap={6} style={{ minWidth: 0, maxWidth: 174 }}>
+                <Flex align="center" gap={6} style={{ minWidth: 0, maxWidth: 154 }}>
                   <Icon {...ICON} style={{ flex: 'none', color: token.colorTextTertiary }} />
                   <Typography.Text ellipsis={{ tooltip: text }} style={{ minWidth: 0 }}>
                     {text}
@@ -165,7 +175,7 @@ export function RunsTab({
     {
       title: 'Custo',
       key: 'cost',
-      width: 104,
+      width: 96,
       align: 'right' as const,
       render: (_: unknown, r: WorkflowRunSummary) => (
         <span style={mono}>{r.cost_usd ? formatUsd(r.cost_usd) : '—'}</span>
@@ -227,7 +237,7 @@ export function RunsTab({
             onChange={(value?: number) => setTaskId(value ?? null)}
             placeholder="Todas as tasks"
             aria-label="Filtrar por task"
-            style={{ width: 180 }}
+            style={{ width: 200 }}
             options={taskIds.map((id) => ({
               value: id,
               title: `#${id}`,

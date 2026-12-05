@@ -38,6 +38,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Workflow, WorkflowRunInput } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
 import { useProjects } from '@renderer/hooks/useProjects'
@@ -449,12 +450,14 @@ export function WorkflowsPage(): React.JSX.Element {
     )
   } else if (tab === 'runs') {
     body = (
-      <RunsTab
-        workflows={inTeam}
-        recentRuns={teamRuns}
-        scope={team === 'all' ? null : teamIds}
-        onOpenRun={openRun}
-      />
+      <RegionBoundary region="Execuções">
+        <RunsTab
+          workflows={inTeam}
+          recentRuns={teamRuns}
+          scope={team === 'all' ? null : teamIds}
+          onOpenRun={openRun}
+        />
+      </RegionBoundary>
     )
   } else if (!workflows) {
     body = loading

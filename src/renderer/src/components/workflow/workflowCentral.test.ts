@@ -189,5 +189,12 @@ describe('execuções ativas e origem', () => {
     expect(runOriginText(run({ origin: 'task', task_id: 7 }), null)).toBe('Task #7')
     expect(runOriginText(run({ origin: 'time', task_id: 7 }), 'Jacto')).toBe('Jacto · #7')
     expect(runOriginText(run({ origin: 'time' }), null)).toBe('Time')
+    expect(
+      runOriginText(
+        run({ origin: 'time', task_id: 7, intake_id: 3, intake_position: 2 }),
+        'Jacto',
+        3
+      )
+    ).toBe('Jacto · #7 2/3')
   })
 })

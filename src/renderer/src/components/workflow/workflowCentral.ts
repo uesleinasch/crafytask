@@ -153,9 +153,19 @@ export function activeRunCounts(runs: readonly WorkflowRunSummary[]): ActiveRunC
   return counts
 }
 
-export function runOriginText(run: WorkflowRunSummary, teamName: string | null): string {
+export function runOriginText(
+  run: WorkflowRunSummary,
+  teamName: string | null,
+  intakeTotal = 0
+): string {
   const task = run.task_id === null ? '' : `#${run.task_id}`
   if (run.origin === 'task') return task ? `Task ${task}` : 'Task'
-  if (run.origin === 'time') return [teamName ?? 'Time', task].filter(Boolean).join(' · ')
+  if (run.origin === 'time') {
+    const position =
+      run.intake_position !== null && intakeTotal > 1
+        ? ` ${run.intake_position}/${intakeTotal}`
+        : ''
+    return [teamName ?? 'Time', task].filter(Boolean).join(' · ') + position
+  }
   return [RUN_ORIGINS[run.origin].label, task].filter(Boolean).join(' · ')
 }
