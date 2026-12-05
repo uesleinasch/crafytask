@@ -97,7 +97,9 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
 | `notify` | Notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja. Com `task_id`, o clique abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
-| `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. |
+| `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
+| `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, e os workflows da lista dele. |
+| `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem."; falha do subordinado também volta como erro. |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando ou pausada) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). |
 
 ## Prompts
@@ -186,6 +188,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Google Calendar, Notion, Jira, export local, backup | `integrations` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 | Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
+| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow` |
 
 Fica só na tela, de propósito:
 
@@ -273,8 +276,14 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
   sozinha, e o próximo salvamento dela sobrescreve o que o MCP gravou.
 - `read_drawing` serve o PNG gerado no último save feito no app. Um desenho criado numa versão
   antiga do app, antes da coluna `drawing` existir, não tem imagem para servir.
-- Um passo de workflow (token do passo) só lê com `workflow_runs` (`list`, `get`): disparar,
-  cancelar e retomar execuções ficam para o usuário. Criar e alterar workflows, agentes e skills
-  ainda não tem tool no MCP.
+- Um passo de workflow (token do passo) só lê com `workflow_runs` (`list`, `get`) e só dispara os
+  workflows da lista do membro, como sub-execução; cancelar e retomar execuções ficam para o
+  usuário. Criar e alterar workflows, agentes e skills ainda não tem tool no MCP.
+- `delegate_to_member` e `run_workflow` do passo seguram a chamada aberta enquanto o filho roda: o
+  arquivo `--mcp-config` do passo de membro põe `timeout` de 6 h e a tool manda
+  `notifications/progress` a cada 30 s, contra o limite de 300 s de ociosidade do Claude Code. Sem
+  delegação em paralelo. Uma sub-execução que pausa no limite do laço é cancelada e o erro volta ao
+  membro. O aviso de 80% do teto de gasto sai como notificação do sistema, só para a execução de
+  topo.
 - O estado de uma execução pausada vive na memória do app: se ele fechar, a execução vira `falhou`
   e não pode mais ser retomada.

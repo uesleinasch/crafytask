@@ -9,6 +9,7 @@ export interface QueuedRun {
   workflow_id: number
   team_id: number | null
   status: WorkflowRunStatus
+  parent_step_id?: number | null
 }
 
 const lane = (r: QueuedRun): string => (r.team_id != null ? `t${r.team_id}` : `w${r.workflow_id}`)
@@ -16,9 +17,10 @@ const lane = (r: QueuedRun): string => (r.team_id != null ? `t${r.team_id}` : `w
 /**
  * Runs da fila que podem começar agora, na ordem de chegada: uma por time, uma por workflow fora
  * de time, no máximo `max` rodando no app. Run pausada segura a vez do time ou do workflow, mas não
- * ocupa vaga no app.
+ * ocupa vaga no app. Sub-run (disparada por um passo, que espera por ela) não passa pela fila.
  */
-export function runsToStart(runs: QueuedRun[], max = MAX_CONCURRENT_RUNS): number[] {
+export function runsToStart(all: QueuedRun[], max = MAX_CONCURRENT_RUNS): number[] {
+  const runs = all.filter((r) => r.parent_step_id == null)
   const busy = new Set(
     runs.filter((r) => r.status === 'rodando' || r.status === 'pausada').map(lane)
   )

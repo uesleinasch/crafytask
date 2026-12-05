@@ -27,8 +27,17 @@ export interface EngineStepRequest {
   prompt: string
   session: { mode: WorkflowStepSessionMode; id: string | null; previousIdentity: string | null }
   budgetUsd: number | null
+  runCostUsd: number
+  memberSessions: Record<number, MemberSession>
   timeoutSeconds: number
   signal: AbortSignal
+  /** Para o relógio do tempo limite até chamar a função devolvida (o passo espera um filho). */
+  hold: () => () => void
+}
+
+export interface MemberSession {
+  id: string
+  identity: string | null
 }
 
 export interface EngineStepOutcome {
@@ -37,7 +46,10 @@ export interface EngineStepOutcome {
   error?: string | null
   sessionId?: string | null
   identity?: string | null
+  /** Custo da árvore: o passo mais os filhos da delegação. */
   costUsd?: number
+  /** Sessões dos membros que trabalharam por delegação dentro do passo. */
+  memberSessions?: Record<number, MemberSession>
 }
 
 export interface EngineConditionRecord {
@@ -247,7 +259,9 @@ async function runNode(s: EngineState, nodeId: string, opts: EngineOptions): Pro
       iteration,
       prompt,
       session: { mode: 'nova', id: null, previousIdentity: null },
-      budgetUsd: budget
+      budgetUsd: budget,
+      runCostUsd: s.costUsd,
+      memberSessions: memberSessions(s)
     })
     s = { ...s, costUsd: s.costUsd + (outcome.costUsd ?? 0) }
     if (opts.signal?.aborted) return finish(s, 'cancelada')
@@ -272,14 +286,16 @@ async function runNode(s: EngineState, nodeId: string, opts: EngineOptions): Pro
     iteration,
     prompt: fill(node.prompt ?? '', s, node, opts),
     session,
-    budgetUsd: budget
+    budgetUsd: budget,
+    runCostUsd: s.costUsd,
+    memberSessions: memberSessions(s)
   })
   s = { ...s, costUsd: s.costUsd + (outcome.costUsd ?? 0) }
   if (opts.signal?.aborted) return finish(s, 'cancelada')
   const output = outcome.output ?? outcome.error ?? ''
   return {
     ...s,
-    sessions: nextSessions(s.sessions, node, outcome),
+    sessions: withMemberSessions(nextSessions(s.sessions, node, outcome), outcome.memberSessions),
     outputs: { ...s.outputs, [nodeId]: output },
     last: { ok: outcome.ok, output },
     at: { node_id: nodeId, step: { ok: outcome.ok } },
@@ -326,16 +342,76 @@ function nextSessions(
   }
 }
 
+function memberSessions(s: EngineState): Record<number, MemberSession> {
+  return Object.fromEntries(
+    Object.entries(s.sessions.members).map(([member, id]) => [
+      member,
+      { id, identity: s.sessions.identities[id] ?? null }
+    ])
+  )
+}
+
+function withMemberSessions(
+  sessions: EngineState['sessions'],
+  updates: Record<number, MemberSession> | undefined
+): EngineState['sessions'] {
+  if (!updates) return sessions
+  const members = { ...sessions.members }
+  const identities = { ...sessions.identities }
+  for (const [member, session] of Object.entries(updates)) {
+    members[Number(member)] = session.id
+    if (session.identity) identities[session.id] = session.identity
+  }
+  return { ...sessions, members, identities }
+}
+
+export interface StepClock {
+  hold: () => () => void
+  stop: () => void
+}
+
+/** Tempo limite que pode ser parado enquanto o passo espera um filho. */
+export function createStepClock(ms: number, onExpire: () => void): StepClock {
+  let left = ms
+  let started = Date.now()
+  let holds = 0
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout> | null = setTimeout(onExpire, ms)
+  return {
+    hold() {
+      if (holds++ === 0 && timer) {
+        clearTimeout(timer)
+        timer = null
+        left -= Date.now() - started
+      }
+      let released = false
+      return () => {
+        if (released) return
+        released = true
+        if (--holds === 0 && !stopped) {
+          started = Date.now()
+          timer = setTimeout(onExpire, Math.max(0, left))
+        }
+      }
+    },
+    stop() {
+      stopped = true
+      if (timer) clearTimeout(timer)
+      timer = null
+    }
+  }
+}
+
 async function callStep(
   opts: EngineOptions,
-  req: Omit<EngineStepRequest, 'signal' | 'timeoutSeconds'>
+  req: Omit<EngineStepRequest, 'signal' | 'timeoutSeconds' | 'hold'>
 ): Promise<EngineStepOutcome> {
   const ctrl = new AbortController()
   let timedOut = false
-  const timer = setTimeout(() => {
+  const clock = createStepClock(opts.stepTimeoutSeconds * 1000, () => {
     timedOut = true
     ctrl.abort()
-  }, opts.stepTimeoutSeconds * 1000)
+  })
   const cancel = (): void => ctrl.abort()
   opts.signal?.addEventListener('abort', cancel, { once: true })
   let outcome: EngineStepOutcome
@@ -343,12 +419,13 @@ async function callStep(
     outcome = await opts.runStep({
       ...req,
       timeoutSeconds: opts.stepTimeoutSeconds,
-      signal: ctrl.signal
+      signal: ctrl.signal,
+      hold: clock.hold
     })
   } catch (err) {
     outcome = { ok: false, error: err instanceof Error ? err.message : String(err) }
   } finally {
-    clearTimeout(timer)
+    clock.stop()
     opts.signal?.removeEventListener('abort', cancel)
   }
   if (!timedOut) return outcome
