@@ -1,6 +1,7 @@
 import type {
   ClaudeStatus,
   Workflow,
+  WorkflowRunFilters,
   WorkflowRunStatus,
   WorkflowRunSummary,
   WorkflowSchedule
@@ -10,6 +11,13 @@ import { RUN_ORIGINS } from './runStateMeta'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+
+export function fetchWorkflowRuns(
+  filters: WorkflowRunFilters | null,
+  list: (filters: WorkflowRunFilters) => Promise<WorkflowRunSummary[]>
+): Promise<WorkflowRunSummary[]> {
+  return filters ? list(filters) : Promise.resolve([])
+}
 
 export interface WorkflowRunStats {
   last: WorkflowRunSummary | null

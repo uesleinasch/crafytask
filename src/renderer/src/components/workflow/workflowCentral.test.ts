@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ClaudeStatus, Workflow, WorkflowRunSummary } from '@shared/types'
 import {
   activeRunCounts,
   claudeState,
   filterWorkflows,
+  fetchWorkflowRuns,
   formatUsd,
   runBlockedReason,
   runOriginText,
@@ -267,5 +268,19 @@ describe('execuções ativas e origem', () => {
         3
       )
     ).toBe('Jacto · #7 2/3')
+  })
+})
+
+describe('fetchWorkflowRuns', () => {
+  it('sem filtro não consulta e devolve lista vazia', async () => {
+    const list = vi.fn()
+    await expect(fetchWorkflowRuns(null, list)).resolves.toEqual([])
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it('com filtro consulta com ele', async () => {
+    const list = vi.fn().mockResolvedValue([])
+    await fetchWorkflowRuns({ workflow_id: 3, limit: 1 }, list)
+    expect(list).toHaveBeenCalledWith({ workflow_id: 3, limit: 1 })
   })
 })

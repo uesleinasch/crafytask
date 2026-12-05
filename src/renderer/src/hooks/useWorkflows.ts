@@ -7,6 +7,7 @@ import type {
   WorkflowRunFilters,
   WorkflowRunSummary
 } from '@shared/types'
+import { fetchWorkflowRuns } from '@renderer/components/workflow/workflowCentral'
 
 export interface UseWorkflowsReturn {
   workflows: Workflow[] | null
@@ -66,7 +67,7 @@ export function useWorkflowList(): Workflow[] | null {
   return workflows
 }
 
-export function useWorkflowRuns(filters: WorkflowRunFilters): WorkflowRunSummary[] | null {
+export function useWorkflowRuns(filters: WorkflowRunFilters | null): WorkflowRunSummary[] | null {
   const { showBoundary } = useErrorBoundary()
   const [runs, setRuns] = useState<WorkflowRunSummary[] | null>(null)
   const key = JSON.stringify(filters)
@@ -74,8 +75,9 @@ export function useWorkflowRuns(filters: WorkflowRunFilters): WorkflowRunSummary
   useEffect(() => {
     let stale = false
     const reload = (): void =>
-      void window.api
-        .listWorkflowRuns(JSON.parse(key) as WorkflowRunFilters)
+      void fetchWorkflowRuns(JSON.parse(key) as WorkflowRunFilters | null, (f) =>
+        window.api.listWorkflowRuns(f)
+      )
         .then((found) => {
           if (!stale) setRuns(found)
         })

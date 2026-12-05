@@ -16,10 +16,11 @@ import { useClaudeStatus, useWorkflowRuns } from '@renderer/hooks/useWorkflows'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
-const NONE = 0
 
 function useActiveRun(workflowId: number | null): ReturnType<typeof useWorkflowRuns> {
-  return useWorkflowRuns({ workflow_id: workflowId ?? NONE, status: ACTIVE, limit: 1 })
+  return useWorkflowRuns(
+    workflowId === null ? null : { workflow_id: workflowId, status: ACTIVE, limit: 1 }
+  )
 }
 
 export function TaskRunWorkflowButton({
@@ -167,7 +168,9 @@ export function TaskWorkflowSection({
   const current = workflows.find((w) => w.id === task.workflow_id) ?? null
   const active = useActiveRun(current?.id ?? null)?.[0] ?? null
   const last =
-    useWorkflowRuns({ task_id: task.id, workflow_id: current?.id ?? NONE, limit: 1 })?.[0] ?? null
+    useWorkflowRuns(
+      current ? { task_id: task.id, workflow_id: current.id, limit: 1 } : null
+    )?.[0] ?? null
 
   const choose = (value?: number): void =>
     void window.api
