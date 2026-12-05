@@ -6,6 +6,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -54,10 +55,10 @@ import { broadcastRefresh, changeTaskStatus, notifyUser } from './mcp/effects'
 import { isMcpRunning } from './mcp/transport'
 import {
   CHAIN_BROKEN,
-  cancelQueuedRuns,
   chainPrevious,
-  intakeReaction,
-  runEndSummary
+  closeInterruptedRuns,
+  followIntake,
+  type IntakeEffects
 } from './teamIntake'
 import { getTeam, listMembers } from './teamQueries'
 import {
@@ -78,6 +79,7 @@ import {
   findClaudeBinary,
   loginShellPath,
   loginShellPathCommand,
+  orphanStepGroups,
   runWorkingDir,
   runsToStart,
   skillPluginFiles
@@ -335,6 +337,7 @@ function failureText(result: ResultEvent, loginError: string | null): string {
 function spawnClaude(
   ctx: RunContext,
   entry: LiveRun,
+  stepId: number,
   args: string[],
   logPath: string,
   signal: AbortSignal,
@@ -358,6 +361,7 @@ function spawnClaude(
       detached: true
     })
     entry.procs.add(child)
+    if (child.pid) wq.setStepPid(workflowDb(), stepId, child.pid)
 
     const handle = (events: ClaudeStreamEvent[]): void => {
       for (const ev of events) {
@@ -477,6 +481,7 @@ async function launchStep(
     const result = await spawnClaude(
       ctx,
       entry,
+      l.step.id,
       buildClaudeArgs(input),
       join(dir, `${l.step.id}.jsonl`),
       l.signal,
@@ -912,43 +917,21 @@ function engineOptions(ctx: RunContext, entry: LiveRun): StepOptions {
   }
 }
 
+function intakeEffects(): IntakeEffects {
+  return {
+    task: getTask,
+    setStatus: changeTaskStatus,
+    addHistory: (taskId, summary) =>
+      addTaskHistory({ task_id: taskId, kind: 'operation', summary }, 'app'),
+    notify: stopping ? undefined : notifyUser
+  }
+}
+
 function intakeChanged(runId: number): void {
-  const db = workflowDb()
-  const run = wq.getRun(db, runId)
-  if (run?.intake_id == null) return
   try {
-    const runs = wq.listRuns(db, { intake_id: run.intake_id })
-    const task = run.task_id != null ? getTask(run.task_id) : undefined
-    const reaction = intakeReaction(task, run, runs)
-    cancelQueuedRuns(db, reaction.cancel, CHAIN_BROKEN)
-    for (const id of reaction.cancel) emit({ run_id: id, status: 'cancelada' })
-    if (!task) return
-    const teamName = run.team_id != null ? (getTeam(db, run.team_id)?.name ?? '') : ''
-    if (wq.ENDED_RUN_STATUSES.includes(run.status)) {
-      addTaskHistory(
-        {
-          task_id: task.id,
-          kind: 'operation',
-          summary: runEndSummary(run, teamName, runs.length, reaction.cancel.length)
-        },
-        'app'
-      )
-    }
-    if (reaction.status) {
-      try {
-        changeTaskStatus(task.id, reaction.status)
-      } catch (err) {
-        console.warn(`[workflows] a tarefa ${task.id} não mudou de status:`, err)
-      }
-    }
-    if (reaction.finished) {
-      const ok = runs.filter((r) => r.status === 'ok').length
-      notifyUser(
-        `${task.name}: recebimento concluído`,
-        `Time ${teamName}: ${ok} de ${runs.length} execuções concluídas.`,
-        task.id
-      )
-    }
+    const cancelled = followIntake(workflowDb(), runId, intakeEffects())
+    if (cancelled === null) return
+    for (const id of cancelled) emit({ run_id: id, status: 'cancelada' })
     broadcastRefresh()
   } catch (err) {
     console.error('[workflows] falha ao seguir o recebimento do time:', err)
@@ -1106,29 +1089,50 @@ export function resumeLoop(runId: number, action: ResumeAction): void {
   )
 }
 
+function readCmdline(pid: number): string | null {
+  try {
+    return readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+function killOrphanSteps(): void {
+  const groups = orphanStepGroups(wq.liveStepProcesses(workflowDb()), runsDir(), readCmdline)
+  for (const pgid of groups) {
+    try {
+      process.kill(-pgid, 'SIGKILL')
+    } catch (err) {
+      console.warn(`[workflows] não consegui encerrar o passo órfão ${pgid}:`, err)
+    }
+  }
+}
+
+function closeInterrupted(status: 'falhou' | 'cancelada'): void {
+  try {
+    if (closeInterruptedRuns(workflowDb(), status, intakeEffects()).length) broadcastRefresh()
+  } catch (err) {
+    console.error('[workflows] falha ao fechar as runs interrompidas:', err)
+  }
+}
+
 /** O estado do motor de uma run pausada vive só na memória: depois de reiniciar, ela falha. */
 export function initWorkflowRunner(): void {
-  wq.closeRuns(
-    workflowDb(),
-    ['rodando', 'pausada'],
-    'falhou',
-    'O app fechou com a execução em andamento.'
-  )
+  killOrphanSteps()
+  closeInterrupted('falhou')
   prune()
   pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS)
   pump()
 }
 
+/** Na saída e antes de restaurar backup: a fila fica para a próxima abertura. */
 export function shutdownWorkflowRunner(): void {
   stopping = true
   if (pruneTimer) clearInterval(pruneTimer)
   for (const entry of live.values()) {
+    entry.controller.abort()
     for (const child of entry.procs) killGroup(child, 'SIGKILL')
   }
   live.clear()
-  try {
-    wq.closeRuns(workflowDb(), wq.ACTIVE_RUN_STATUSES, 'cancelada', null)
-  } catch (err) {
-    console.error('[workflows] falha ao cancelar as runs na saída:', err)
-  }
+  closeInterrupted('cancelada')
 }

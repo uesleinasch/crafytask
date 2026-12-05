@@ -164,6 +164,12 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
   if (!runColumns.some((c) => c.name === 'working_dir')) {
     db.prepare('ALTER TABLE workflow_runs ADD COLUMN working_dir TEXT').run()
   }
+  const stepColumns = db.prepare("PRAGMA table_info('workflow_run_steps')").all() as {
+    name: string
+  }[]
+  if (!stepColumns.some((c) => c.name === 'pid')) {
+    db.prepare('ALTER TABLE workflow_run_steps ADD COLUMN pid INTEGER').run()
+  }
 }
 
 function requireName(name: string, what: string): string {
@@ -785,6 +791,26 @@ export function createRunStep(db: SqliteLike, input: CreateWorkflowRunStepInput)
 }
 
 /** Passo encerrado não volta a rodar; encerrar marca o fim. */
+export function setStepPid(db: SqliteLike, id: number, pid: number): void {
+  db.prepare('UPDATE workflow_run_steps SET pid = ? WHERE id = ?').run(pid, id)
+}
+
+export interface LiveStepProcess {
+  id: number
+  run_id: number
+  pid: number
+}
+
+/** Passos que o banco ainda dá como rodando e que tinham processo. */
+export function liveStepProcesses(db: SqliteLike): LiveStepProcess[] {
+  return db
+    .prepare(
+      `SELECT id, run_id, pid FROM workflow_run_steps
+       WHERE status = 'rodando' AND pid IS NOT NULL ORDER BY id`
+    )
+    .all() as LiveStepProcess[]
+}
+
 export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowRunStepInput): void {
   const current = getRunStep(db, id)
   if (!current) throw new Error('Passo não encontrado.')

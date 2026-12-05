@@ -8,20 +8,24 @@ import type {
   WorkflowRunSummary
 } from '@shared/types'
 import type { SqliteLike } from './tagQueries'
-import { listEntryWorkflows } from './teamQueries'
+import { getTeam, listEntryWorkflows } from './teamQueries'
 import {
   ACTIVE_RUN_STATUSES,
   RUN_SUMMARY_COLUMNS,
+  closeRuns,
   createRun,
+  getRun,
+  listRuns,
   placeholders,
   updateRun
 } from './workflowQueries'
-import { BLOCKED_FOR_TEAM } from '@shared/teamTree'
+import { BLOCKED_FOR_TEAM, CHAIN_BROKEN } from '@shared/teamTree'
 
 export { BLOCKED_FOR_TEAM, CHAIN_BROKEN } from '@shared/teamTree'
 export const LEFT_TEAM = 'A tarefa saiu do time.'
 export const QUEUE_CANCELLED = 'Fila cancelada.'
 export const NO_ENTRY_WORKFLOWS = 'O time não tem workflow de entrada ligado.'
+export const APP_CLOSED = 'O app fechou com a execução em andamento.'
 
 export const runRoute = (runId: number): string => `/workflows/runs/${runId}`
 
@@ -202,6 +206,64 @@ export function queuedRunIds(db: SqliteLike, filter: QueuedFilter): number[] {
 export function cancelQueuedRuns(db: SqliteLike, ids: number[], reason: string): number[] {
   for (const id of ids) updateRun(db, id, { status: 'cancelada', error: reason })
   return ids
+}
+
+export interface IntakeEffects {
+  task: (id: number) => (IntakeTask & { id: number; name: string }) | undefined
+  setStatus: (taskId: number, status: TaskStatus) => void
+  addHistory: (taskId: number, summary: string) => void
+  notify?: (title: string, body: string, taskId: number) => void
+}
+
+/** Segue o recebimento depois de uma run dele mudar de estado. Devolve as runs que a cadeia cancelou; null se a run não é de recebimento. */
+export function followIntake(db: SqliteLike, runId: number, fx: IntakeEffects): number[] | null {
+  const run = getRun(db, runId)
+  if (run?.intake_id == null) return null
+  const runs = listRuns(db, { intake_id: run.intake_id })
+  const task = run.task_id != null ? fx.task(run.task_id) : undefined
+  const reaction = intakeReaction(task, run, runs)
+  cancelQueuedRuns(db, reaction.cancel, CHAIN_BROKEN)
+  if (!task) return reaction.cancel
+  const teamName = run.team_id != null ? (getTeam(db, run.team_id)?.name ?? '') : ''
+  if (ended(run.status)) {
+    fx.addHistory(task.id, runEndSummary(run, teamName, runs.length, reaction.cancel.length))
+  }
+  if (reaction.status) {
+    try {
+      fx.setStatus(task.id, reaction.status)
+    } catch (err) {
+      console.warn(`[workflows] a tarefa ${task.id} não mudou de status:`, err)
+    }
+  }
+  if (reaction.finished && fx.notify) {
+    const ok = runs.filter((r) => r.status === 'ok').length
+    fx.notify(
+      `${task.name}: recebimento concluído`,
+      `Time ${teamName}: ${ok} de ${runs.length} execuções concluídas.`,
+      task.id
+    )
+  }
+  return reaction.cancel
+}
+
+/**
+ * Ao abrir (falhou) e ao sair (cancelada): fecha as runs rodando e pausadas e segue o recebimento de
+ * cada uma. A fila sobrevive e volta a andar na próxima abertura. Devolve as runs fechadas.
+ */
+export function closeInterruptedRuns(
+  db: SqliteLike,
+  status: 'falhou' | 'cancelada',
+  fx: IntakeEffects
+): number[] {
+  const closed = closeRuns(db, ['rodando', 'pausada'], status, APP_CLOSED)
+  for (const id of closed) {
+    try {
+      followIntake(db, id, fx)
+    } catch (err) {
+      console.error('[workflows] falha ao seguir o recebimento do time:', err)
+    }
+  }
+  return closed
 }
 
 export interface TeamAssignment {

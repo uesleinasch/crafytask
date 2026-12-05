@@ -30,8 +30,10 @@ import {
   listClaudeProjectDirs,
   listRuns,
   listRunSteps,
+  liveStepProcesses,
   prunableRuns,
   runStepTree,
+  setStepPid,
   updateAgent,
   updateRun,
   updateRunStep,
@@ -372,6 +374,20 @@ describe('runs', () => {
     expect(listRuns(db).map((r) => r.id)).toEqual([running.id, recent.id])
     expect(listRunSteps(db, old.id)).toEqual([])
   })
+  it('guarda o PID do passo e lista só os passos rodando que tinham processo', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, run.id, { status: 'rodando' })
+    const live = createRunStep(db, { run_id: run.id, node_id: 'n1', node_type: 'agente' })
+    const done = createRunStep(db, { run_id: run.id, node_id: 'n2', node_type: 'agente' })
+    createRunStep(db, { run_id: run.id, node_id: 'n3', node_type: 'condicao' })
+    setStepPid(db, live.id, 4242)
+    setStepPid(db, done.id, 4343)
+    updateRunStep(db, done.id, { status: 'ok' })
+
+    expect(liveStepProcesses(db)).toEqual([{ id: live.id, run_id: run.id, pid: 4242 }])
+  })
+
   it('encerra de uma vez as runs nos estados pedidos e os passos rodando delas', () => {
     const wf = createWorkflow(db, { name: 'W' })
     const running = createRun(db, { workflow_id: wf.id, origin: 'manual' })

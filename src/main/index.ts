@@ -1645,6 +1645,7 @@ function setupIpcHandlers(): void {
     if (notificationInterval) clearInterval(notificationInterval)
     stopAutoBackupScheduler()
     stopWorkflowScheduler()
+    shutdownWorkflowRunner()
     await stopMcpServer()
     closeDatabase()
     try {

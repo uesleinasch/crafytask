@@ -36,6 +36,20 @@ export function runsToStart(all: QueuedRun[], max = MAX_CONCURRENT_RUNS): number
   return start
 }
 
+/**
+ * Grupos de processo de passos que ficaram vivos depois de um crash. O PID pode ter sido reusado:
+ * só conta o processo cuja linha de comando ainda traz o --mcp-config daquele passo.
+ */
+export function orphanStepGroups(
+  steps: { id: number; run_id: number; pid: number }[],
+  runsDir: string,
+  cmdline: (pid: number) => string | null
+): number[] {
+  return steps
+    .filter((s) => cmdline(s.pid)?.includes(join(runsDir, String(s.run_id), `${s.id}.mcp.json`)))
+    .map((s) => s.pid)
+}
+
 export interface ClaudeBinaryLookup {
   home: string
   pathEnv: string

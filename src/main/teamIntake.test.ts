@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
+import type { TaskStatus, WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
 import {
+  APP_CLOSED,
   BLOCKED_FOR_TEAM,
   CHAIN_BROKEN,
   LEFT_TEAM,
@@ -9,6 +10,7 @@ import {
   cancelQueuedRuns,
   chainBroken,
   chainPrevious,
+  closeInterruptedRuns,
   intakeReaction,
   intakeTaskStatus,
   queuedRunIds,
@@ -19,7 +21,8 @@ import {
   taskTeamState,
   teamAssignmentRefusal,
   teamQueue,
-  teamQueueCounts
+  teamQueueCounts,
+  type IntakeEffects
 } from './teamIntake'
 import { createMember, createTeam, ensureTeamSchema, setEntryWorkflows } from './teamQueries'
 import {
@@ -261,6 +264,81 @@ describe('status automático da task', () => {
     })
     expect(intakeReaction({ status: 'finalizada', team_id: 7 }, runs[1], runs).status).toBeNull()
     expect(intakeReaction({ status: 'proximas', team_id: 7 }, runs[1], runs).status).toBeNull()
+  })
+})
+
+describe('saída e abertura do app', () => {
+  type FakeTask = { id: number; name: string; status: TaskStatus; team_id: number }
+  type Calls = { status: [number, TaskStatus][]; history: [number, string][]; notified: number }
+
+  function effects(tasks: FakeTask[], notify = true): { fx: IntakeEffects; calls: Calls } {
+    const calls: Calls = { status: [], history: [], notified: 0 }
+    const fx: IntakeEffects = {
+      task: (id) => tasks.find((t) => t.id === id),
+      setStatus: (id, next) => {
+        calls.status.push([id, next])
+        tasks.find((t) => t.id === id)!.status = next
+      },
+      addHistory: (id, summary) => calls.history.push([id, summary]),
+      notify: notify ? () => calls.notified++ : undefined
+    }
+    return { fx, calls }
+  }
+
+  it('abertura: a run interrompida falha, a cadeia para e a tarefa vai para aguardando com histórico', () => {
+    const team = teamWith('Dev', [
+      { name: 'Spec', mode: 'cadeia' },
+      { name: 'Build', mode: 'cadeia' }
+    ])
+    const runs = assignTeam(db, taskId, null, team).runs
+    updateRun(db, runs[0].id, { status: 'rodando' })
+    const { fx, calls } = effects([
+      { id: taskId, name: 'Revisar contrato', status: 'executando', team_id: team }
+    ])
+
+    expect(closeInterruptedRuns(db, 'falhou', fx)).toEqual([runs[0].id])
+
+    expect(getRun(db, runs[0].id)).toMatchObject({ status: 'falhou', error: APP_CLOSED })
+    expect(getRun(db, runs[1].id)).toMatchObject({ status: 'cancelada', error: CHAIN_BROKEN })
+    expect(calls.status).toEqual([[taskId, 'aguardando']])
+    expect(calls.history).toHaveLength(1)
+    expect(calls.history[0][1]).toMatch(/workflow "Spec" \(1\/2\): falhou — O app fechou/)
+    expect(calls.history[0][1]).toContain('Cadeia interrompida: 1 execução cancelada.')
+    expect(calls.notified).toBe(1)
+  })
+
+  it('saída: cancela a run em curso e a pausada, a fila sobrevive e ninguém é avisado', () => {
+    const team = teamWith('Dev', [{ name: 'Spec' }])
+    const other = teamWith('Ops', [{ name: 'Deploy' }])
+    const [running] = assignTeam(db, 1, null, team).runs
+    const [paused] = assignTeam(db, 2, null, other).runs
+    db.prepare("INSERT INTO tasks (name) VALUES ('Terceira')").run()
+    const [queued] = assignTeam(db, 3, null, team).runs
+    updateRun(db, running.id, { status: 'rodando' })
+    updateRun(db, paused.id, { status: 'rodando' })
+    updateRun(db, paused.id, { status: 'pausada', pause_reason: 'laço' })
+    const { fx, calls } = effects(
+      [
+        { id: 1, name: 'Revisar contrato', status: 'executando', team_id: team },
+        { id: 2, name: 'Outra', status: 'aguardando', team_id: other },
+        { id: 3, name: 'Terceira', status: 'inbox', team_id: team }
+      ],
+      false
+    )
+
+    expect(closeInterruptedRuns(db, 'cancelada', fx)).toEqual([running.id, paused.id])
+
+    expect(status(queued.id)).toBe('fila')
+    expect(getRun(db, running.id)).toMatchObject({ status: 'cancelada', error: APP_CLOSED })
+    expect(calls.status).toEqual([
+      [1, 'proximas'],
+      [2, 'proximas']
+    ])
+    expect(calls.history.map(([id, text]) => [id, /: cancelada · /.test(text)])).toEqual([
+      [1, true],
+      [2, true]
+    ])
+    expect(calls.notified).toBe(0)
   })
 })
 
