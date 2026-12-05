@@ -334,15 +334,13 @@ function Dependencies({ task, refreshTask }: TaskRelationsPanelProps): React.JSX
         })
       )}
       <Select
-        showSearch
+        showSearch={{ filterOption: false, onSearch: search }}
         aria-label="Adicionar dependência"
         placeholder="Adicionar dependência…"
         value={null}
-        filterOption={false}
         loading={searching}
         notFoundContent={searching ? <Spin size="small" /> : 'Nenhuma tarefa'}
         onOpenChange={(open) => open && search('')}
-        onSearch={search}
         onChange={(id: number) =>
           void change(
             () => window.api.addDependency(task.id, id),

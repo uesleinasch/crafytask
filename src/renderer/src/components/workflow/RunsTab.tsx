@@ -189,8 +189,7 @@ export function RunsTab({
       <Flex gap={8} wrap="wrap" align="center" style={{ marginBottom: 12 }}>
         <Select<number>
           allowClear
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           value={workflowId ?? undefined}
           onChange={(value?: number) => setWorkflowId(value ?? null)}
           placeholder="Todos os workflows"
@@ -226,7 +225,6 @@ export function RunsTab({
             placeholder="Recebidas por time"
             aria-label="Filtrar por time"
             style={{ width: 180 }}
-            optionFilterProp="title"
             options={teams.map((t) => ({
               value: t.id,
               title: t.name,
@@ -237,8 +235,7 @@ export function RunsTab({
         {taskIds.length > 0 && (
           <Select<number>
             allowClear
-            showSearch
-            optionFilterProp="title"
+            showSearch={{ optionFilterProp: 'title' }}
             value={taskId ?? undefined}
             onChange={(value?: number) => setTaskId(value ?? null)}
             placeholder="Todas as tasks"

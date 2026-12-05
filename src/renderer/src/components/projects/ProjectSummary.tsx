@@ -117,8 +117,7 @@ export const NextActionCard = forwardRef<RefSelectProps, NextActionCardProps>(
         )}
         <Select
           ref={ref}
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           placeholder="Escolher outra tarefa como próxima…"
           value={null}
           style={{ width: '100%', marginTop: 10 }}

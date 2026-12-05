@@ -433,8 +433,7 @@ export function JiraSection({
                           void changeSpaceProject(row.key, value ?? null)
                         }
                         options={projectOptions}
-                        optionFilterProp="title"
-                        showSearch
+                        showSearch={{ optionFilterProp: 'title' }}
                         style={{ width: 200 }}
                       />
                     )

@@ -356,7 +356,6 @@ export function TaskTeamSection({
             aria-label="Time da tarefa"
             value={teamId ?? undefined}
             onChange={change}
-            optionFilterProp="title"
             style={{ width: '100%' }}
             options={teams.map((t) => ({
               value: t.id,
@@ -372,8 +371,7 @@ export function TaskTeamSection({
             icon={<Lock {...ICON} />}
             title={BLOCKED_FOR_TEAM}
             description="Conclua as dependências em Relações e escolha o time de novo."
-            closable
-            onClose={() => setRefused(false)}
+            closable={{ onClose: () => setRefused(false) }}
           />
         )}
         {body()}
