@@ -32,6 +32,28 @@ export function SourceTag({ source }: { source: AgentSource }): React.JSX.Elemen
   )
 }
 
+export function ItemIcon({ icon: Icon }: { icon: LucideIcon }): React.JSX.Element {
+  const { token } = theme.useToken()
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: 28,
+        height: 28,
+        flex: 'none',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: token.borderRadius,
+        color: token.colorPrimary,
+        background: token.colorPrimaryBg
+      }}
+    >
+      <Icon size={16} strokeWidth={1.75} />
+    </span>
+  )
+}
+
 function NameCell({
   row,
   kind,
@@ -47,10 +69,10 @@ function NameCell({
 }): React.JSX.Element {
   const { token } = theme.useToken()
   const route = catalogRoute(kind, row)
-  const ItemIcon = row.source === 'claude' ? Lock : Icon
+  const screens = Grid.useBreakpoint()
   return (
-    <Flex align="start" gap={8} style={{ minWidth: 0, maxWidth }}>
-      <ItemIcon {...ICON} style={{ flex: 'none', marginTop: 4, color: token.colorTextTertiary }} />
+    <Flex align="center" gap={8} style={{ minWidth: 0, maxWidth }}>
+      <ItemIcon icon={kind === 'agents' && row.source === 'claude' ? Lock : Icon} />
       <div style={{ minWidth: 0, flex: 1 }}>
         <Typography.Text
           ellipsis={{ tooltip: row.name }}
@@ -67,7 +89,7 @@ function NameCell({
             {row.name}
           </a>
         </Typography.Text>
-        {row.description && (
+        {row.description && screens.md && (
           <Typography.Text
             type="secondary"
             ellipsis={{ tooltip: row.description }}
@@ -193,24 +215,31 @@ export function AgentTable({
                 <Tooltip title={r.skill_ids.map((id) => skillName.get(id) ?? '').join(', ')}>
                   <Flex gap={4} align="center" style={{ minWidth: 0, maxWidth: 204 }}>
                     {r.skill_ids.slice(0, 2).map((id) => (
-                      <Tag
+                      <span
                         key={id}
-                        bordered={false}
-                        icon={<Puzzle size={12} strokeWidth={1.75} aria-hidden />}
                         style={{
-                          margin: 0,
+                          height: 20,
                           minWidth: 0,
-                          maxWidth: 88,
+                          maxWidth: 92,
+                          padding: '0 6px',
+                          fontSize: 12,
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 4
+                          gap: 4,
+                          background: token.colorBgLayout,
+                          border: `1px solid ${token.colorBorder}`,
+                          borderRadius: token.borderRadiusXS
                         }}
                       >
+                        <Puzzle size={12} strokeWidth={1.75} aria-hidden style={{ flex: 'none' }} />
                         <span className="ct-ellipsis">{skillName.get(id)}</span>
-                      </Tag>
+                      </span>
                     ))}
                     {r.skill_ids.length > 2 && (
-                      <Typography.Text type="secondary" style={{ flex: 'none' }}>
+                      <Typography.Text
+                        type="secondary"
+                        style={{ flex: 'none', fontSize: 12, fontFamily: token.fontFamilyCode }}
+                      >
                         +{r.skill_ids.length - 2}
                       </Typography.Text>
                     )}

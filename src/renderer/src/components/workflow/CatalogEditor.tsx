@@ -24,7 +24,7 @@ import {
 } from '@renderer/components/editor/TaskNotesEditor'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
-import { SourceTag } from './CatalogTables'
+import { ItemIcon, SourceTag } from './CatalogTables'
 import { catalogTabRoute, type CatalogKind } from './catalog'
 import type { SaveState } from './useSaveState'
 
@@ -90,7 +90,7 @@ export interface CatalogHeaderProps {
 export function CatalogHeader(props: CatalogHeaderProps): React.JSX.Element {
   const { token } = theme.useToken()
   const navigate = useNavigate()
-  const Icon = props.readOnly ? Lock : props.icon
+  const Icon = props.readOnly && props.kind === 'agents' ? Lock : props.icon
   const nameStyle: React.CSSProperties = {
     fontSize: 22,
     fontWeight: 600,
@@ -111,22 +111,7 @@ export function CatalogHeader(props: CatalogHeaderProps): React.JSX.Element {
       <Flex align="start" gap={16} wrap="wrap" style={{ marginTop: 12 }}>
         <div style={{ flex: '1 1 380px', minWidth: 0 }}>
           <Flex align="center" gap={8} wrap="wrap">
-            <span
-              aria-hidden
-              style={{
-                width: 28,
-                height: 28,
-                borderRadius: token.borderRadius,
-                background: token.colorFillTertiary,
-                color: token.colorTextSecondary,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flex: 'none'
-              }}
-            >
-              <Icon size={16} strokeWidth={1.75} />
-            </span>
+            <ItemIcon icon={Icon} />
             <SourceTag source={props.source} />
           </Flex>
           {props.readOnly ? (

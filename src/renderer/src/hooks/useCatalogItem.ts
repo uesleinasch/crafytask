@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-/** undefined enquanto carrega; null quando o id não existe. */
 export function useCatalogItem<T>(
   id: number | null,
   get: (id: number) => Promise<T>

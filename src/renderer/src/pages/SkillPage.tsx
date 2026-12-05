@@ -200,7 +200,7 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
         )}
       </Section>
       {readOnly && path && (
-        <Section icon={FolderOpen} title="Arquivo">
+        <Section icon={FolderOpen} title="Pasta">
           <Typography.Text
             copyable={{ text: path, tooltips: ['Copiar caminho', 'Copiado'] }}
             style={{ fontSize: 12, wordBreak: 'break-all' }}
@@ -223,7 +223,7 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
             icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
             style={{ marginBottom: 12 }}
             message="Skill do Claude Code · só leitura"
-            description={`Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer workflow.`}
+            description={`Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.`}
           />
         )
       }
