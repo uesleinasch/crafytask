@@ -13,10 +13,10 @@ const LIST_DEFAULT_LIMIT = 20
 
 // Import dinâmico: workflowService chega a mcp/transport pelo runner, e o import estático fecharia
 // o ciclo server → tools → transport → server.
-const service = (): Promise<typeof import('../../workflowService')> =>
+export const service = (): Promise<typeof import('../../workflowService')> =>
   import('../../workflowService')
 
-function failFrom(error: unknown): ReturnType<typeof fail> {
+export function failFrom(error: unknown): ReturnType<typeof fail> {
   const message = error instanceof Error ? error.message : String(error)
   if (message.startsWith('Entrada inválida')) return fail('validation', message)
   if (/não (encontrad|existe)/.test(message)) return fail('not_found', message)

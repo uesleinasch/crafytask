@@ -101,6 +101,11 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, e os workflows da lista dele. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando ou pausada) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). |
+| `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente, chefe e `is_leader`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
+| `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro), ligações, condição, laço, variáveis, sessão, agenda e um exemplo. |
+| `manage_agents` | Agentes e skills (`kind`): `get` (com instruções ou corpo), `create`, `update`, `delete` (sempre exige `confirm_token`; recusa o que está em uso). `claude_name` no `create` referencia um agente ou skill instalado no Claude Code: confere na descoberta e reaproveita a referência que já existe. Os do Claude Code são só leitura (`update` devolve `app_state`). |
+| `manage_teams` | `entity=team` (`get`, `create`, `update`, `delete`), `entity=member` (`create` com `team_id`, `update`, `delete`, `make_leader`) e `entity=entry` (`set`: troca a lista de workflows de entrada, em ordem, com `mode` e `enabled`). Membro novo sem chefe responde ao primeiro líder e ganha posição abaixo dele no organograma; `reports_to_member_id: null` desliga do chefe (vira líder do ramo); `make_leader` põe o membro no topo. `claude_agent` usa um agente do Claude Code no membro. Chefe de outro time, ciclo, agente ou workflow inexistente voltam como erro. `delete` sempre exige `confirm_token`. |
+| `write_workflow` | Cria (sem `workflow_id`) ou altera um workflow: dados, grafo (`graph` troca o grafo inteiro), agenda (`schedule`, `schedule_enabled`) e `by_task`. Antes de gravar valida o grafo resultante contra o time resultante (`validateWorkflowGraph`): com erro, nada é gravado e a resposta traz `code: validation` e `issues`. Avisos (inclusive `agente_de_projeto`) voltam em `warnings`. A agenda segue as regras da tela: ligar ou mudar recomeça a contagem. |
 
 ## Prompts
 
@@ -189,6 +194,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Google Calendar, Notion, Jira, export local, backup | `integrations` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 | Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
+| Times, organograma, agentes, skills e workflows (montar e editar) | `list_workflows`, `manage_teams`, `manage_agents`, `write_workflow`, `workflow_guide` |
 | Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow` |
 
 Fica só na tela, de propósito:
@@ -198,6 +204,10 @@ Fica só na tela, de propósito:
 - preferências (aparência, fluxo de trabalho, atalho de captura, autostart);
 - editar campos do Jira e reordenar cadernos e seções;
 - janelas e terminal: captura rápida, timer flutuante, sessões de terminal.
+
+Ainda só na tela: excluir e duplicar workflow e apontar o binário do Claude Code. Com o token de
+um passo de workflow, das tools da área de Workflows só `list_workflows` e `workflow_guide`
+aparecem: um passo não reescreve times, agentes e workflows enquanto roda.
 
 ## Regras de status
 
@@ -258,8 +268,8 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 
 `delete_tasks`, `manage_structure` (delete/merge_tag), `delete_page`, `write_notes`/`write_page`
 (`mode=replace` sobre nota não vazia), `write_drawing` (`mode=replace` sobre desenho existente) e
-`time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`) e `integrations`
-(`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
+`time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`), `manage_agents` e
+`manage_teams` (`delete`) e `integrations` (`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
 ## Limitações conhecidas

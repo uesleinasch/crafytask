@@ -382,6 +382,14 @@ parent: more subtasks may come). The renderer's timer store resyncs from the DB 
 text sent to the client on `initialize` with the task movement rules. See
 `docs/mcp-server.md` for the tool list and known limitations.
 
+Workflows pelo MCP: `tools/workflows.ts` (rodar e acompanhar), `tools/teams.ts` (só com token de
+passo) e `tools/workflowCatalog.ts` (`list_workflows`, `workflow_guide` em `mcp/workflowGuide.ts`,
+`manage_agents`, `manage_teams`, `write_workflow`). Todas chamam `workflowService.ts` por import
+dinâmico (ele importa electron e o runner) e ele emite `workflows:refresh`. `write_workflow` valida o
+grafo com `validateWorkflowGraph` antes de gravar e recusa com erro; membro passa por
+`checkReportsTo`/`checkMemberRemoval` nas queries. As tools de escrita não aparecem para o token de
+um passo.
+
 ## Windows & shortcuts
 
 `index.ts` manages three `BrowserWindow`s: `mainWindow`, an always-on-top `floatWindow` (the floating timer, route `/float`), and `quickCaptureWindow` (route `/quick-capture`). Global shortcut **`CommandOrControl+Shift+Space`** (default; user-editable in Settings → Geral, stored as `captureShortcut` in `app_prefs`, validated by `shared/accelerator.ts`, re-registered by `changeCaptureShortcut`, which rolls back if the OS refuses) toggles quick capture. On GNOME Wayland Electron 38 cannot register global shortcuts at all (not even with the GlobalShortcuts portal), so the same action writes a GNOME custom keybinding via `gsettings` (`gnomeKeybinding.ts`) whose command launches the app with `--quick-capture` (`launchArgs.ts`; handled on first launch and in `second-instance`). The float and quick-capture windows are `frame: false`; the main window keeps its OS frame with `autoHideMenuBar` and renders its own in-app `TitleBar`. The `window:minimize`/`maximize`/`close` channels exist in the preload but no button in the current UI is wired to them.

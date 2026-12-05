@@ -78,6 +78,22 @@ export function teamLeaders<T extends OrgMember>(members: T[]): T[] {
   return members.filter((m) => m.reports_to_member_id === null)
 }
 
+type PlacedMember = OrgMember & { pos_x: number; pos_y: number }
+
+const ORG_STEP = { x: 280, y: 200 }
+
+/** Membro criado sem posição: abaixo do chefe, à direita dos irmãos; sem chefe, ao lado dos líderes. */
+export function newMemberPosition(
+  members: PlacedMember[],
+  bossId: number | null
+): { pos_x: number; pos_y: number } {
+  const boss = members.find((m) => m.id === bossId)
+  const row = boss ? directReports(members, boss.id) : teamLeaders(members)
+  const y = boss ? boss.pos_y + ORG_STEP.y : (row[0]?.pos_y ?? 0)
+  if (row.length === 0) return { pos_x: boss?.pos_x ?? 0, pos_y: y }
+  return { pos_x: Math.max(...row.map((m) => m.pos_x)) + ORG_STEP.x, pos_y: y }
+}
+
 /** O organograma inteiro: ao menos um líder, todo chefe no mesmo time e nenhum ciclo. */
 export function checkOrg(members: OrgMember[]): string | null {
   if (members.length === 0) return null

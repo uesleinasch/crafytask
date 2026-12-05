@@ -6,6 +6,7 @@ import {
   checkReportsTo,
   directReports,
   memberDepth,
+  newMemberPosition,
   teamLeader,
   teamLeaders,
   type OrgMember
@@ -86,5 +87,26 @@ describe('checkOrg', () => {
     expect(checkOrg([m(1, null), m(2, 9)])).toMatch(/não encontrado/)
     expect(checkOrg([m(1, null), m(2, 3), m(3, 2)])).toMatch(/ciclo/)
     expect(checkOrg([m(1, null), m(5, null), m(2, 3), m(3, 2)])).toMatch(/ciclo/)
+  })
+})
+
+describe('newMemberPosition', () => {
+  const placed = [
+    { id: 1, team_id: 1, reports_to_member_id: null, pos_x: 0, pos_y: 0 },
+    { id: 2, team_id: 1, reports_to_member_id: 1, pos_x: -140, pos_y: 200 },
+    { id: 3, team_id: 1, reports_to_member_id: 1, pos_x: 140, pos_y: 200 }
+  ]
+
+  it('põe abaixo do chefe, à direita dos irmãos', () => {
+    expect(newMemberPosition(placed, 1)).toEqual({ pos_x: 420, pos_y: 200 })
+  })
+
+  it('primeiro subordinado fica logo abaixo do chefe', () => {
+    expect(newMemberPosition(placed, 3)).toEqual({ pos_x: 140, pos_y: 400 })
+  })
+
+  it('sem chefe, fica ao lado dos líderes; time vazio começa na origem', () => {
+    expect(newMemberPosition(placed, null)).toEqual({ pos_x: 280, pos_y: 0 })
+    expect(newMemberPosition([], null)).toEqual({ pos_x: 0, pos_y: 0 })
   })
 })

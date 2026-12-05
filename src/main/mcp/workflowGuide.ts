@@ -1,0 +1,68 @@
+export const WORKFLOW_GUIDE = `# Como montar um workflow no CrafyTask (write_workflow)
+
+Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O grafo é um JSON com "nodes" e "edges". write_workflow valida o grafo antes de gravar: com erro, nada é gravado e a resposta traz "issues". Avisos não impedem.
+
+## Ordem para montar do zero
+1. list_workflows: ids de times, membros, agentes, skills e workflows, e os agentes e skills já instalados no Claude Code (claude_code).
+2. manage_agents: crie os agentes do CrafyTask (instruções em Markdown) ou referencie um agente do Claude Code pelo nome (claude_name).
+3. manage_teams: crie o time e os membros (cargo, responsabilidade, agente, chefe). Membro sem chefe é líder.
+4. write_workflow: grave o grafo (e, se quiser, a agenda).
+5. run_workflow para rodar e workflow_runs para acompanhar.
+
+## Nó
+{ "id": "revisar", "type": "agente", "position": { "x": 280, "y": 0 }, "title": "Revisar", "prompt": "Revise: {{anterior}}", "agent_id": 3 }
+- id curto e único; position em pixels (colunas a cada 280 px, linhas a cada 160 px).
+- title é opcional (o canvas mostra o tipo quando falta).
+- model (opcional) troca o modelo só deste passo; vazio usa o do agente, do workflow e do time, nesta ordem.
+
+| type | Faz | Campos |
+| --- | --- | --- |
+| inicio | Ponto de entrada; exatamente um por workflow. | nenhum |
+| agente | Roda um agente com o prompt. | agent_id, prompt, skill_ids (skills extras deste passo), model, session |
+| instrucao | Roda o Claude Code sem agente: uma instrução solta ("use a skill X"). | prompt, model, session |
+| membro | Chama um membro do time (o agente dele, com cargo e responsabilidade). Só em workflow de time. | member_id, prompt, can_delegate (false impede este passo de delegar aos subordinados), model, session |
+| condicao | Escolhe a saída sim ou nao olhando o passo anterior. | condition, model (só na condição por IA; vazio usa haiku) |
+| fim | Encerra a execução. | result: "ok" (padrão) ou "falhou" |
+
+## Condição
+- Por regra: { "type": "regra", "rule": "deu_certo" | "falhou" | "contem" | "regex", "value": "texto ou expressão" } (value em contem e regex).
+- Por IA: { "type": "ia", "criterion": "A revisão aprovou o código?" }.
+- As duas saídas (sim e nao) precisam estar ligadas.
+
+## Ligação (edge)
+{ "id": "e1", "source": "revisar", "target": "ok" }
+- A Condição liga com "output": "sim" ou "nao"; os outros nós não têm output.
+- Cada saída leva a um só destino. Nada liga no Início; o Fim não tem saída.
+- Laço: uma ligação que volta a um nó anterior precisa passar por uma Condição e ter "max_loops" (1 a 10). No limite, a execução pausa e pergunta (workflow_runs action=resume).
+
+## Variáveis no prompt
+{{entrada}} (texto da execução), {{anterior}} (saída do passo anterior), {{no.<id>.saida}} (saída de um nó), {{task.nome}}, {{task.notas}} (rodando pela task), {{time.nome}}, {{membro.cargo}}.
+
+## Sessão do Claude Code (session)
+- padrao: o nó Membro continua a sessão própria; Agente e Instrução seguem o workflow (session_mode "unica" continua a sessão do passo anterior, "nova" começa outra).
+- continuar, nova ou bifurcar (retoma a anterior numa cópia) forçam a escolha.
+
+## Workflow
+- team_id: o time dono (null = global, sem nó Membro). project_id e working_dir são opcionais; a pasta da execução é a da task, depois a do workflow, a do projeto, a do time e a pessoal.
+- default_model, permission_mode ("restrito" ou "total"), step_timeout_seconds (30 a 86400), step_budget_usd.
+- by_task: true faz o workflow aparecer no campo Workflow das tarefas e no Rodar pela task.
+- Agenda: schedule = { "type": "diario", "time": "08:00" } | { "type": "semanal", "days": [1, 3, 5], "time": "08:00" } (0 = domingo) | { "type": "intervalo", "minutes": 120 }, com schedule_enabled: true. Só roda com o app aberto; horários perdidos rodam uma vez ao abrir.
+- Agente do Claude Code de um projeto só existe na pasta daquele projeto: fora dela o passo falha.
+
+## Exemplo: executar e revisar com volta
+{
+  "nodes": [
+    { "id": "inicio", "type": "inicio", "position": { "x": 0, "y": 0 } },
+    { "id": "exec", "type": "membro", "position": { "x": 280, "y": 0 }, "title": "Executar", "member_id": 5, "prompt": "Faça: {{entrada}}" },
+    { "id": "rev", "type": "agente", "position": { "x": 560, "y": 0 }, "title": "Revisar", "agent_id": 3, "prompt": "Revise o resultado: {{no.exec.saida}}. Responda APROVADO ou liste os problemas." },
+    { "id": "ok", "type": "condicao", "position": { "x": 840, "y": 0 }, "condition": { "type": "regra", "rule": "contem", "value": "APROVADO" } },
+    { "id": "fim", "type": "fim", "position": { "x": 1120, "y": 0 } }
+  ],
+  "edges": [
+    { "id": "e1", "source": "inicio", "target": "exec" },
+    { "id": "e2", "source": "exec", "target": "rev" },
+    { "id": "e3", "source": "rev", "target": "ok" },
+    { "id": "e4", "source": "ok", "target": "fim", "output": "sim" },
+    { "id": "e5", "source": "ok", "target": "exec", "output": "nao", "max_loops": 3 }
+  ]
+}`

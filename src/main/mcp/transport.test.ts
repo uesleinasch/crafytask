@@ -119,7 +119,15 @@ describe('integração HTTP', () => {
     const body = await toolsListResponse.text()
     const dataLine = body.split('\n').find((line) => line.startsWith('data: '))
     const payload = JSON.parse((dataLine ?? '').slice('data: '.length))
-    expect(payload.result.tools.length).toBeGreaterThan(0)
+    expect(payload.result.tools.map((t: { name: string }) => t.name)).toEqual(
+      expect.arrayContaining([
+        'list_workflows',
+        'workflow_guide',
+        'manage_agents',
+        'manage_teams',
+        'write_workflow'
+      ])
+    )
   })
 })
 
