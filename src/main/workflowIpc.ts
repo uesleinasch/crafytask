@@ -17,6 +17,7 @@ export function registerWorkflowIpc(): void {
 
   ipcMain.handle('workflow:list', () => ws.listWorkflows())
   ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))
+  ipcMain.handle('workflow:editorContext', () => ws.workflowEditorContext())
   ipcMain.handle('workflow:create', (_, input: unknown) => ws.createWorkflow(input))
   ipcMain.handle('workflow:update', (_, id: unknown, input: unknown) =>
     ws.updateWorkflow(id, input)

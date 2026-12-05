@@ -1,0 +1,819 @@
+import type { ReactNode } from 'react'
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Divider,
+  Flex,
+  Form,
+  Input,
+  InputNumber,
+  Segmented,
+  Select,
+  Tag,
+  Tooltip,
+  Typography
+} from 'antd'
+import {
+  ArrowRight,
+  Bot,
+  Braces,
+  Check,
+  CircleCheck,
+  CircleX,
+  Crown,
+  ExternalLink,
+  Info,
+  Keyboard,
+  ListFilter,
+  MessagesSquare,
+  Puzzle,
+  Repeat,
+  Settings2,
+  ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Spline,
+  Trash2,
+  UserRound,
+  Waypoints,
+  X,
+  type LucideIcon
+} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import type {
+  Project,
+  WorkflowCondition,
+  WorkflowEndResult,
+  WorkflowGraph,
+  WorkflowNode
+} from '@shared/types'
+import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { Field, Section } from '@renderer/components/shell/SectionHeader'
+import { KeyCombo } from '@renderer/components/shell/Kbd'
+import { catalogRoute } from './catalog'
+import { NODE_ICONS } from './workflowIcons'
+import { formatUsd, workflowTriggers } from './workflowCentral'
+import type { WfView } from './WfNode'
+import {
+  CONDITION_RULES,
+  NODE_LABELS,
+  effectiveModel,
+  isStep,
+  nodeTitle,
+  updateNode,
+  visibleTo,
+  type Selection
+} from './workflowEditor'
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const MODELS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
+const SHORTCUTS: [string, string][] = [
+  ['Delete', 'Apaga a seleção'],
+  ['Ctrl+S', 'Salva agora'],
+  ['Ctrl+Enter', 'Roda'],
+  ['Esc', 'Limpa a seleção']
+]
+
+export interface WfPropsProps {
+  view: WfView
+  projects: Project[]
+  selection: Selection
+  onGraph: (update: (graph: WorkflowGraph) => WorkflowGraph) => void
+  onSelect: (selection: Selection) => void
+  onRemove: () => void
+  onOptions: () => void
+}
+
+function Head({ icon: Icon, title }: { icon: LucideIcon; title: string }): React.JSX.Element {
+  return (
+    <div className="ct-wf-panel-head">
+      <Icon {...ICON} />
+      <Typography.Text ellipsis={{ tooltip: title }} style={{ flex: 1, fontWeight: 600 }}>
+        {title}
+      </Typography.Text>
+    </div>
+  )
+}
+
+const F = ({
+  label,
+  extra,
+  children
+}: {
+  label: string
+  extra?: ReactNode
+  children: ReactNode
+}): React.JSX.Element => (
+  <Form.Item label={label} extra={extra} style={{ marginBottom: 14 }}>
+    {children}
+  </Form.Item>
+)
+
+export function PermissionLabel({ total }: { total: boolean }): React.JSX.Element {
+  return total ? (
+    <Typography.Text type="warning">
+      <ShieldAlert {...ICON} style={{ verticalAlign: -2 }} /> Acesso total
+    </Typography.Text>
+  ) : (
+    <span>
+      <ShieldCheck {...ICON} style={{ verticalAlign: -2 }} /> Restrita
+    </span>
+  )
+}
+
+function Summary({
+  view,
+  projects,
+  onOptions
+}: Pick<WfPropsProps, 'view' | 'projects' | 'onOptions'>): React.JSX.Element {
+  const { workflow: wf, team } = view
+  const project = projects.find((p) => p.id === wf.project_id)
+  const [dir, from] = wf.working_dir
+    ? [wf.working_dir, '']
+    : project?.working_dir
+      ? [project.working_dir, 'do projeto']
+      : team?.working_dir
+        ? [team.working_dir, 'do time']
+        : ['~', 'padrão']
+  const model =
+    wf.default_model ??
+    (team?.default_model ? `${team.default_model} · do time` : 'padrão do Claude Code')
+  const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
+  return (
+    <>
+      <Head icon={Waypoints} title="Workflow" />
+      <div className="ct-wf-panel-body">
+        <Flex vertical gap={18}>
+          <Section icon={SlidersHorizontal} title="Resumo">
+            <Field label="Time">
+              <Typography.Text ellipsis={{ tooltip: team?.name }}>
+                {team?.name ?? 'Global'}
+              </Typography.Text>
+            </Field>
+            <Field label="Projeto">
+              <Typography.Text ellipsis={{ tooltip: project?.name }}>
+                {project?.name ?? 'Sem projeto'}
+              </Typography.Text>
+            </Field>
+            <Field label="Pasta">
+              <Flex gap={6} align="baseline" style={{ minWidth: 0 }}>
+                <Typography.Text ellipsis={{ tooltip: dir }} className="ct-wf-mono">
+                  {dir}
+                </Typography.Text>
+                {from && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12, flex: 'none' }}>
+                    {from}
+                  </Typography.Text>
+                )}
+              </Flex>
+            </Field>
+            <Field label="Modelo">
+              <Typography.Text ellipsis={{ tooltip: model }} className="ct-wf-mono">
+                {model}
+              </Typography.Text>
+            </Field>
+            <Field label="Sessão">
+              {wf.session_mode === 'nova' ? 'Nova sessão por passo' : 'Sessão única'}
+            </Field>
+            <Field label="Permissão">
+              <PermissionLabel total={total} />
+            </Field>
+            <Field label="Gatilho">
+              {workflowTriggers(wf)
+                .map((t) => t.text)
+                .join(' · ')}
+            </Field>
+            <Field label="Tempo">
+              <span className="ct-wf-mono">
+                {Math.round(wf.step_timeout_seconds / 60)} min por passo
+              </span>
+            </Field>
+            <Button
+              icon={<Settings2 {...ICON} />}
+              onClick={onOptions}
+              style={{ alignSelf: 'start' }}
+            >
+              Opções do workflow
+            </Button>
+          </Section>
+          <Section icon={Keyboard} title="Atalhos">
+            {SHORTCUTS.map(([keys, text]) => (
+              <Flex key={keys} justify="space-between" align="center" gap={8}>
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  {text}
+                </Typography.Text>
+                <KeyCombo keys={keys.split('+')} />
+              </Flex>
+            ))}
+          </Section>
+        </Flex>
+      </div>
+    </>
+  )
+}
+
+export function WfProps(props: WfPropsProps): React.JSX.Element | null {
+  const { view, selection, onGraph, onSelect, onRemove } = props
+  const navigate = useNavigate()
+  const graph = view.workflow.graph
+  if (!selection) return <Summary {...props} />
+
+  if (selection.kind === 'edge') {
+    const edge = graph.edges.find((e) => e.id === selection.id)
+    if (!edge) return null
+    const from = graph.nodes.find((n) => n.id === edge.source)
+    const to = graph.nodes.find((n) => n.id === edge.target)
+    const loop = edge.max_loops !== undefined
+    return (
+      <>
+        <Head icon={loop ? Repeat : Spline} title={loop ? 'Laço' : 'Ligação'} />
+        <div className="ct-wf-panel-body">
+          <Flex vertical gap={14}>
+            <Flex align="center" gap={8} wrap="wrap">
+              <b>{from ? nodeTitle(from) : '?'}</b>
+              {edge.output && <Tag bordered={false}>{edge.output === 'sim' ? 'Sim' : 'Não'}</Tag>}
+              <ArrowRight {...ICON} />
+              <b>{to ? nodeTitle(to) : '?'}</b>
+            </Flex>
+            {loop ? (
+              <Form layout="vertical" component="div">
+                <F
+                  label="Limite de voltas"
+                  extra={`De 1 a ${MAX_LOOPS_LIMIT}. No limite, a execução pausa e avisa você: liberar mais voltas, seguir pela outra saída da Condição ou encerrar.`}
+                >
+                  <InputNumber
+                    min={1}
+                    max={MAX_LOOPS_LIMIT}
+                    value={edge.max_loops}
+                    suffix="voltas"
+                    style={{ width: 160 }}
+                    onChange={(v) =>
+                      onGraph((g) => ({
+                        ...g,
+                        edges: g.edges.map((e) =>
+                          e.id === edge.id ? { ...e, max_loops: Number(v) || 1 } : e
+                        )
+                      }))
+                    }
+                  />
+                </F>
+              </Form>
+            ) : (
+              <Typography.Text type="secondary">
+                Puxe a alça de saída para outro nó para religar. Uma saída leva a um destino só.
+              </Typography.Text>
+            )}
+            <Button
+              danger
+              icon={<Trash2 {...ICON} />}
+              onClick={onRemove}
+              style={{ alignSelf: 'start' }}
+            >
+              Apagar ligação
+            </Button>
+          </Flex>
+        </div>
+      </>
+    )
+  }
+
+  const node = graph.nodes.find((n) => n.id === selection.id)
+  if (!node) return null
+  const issues = view.issues.filter((i) => i.node_id === node.id)
+  return (
+    <>
+      <Head
+        icon={NODE_ICONS[node.type]}
+        title={NODE_LABELS[node.type] + (node.type === 'inicio' ? '' : ` · ${nodeTitle(node)}`)}
+      />
+      <div className="ct-wf-panel-body">
+        {issues.map((i, n) => (
+          <Alert
+            key={n}
+            type={i.level === 'erro' ? 'error' : 'warning'}
+            showIcon
+            message={i.message}
+            style={{ marginBottom: 8 }}
+          />
+        ))}
+        <NodeForm
+          node={node}
+          view={view}
+          set={(patch) => onGraph((g) => updateNode(g, node.id, patch))}
+          select={onSelect}
+          open={(route) => void navigate(route)}
+        />
+        {node.type !== 'inicio' && (
+          <>
+            <Divider style={{ margin: '8px 0 12px' }} />
+            <Tooltip title="Delete">
+              <Button danger icon={<Trash2 {...ICON} />} onClick={onRemove}>
+                Apagar nó
+              </Button>
+            </Tooltip>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+interface NodeFormProps {
+  node: WorkflowNode
+  view: WfView
+  set: (patch: Partial<WorkflowNode>) => void
+  select: (selection: Selection) => void
+  open: (route: string) => void
+}
+
+function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.Element {
+  const { workflow: wf, team, agents, skills, members } = view
+  const graph = wf.graph
+  const member = node.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
+  const agent = agents.find(
+    (a) => a.id === (node.type === 'agente' ? node.agent_id : member?.agent_id)
+  )
+  const session = view.sessions.get(node.id)
+
+  if (node.type === 'inicio') {
+    const t = workflowTriggers(wf)[0]
+    return (
+      <Flex vertical gap={16}>
+        <Typography.Text type="secondary">
+          O Início nasce com o workflow e não pode ser apagado. O nó só mostra o gatilho.
+        </Typography.Text>
+        <Field label="Gatilho">{t.text}</Field>
+        <Section icon={Braces} title="Variáveis da entrada">
+          {[
+            ['{{entrada}}', 'Texto digitado ao rodar'],
+            ['{{task.nome}}', 'Nome da task, quando roda pela task'],
+            ['{{task.notas}}', 'Notas da task em Markdown']
+          ].map(([v, d]) => (
+            <Flex key={v} gap={8} align="baseline">
+              <span className="ct-wf-mono">{v}</span>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {d}
+              </Typography.Text>
+            </Flex>
+          ))}
+        </Section>
+      </Flex>
+    )
+  }
+
+  const title = (
+    <F label="Título">
+      <Input
+        value={node.title ?? ''}
+        placeholder={NODE_LABELS[node.type]}
+        onChange={(e) => set({ title: e.target.value })}
+      />
+    </F>
+  )
+
+  const vars = ['{{anterior}}', '{{entrada}}', '{{task.nome}}', '{{task.notas}}']
+  const refs = graph.nodes.filter((n) => isStep(n) && n.id !== node.id)
+  const insert = (v: string): void => {
+    const p = node.prompt ?? ''
+    set({ prompt: p + (!p || p.endsWith(' ') ? '' : ' ') + v })
+  }
+  const prompt = isStep(node) && (
+    <F label="Prompt">
+      <Input.TextArea
+        autoSize={{ minRows: 4, maxRows: 10 }}
+        value={node.prompt ?? ''}
+        status={node.prompt?.trim() ? undefined : 'error'}
+        placeholder="O que este passo deve fazer"
+        onChange={(e) => set({ prompt: e.target.value })}
+      />
+      <Flex gap={4} wrap="wrap" style={{ marginTop: 6 }}>
+        {vars.map((v) => (
+          <Tooltip key={v} title="Inserir variável">
+            <Tag bordered={false} className="ct-wf-var" onClick={() => insert(v)}>
+              {v}
+            </Tag>
+          </Tooltip>
+        ))}
+        {refs.map((n) => (
+          <Tooltip key={n.id} title={`Saída de ${nodeTitle(n)}`}>
+            <Tag
+              bordered={false}
+              className="ct-wf-var"
+              onClick={() => insert(`{{no.${n.id}.saida}}`)}
+            >
+              {`{{no.${n.id}.saida}}`}
+            </Tag>
+          </Tooltip>
+        ))}
+      </Flex>
+    </F>
+  )
+
+  const inherited = effectiveModel(
+    node,
+    { agent: agent?.model, workflow: wf.default_model, team: team?.default_model },
+    false
+  )
+  const model = isStep(node) && (
+    <F
+      label="Modelo"
+      extra="Apelido (opus, sonnet, haiku) ou o id completo. Vazio herda na ordem: nó, agente, workflow, time."
+    >
+      <AutoComplete
+        value={node.model ?? ''}
+        allowClear
+        options={MODELS}
+        placeholder={`Herdar: ${inherited.model} ${inherited.from}`}
+        onChange={(v: string) => set({ model: v?.trim() ? v : null })}
+        style={{ width: '100%' }}
+      />
+    </F>
+  )
+
+  const owner = session?.owner ? nodeTitle(session.owner) : ''
+  const sessionText = !session
+    ? null
+    : session.opens
+      ? 'Primeiro passo: abre a sessão.'
+      : session.mode === 'continuar'
+        ? `Continua a sessão aberta por ${owner} (--resume).`
+        : session.mode === 'bifurcar'
+          ? `Parte da conversa de ${owner} sem alterá-la (--fork-session).`
+          : 'Começa uma conversa limpa; a saída anterior chega por {{anterior}}.'
+  const sessionField = node.type !== 'membro' && isStep(node) && (
+    <F label="Sessão do Claude Code" extra={sessionText}>
+      <Select
+        value={node.session ?? 'padrao'}
+        onChange={(v) => set({ session: v })}
+        style={{ width: '100%' }}
+        options={[
+          {
+            value: 'padrao',
+            label: `Padrão do workflow · ${wf.session_mode === 'nova' ? 'nova sessão' : 'sessão única'}`
+          },
+          { value: 'continuar', label: 'Continuar a sessão anterior' },
+          { value: 'nova', label: 'Nova sessão' },
+          { value: 'bifurcar', label: 'Bifurcar a sessão anterior' }
+        ]}
+      />
+    </F>
+  )
+  const agentNote = session?.agentNote && (
+    <Alert
+      type="info"
+      showIcon
+      icon={<Info {...ICON} />}
+      style={{ marginBottom: 14 }}
+      message="Agente diferente na mesma sessão"
+      description={`O Claude Code não troca de agente no meio de uma conversa. Aqui, as instruções de ${agent?.name ?? 'este agente'} vão no início do prompt e as ferramentas dele valem por flag. Para começar limpo, use Nova sessão ou Bifurcar.`}
+    />
+  )
+
+  if (node.type === 'agente') {
+    const extras = node.skill_ids ?? []
+    const own = agent?.skill_ids ?? []
+    const skillName = (id: number): string => skills.find((s) => s.id === id)?.name ?? `#${id}`
+    const groups = [
+      {
+        label: `Do time ${team?.name ?? ''}`,
+        items: agents.filter((a) => team && a.team_id === team.id)
+      },
+      { label: 'Globais', items: agents.filter((a) => a.team_id === null && a.source === 'local') },
+      { label: 'Do Claude Code', items: agents.filter((a) => a.source === 'claude') }
+    ].filter((g) => g.items.length)
+    return (
+      <Form layout="vertical" component="div">
+        {title}
+        <F label="Agente">
+          <Select
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Escolha o agente"
+            value={agent?.id}
+            status={agent ? undefined : 'error'}
+            style={{ width: '100%' }}
+            options={groups.map((g) => ({
+              label: g.label,
+              options: g.items.map((a) => ({ value: a.id, label: a.name }))
+            }))}
+            onChange={(id: number) => {
+              const next = agents.find((a) => a.id === id)
+              const keep = node.title?.trim() && node.title !== agent?.name
+              set({ agent_id: id, ...(keep ? {} : { title: next?.name }) })
+            }}
+          />
+          {agent && (
+            <Button
+              type="link"
+              size="small"
+              icon={<ExternalLink {...ICON} />}
+              style={{ paddingInline: 0, marginTop: 4 }}
+              onClick={() => open(catalogRoute('agents', agent))}
+            >
+              Abrir agente{agent.source === 'claude' ? ' (só leitura)' : ''}
+            </Button>
+          )}
+        </F>
+        {prompt}
+        {model}
+        {sessionField}
+        {agentNote}
+        <F
+          label="Skills"
+          extra="Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó."
+        >
+          <Flex vertical gap={8}>
+            <Flex gap={4} wrap="wrap">
+              {own.map((id) => (
+                <Tooltip key={`a${id}`} title="Do agente: mude no editor do agente">
+                  <Tag
+                    bordered={false}
+                    className="ct-wf-skill-tag"
+                    icon={<Puzzle {...ICON} size={12} />}
+                  >
+                    <span className="ct-wf-tag-text">{skillName(id)}</span>
+                  </Tag>
+                </Tooltip>
+              ))}
+              {extras.map((id) => (
+                <Tag
+                  key={`x${id}`}
+                  closable
+                  className="ct-wf-skill-tag extra"
+                  icon={<Puzzle {...ICON} size={12} />}
+                  onClose={(e) => {
+                    e.preventDefault()
+                    set({ skill_ids: extras.filter((x) => x !== id) })
+                  }}
+                >
+                  <Tooltip title={skillName(id)}>
+                    <span className="ct-wf-tag-text">{skillName(id)}</span>
+                  </Tooltip>
+                </Tag>
+              ))}
+              {own.length + extras.length === 0 && (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  Nenhuma skill
+                </Typography.Text>
+              )}
+            </Flex>
+            <Select
+              size="small"
+              placeholder="Adicionar skill só neste passo"
+              value={null}
+              options={skills
+                .filter(
+                  (s) => visibleTo(s, wf.team_id) && !extras.includes(s.id) && !own.includes(s.id)
+                )
+                .map((s) => ({ value: s.id, label: s.name }))}
+              onChange={(id: number) => set({ skill_ids: [...extras, id] })}
+              style={{ width: '100%' }}
+            />
+          </Flex>
+        </F>
+      </Form>
+    )
+  }
+
+  if (node.type === 'membro') {
+    const chief = members.find((m) => m.id === member?.reports_to_member_id)
+    const below = member ? members.filter((m) => m.reports_to_member_id === member.id) : []
+    return (
+      <Form layout="vertical" component="div">
+        <Alert
+          type="info"
+          showIcon
+          icon={<UserRound {...ICON} />}
+          style={{ marginBottom: 14 }}
+          message="Membro, não Agente"
+          description="O nó Membro roda o agente do cargo com a identidade do organograma (cargo, chefe e quem está abaixo) e, se puder, delega. O nó Agente roda só o agente, sem cargo, e não delega."
+        />
+        <F label="Membro">
+          <Select
+            showSearch={{ optionFilterProp: 'label' }}
+            placeholder="Escolha o membro"
+            value={member?.id}
+            status={member ? undefined : 'error'}
+            style={{ width: '100%' }}
+            options={members
+              .filter((m) => m.team_id === wf.team_id)
+              .map((m) => ({ value: m.id, label: m.role }))}
+            onChange={(id: number) => {
+              const next = members.find((m) => m.id === id)
+              const keep = node.title?.trim() && node.title !== member?.role
+              set({ member_id: id, ...(keep ? {} : { title: next?.role }) })
+            }}
+          />
+        </F>
+        {member && (
+          <div className="ct-wf-box">
+            <Field label="Agente">
+              {agent ? (
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<Bot {...ICON} />}
+                  style={{ paddingInline: 0, maxWidth: '100%' }}
+                  onClick={() => open(catalogRoute('agents', agent))}
+                >
+                  <Typography.Text ellipsis={{ tooltip: agent.name }} style={{ color: 'inherit' }}>
+                    {agent.name}
+                  </Typography.Text>
+                </Button>
+              ) : (
+                <Typography.Text type="secondary">Sem agente</Typography.Text>
+              )}
+            </Field>
+            <Field label="Reporta a">
+              {chief ? (
+                <Typography.Text ellipsis={{ tooltip: chief.role }}>{chief.role}</Typography.Text>
+              ) : (
+                <span>
+                  <Crown {...ICON} style={{ verticalAlign: -2 }} /> Líder do time
+                </span>
+              )}
+            </Field>
+            <Field label="Delega">
+              {member.can_delegate && below.length ? (
+                <Typography.Text ellipsis={{ tooltip: below.map((m) => m.role).join(', ') }}>
+                  Só a {below.map((m) => m.role).join(', ')}
+                </Typography.Text>
+              ) : (
+                <Typography.Text type="secondary">Não delega</Typography.Text>
+              )}
+            </Field>
+            {member.can_delegate && below.length > 0 && team && (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Limites do time: até {team.max_delegation_depth} níveis,{' '}
+                {team.max_delegations_per_run} delegações e{' '}
+                {team.run_budget_usd > 0 ? formatUsd(team.run_budget_usd) : 'sem teto'} por
+                execução.
+              </Typography.Text>
+            )}
+          </div>
+        )}
+        {title}
+        {prompt}
+        {model}
+        <F label="Sessão do Claude Code">
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            <MessagesSquare {...ICON} style={{ verticalAlign: -2 }} /> Cada membro tem a própria
+            sessão na execução. Numa volta do laço, ele continua a dele; o contexto entre membros
+            passa pelo texto.
+          </Typography.Text>
+        </F>
+      </Form>
+    )
+  }
+
+  if (node.type === 'instrucao')
+    return (
+      <Form layout="vertical" component="div">
+        {title}
+        <Alert
+          type="info"
+          showIcon
+          icon={<Info {...ICON} />}
+          style={{ marginBottom: 14 }}
+          message="Sem agente do CrafyTask"
+          description="Use para pedir uma skill ou um subagente que já existem no Claude Code, ou uma ferramenta: “Use a skill ship…”, “Use o subagente code-reviewer…”."
+        />
+        {prompt}
+        {model}
+        {sessionField}
+      </Form>
+    )
+
+  if (node.type === 'condicao') {
+    const c: WorkflowCondition = node.condition ?? { type: 'regra', rule: null }
+    return (
+      <Form layout="vertical" component="div">
+        {title}
+        <F label="Tipo">
+          <Segmented
+            block
+            value={c.type}
+            onChange={(v) =>
+              set({
+                condition:
+                  v === 'ia' ? { type: 'ia', criterion: '' } : { type: 'regra', rule: 'deu_certo' }
+              })
+            }
+            options={[
+              { value: 'regra', icon: <ListFilter {...ICON} />, label: 'Regra pronta' },
+              { value: 'ia', icon: <Sparkles {...ICON} />, label: 'Por IA' }
+            ]}
+          />
+        </F>
+        {c.type === 'regra' ? (
+          <>
+            <F label="Regra">
+              <Select
+                value={c.rule}
+                options={CONDITION_RULES}
+                onChange={(rule) => set({ condition: { ...c, rule } })}
+                style={{ width: '100%' }}
+              />
+            </F>
+            {(c.rule === 'contem' || c.rule === 'regex') && (
+              <F
+                label={c.rule === 'regex' ? 'Regex' : 'Texto'}
+                extra="Olha a saída do passo anterior. Maiúsculas e minúsculas contam."
+              >
+                <Input
+                  className={c.rule === 'regex' ? 'ct-wf-mono' : undefined}
+                  value={c.value ?? ''}
+                  status={c.value?.trim() ? undefined : 'error'}
+                  placeholder={c.rule === 'regex' ? '^APROVADO' : 'APROVADO'}
+                  onChange={(e) => set({ condition: { ...c, value: e.target.value } })}
+                />
+              </F>
+            )}
+          </>
+        ) : (
+          <F
+            label="Critério"
+            extra="A IA lê a saída do passo anterior e escolhe Sim ou Não. É uma chamada curta."
+          >
+            <Input.TextArea
+              autoSize={{ minRows: 2, maxRows: 6 }}
+              value={c.criterion}
+              status={c.criterion.trim() ? undefined : 'error'}
+              placeholder="Ex.: O revisor aprovou o diff sem pedir mudanças?"
+              onChange={(e) => set({ condition: { type: 'ia', criterion: e.target.value } })}
+            />
+          </F>
+        )}
+        <F label="Saídas">
+          <Flex vertical gap={8}>
+            {(['sim', 'nao'] as const).map((out) => {
+              const edge = graph.edges.find((e) => e.source === node.id && e.output === out)
+              const to = edge && graph.nodes.find((n) => n.id === edge.target)
+              return (
+                <Flex key={out} align="center" gap={8} wrap="wrap">
+                  {out === 'sim' ? <Check {...ICON} /> : <X {...ICON} />}
+                  <span style={{ width: 30 }}>{out === 'sim' ? 'Sim' : 'Não'}</span>
+                  <ArrowRight {...ICON} />
+                  {to ? (
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ paddingInline: 0 }}
+                      onClick={() => select({ kind: 'node', id: to.id })}
+                    >
+                      <Typography.Text
+                        ellipsis={{ tooltip: nodeTitle(to) }}
+                        style={{ color: 'inherit', maxWidth: 180 }}
+                      >
+                        {nodeTitle(to)}
+                      </Typography.Text>
+                    </Button>
+                  ) : (
+                    <Typography.Text type="danger" style={{ fontSize: 13 }}>
+                      solta: puxe a saída até um nó
+                    </Typography.Text>
+                  )}
+                  {edge?.max_loops !== undefined && (
+                    <Tag
+                      bordered={false}
+                      icon={<Repeat {...ICON} size={12} />}
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => select({ kind: 'edge', id: edge.id })}
+                    >
+                      laço até {edge.max_loops}×
+                    </Tag>
+                  )}
+                </Flex>
+              )
+            })}
+          </Flex>
+        </F>
+      </Form>
+    )
+  }
+
+  return (
+    <Form layout="vertical" component="div">
+      {title}
+      <F
+        label="Resultado"
+        extra={
+          node.result === 'falhou'
+            ? 'Use num ramo de erro: a execução termina marcada como falhou e você é avisado.'
+            : 'A execução termina como concluída.'
+        }
+      >
+        <Segmented
+          block
+          value={node.result ?? 'ok'}
+          onChange={(v: WorkflowEndResult) => set({ result: v })}
+          options={[
+            { value: 'ok', icon: <CircleCheck {...ICON} />, label: 'Ok' },
+            { value: 'falhou', icon: <CircleX {...ICON} />, label: 'Falhou' }
+          ]}
+        />
+      </F>
+    </Form>
+  )
+}

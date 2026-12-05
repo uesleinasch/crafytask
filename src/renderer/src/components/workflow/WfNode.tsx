@@ -1,0 +1,273 @@
+import type { ReactNode } from 'react'
+import { Tooltip, Typography } from 'antd'
+import { Handle } from '@xyflow/react'
+import {
+  ArrowRight,
+  Bot,
+  Check,
+  CircleCheck,
+  CircleSlash,
+  CircleX,
+  Cpu,
+  Forward,
+  Info,
+  ListFilter,
+  Lock,
+  MessagesSquare,
+  Puzzle,
+  Sparkles,
+  TriangleAlert,
+  X,
+  type LucideIcon
+} from 'lucide-react'
+import type { Agent, AgentSkill, Team, TeamMember, Workflow, WorkflowNode } from '@shared/types'
+import type { WorkflowIssue } from '@shared/workflowGraph'
+import type { HandleSides } from './WfCanvas'
+import { workflowTriggers, acceptsTask } from './workflowCentral'
+import { NODE_ICONS, SESSION_LABELS, TRIGGER_ICONS } from './workflowIcons'
+import {
+  NODE_LABELS,
+  conditionText,
+  effectiveModel,
+  isStep,
+  nodeTitle,
+  type StepSession
+} from './workflowEditor'
+
+const ICON = { size: 13, strokeWidth: 1.75, 'aria-hidden': true } as const
+
+export interface WfView {
+  workflow: Workflow
+  agents: Agent[]
+  skills: AgentSkill[]
+  members: TeamMember[]
+  team: Team | null
+  sessions: Map<string, StepSession>
+  issues: WorkflowIssue[]
+}
+
+function Row({
+  icon: Icon,
+  text,
+  tone,
+  tip
+}: {
+  icon: LucideIcon
+  text: string
+  tone?: 'error'
+  tip?: string
+}): React.JSX.Element {
+  const row = (
+    <div className={`ct-wf-node-row${tone ? ' error' : ''}`}>
+      <Icon {...ICON} />
+      <Typography.Text
+        ellipsis={{ tooltip: tip ? false : text }}
+        style={{ color: 'inherit', fontSize: 12 }}
+      >
+        {text}
+      </Typography.Text>
+    </div>
+  )
+  return tip ? <Tooltip title={tip}>{row}</Tooltip> : row
+}
+
+function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
+  const rows: ReactNode[] = []
+  const add = (key: string, el: ReactNode): void => {
+    rows.push(<div key={key}>{el}</div>)
+  }
+  const member =
+    node.type === 'membro' ? view.members.find((m) => m.id === node.member_id) : undefined
+  const agentId = node.type === 'agente' ? node.agent_id : member?.agent_id
+  const agent = view.agents.find((a) => a.id === agentId)
+
+  if (node.type === 'inicio') {
+    const t = workflowTriggers(view.workflow)[0]
+    add('tr', <Row icon={TRIGGER_ICONS[t.kind]} text={t.text} />)
+    add(
+      'in',
+      <Row
+        icon={ArrowRight}
+        text={
+          acceptsTask(view.workflow.graph)
+            ? 'Entrada: texto livre e a task'
+            : 'Entrada: texto livre'
+        }
+      />
+    )
+  }
+  if (node.type === 'agente')
+    add(
+      'ag',
+      agent ? (
+        <Row
+          icon={agent.source === 'claude' ? Lock : Bot}
+          text={agent.name + (agent.source === 'claude' ? ' · Claude Code' : '')}
+        />
+      ) : (
+        <Row icon={CircleX} text="Sem agente" tone="error" />
+      )
+    )
+  if (node.type === 'membro')
+    add(
+      'mb',
+      member ? (
+        <Row
+          icon={agent?.source === 'claude' ? Lock : Bot}
+          text={`${agent?.name ?? 'sem agente'} · ${view.team?.name ?? 'time'}`}
+        />
+      ) : (
+        <Row icon={CircleX} text="Sem membro" tone="error" />
+      )
+    )
+  if (isStep(node)) {
+    const m = effectiveModel(node, {
+      agent: agent?.model,
+      workflow: view.workflow.default_model,
+      team: view.team?.default_model
+    })
+    add('md', <Row icon={Cpu} text={`${m.model} · ${m.from}`} />)
+  }
+  if (member) {
+    const below = view.members.filter((m) => m.reports_to_member_id === member.id).length
+    add('ss', <Row icon={MessagesSquare} text="Sessão própria do membro" />)
+    add(
+      'dg',
+      member.can_delegate && below > 0 ? (
+        <Row icon={Forward} text={`Pode delegar · ${below} abaixo`} />
+      ) : (
+        <Row icon={CircleSlash} text="Não delega" />
+      )
+    )
+  }
+  const session = view.sessions.get(node.id)
+  if (session) {
+    const s = session.opens
+      ? { icon: MessagesSquare, label: 'Abre a sessão' }
+      : SESSION_LABELS[session.mode]
+    add('se', <Row icon={s.icon} text={s.label + (session.inherited ? '' : ' · no nó')} />)
+    if (session.agentNote)
+      add(
+        'an',
+        <Row
+          icon={Info}
+          text="Agente muda: instruções no prompt"
+          tip={`O Claude Code não troca de agente no meio de uma sessão. As instruções de ${agent?.name ?? 'este agente'} vão no início do prompt deste passo.`}
+        />
+      )
+  }
+  if (node.type === 'agente' || node.type === 'membro') {
+    const chips = [
+      ...(agent?.skill_ids ?? []).map((id) => ({ id, extra: false })),
+      ...(node.skill_ids ?? []).map((id) => ({ id, extra: true }))
+    ]
+      .map((c) => ({ ...c, skill: view.skills.find((s) => s.id === c.id) }))
+      .filter((c) => c.skill)
+    if (chips.length)
+      add(
+        'sk',
+        <div className="ct-wf-chips">
+          {chips.map((c) => (
+            <Tooltip
+              key={`${c.extra}${c.id}`}
+              title={`${c.skill?.name} · ${c.extra ? 'só neste passo' : 'do agente'}`}
+            >
+              <span className={`ct-wf-chip${c.extra ? ' extra' : ''}`}>
+                <Puzzle size={11} strokeWidth={1.75} aria-hidden />
+                <span className="ct-wf-chip-text">{c.skill?.name}</span>
+              </span>
+            </Tooltip>
+          ))}
+        </div>
+      )
+  }
+  if (node.type === 'instrucao')
+    add(
+      'pr',
+      <Typography.Paragraph
+        ellipsis={{ rows: 2, tooltip: node.prompt }}
+        type="secondary"
+        style={{ margin: 0, fontSize: 12 }}
+      >
+        {node.prompt?.trim() || 'Sem prompt'}
+      </Typography.Paragraph>
+    )
+  if (node.type === 'condicao')
+    add(
+      'cd',
+      <Row
+        icon={node.condition?.type === 'ia' ? Sparkles : ListFilter}
+        text={conditionText(node.condition)}
+      />
+    )
+  if (node.type === 'fim')
+    add(
+      'rs',
+      node.result === 'falhou' ? (
+        <Row icon={CircleX} text="Termina como falhou" />
+      ) : (
+        <Row icon={CircleCheck} text="Termina como ok" />
+      )
+    )
+  return rows
+}
+
+export function WfNodeCard({
+  node,
+  selected,
+  sides,
+  view
+}: {
+  node: WorkflowNode
+  selected: boolean
+  sides: HandleSides
+  view: WfView
+}): React.JSX.Element {
+  const Icon = NODE_ICONS[node.type]
+  const issues = view.issues.filter((i) => i.node_id === node.id)
+  const error = issues.some((i) => i.level === 'erro')
+  const title = nodeTitle(node)
+  const state = error ? ' · com erro' : issues.length ? ' · com aviso' : ''
+  return (
+    <div
+      className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}`}
+      aria-label={`${NODE_LABELS[node.type]}: ${title}${state}`}
+    >
+      {node.type !== 'inicio' && <Handle type="target" position={sides.target} />}
+      <div className="ct-wf-node-head">
+        <span className="ct-wf-ico">
+          <Icon size={16} strokeWidth={1.75} aria-hidden />
+        </span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="ct-wf-eyebrow">{NODE_LABELS[node.type]}</div>
+          <Typography.Text strong ellipsis={{ tooltip: title }} style={{ display: 'block' }}>
+            {title}
+          </Typography.Text>
+        </div>
+        {issues.length > 0 && (
+          <Tooltip title={issues.map((i) => i.message).join(' ')}>
+            <span
+              className={error ? 'ct-wf-issue error' : 'ct-wf-issue'}
+              role="img"
+              aria-label={error ? 'Erro' : 'Aviso'}
+            >
+              {error ? <CircleX {...ICON} size={16} /> : <TriangleAlert {...ICON} size={16} />}
+            </span>
+          </Tooltip>
+        )}
+      </div>
+      {node.type === 'condicao' &&
+        (['sim', 'nao'] as const).map((out) => (
+          <div key={out} className="ct-wf-out">
+            {out === 'sim' ? <Check {...ICON} /> : <X {...ICON} />}
+            {out === 'sim' ? 'Sim' : 'Não'}
+            <Handle type="source" id={out} position={sides.source} />
+          </div>
+        ))}
+      <div className="ct-wf-node-body">{nodeRows(node, view)}</div>
+      {node.type !== 'fim' && node.type !== 'condicao' && (
+        <Handle type="source" position={sides.source} className="ct-wf-main-out" />
+      )}
+    </div>
+  )
+}

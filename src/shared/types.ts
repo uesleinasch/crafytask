@@ -1319,6 +1319,11 @@ export interface TeamMember {
   updated_at: string
 }
 
+export interface WorkflowEditorContext {
+  teams: Team[]
+  members: TeamMember[]
+}
+
 export interface CreateTeamMemberInput {
   team_id: number
   role: string

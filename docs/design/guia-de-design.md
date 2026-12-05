@@ -985,8 +985,8 @@ Concluída e Só marcada.
   horizontal ou vertical): fundo `bg` com pontos de 1px a cada 16px em `borderStrong` a 50%, borda
   `border` e raio 12; controles de zoom, ajustar e travar no canto inferior esquerdo e minimapa
   (168×104) no inferior direito, ambos em `elevated`. Ligações em `borderStrong` 1,5px; selecionada
-  na cor primária; laço tracejado com rótulo "até N×"; rótulo da ligação num chip `elevated` de
-  22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
+  na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
+  rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
 - **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
   48px com o ícone do tipo, o rótulo do tipo em eyebrow (11/600 maiúsculas) e o título 14/600 numa
   linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
@@ -1005,7 +1005,7 @@ Concluída e Só marcada.
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
   descrição, time, projeto, pasta), Execução (sessão única ou nova por passo, modelo, tempo limite e
-  teto de gasto por passo), Permissões (Restrita, padrão; Acesso
+  teto de gasto por passo, quando o workflow tiver esse campo), Permissões (Restrita, padrão; Acesso
   total com confirmação) e Gatilho (pela task, agenda). Abaixo de 768px o canvas só mostra: dá para
   ver, rodar e mudar as opções.
 - **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os

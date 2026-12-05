@@ -1,0 +1,38 @@
+import {
+  Bot,
+  CalendarClock,
+  CornerDownRight,
+  FlagTriangleRight,
+  GitFork,
+  ListTodo,
+  MessageSquareText,
+  MousePointerClick,
+  Rocket,
+  Split,
+  SquarePlus,
+  UserRound,
+  type LucideIcon
+} from 'lucide-react'
+import type { WorkflowNodeType } from '@shared/types'
+import type { TriggerKind } from './workflowCentral'
+
+export const NODE_ICONS: Record<WorkflowNodeType, LucideIcon> = {
+  inicio: Rocket,
+  agente: Bot,
+  membro: UserRound,
+  instrucao: MessageSquareText,
+  condicao: Split,
+  fim: FlagTriangleRight
+}
+
+export const TRIGGER_ICONS: Record<TriggerKind, LucideIcon> = {
+  agenda: CalendarClock,
+  task: ListTodo,
+  manual: MousePointerClick
+}
+
+export const SESSION_LABELS = {
+  continuar: { icon: CornerDownRight, label: 'Continua a sessão' },
+  nova: { icon: SquarePlus, label: 'Nova sessão' },
+  bifurcar: { icon: GitFork, label: 'Bifurca a sessão' }
+} as const

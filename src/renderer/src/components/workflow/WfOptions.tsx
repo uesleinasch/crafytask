@@ -1,0 +1,381 @@
+import type { ReactNode } from 'react'
+import {
+  Alert,
+  App,
+  AutoComplete,
+  Drawer,
+  Flex,
+  Form,
+  Input,
+  InputNumber,
+  Popover,
+  Button,
+  Select,
+  Typography,
+  theme
+} from 'antd'
+import {
+  CircleCheck,
+  CircleX,
+  Cpu,
+  MessagesSquare,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  SquarePlus,
+  TriangleAlert,
+  Waypoints,
+  type LucideIcon
+} from 'lucide-react'
+import type { Project, Team, Workflow, WorkflowGraph } from '@shared/types'
+import type { WorkflowIssue } from '@shared/workflowGraph'
+import { Section } from '@renderer/components/shell/SectionHeader'
+import { nodeTitle } from './workflowEditor'
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const MODELS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
+
+export type WorkflowPatch = Partial<
+  Pick<
+    Workflow,
+    | 'name'
+    | 'description'
+    | 'team_id'
+    | 'project_id'
+    | 'working_dir'
+    | 'default_model'
+    | 'session_mode'
+    | 'permission_mode'
+    | 'step_timeout_seconds'
+  >
+>
+
+function OptCard({
+  on,
+  icon: Icon,
+  title,
+  desc,
+  warning,
+  onClick
+}: {
+  on: boolean
+  icon: LucideIcon
+  title: string
+  desc: string
+  warning?: boolean
+  onClick: () => void
+}): React.JSX.Element {
+  const { token } = theme.useToken()
+  return (
+    <div
+      className={`ct-wf-opt${on ? ' on' : ''}`}
+      role="radio"
+      aria-checked={on}
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+    >
+      <Icon
+        size={18}
+        strokeWidth={1.75}
+        aria-hidden
+        color={warning ? token.colorWarning : token.colorTextSecondary}
+        style={{ flex: 'none', marginTop: 1 }}
+      />
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontWeight: 500 }}>{title}</div>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          {desc}
+        </Typography.Text>
+      </div>
+    </div>
+  )
+}
+
+const F = ({
+  label,
+  extra,
+  children
+}: {
+  label: string
+  extra?: ReactNode
+  children: ReactNode
+}): React.JSX.Element => (
+  <Form.Item label={label} extra={extra} style={{ marginBottom: 14 }}>
+    {children}
+  </Form.Item>
+)
+
+export function WfOptions({
+  open,
+  onClose,
+  workflow: wf,
+  teams,
+  projects,
+  onChange
+}: {
+  open: boolean
+  onClose: () => void
+  workflow: Workflow
+  teams: Team[]
+  projects: Project[]
+  onChange: (patch: WorkflowPatch) => void
+}): React.JSX.Element {
+  const { modal } = App.useApp()
+  const { token } = theme.useToken()
+  const team = teams.find((t) => t.id === wf.team_id)
+  const project = projects.find((p) => p.id === wf.project_id)
+  const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
+  const inheritedDir = project?.working_dir
+    ? `${project.working_dir} · do projeto`
+    : team?.working_dir
+      ? `${team.working_dir} · do time`
+      : '~ · padrão'
+
+  const askTotal = (): void => {
+    modal.confirm({
+      title: 'Dar acesso total a este workflow?',
+      icon: (
+        <ShieldAlert
+          size={22}
+          strokeWidth={1.75}
+          aria-hidden
+          color={token.colorWarning}
+          style={{ marginInlineEnd: 12 }}
+        />
+      ),
+      content:
+        'O Claude Code passa a rodar com --dangerously-skip-permissions: pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Cada execução ainda pede sua confirmação.',
+      okText: 'Dar acesso total',
+      cancelText: 'Manter restrita',
+      onOk: () => onChange({ permission_mode: 'total' })
+    })
+  }
+
+  return (
+    <Drawer open={open} onClose={onClose} size={460} title="Opções do workflow">
+      <Form layout="vertical" component="div">
+        <Flex vertical gap={20}>
+          <Section icon={Waypoints} title="Geral">
+            <div>
+              <F label="Nome">
+                <Input value={wf.name} onChange={(e) => onChange({ name: e.target.value })} />
+              </F>
+              <F label="Descrição">
+                <Input.TextArea
+                  autoSize={{ minRows: 2, maxRows: 4 }}
+                  value={wf.description}
+                  onChange={(e) => onChange({ description: e.target.value })}
+                />
+              </F>
+              <F
+                label="Time"
+                extra={
+                  wf.team_id === null
+                    ? 'Workflow global só enxerga agentes e skills globais, e não usa nó Membro.'
+                    : 'Enxerga o que é do time e o que é global, e pode chamar os membros. Herda pasta, modelo e permissão do time.'
+                }
+              >
+                <Select
+                  value={wf.team_id ?? 0}
+                  onChange={(v: number) => onChange({ team_id: v === 0 ? null : v })}
+                  style={{ width: '100%' }}
+                  options={[
+                    { value: 0, label: 'Global' },
+                    ...teams.map((t) => ({ value: t.id, label: t.name }))
+                  ]}
+                />
+              </F>
+              <F
+                label="Projeto"
+                extra="Filtra a lista e dá a pasta de trabalho quando o workflow não define uma."
+              >
+                <Select
+                  allowClear
+                  showSearch={{ optionFilterProp: 'label' }}
+                  placeholder="Sem projeto"
+                  value={wf.project_id ?? undefined}
+                  onChange={(v?: number) => onChange({ project_id: v ?? null })}
+                  style={{ width: '100%' }}
+                  options={projects.map((p) => ({ value: p.id, label: p.name }))}
+                />
+              </F>
+              <F
+                label="Pasta de trabalho"
+                extra="Vazio herda do projeto, depois do time. Rodando pela task, vale a pasta da task."
+              >
+                <Input
+                  className="ct-wf-mono"
+                  value={wf.working_dir ?? ''}
+                  placeholder={inheritedDir}
+                  onChange={(e) =>
+                    onChange({ working_dir: e.target.value.trim() ? e.target.value : null })
+                  }
+                />
+              </F>
+            </div>
+          </Section>
+          <Section icon={Cpu} title="Execução">
+            <div>
+              <F label="Modelo padrão" extra="O nó e o agente podem trocar.">
+                <AutoComplete
+                  value={wf.default_model ?? ''}
+                  allowClear
+                  options={MODELS}
+                  placeholder={
+                    team?.default_model
+                      ? `Herdar: ${team.default_model} do time`
+                      : 'Herdar: padrão do Claude Code'
+                  }
+                  onChange={(v: string) => onChange({ default_model: v?.trim() ? v : null })}
+                  style={{ width: '100%' }}
+                />
+              </F>
+              <F
+                label="Sessão padrão"
+                extra="Cada nó pode trocar para Continuar, Nova sessão ou Bifurcar."
+              >
+                <Flex vertical gap={8} role="radiogroup" aria-label="Sessão padrão">
+                  <OptCard
+                    on={wf.session_mode !== 'nova'}
+                    icon={MessagesSquare}
+                    title="Sessão única"
+                    desc="Cada passo continua a conversa do anterior. Bom para executor e revisor que precisam do mesmo contexto."
+                    onClick={() => onChange({ session_mode: 'unica' })}
+                  />
+                  <OptCard
+                    on={wf.session_mode === 'nova'}
+                    icon={SquarePlus}
+                    title="Nova sessão por passo"
+                    desc="Cada passo começa limpo; a saída anterior chega por {{anterior}}."
+                    onClick={() => onChange({ session_mode: 'nova' })}
+                  />
+                </Flex>
+              </F>
+              <F label="Tempo limite por passo">
+                <InputNumber
+                  min={1}
+                  max={240}
+                  value={Math.round(wf.step_timeout_seconds / 60)}
+                  suffix="min"
+                  style={{ width: 150 }}
+                  onChange={(v) =>
+                    onChange({ step_timeout_seconds: Math.max(1, Number(v) || 30) * 60 })
+                  }
+                />
+              </F>
+            </div>
+          </Section>
+          <Section icon={Shield} title="Permissões">
+            <Flex vertical gap={8} role="radiogroup" aria-label="Permissões">
+              <OptCard
+                on={!total}
+                icon={ShieldCheck}
+                title="Restrita (padrão)"
+                desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP do CrafyTask. O resto é recusado, sem perguntar."
+                onClick={() => onChange({ permission_mode: 'restrito' })}
+              />
+              <OptCard
+                on={total}
+                icon={ShieldAlert}
+                warning
+                title="Acesso total"
+                desc="Sem limite de ferramentas: o agente age em qualquer lugar da máquina."
+                onClick={() => {
+                  if (!total) askTotal()
+                }}
+              />
+              {total && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  icon={<ShieldAlert {...ICON} />}
+                  message="Este workflow roda com acesso total"
+                  description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia."
+                />
+              )}
+            </Flex>
+          </Section>
+        </Flex>
+      </Form>
+    </Drawer>
+  )
+}
+
+export function ProblemsButton({
+  issues,
+  graph,
+  compact,
+  onPick
+}: {
+  issues: WorkflowIssue[]
+  graph: WorkflowGraph
+  compact: boolean
+  onPick: (issue: WorkflowIssue) => void
+}): React.JSX.Element {
+  const { token } = theme.useToken()
+  const errors = issues.filter((i) => i.level === 'erro').length
+  const warnings = issues.length - errors
+  const label =
+    [
+      errors ? `${errors} ${errors === 1 ? 'erro' : 'erros'}` : null,
+      warnings ? `${warnings} ${warnings === 1 ? 'aviso' : 'avisos'}` : null
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Sem problemas'
+  const Icon = errors ? CircleX : warnings ? TriangleAlert : CircleCheck
+  const content = issues.length ? (
+    <div className="ct-wf-problems">
+      {issues.map((issue, i) => {
+        const node = graph.nodes.find((n) => n.id === issue.node_id)
+        const error = issue.level === 'erro'
+        return (
+          <button key={i} type="button" className="ct-popup-item" onClick={() => onPick(issue)}>
+            <Flex gap={8} align="start" style={{ minWidth: 0 }}>
+              {error ? (
+                <CircleX
+                  {...ICON}
+                  color={token.colorError}
+                  style={{ flex: 'none', marginTop: 3 }}
+                  aria-hidden={false}
+                  role="img"
+                  aria-label="Erro"
+                />
+              ) : (
+                <TriangleAlert
+                  {...ICON}
+                  color={token.colorWarning}
+                  style={{ flex: 'none', marginTop: 3 }}
+                  aria-hidden={false}
+                  role="img"
+                  aria-label="Aviso"
+                />
+              )}
+              <span style={{ minWidth: 0, whiteSpace: 'normal' }}>
+                {node && <b>{nodeTitle(node)} · </b>}
+                {issue.message}
+              </span>
+            </Flex>
+          </button>
+        )
+      })}
+      <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+        Erros impedem rodar. Avisos não. Clique num item para ir ao nó.
+      </Typography.Text>
+    </div>
+  ) : (
+    <Typography.Text type="secondary">Nada impede rodar.</Typography.Text>
+  )
+  return (
+    <Popover trigger="click" placement="bottomRight" title="Problemas" content={content}>
+      <Button danger={errors > 0} aria-label={`Problemas: ${label}`} icon={<Icon {...ICON} />}>
+        {compact ? issues.length || null : label}
+      </Button>
+    </Popover>
+  )
+}

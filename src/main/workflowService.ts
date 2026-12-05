@@ -12,6 +12,7 @@ import type {
   ClaudeStatus,
   TaskHistoryOrigin,
   Workflow,
+  WorkflowEditorContext,
   WorkflowRun,
   WorkflowRunDetail,
   WorkflowRunOrigin,
@@ -22,6 +23,7 @@ import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning } from './mcp/transport'
 import { claudeBinary, cancelRun, enqueueRun, resumeLoop, runsDir } from './workflowRunner'
 import * as wq from './workflowQueries'
+import { listMembers, listTeams } from './teamQueries'
 import {
   CREATE_AGENT,
   CREATE_SKILL,
@@ -112,6 +114,12 @@ export const listWorkflows = (): Workflow[] => wq.listWorkflows(workflowDb())
 
 export const getWorkflow = (id: unknown): Workflow =>
   required(wq.getWorkflow(workflowDb(), parseInput(ID, id)), 'Workflow')
+
+export function workflowEditorContext(): WorkflowEditorContext {
+  const db = workflowDb()
+  const teams = listTeams(db)
+  return { teams, members: teams.flatMap((t) => listMembers(db, t.id)) }
+}
 
 export function createWorkflow(input: unknown): Workflow {
   const workflow = wq.createWorkflow(workflowDb(), parseInput(CREATE_WORKFLOW, input))

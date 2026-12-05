@@ -95,6 +95,7 @@ import type {
   WorkflowRunFilters,
   WorkflowRunDetail,
   WorkflowRunEvent,
+  WorkflowEditorContext,
   ClaudeStatus,
   ClaudeDiscovery
 } from '../shared/types'
@@ -181,6 +182,8 @@ const api = {
   deleteSkill: (id: number): Promise<void> => ipcRenderer.invoke('skill:delete', id),
   listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
   getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
+  getWorkflowEditorContext: (): Promise<WorkflowEditorContext> =>
+    ipcRenderer.invoke('workflow:editorContext'),
   createWorkflow: (input: CreateWorkflowInput): Promise<Workflow> =>
     ipcRenderer.invoke('workflow:create', input),
   updateWorkflow: (id: number, input: UpdateWorkflowInput): Promise<Workflow> =>
