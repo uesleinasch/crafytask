@@ -32,6 +32,7 @@ import { useErrorBoundary } from 'react-error-boundary'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Team, UpdateTeamInput } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
@@ -361,7 +362,9 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
     return (
       <div className={`ct-wf-editor h-full${screens.md ? '' : ' narrow'}`}>
         {head}
-        <TeamOrgTab team={team} org={org} />
+        <RegionBoundary region="aba Organograma" resetKeys={[team.id]}>
+          <TeamOrgTab team={team} org={org} />
+        </RegionBoundary>
       </div>
     )
 

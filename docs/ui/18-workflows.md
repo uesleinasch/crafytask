@@ -191,8 +191,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   "Propriedades" abrem gavetas; abaixo de 768 px o canvas só mostra, e dá para ver, rodar e mudar as
   opções.
 
-Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Abrir no
-organograma" no menu do nó Membro (W18); "Mudar gatilho" no menu do Início e a seção Gatilho das
+"Abrir no organograma" também aparece no painel do nó Membro, abaixo do campo Membro.
+
+Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Mudar gatilho" no menu do Início e a seção Gatilho das
 opções (W23).
 
 ## Execução (`pages/WorkflowRunPage.tsx`)

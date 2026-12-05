@@ -129,7 +129,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
         <Head icon={Spline} title="Reporta a" />
         <div className="ct-wf-panel-body">
           <Flex vertical gap={14}>
-            <Typography.Paragraph style={{ margin: 0 }}>
+            <Typography.Paragraph style={{ margin: 0, overflowWrap: 'anywhere' }}>
               <b>{roleOf(member)}</b> <Typography.Text type="secondary">responde a</Typography.Text>{' '}
               <b>{roleOf(boss)}</b>
             </Typography.Paragraph>
@@ -214,6 +214,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               value={member.role}
               status={member.role.trim() ? undefined : 'error'}
               placeholder="Ex.: Engenheiro de backend"
+              aria-label="Cargo"
               maxLength={200}
               onChange={(e) => set({ role: e.target.value }, `role:${member.id}`)}
             />
@@ -223,6 +224,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               autoSize={{ minRows: 2, maxRows: 4 }}
               value={member.responsibility}
               placeholder="Uma ou duas frases"
+              aria-label="Responsabilidade"
               maxLength={4000}
               onChange={(e) => set({ responsibility: e.target.value }, `resp:${member.id}`)}
             />
@@ -235,6 +237,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               showSearch
               optionFilterProp="label"
               placeholder="Escolha o agente"
+              aria-label="Agente"
               value={agent?.id}
               status={agent ? undefined : 'error'}
               options={agentGroups}
@@ -242,13 +245,15 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               style={{ width: '100%' }}
             />
             {agent && (
-              <Typography.Link
-                style={{ fontSize: 12, display: 'inline-block', marginTop: 6 }}
+              <Button
+                type="link"
+                size="small"
+                icon={<ExternalLink {...ICON} size={12} />}
                 onClick={() => void navigate(catalogRoute('agents', agent))}
+                style={{ paddingInline: 0, marginTop: 4 }}
               >
-                <ExternalLink {...ICON} size={12} style={{ verticalAlign: -1 }} /> Abrir agente
-                {agent.source === 'claude' ? ' (só leitura)' : ''}
-              </Typography.Link>
+                Abrir agente{agent.source === 'claude' ? ' (só leitura)' : ''}
+              </Button>
             )}
           </F>
           <F
@@ -263,6 +268,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             ) : (
               <Select
                 placeholder="Escolha o chefe"
+                aria-label="Reporta a"
                 value={boss?.id}
                 status={boss ? undefined : 'error'}
                 options={members

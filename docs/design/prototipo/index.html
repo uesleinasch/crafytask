@@ -7607,8 +7607,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       return html`${head('Spline', 'Reporta a')}
         <div className="ct-wf-panel-body"><${Flex} vertical gap=${14}>
           <${Flex} align="center" gap=${8} wrap="wrap"><b>${byId[e.to].title}</b><${Text} type="secondary">responde a<//><b>${byId[e.from].title}</b><//>
-          <${Text} type="secondary">Para trocar o chefe, puxe a base de outro membro até este, ou escolha no painel do membro.<//>
-          <${Button} danger icon=${lu('Unplug')} onClick=${() => unlink(e.id)} style=${{ alignSelf: 'start' }}>Desligar<//>
+          <${Text} type="secondary">Cada membro tem um chefe só. Para trocar, puxe a base de outro membro até este ou escolha em Reporta a, no painel do membro.<//>
         <//></div>`;
     }
     const n = byId[selected.id]; if (!n) return null;
@@ -7714,17 +7713,17 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const a = it.kind === 'agent' ? agentOf(it.id) : null;
       const n = { id: nid(), type: 'org', x: Math.round(x / 16) * 16, y: Math.round(y / 16) * 16, title: a ? a.name : '', resp: '', agent: a ? a.id : null, workflows: [], canDelegate: false };
       const first = !gRef.current.nodes.length;
-      setGraph(g => ({ ...g, nodes: g.nodes.concat([n]) }));
+      setGraph(g => ({ ...g, nodes: g.nodes.concat([n]), edges: first ? g.edges : g.edges.concat([{ id: 'r' + n.id, from: lRef.current, out: 'main', to: n.id }]) }));
       if (first) setLeaderRaw(n.id);
       setSelected({ kind: 'node', id: n.id }); setPalOpen(false);
-      message.info(first ? 'Primeiro membro: ele é o líder. Escreva o cargo no painel.' : 'Escreva o cargo no painel e ligue o chefe a ele.');
+      message.info(first ? 'Primeiro membro: ele é o líder. Escreva o cargo no painel.' : 'Escreva o cargo no painel. Ele responde ao líder; ligue outro chefe se precisar.');
       if (!wide) setPropsOpen(true);
     };
     const addCenter = it => { const c = api.current ? api.current.center() : { x: 300, y: 200 }; addNode(it, c.x, c.y); };
     const usedIn = n => n.mid ? WF_LIST.filter(w => WF_GRAPHS[w.id] && WF_GRAPHS[w.id]().nodes.some(x => x.type === 'membro' && x.member === n.mid)) : [];
     const removeSel = () => {
       const s = selRef.current; if (!s) return;
-      if (s.kind === 'edge') { unlink(s.id); return; }
+      if (s.kind === 'edge') { message.info('Cada membro responde a um chefe. Para trocar, puxe a base de outro membro até ele ou escolha em Reporta a.'); return; }
       const g = gRef.current; const n = g.nodes.find(x => x.id === s.id); if (!n) return;
       const subs = g.edges.filter(e => e.from === n.id);
       const users = usedIn(n);
@@ -8039,7 +8038,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Barra lateral', 'Times (grupo Automação)', 'UsersRound'], ['Barra lateral', 'Workflows (grupo Automação)', 'Waypoints'],
     ['Times', 'Novo time', 'Plus'], ['Times', 'Aba Organograma', 'Network'], ['Times', 'Aba Entrada', 'ArrowDownToLine'], ['Times', 'Aba Fila', 'ListOrdered'], ['Times', 'Aba Configuração', 'Settings2'],
     ['Times', 'Líder', 'Crown'], ['Times', 'Membro', 'UserRound'], ['Times', 'Novo membro', 'UserPlus'], ['Times', 'Pode delegar / delegou', 'Forward'], ['Times', 'Não delega / recusada', 'CircleSlash'],
-    ['Times', 'Organizar em árvore', 'AlignVerticalDistributeCenter'], ['Times', 'Desligar “reporta a”', 'Unplug'], ['Times', 'Em cadeia', 'Link'], ['Times', 'Isolado', 'Unlink'],
+    ['Times', 'Organizar em árvore', 'AlignVerticalDistributeCenter'], ['Times', 'Em cadeia', 'Link'], ['Times', 'Isolado', 'Unlink'],
     ['Times', 'Reordenar (arrastar)', 'GripVertical'], ['Times', 'Subir', 'ChevronUp'], ['Times', 'Descer', 'ChevronDown'], ['Times', 'Limites por execução', 'Gauge'], ['Times', 'Tirar da fila', 'CircleStop'],
     ['Times', 'O que o Claude Code recebe', 'FileText'], ['Times', 'Excluir time', 'Trash2'],
     ['Central', 'Aba Workflows', 'Waypoints'], ['Central', 'Aba Agentes', 'Bot'], ['Central', 'Aba Skills', 'Puzzle'], ['Central', 'Aba Execuções', 'History'],

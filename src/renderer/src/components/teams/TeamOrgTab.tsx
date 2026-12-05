@@ -46,7 +46,6 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
   const wide = !!screens.xl
   const canEdit = !!screens.md
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const region = useRef<HTMLDivElement>(null)
   const { members, agents, issues, selection, setSelection, canvas, change } = org
   const list = useMemo(() => members ?? [], [members])
   const graph = useMemo(() => orgGraph(list), [list])
@@ -213,7 +212,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
     const onKey = (e: KeyboardEvent): void => {
       const el = e.target as HTMLElement
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable
-      if (typing || !(el === document.body || region.current?.contains(el))) return
+      if (typing || el.closest('[role="dialog"]')) return
       const k = keys.current
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
@@ -233,6 +232,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
     return () => window.removeEventListener('keydown', onKey)
   }, [canvas, setSelection])
 
+  if (org.loadError) throw org.loadError
   if (!members)
     return (
       <Flex justify="center" style={{ padding: 48 }}>
@@ -295,14 +295,18 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
         }}
         menu={canEdit ? menuFor : undefined}
         apiRef={canvas}
-        emptyHint="Arraste um agente da paleta ou use Novo membro. O primeiro vira o líder."
+        emptyHint={
+          list.length === 0
+            ? 'Arraste um agente da paleta ou use Novo membro. O primeiro vira o líder.'
+            : undefined
+        }
       />
     </RegionBoundary>
   )
 
   if (wide)
     return (
-      <div ref={region} className="ct-wf-body">
+      <div className="ct-wf-body">
         <aside className="ct-wf-panel" aria-label="Paleta">
           {palette}
         </aside>
@@ -313,7 +317,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
       </div>
     )
   return (
-    <Flex ref={region} vertical gap={12} style={{ flex: 1, minHeight: 0 }}>
+    <Flex vertical gap={12} style={{ flex: 1, minHeight: 0 }}>
       {canEdit ? (
         <Flex gap={8}>
           <Button icon={<UserPlus {...ICON} />} onClick={() => setPaletteOpen(true)}>

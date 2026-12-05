@@ -1036,7 +1036,9 @@ Concluída e Só marcada.
   ficam no contêiner de página com largura máxima.
 - **Organograma:** o canvas na vertical. O cartão do membro mostra cargo, agente, modelo, quantos
   abaixo e quantos workflows; o líder tem a coroa (`Crown`). A ligação "reporta a" sai da base do
-  chefe para o topo do subordinado. A paleta tem Novo membro e os agentes (arrastar um agente cria o
+  chefe para o topo do subordinado; cada membro tem um chefe só e a ligação não se desliga (trocar o
+  chefe é ligar outro), então membro novo nasce sob o líder. "Sem chefe" em Problemas só aparece
+  para dado antigo ou gravado fora do canvas. A paleta tem Novo membro e os agentes (arrastar um agente cria o
   membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
   workflows que dispara, Tornar líder e Apagar (recusado com a lista quando o membro é usado).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com

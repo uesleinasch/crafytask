@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useErrorBoundary } from 'react-error-boundary'
+import { App } from 'antd'
 import type { Agent, Workflow } from '@shared/types'
 import type { WfCanvasApi } from '@renderer/components/workflow/WfCanvas'
 import type { Selection } from '@renderer/components/workflow/workflowEditor'
 import type { UseSaveState } from '@renderer/components/workflow/useSaveState'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useEditHistory } from '@renderer/components/workflow/useEditHistory'
 import {
   arrangeIfStacked,
@@ -11,6 +12,7 @@ import {
   orgIssues,
   orgPayload,
   realId,
+  savableDraft,
   toDraft,
   type OrgDraft,
   type OrgIssue
@@ -20,6 +22,7 @@ const AUTOSAVE_MS = 1500
 
 export interface OrgEditor {
   members: OrgDraft[] | null
+  loadError: unknown
   agents: Agent[]
   workflows: Workflow[]
   issues: OrgIssue[]
@@ -43,9 +46,10 @@ export function useOrgEditor(
   save: UseSaveState,
   initialMember: number | null
 ): OrgEditor {
-  const { showBoundary } = useErrorBoundary()
+  const { message } = App.useApp()
   const [members, setMembers] = useState<OrgDraft[] | null>(null)
-  const [agents, setAgents] = useState<Agent[]>([])
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [agents, setAgents] = useState<Agent[] | null>(null)
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [selection, setSelection] = useState<Selection>(
     initialMember ? { kind: 'node', id: String(initialMember) } : null
@@ -67,8 +71,8 @@ export function useOrgEditor(
         latest.current = draft
         setMembers(draft)
       })
-      .catch(showBoundary)
-  }, [teamId, showBoundary])
+      .catch(setLoadError)
+  }, [teamId])
 
   useEffect(() => {
     const load = (): void =>
@@ -77,10 +81,12 @@ export function useOrgEditor(
           setAgents(a)
           setWorkflows(w)
         })
-        .catch((error) => console.error('Falha ao carregar agentes e workflows:', error))
+        .catch((error) =>
+          message.error(`Não consegui carregar os agentes e workflows: ${errorMessage(error)}`)
+        )
     load()
     return window.api.onWorkflowsRefresh(load)
-  }, [])
+  }, [message])
 
   const put = useCallback(
     (next: OrgDraft[]) => {
@@ -113,7 +119,7 @@ export function useOrgEditor(
 
   const persist = useCallback(async () => {
     const write = async (): Promise<void> => {
-      const draft = latest.current
+      const draft = latest.current && savableDraft(latest.current)
       if (!dirty.current || !draft || !canSave(draft)) return
       dirty.current = false
       await track(
@@ -141,9 +147,10 @@ export function useOrgEditor(
     const current = latest
     const ids = saved.current
     return () => {
-      if (pending.current && current.current && canSave(current.current))
+      const draft = current.current && savableDraft(current.current)
+      if (pending.current && draft && canSave(draft))
         void window.api
-          .saveTeamOrg(teamId, orgPayload(current.current, ids))
+          .saveTeamOrg(teamId, orgPayload(draft, ids))
           .catch((error) => console.error('Falha ao salvar o organograma ao sair:', error))
     }
   }, [teamId])
@@ -159,7 +166,8 @@ export function useOrgEditor(
 
   return {
     members,
-    agents,
+    loadError,
+    agents: agents ?? [],
     workflows,
     issues,
     selection,

@@ -28,6 +28,7 @@ import {
   Keyboard,
   ListFilter,
   MessagesSquare,
+  Network,
   Puzzle,
   Repeat,
   Settings2,
@@ -657,6 +658,17 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
               set({ member_id: id, ...(keep ? {} : { title: next?.role }) })
             }}
           />
+          {member && (
+            <Button
+              type="link"
+              size="small"
+              icon={<Network {...ICON} size={12} />}
+              onClick={() => open(`/teams/${member.team_id}?member=${member.id}`)}
+              style={{ paddingInline: 0, marginTop: 4 }}
+            >
+              Abrir no organograma
+            </Button>
+          )}
         </F>
         {member && (
           <div className="ct-wf-box">

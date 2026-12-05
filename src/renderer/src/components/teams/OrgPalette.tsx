@@ -53,7 +53,7 @@ export function OrgPalette({
       type="button"
       className="ct-wf-pal-item"
       draggable
-      title={`${e.title}: arraste para o canvas ou dê duplo clique`}
+      title={`${e.title} · ${e.sub}. Arraste para o canvas ou dê duplo clique.`}
       onDragStart={(ev) => {
         ev.dataTransfer.setData(PALETTE_DRAG_TYPE, JSON.stringify(e.item))
         ev.dataTransfer.effectAllowed = 'copy'

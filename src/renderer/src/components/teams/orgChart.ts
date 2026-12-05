@@ -68,7 +68,6 @@ export function withPositions(members: OrgDraft[], graph: WorkflowGraph): OrgDra
   })
 }
 
-/** Membros criados fora do canvas nascem todos em (0, 0): abre já organizado. */
 export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
   const spots = new Set(members.map((m) => `${m.pos_x},${m.pos_y}`))
   if (members.length < 2 || spots.size > 1) return members
@@ -84,31 +83,39 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
   })
 }
 
-export function orgIssues(members: OrgDraft[], agents: Agent[]): OrgIssue[] {
+export function orgIssues(members: OrgDraft[], agents: Agent[] | null): OrgIssue[] {
   if (members.length === 0) return []
   const issues: OrgIssue[] = []
   const leader = leaderOf(members)
   if (!leader)
     issues.push({ level: 'erro', message: 'O time não tem líder: use Tornar líder em um membro.' })
+  let orphans = false
   for (const m of members) {
     const node_id = String(m.id)
-    if (m.reports_to_member_id === null && m !== leader)
+    if (m.reports_to_member_id === null && m !== leader) {
+      orphans = true
       issues.push({
         level: 'erro',
         node_id,
         message: 'Sem chefe: ligue a alguém. Só o líder fica no topo.'
       })
+    }
     if (!m.role.trim()) issues.push({ level: 'erro', node_id, message: 'O cargo está vazio.' })
-    if (!agents.some((a) => a.id === m.agent_id))
+    if (agents && !agents.some((a) => a.id === m.agent_id))
       issues.push({ level: 'erro', node_id, message: 'Escolha o agente deste cargo.' })
     if (m.can_delegate && reportsOf(members, m.id).length === 0)
       issues.push({ level: 'aviso', node_id, message: 'Pode delegar, mas ninguém responde a ele.' })
   }
-  const structure = checkOrg(members)
-  if (structure && !issues.some((i) => i.message.startsWith('Sem chefe')) && leader)
-    issues.push({ level: 'erro', message: structure })
+  const structure = leader && !orphans ? checkOrg(members) : null
+  if (structure) issues.push({ level: 'erro', message: structure })
   return issues
 }
+
+/** Membro novo ainda sem cargo fica de fora da gravação; o resto do organograma não espera por ele. */
+export const savableDraft = (members: OrgDraft[]): OrgDraft[] =>
+  members.filter(
+    (m) => m.id > 0 || m.role.trim() || members.some((x) => x.reports_to_member_id === m.id)
+  )
 
 export const canSave = (members: OrgDraft[]): boolean =>
   members.every((m) => m.role.trim()) && checkOrg(members) === null
@@ -145,7 +152,6 @@ export function updateMember(
   return members.map((m) => (m.id === id ? { ...m, ...patch } : m))
 }
 
-/** `null` quando nada muda. */
 export function linkMember(
   members: OrgDraft[],
   bossId: number,
@@ -175,7 +181,6 @@ export function linkMember(
   }
 }
 
-/** O membro vai ao topo e o líder atual passa a responder a ele. */
 export function makeLeader(members: OrgDraft[], id: number): OrgChange | null {
   const member = members.find((m) => m.id === id)
   const old = leaderOf(members)
@@ -192,7 +197,6 @@ export function makeLeader(members: OrgDraft[], id: number): OrgChange | null {
   }
 }
 
-/** Os subordinados passam ao chefe do membro. */
 export function removeMember(members: OrgDraft[], id: number): OrgChange {
   const refused = checkMemberRemoval(members, id)
   if (refused) return { error: refused }
