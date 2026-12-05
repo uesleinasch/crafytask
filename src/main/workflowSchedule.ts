@@ -1,0 +1,60 @@
+import type { Workflow, WorkflowSchedule } from '@shared/types'
+
+type Scheduled = Pick<Workflow, 'id' | 'schedule' | 'schedule_enabled' | 'last_scheduled_at'>
+
+/**
+ * Se houve hora marcada em (after, now]. Várias horas perdidas contam como uma só: quem chama
+ * grava `now` como a última vez, então o app reaberto roda uma vez, não uma por atraso.
+ */
+export function isScheduleDue(schedule: WorkflowSchedule, after: Date, now: Date): boolean {
+  if (now <= after) return false
+  if (schedule.type === 'intervalo') {
+    return now.getTime() - after.getTime() >= schedule.minutes * 60_000
+  }
+  const [hour, minute] = schedule.time.split(':').map(Number)
+  for (let back = 0; back <= 7; back++) {
+    const slot = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, hour, minute)
+    if (slot > now) continue
+    if (slot <= after) return false
+    if (schedule.type === 'diario' || schedule.days.includes(slot.getDay())) return true
+  }
+  return false
+}
+
+export interface ScheduleTick {
+  /** Recebem `now` em last_scheduled_at: os que vencem e os sem marca ainda. */
+  stamp: number[]
+  /** Os que entram na fila agora. */
+  run: number[]
+}
+
+/** `busy`: workflows com execução ativa; a vez deles é pulada, para não empilhar na fila. */
+export function scheduleTick(
+  workflows: readonly Scheduled[],
+  now: Date,
+  busy: ReadonlySet<number> = new Set()
+): ScheduleTick {
+  const tick: ScheduleTick = { stamp: [], run: [] }
+  for (const w of workflows) {
+    if (!w.schedule_enabled || !w.schedule) continue
+    if (!w.last_scheduled_at) {
+      tick.stamp.push(w.id)
+      continue
+    }
+    if (!isScheduleDue(w.schedule, new Date(w.last_scheduled_at), now)) continue
+    tick.stamp.push(w.id)
+    if (!busy.has(w.id)) tick.run.push(w.id)
+  }
+  return tick
+}
+
+/** Ligar a agenda ou mudar o horário recomeça a contagem de agora: nada atrasado dispara. */
+export function scheduleRestarts(
+  before: Pick<Workflow, 'schedule' | 'schedule_enabled'>,
+  patch: { schedule?: WorkflowSchedule | null; schedule_enabled?: boolean }
+): boolean {
+  const enabled = patch.schedule_enabled ?? before.schedule_enabled
+  const schedule = patch.schedule === undefined ? before.schedule : patch.schedule
+  if (!enabled || !schedule) return false
+  return !before.schedule_enabled || JSON.stringify(schedule) !== JSON.stringify(before.schedule)
+}

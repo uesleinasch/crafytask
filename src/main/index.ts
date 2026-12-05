@@ -276,7 +276,12 @@ import {
 } from './terminal'
 import { registerNotebookIpc } from './notebookIpc'
 import { registerWorkflowIpc } from './workflowIpc'
-import { assignTaskToTeam, getTeam as getWorkflowTeam } from './workflowService'
+import {
+  assignTaskToTeam,
+  getTeam as getWorkflowTeam,
+  startWorkflowScheduler,
+  stopWorkflowScheduler
+} from './workflowService'
 import { resolveUserDataOverride } from './devUserData'
 import type {
   CreateTaskInput,
@@ -1623,6 +1628,7 @@ function setupIpcHandlers(): void {
     destroyTray()
     if (notificationInterval) clearInterval(notificationInterval)
     stopAutoBackupScheduler()
+    stopWorkflowScheduler()
     await stopMcpServer()
     closeDatabase()
     try {
@@ -1780,6 +1786,9 @@ app.whenReady().then(() => {
   startNotificationScheduler()
   startAutoBackupScheduler()
   initWorkflowRunner()
+  startWorkflowScheduler((title, body) => {
+    if (Notification.isSupported()) showNotification(title, body)
+  })
   startJiraScheduler(() => {
     runJiraImport().catch(() => undefined)
   })
@@ -1839,6 +1848,7 @@ app.on('before-quit', () => {
   destroyTray()
   killAllTerminals()
   shutdownHandy()
+  stopWorkflowScheduler()
   shutdownWorkflowRunner()
   if (notificationInterval) clearInterval(notificationInterval)
   stopAutoBackupScheduler()
