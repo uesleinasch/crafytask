@@ -49,6 +49,7 @@ ids que elas fecham. Itens marcados como manuais só fecham quando o usuário co
 | `components/health/`                                                     | `HealthCard`, compartilhado entre Dashboard e Revisão semanal                                                                                          |
 | `components/projects/`, `horizons/`, `labels/`, `settings/`, `calendar/` | Partes das telas de mesmo nome                                                                                                                         |
 | `components/editor/`, `terminal/`, `notebooks/`, `jira/`                 | Continuam onde estão, ganham boundary e tokens                                                                                                         |
+| `components/workflow/`, `components/teams/`                              | Fase W: canvas (`WfCanvas`), nós, paleta, painéis, selo do time; páginas `WorkflowsPage`, `WorkflowEditorPage`, `WorkflowRunPage`, `AgentPage`, `SkillPage`, `TeamsPage`, `TeamPage` |
 
 Não existe `components/task/` (singular): tudo de tarefa fica em `components/tasks/`.
 
@@ -197,6 +198,32 @@ Sem mudança visível nas telas atuais, exceto a fonte.
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | F9-a Remover o legado | Sai shadcn, Radix, `class-variance-authority`, `sonner`, `components/ui/`, `Timer.tsx` e `Versions.tsx`; nenhuma classe de cor do Tailwind e nenhum hex solto em componente. | F9.1–F9.6 |
 | F9-b Documentação     | `docs/ui/` reescrito para a interface nova, `docs/ui/14-design-tokens.md` passa a apontar para `theme/`, guias do site sem texto do legado (não têm capturas), notas na próxima release.                 | F9.7      |
+
+## W — Workflows e Times
+
+Telas novas do épico de orquestração de agentes (CrafyTask #1061), sobre o backend das subtarefas
+W01–W09 (IPC `agent:*`, `skill:*`, `workflow:*`, `workflowRun:*`, `claude:*`; eventos
+`workflows:refresh` e `workflow:runEvent`). Guia §8 "Workflows e Times"; protótipo `#workflows`,
+`#workflow`, `#execucao`, `#agente`, `#skill`, `#times`, `#time` e `#wf-icones`. Validação visual
+em lote depois da W16, da W20 e da W22.
+
+| Subtarefa                                            | Entrega                                                                                           | Fecha     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------- |
+| W11 Central /workflows (#1072)                       | Grupo Automação, rota, abas, Cards/Tabela, modal Rodar, estado do Claude Code                       | W.1–W.5   |
+| W12 Agentes e Skills (#1073)                         | Abas Agentes e Skills, telas do agente e da skill, exclusão recusada em uso                         | W.6–W.9   |
+| W13 Editor: canvas e nós (#1074)                     | `WfCanvas`, cartão de nó, paleta, propriedades, opções, Problemas, salvar, janela estreita          | W.10–W.14 |
+| W14 Editor: desfazer, copiar, organizar (#1075)      | Pilha de desfazer, copiar/colar/duplicar, menu do botão direito, Organizar, travar                  | W.15–W.16 |
+| W15 Execução ao vivo (#1076)                         | Tela da execução, estados, pausa no laço, delegação                                                 | W.17–W.20 |
+| W16 Aba Execuções e StatusBar (#1077)                | Tabela de execuções com filtros, StatusBar, contador na sidebar; conferir Workflows                 | W.21–W.23 |
+| W17 Times e configuração (#1078)                     | Item Times, lista, tela do time com abas, aba Configuração                                          | W.24–W.27 |
+| W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro                                                         | W.28–W.29 |
+| W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |
+| W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37 |
+| W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
+| W23 Agendamento (#1084)                              | Gatilho Agenda nas opções, Pausar e Retomar agenda na central                                      | W.41      |
+
+O protótipo diz `/teams` e as notas da W17 dizem `/times`: o item W.24 aceita as duas; a W17
+escolhe e corrige o guia se preciso.
 
 ## Riscos
 

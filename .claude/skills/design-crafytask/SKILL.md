@@ -26,6 +26,7 @@ Desempate: guia e protótipo discordando, vale o protótipo e o guia é corrigid
 - §8 Responsividade e telas: Tabela de tarefas, Projetos (lista e detalhe), Horizontes, Contextos e tags, Configurações, Cadernos, Arquivo, Hoje, Calendário, Revisão semanal, Dashboard.
 - §9 Modo escuro, §10 componentes atuais → antd, §11 padrões de tela, §14 proibido.
 - §8 Janelas auxiliares: captura rápida e timer flutuante (protótipo `#janelas`).
+- §8 Workflows e Times: central, editor em canvas, execução, agente, skill, Times e o selo do time na tarefa (protótipo `#workflows`, `#workflow`, `#execucao`, `#agente`, `#skill`, `#times`, `#time`, `#wf-icones`; checklist fase W).
 - O terminal não tem protótipo: segue tokens, §7 e os padrões das outras telas.
 
 ## Construir: ao mexer em tela ou componente
