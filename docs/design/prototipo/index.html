@@ -3991,7 +3991,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const bump = k => setRv(r => ({ ...r, counters: { ...r.counters, [k]: r.counters[k] + 1 } }));
     const capture = name => { setTasks(ts => [{ id: Date.now(), name, status: 'inbox', category: 'normal', project: null, contexts: [], due: null, secs: 0, energy: null }].concat(ts)); setRv(r => ({ ...r, collected: r.collected.concat([name]) })); };
     const move = (t, status, msg) => { setTasks(ts => ts.map(x => x.id === t.id ? { ...x, status } : x)); message.success(msg || `${t.name} → ${STATUS[status].label}`); };
-    const remove = t => { setTasks(ts => ts.filter(x => x.id !== t.id)); bump('cleaned'); message.success('Tarefa excluída'); };
+    const remove = (t, counter = 'cleaned') => modal.confirm({ title: 'Excluir "' + t.name + '"?', content: 'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { setTasks(ts => ts.filter(x => x.id !== t.id)); bump(counter); message.success('Excluída: ' + t.name); } });
     const markStep = (key, val) => setRv(r => { const state = { ...r.state, [key]: val }; const nextKey = REVIEW_ORDER.find(k => !state[k]) || 'finish'; return { ...r, state, current: nextKey }; });
 
     useEffect(() => {
@@ -4113,7 +4113,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Act} wide=${wide} icon="HourglassOutlined" label="Aguardando" onClick=${() => { move(t, 'aguardando'); bump('processed'); }} />
             <${Act} wide=${wide} icon="BulbOutlined" label="Someday" onClick=${() => { move(t, 'someday'); bump('processed'); }} />
             <${Act} wide=${wide} icon="CheckOutlined" label="Feito (< 2 min)" onClick=${() => { move(t, 'finalizada', 'Concluída: ' + t.name); bump('processed'); }} />
-            <${Act} icon="DeleteOutlined" label="Excluir" danger onClick=${() => { setTasks(ts => ts.filter(x => x.id !== t.id)); bump('processed'); message.success('Excluída: ' + t.name); }} />
+            <${Act} icon="DeleteOutlined" label="Excluir" danger onClick=${() => remove(t, 'processed')} />
           <//>`)}
         </div>`
         : html`<${Result} status="success" icon=${html`<${I.CheckCircleFilled} style=${{ color: STATUS.executando[mode][0] }} />`} title="Inbox zero" subTitle="Tudo que chegou já tem lugar. Bom momento para seguir." style=${{ padding: '16px 0' }} />`,
