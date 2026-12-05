@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import type { TeamQueueRun, WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
+import {
+  entrySummary,
+  groupIntakes,
+  intakeOutcome,
+  intakeState,
+  latestIntakeByTask,
+  moveItem,
+  queueView,
+  teamQueueIndicator
+} from './teamWork'
+
+const run = (
+  id: number,
+  intake: number | null,
+  task: number,
+  position: number,
+  status: WorkflowRunStatus,
+  extra: Partial<WorkflowRunSummary> = {}
+): WorkflowRunSummary => ({
+  id,
+  workflow_id: position,
+  workflow_name: `wf${position}`,
+  origin: 'time',
+  task_id: task,
+  team_id: 1,
+  intake_id: intake,
+  intake_position: position,
+  intake_mode: 'cadeia',
+  parent_step_id: null,
+  input: null,
+  output: null,
+  status,
+  pause_reason: null,
+  created_at: '2026-12-05 10:00:00',
+  started_at: null,
+  ended_at: null,
+  error: null,
+  cost_usd: 0.5,
+  ...extra
+})
+
+const s = (...statuses: WorkflowRunStatus[]): { status: WorkflowRunStatus }[] =>
+  statuses.map((status) => ({ status }))
+
+describe('intakeState', () => {
+  it('pausa vence e para a fila', () => {
+    expect(intakeState(s('ok', 'pausada', 'fila'))).toBe('parada')
+  })
+  it('entre uma execução e a próxima o recebimento continua andando', () => {
+    expect(intakeState(s('ok', 'fila'))).toBe('andando')
+    expect(intakeState(s('rodando', 'fila'))).toBe('andando')
+  })
+  it('só na fila é espera', () => {
+    expect(intakeState(s('fila', 'fila'))).toBe('espera')
+  })
+  it('tudo cancelado volta a ser só marcada; o resto terminado é concluída', () => {
+    expect(intakeState(s('cancelada', 'cancelada'))).toBe('marcada')
+    expect(intakeState(s('falhou', 'cancelada'))).toBe('concluida')
+  })
+})
+
+describe('groupIntakes e queueView', () => {
+  const history = [
+    run(1, 1, 10, 1, 'ok'),
+    run(2, 1, 10, 2, 'falhou'),
+    run(3, 3, 11, 1, 'ok'),
+    run(4, 3, 11, 2, 'rodando'),
+    run(5, 5, 12, 1, 'fila'),
+    run(6, null, 13, 1, 'ok'),
+    run(7, 3, 11, 3, 'ok', { parent_step_id: 9 })
+  ]
+  const queue: TeamQueueRun[] = [
+    { ...run(4, 3, 11, 2, 'rodando'), task_name: 'Onze', current_member_id: 2 },
+    { ...run(5, 5, 12, 1, 'fila'), task_name: 'Doze', current_member_id: null }
+  ]
+
+  it('agrupa por recebimento, ignora run solta e sub-run, e a fila vence o histórico', () => {
+    const intakes = groupIntakes(history, queue)
+    expect(intakes.map((i) => [i.id, i.task_id, i.state])).toEqual([
+      [1, 10, 'concluida'],
+      [3, 11, 'andando'],
+      [5, 12, 'espera']
+    ])
+    expect(intakes[1].runs.map((r) => r.id)).toEqual([3, 4])
+    expect(intakes[1].runs[1].current_member_id).toBe(2)
+  })
+
+  it('separa agora, esperando a vez e recentes', () => {
+    const view = queueView(groupIntakes(history, queue))
+    expect(view.current?.id).toBe(3)
+    expect(view.waiting.map((i) => i.id)).toEqual([5])
+    expect(view.recent.map((i) => i.id)).toEqual([1])
+    expect(intakeOutcome(view.recent[0])).toBe('falhou')
+  })
+
+  it('sem nada rodando, o primeiro da fila é o agora', () => {
+    const view = queueView(groupIntakes([run(5, 5, 12, 1, 'fila'), run(8, 8, 14, 1, 'fila')], []))
+    expect(view.current?.id).toBe(5)
+    expect(view.waiting.map((i) => i.id)).toEqual([8])
+  })
+
+  it('a tarefa mostra o recebimento mais recente', () => {
+    const intakes = groupIntakes([run(1, 1, 10, 1, 'ok'), run(2, 2, 10, 1, 'fila')], [])
+    expect(latestIntakeByTask(intakes).get(10)?.id).toBe(2)
+  })
+})
+
+describe('entrySummary', () => {
+  it('descreve o que cada workflow ligado recebe', () => {
+    const steps = entrySummary([
+      { workflow_id: 1, workflow_name: 'Triagem', mode: 'cadeia', enabled: true },
+      { workflow_id: 2, workflow_name: 'Desligado', mode: 'cadeia', enabled: false },
+      { workflow_id: 3, workflow_name: 'Lint', mode: 'isolado', enabled: true },
+      { workflow_id: 4, workflow_name: 'Plano', mode: 'cadeia', enabled: true }
+    ])
+    expect(steps.map((x) => x.note)).toEqual([
+      'em cadeia: o primeiro recebe só a tarefa',
+      'isolado: recebe só a tarefa',
+      'em cadeia: recebe a saída de Triagem em {{entrada}}'
+    ])
+  })
+})
+
+describe('moveItem', () => {
+  it('move e ignora índices fora da lista', () => {
+    expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
+    expect(moveItem(['a', 'b'], 0, 5)).toEqual(['a', 'b'])
+  })
+})
+
+describe('teamQueueIndicator', () => {
+  it('soma tarefas andando e esperando e descreve por time', () => {
+    expect(
+      teamQueueIndicator([
+        { team_id: 1, team_name: 'Jacto', working_tasks: 1, waiting_tasks: 1 },
+        { team_id: 2, team_name: 'Docs', working_tasks: 0, waiting_tasks: 2 },
+        { team_id: 3, team_name: 'Vazio', working_tasks: 0, waiting_tasks: 0 }
+      ])
+    ).toEqual({
+      count: 4,
+      hint: 'Jacto: 1 tarefa em andamento, 1 esperando; Docs: 2 tarefas esperando'
+    })
+  })
+  it('sem nada some', () => {
+    expect(teamQueueIndicator([])).toBeNull()
+  })
+})

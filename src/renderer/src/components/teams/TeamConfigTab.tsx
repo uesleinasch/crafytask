@@ -48,7 +48,13 @@ const F = ({
   </Form.Item>
 )
 
-function CardTitle({ icon: Icon, children }: { icon: LucideIcon; children: string }): ReactNode {
+export function CardTitle({
+  icon: Icon,
+  children
+}: {
+  icon: LucideIcon
+  children: string
+}): ReactNode {
   const { token } = theme.useToken()
   return (
     <Flex align="center" gap={8}>

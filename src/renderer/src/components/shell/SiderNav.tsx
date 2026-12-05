@@ -64,6 +64,7 @@ function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
   if (key === 'projects' && counts.activeProjects > 0)
     return { count: counts.activeProjects, hint: `${counts.activeProjects} projetos ativos` }
   if (key === 'review' && counts.reviewOverdue) return { dot: true, hint: 'Revisão atrasada' }
+  if (key === 'teams' && counts.teamQueue) return counts.teamQueue
   if (key === 'workflows' && counts.pausedRuns > 0)
     return {
       count: counts.pausedRuns,
