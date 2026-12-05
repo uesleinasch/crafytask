@@ -38,6 +38,13 @@ describe('runsToStart', () => {
     ).toEqual([4, 5])
   })
 
+  it('sub-run não entra na fila nem ocupa a vez do time', () => {
+    const sub = { ...run(2, 'rodando', 2, 9), parent_step_id: 40 }
+    expect(
+      runsToStart([run(1, 'fila', 1, 9), sub, { ...run(3, 'fila', 3), parent_step_id: 41 }])
+    ).toEqual([1])
+  })
+
   it('não começa nada com o app cheio', () => {
     expect(runsToStart([run(1, 'rodando', 1), run(2, 'rodando', 2), run(3, 'fila', 3)])).toEqual([])
   })

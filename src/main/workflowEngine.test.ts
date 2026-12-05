@@ -332,6 +332,56 @@ describe('driveRun', () => {
     expect(h.calls[0].timeoutSeconds).toBe(0.01)
   })
 
+  it('o tempo em que o passo espera um filho não conta no tempo limite', async () => {
+    const h = harness(
+      async (req) => {
+        const release = req.hold()
+        await new Promise((r) => setTimeout(r, 60))
+        release()
+        return ok('APROVADO')
+      },
+      { stepTimeoutSeconds: 0.03 }
+    )
+    const end = await driveRun(startRun(REVIEW_LOOP), h.opts)
+    expect(end.status).toBe('ok')
+    expect(h.calls.every((c) => !c.signal.aborted)).toBe(true)
+  })
+
+  it('passos filhos: custo da árvore na run e sessão do subordinado no nó seguinte', async () => {
+    const g: WorkflowGraph = {
+      nodes: [
+        node('ini', 'inicio'),
+        node('chefe', 'membro', { member_id: 1, prompt: 'chefie' }),
+        node('sub', 'membro', { member_id: 2, prompt: 'continue' }),
+        node('fim', 'fim')
+      ],
+      edges: [edge('ini', 'chefe'), edge('chefe', 'sub'), edge('sub', 'fim')]
+    }
+    const h = harness(
+      (req) =>
+        req.node.id === 'chefe'
+          ? ok('delegado', {
+              sessionId: 'chefe-s',
+              costUsd: 0.5,
+              memberSessions: { 2: { id: 'sub-s', identity: 'sub-id' } }
+            })
+          : ok('fim', { sessionId: 'sub-s' }),
+      { budgetUsd: 2 }
+    )
+    const end = await driveRun(startRun(g), h.opts)
+
+    expect(end.status).toBe('ok')
+    expect(end.costUsd).toBeCloseTo(0.51)
+    expect(h.calls[1].session).toEqual({
+      mode: 'continuar',
+      id: 'sub-s',
+      previousIdentity: 'sub-id'
+    })
+    expect(h.calls[1]).toMatchObject({ runCostUsd: 0.5, budgetUsd: 1.5 })
+    expect(h.calls[1].memberSessions[2]).toEqual({ id: 'sub-s', identity: 'sub-id' })
+    expect(h.calls[1].memberSessions[1]?.id).toBe('chefe-s')
+  })
+
   it('erro lançado pelo runner vira passo que falhou', async () => {
     const h = harness(() => {
       throw new Error('spawn ENOENT')
