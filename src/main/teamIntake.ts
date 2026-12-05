@@ -16,7 +16,7 @@ import {
   updateRun
 } from './workflowQueries'
 
-export const CHAIN_BROKEN = 'Cadeia interrompida: uma execução anterior da cadeia não terminou bem.'
+export { CHAIN_BROKEN } from '@shared/teamTree'
 export const LEFT_TEAM = 'A tarefa saiu do time.'
 export const QUEUE_CANCELLED = 'Fila cancelada.'
 export const BLOCKED_FOR_TEAM =
@@ -142,12 +142,14 @@ export function runEndSummary(
 // ===================== BANCO =====================
 
 const QUEUE_SELECT = `SELECT ${RUN_SUMMARY_COLUMNS}, t.name AS task_name,
-    (SELECT s.member_id FROM workflow_run_steps s
-      WHERE s.run_id = r.id AND s.status = 'rodando' AND s.member_id IS NOT NULL
-      ORDER BY s.depth DESC, s.id DESC LIMIT 1) AS current_member_id
+    cs.member_id AS current_member_id, cs.delegated_by_member_id AS current_delegated_by_member_id,
+    cs.depth AS current_depth
   FROM workflow_runs r
   JOIN workflows w ON w.id = r.workflow_id
-  LEFT JOIN tasks t ON t.id = r.task_id`
+  LEFT JOIN tasks t ON t.id = r.task_id
+  LEFT JOIN workflow_run_steps cs ON cs.id = (SELECT s.id FROM workflow_run_steps s
+      WHERE s.run_id = r.id AND s.status = 'rodando' AND s.member_id IS NOT NULL
+      ORDER BY s.depth DESC, s.id DESC LIMIT 1)`
 
 function intakeRuns(db: SqliteLike, intakeId: number): TeamQueueRun[] {
   return db

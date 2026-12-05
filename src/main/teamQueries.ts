@@ -190,6 +190,9 @@ export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
       `SELECT t.*,
          (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id) AS member_count,
          l.role AS leader_role, a.name AS leader_agent,
+         (SELECT json_group_array(role) FROM (SELECT role FROM team_members
+            WHERE team_id = t.id AND reports_to_member_id IS NULL
+            ORDER BY id LIMIT -1 OFFSET 1)) AS other_leaders,
          (SELECT COUNT(*) FROM tasks k WHERE k.team_id = t.id) AS task_count,
          (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
             AND r.parent_step_id IS NULL AND r.status IN ('fila', 'rodando')) AS running_runs,
@@ -208,10 +211,14 @@ export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
        LEFT JOIN agents a ON a.id = l.agent_id
        ORDER BY t.name, t.id`
     )
-    .all() as (TeamRow & Omit<TeamSummary, keyof Team | 'entry'>)[]
+    .all() as (TeamRow &
+    Omit<TeamSummary, keyof Team | 'entry' | 'other_leaders'> & {
+      other_leaders: string
+    })[]
   return rows.map((row) => ({
     ...row,
     ...toTeam(row),
+    other_leaders: JSON.parse(row.other_leaders) as string[],
     entry: listEntryWorkflows(db, row.id).map(({ workflow_id, workflow_name, mode, enabled }) => ({
       workflow_id,
       workflow_name,

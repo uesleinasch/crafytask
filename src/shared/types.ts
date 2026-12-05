@@ -1337,6 +1337,8 @@ export interface TeamSummary extends Team {
   member_count: number
   leader_role: string | null
   leader_agent: string | null
+  /** Cargos dos outros membros sem chefe, em ordem de id. */
+  other_leaders: string[]
   task_count: number
   entry: Pick<TeamEntryWorkflow, 'workflow_id' | 'workflow_name' | 'mode' | 'enabled'>[]
   running_runs: number
@@ -1390,6 +1392,8 @@ export interface TeamQueueRun extends WorkflowRunSummary {
   task_name: string | null
   /** Membro do passo mais fundo rodando agora (inclui o subordinado numa delegação). */
   current_member_id: number | null
+  current_delegated_by_member_id: number | null
+  current_depth: number | null
 }
 
 export interface TeamQueueCount {
