@@ -112,6 +112,10 @@ As ações das linhas mostram texto a partir de `lg` e só ícone com tooltip ab
 ícone). Cada captura entra na lista "No Inbox nesta revisão" (`captured`), que vale para todos os
 passos com captura.
 
+Excluir pede confirmação (`modal.confirm`, "Excluir "{tarefa}"?") com o mesmo texto do Excluir do
+detalhe da tarefa (`deleteTaskNotice`), que soma as execuções de workflow ainda não encerradas que
+a exclusão cancela (`task:countActiveRuns`). O contador só sobe depois de confirmar.
+
 ### 4. Lateral
 
 A partir de `xxl`, coluna de 300px ao lado do card; antes disso, embaixo dele.

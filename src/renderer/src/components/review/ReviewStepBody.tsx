@@ -54,6 +54,7 @@ import { STATUS_COLORS } from '@renderer/theme/semantic'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { chipStyle } from '@renderer/components/chips/chipStyle'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
+import { deleteTaskNotice } from '@renderer/components/tasks/bulkActionText'
 import {
   COLLECT_PLACES,
   MIND_TRIGGERS,
@@ -427,7 +428,7 @@ function useTaskActions(
   move: (task: Task, status: TaskStatus, text?: string, counter?: ReviewCounterKey) => void
   remove: (task: Task, counter?: ReviewCounterKey) => void
 } {
-  const { message } = App.useApp()
+  const { message, modal } = App.useApp()
   const { showBoundary } = useErrorBoundary()
   const after = (counter?: ReviewCounterKey): void => {
     if (counter) void actions.bump(counter)
@@ -446,12 +447,25 @@ function useTaskActions(
     },
     remove: (task, counter) => {
       void window.api
-        .deleteTask(task.id)
-        .then(() => {
-          message.success(`Excluída: ${task.name}`)
-          after(counter)
+        .countTaskActiveRuns([task.id])
+        .catch(() => 0)
+        .then((runs) => {
+          modal.confirm({
+            title: `Excluir "${task.name}"?`,
+            content: deleteTaskNotice(runs),
+            okText: 'Excluir',
+            okButtonProps: { danger: true },
+            cancelText: 'Cancelar',
+            onOk: () =>
+              window.api
+                .deleteTask(task.id)
+                .then(() => {
+                  message.success(`Excluída: ${task.name}`)
+                  after(counter)
+                })
+                .catch(showBoundary)
+          })
         })
-        .catch(showBoundary)
     }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { plural, runsCancelNotice, todayToggle } from './bulkActionText'
+import { deleteTaskNotice, plural, runsCancelNotice, todayToggle } from './bulkActionText'
 
 describe('plural', () => {
   it('usa o singular só para um', () => {
@@ -15,6 +15,17 @@ describe('runsCancelNotice', () => {
     expect(runsCancelNotice(1)).toBe(' 1 execução de workflow ainda não encerrada é cancelada.')
     expect(runsCancelNotice(3)).toBe(
       ' 3 execuções de workflow ainda não encerradas são canceladas.'
+    )
+  })
+})
+
+describe('deleteTaskNotice', () => {
+  it('avisa o que sai junto e acrescenta as execuções canceladas', () => {
+    expect(deleteTaskNotice(0)).toBe(
+      'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.'
+    )
+    expect(deleteTaskNotice(2)).toBe(
+      'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados. 2 execuções de workflow ainda não encerradas são canceladas.'
     )
   })
 })
