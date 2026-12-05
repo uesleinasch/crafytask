@@ -7517,13 +7517,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     nodes.forEach(n => place(n.id, 0, seen));
     return nodes.map(n => ({ ...n, x: Math.round(pos[n.id].x / 16) * 16, y: pos[n.id].y }));
   }
+  const orgTops = g => g.nodes.filter(x => !g.edges.some(e => e.to === x.id)).map(x => x.id);
   const orgDescendants = (edges, id) => { const out = new Set(); const q = [id]; while (q.length) { const c = q.shift(); edges.filter(e => e.from === c).forEach(e => { if (!out.has(e.to)) { out.add(e.to); q.push(e.to); } }); } return out; };
   function orgValidate(g, leader) {
     const out = [];
     if (!g.nodes.length) return out;
     if (!leader) out.push({ level: 'erro', node: null, text: 'O time não tem líder: use Tornar líder em um membro.' });
+    const tops = orgTops(g).length;
+    if (tops > 1) out.push({ level: 'aviso', node: null, text: 'O time tem ' + tops + ' líderes: a delegação de um não chega ao ramo do outro. Tornar líder junta os ramos.' });
     g.nodes.forEach(n => {
-      if (n.id !== leader && !g.edges.some(e => e.to === n.id)) out.push({ level: 'erro', node: n.id, text: 'Sem chefe: ligue a alguém. Só o líder fica no topo.' });
       if (!n.agent) out.push({ level: 'erro', node: n.id, text: 'Escolha o agente deste cargo.' });
       if (!(n.title || '').trim()) out.push({ level: 'erro', node: n.id, text: 'O cargo está vazio.' });
       if (n.canDelegate && !g.edges.some(e => e.from === n.id)) out.push({ level: 'aviso', node: n.id, text: 'Pode delegar, mas ninguém responde a ele.' });
@@ -7538,7 +7540,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const label = (n.leader ? 'Líder: ' : 'Membro: ') + (n.title || 'sem cargo') + (err ? ' · com erro' : warn ? ' · com aviso' : '');
     return html`<div className=${'ct-wf-node' + (sel ? ' sel' : '')} data-node-id=${n.id} style=${{ left: n.x, top: n.y, borderColor: sel ? undefined : err ? 'var(--ct-error)' : undefined }}
         tabIndex=${0} role="button" aria-pressed=${!!sel} aria-label=${label} onPointerDown=${e => onDown(e, n)} onKeyDown=${e => onKey(e, n)}>
-      ${n.leader ? null : html`<span className="ct-wf-handle in" data-in=${n.id} style=${{ left: '50%', top: 0 }}></span>`}
+      ${n.leader && n.sole ? null : html`<span className="ct-wf-handle in" data-in=${n.id} style=${{ left: '50%', top: 0 }}></span>`}
       <div className="ct-wf-node-head">
         <span className="ct-wf-ico"><${Lu} n=${n.leader ? 'Crown' : 'UserRound'} /></span>
         <div style=${{ minWidth: 0, flex: 1 }}>
@@ -7595,7 +7597,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Field} label="Níveis"><span><span className="ct-mono">${depth}</span> abaixo do líder <${Text} type="secondary" style=${{ fontSize: 12 }}>· delegação vai até ${team.maxDepth}<//></span><//>
           <//>
           <${Section} icon=${lu('Info')} title="Regras">
-            <${Text} type="secondary" style=${{ fontSize: 13 }}>Um líder só, no topo. Cada membro responde a um chefe; ligação que fecha ciclo é recusada. Na delegação livre, cada um passa trabalho só a quem está logo abaixo dele. No workflow, o nó Membro chama qualquer membro, em qualquer ordem.<//>
+            <${Text} type="secondary" style=${{ fontSize: 13 }}>Quem não responde a ninguém é líder, no topo do seu ramo; Tornar líder junta os ramos sob um só. Cada membro responde a um chefe; ligação que fecha ciclo é recusada. Na delegação livre, cada um passa trabalho só a quem está logo abaixo dele. No workflow, o nó Membro chama qualquer membro, em qualquer ordem.<//>
           <//>
           <${Section} icon=${lu('Keyboard')} title="Atalhos">
             ${[['Delete', 'Apaga a seleção'], ['Ctrl+Z', 'Desfaz'], ['Ctrl+Shift+Z', 'Refaz'], ['Shift+1', 'Ajusta à tela'], ['Esc', 'Limpa a seleção']].map(([k, t]) => html`<${Flex} key=${k} justify="space-between" align="center" gap=${8}><${Text} type="secondary" style=${{ fontSize: 13 }}>${t}<//>${KBD(k)}<//>`)}
@@ -7607,11 +7609,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       return html`${head('Spline', 'Reporta a')}
         <div className="ct-wf-panel-body"><${Flex} vertical gap=${14}>
           <${Flex} align="center" gap=${8} wrap="wrap"><b>${byId[e.to].title}</b><${Text} type="secondary">responde a<//><b>${byId[e.from].title}</b><//>
-          <${Text} type="secondary">Cada membro tem um chefe só. Para trocar, puxe a base de outro membro até este ou escolha em Reporta a, no painel do membro.<//>
+          <${Text} type="secondary">Para trocar o chefe, puxe a base de outro membro até este, ou escolha no painel do membro. Desligado, ele vira líder do próprio ramo e leva quem está abaixo dele.<//>
+          <${Button} danger icon=${lu('Unplug')} onClick=${() => unlink(e.id)} style=${{ alignSelf: 'start' }}>Desligar<//>
         <//></div>`;
     }
     const n = byId[selected.id]; if (!n) return null;
-    const isLeader = n.id === leader;
+    const isLeader = !chiefOf(n.id); const soleLeader = isLeader && orgTops(graph).length === 1;
     const chief = chiefOf(n.id); const subs = subsOf(n.id);
     const desc = orgDescendants(graph.edges, n.id);
     const a = agentOf(n.agent);
@@ -7632,10 +7635,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${F('Agente', html`<div><${Select} showSearch optionFilterProp="label" placeholder="Escolha o agente" value=${n.agent || undefined} status=${a ? '' : 'error'} options=${agOpts} style=${{ width: '100%' }} onChange=${v => update(n.id, { agent: v })} />
             ${a ? html`<a style=${{ fontSize: 12, display: 'inline-block', marginTop: 6 }} onClick=${() => goWith(go, 'agente', { id: a.id })}><${Lu} n="ExternalLink" /> Abrir agente${a.source === 'claude' ? ' (só leitura)' : ''}</a>` : null}</div>`,
             'Instruções, modelo, ferramentas e skills vêm do agente. O membro só dá o cargo e o lugar na árvore.')}
-          ${F('Reporta a', isLeader ? html`<${Text} type="secondary"><${Lu} n="Crown" /> Líder do time: fica no topo e não responde a ninguém.<//>`
-            : html`<${Select} placeholder="Escolha o chefe" value=${chief ? chief.id : undefined} status=${chief ? '' : 'error'} style=${{ width: '100%' }} onChange=${v => connect(v, n.id)}
+          ${F('Reporta a', soleLeader ? html`<${Text} type="secondary"><${Lu} n="Crown" /> Líder do time: fica no topo e não responde a ninguém.<//>`
+            : html`<${Select} placeholder=${chief ? 'Escolha o chefe' : 'Ninguém: lidera o próprio ramo'} value=${chief ? chief.id : undefined} style=${{ width: '100%' }} onChange=${v => connect(v, n.id)}
                 options=${graph.nodes.filter(x => x.id !== n.id && !desc.has(x.id)).map(x => ({ value: x.id, label: x.title }))} />`,
-            isLeader ? null : 'Quem está abaixo dele não aparece: fecharia um ciclo.')}
+            soleLeader ? null : 'Quem está abaixo dele não aparece: fecharia um ciclo.')}
           ${F('Abaixo dele', subs.length ? html`<${Flex} gap=${4} wrap="wrap">${subs.map(s => html`<${Tag} key=${s.id} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="UserRound" /><span className="ct-ellipsis">${s.title}</span><//>`)}<//>` : html`<${Text} type="secondary" style=${{ fontSize: 13 }}>Ninguém<//>`)}
           ${F('Pode delegar', html`<${Switch} checked=${!!n.canDelegate} disabled=${!subs.length} onChange=${v => update(n.id, { canDelegate: v })} aria-label="Pode delegar" />`,
             subs.length ? 'Só a quem está logo abaixo: ' + subs.map(s => s.title).join(', ') + '. Limites do time: até ' + team.maxDepth + ' níveis, ' + team.maxDeleg + ' delegações e ' + usd(team.budgetRun) + ' por execução.' : 'Sem ninguém abaixo, não há a quem delegar.')}
@@ -7645,7 +7648,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Collapse} size="small" ghost items=${[{ key: 'id', label: html`<span style=${{ fontSize: 13 }}><${Lu} n="FileText" /> O que o Claude Code recebe</span>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 12 }}>${ident}</div>` }]} />
         <${Divider} style=${{ margin: '8px 0 12px' }} />
         <${Flex} gap=${8} wrap="wrap">
-          ${isLeader ? null : html`<${Button} icon=${lu('Crown')} onClick=${() => setLeader(n.id)}>Tornar líder<//>`}
+          ${soleLeader ? null : html`<${Button} icon=${lu('Crown')} onClick=${() => setLeader(n.id)}>Tornar líder<//>`}
+          ${chief ? html`<${Button} icon=${lu('Unplug')} onClick=${() => unlink(graph.edges.find(x => x.to === n.id).id)}>Desligar do chefe<//>` : null}
           <${Tooltip} title="Delete"><${Button} danger icon=${lu('Trash2')} onClick=${removeSel}>Apagar membro<//><//>
         <//>
       </div>`;
@@ -7686,13 +7690,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const redo = () => { if (!future.length) return; const nx = future[0]; setPast(p => p.concat([{ g: gRef.current, l: lRef.current }])); setFuture(f => f.slice(1)); setGraphRaw(nx.g); setLeaderRaw(nx.l); setSave('dirty'); };
     const problems = useMemo(() => orgValidate(graph, leader), [graph, leader]);
     const errs = problems.filter(p => p.level === 'erro');
-    const view = useMemo(() => ({ nodes: graph.nodes.map(n => ({ ...n, leader: n.id === leader, subs: graph.edges.filter(e => e.from === n.id).length })), edges: graph.edges }), [graph, leader]);
+    const view = useMemo(() => ({ nodes: graph.nodes.map(n => ({ ...n, leader: !graph.edges.some(e => e.to === n.id), sole: orgTops(graph).length === 1, subs: graph.edges.filter(e => e.from === n.id).length })), edges: graph.edges }), [graph, leader]);
     const byTitle = id => (gRef.current.nodes.find(n => n.id === id) || {}).title || 'membro';
     const update = (id, patch) => { checkpoint(); setGraph(g => ({ ...g, nodes: g.nodes.map(n => n.id === id ? { ...n, ...patch } : n) })); };
     const connect = (from, to) => {
       const g = gRef.current;
       if (from === to) return;
-      if (to === lRef.current) { message.warning('O líder fica no topo e não responde a ninguém. Para trocar o líder, use Tornar líder no outro membro.'); return; }
+      if (!g.edges.some(e => e.to === to) && orgTops(g).length === 1) { message.warning('O líder fica no topo e não responde a ninguém. Para trocar o líder, use Tornar líder no outro membro.'); return; }
       if (orgDescendants(g.edges, to).has(from)) { message.error('Esta ligação fecha um ciclo: ' + byTitle(from) + ' já está abaixo de ' + byTitle(to) + '. Cada membro tem um chefe só, acima dele.'); return; }
       const old = g.edges.find(e => e.to === to);
       if (old && old.from === from) return;
@@ -7700,11 +7704,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       setGraph(g2 => ({ ...g2, edges: g2.edges.filter(e => e.to !== to).concat([{ id: 'r' + Date.now(), from, out: 'main', to }]) }));
       message.success(old ? byTitle(to) + ' agora responde a ' + byTitle(from) + ' (antes: ' + byTitle(old.from) + ').' : byTitle(to) + ' responde a ' + byTitle(from) + '.');
     };
-    const unlink = id => { checkpoint(); setGraph(g => ({ ...g, edges: g.edges.filter(e => e.id !== id) })); setSelected(null); };
+    const unlink = id => { const e = gRef.current.edges.find(x => x.id === id); if (!e) return; checkpoint(); setGraph(g => ({ ...g, edges: g.edges.filter(x => x.id !== id) })); setSelected({ kind: 'node', id: e.to }); message.success(byTitle(e.to) + ' saiu de baixo de ' + byTitle(e.from) + ' e agora lidera o próprio ramo.'); };
     const setLeader = id => {
       checkpoint();
       const old = lRef.current;
-      setGraph(g => ({ ...g, edges: g.edges.filter(e => e.to !== id).concat(old && old !== id ? [{ id: 'r' + Date.now(), from: id, out: 'main', to: old }] : []) }));
+      setGraph(g => { const rest = g.edges.filter(e => e.to !== id); const tops = orgTops({ nodes: g.nodes, edges: rest }).filter(t => t !== id); return { ...g, edges: rest.concat(tops.map(t => ({ id: 'r' + t + Date.now(), from: id, out: 'main', to: t }))) }; });
       setLeaderRaw(id); message.success(byTitle(id) + ' é o novo líder.' + (old ? ' ' + byTitle(old) + ' passa a responder a ele.' : ''));
     };
     const nid = () => 'n' + Math.random().toString(36).slice(2, 6);
@@ -7723,7 +7727,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const usedIn = n => n.mid ? WF_LIST.filter(w => WF_GRAPHS[w.id] && WF_GRAPHS[w.id]().nodes.some(x => x.type === 'membro' && x.member === n.mid)) : [];
     const removeSel = () => {
       const s = selRef.current; if (!s) return;
-      if (s.kind === 'edge') { message.info('Cada membro responde a um chefe. Para trocar, puxe a base de outro membro até ele ou escolha em Reporta a.'); return; }
+      if (s.kind === 'edge') { unlink(s.id); return; }
       const g = gRef.current; const n = g.nodes.find(x => x.id === s.id); if (!n) return;
       const subs = g.edges.filter(e => e.from === n.id);
       const users = usedIn(n);
@@ -7752,7 +7756,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     }, []);
     const onMenu = {
       nodeItems: id => [
-        id !== leader ? { key: 'lead', icon: lu('Crown'), label: 'Tornar líder' } : null,
+        graph.edges.some(e => e.to === id) || orgTops(graph).length > 1 ? { key: 'lead', icon: lu('Crown'), label: 'Tornar líder' } : null,
+        graph.edges.some(e => e.to === id) ? { key: 'unlink', icon: lu('Unplug'), label: 'Desligar do chefe' } : null,
         { type: 'divider' },
         { key: 'del', icon: lu('Trash2'), label: 'Apagar', extra: 'Delete', danger: true }
       ].filter(Boolean),
@@ -7763,6 +7768,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ],
       run: (key, id) => {
         if (key === 'lead') setLeader(id);
+        if (key === 'unlink') { const e = gRef.current.edges.find(x => x.to === id); if (e) unlink(e.id); }
         if (key === 'del') { selRef.current = { kind: 'node', id }; removeSel(); }
         if (key === 'novo') addCenter({ kind: 'novo' });
         if (key === 'layout') layout();
@@ -8038,7 +8044,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Barra lateral', 'Times (grupo Automação)', 'UsersRound'], ['Barra lateral', 'Workflows (grupo Automação)', 'Waypoints'],
     ['Times', 'Novo time', 'Plus'], ['Times', 'Aba Organograma', 'Network'], ['Times', 'Aba Entrada', 'ArrowDownToLine'], ['Times', 'Aba Fila', 'ListOrdered'], ['Times', 'Aba Configuração', 'Settings2'],
     ['Times', 'Líder', 'Crown'], ['Times', 'Membro', 'UserRound'], ['Times', 'Novo membro', 'UserPlus'], ['Times', 'Pode delegar / delegou', 'Forward'], ['Times', 'Não delega / recusada', 'CircleSlash'],
-    ['Times', 'Organizar em árvore', 'AlignVerticalDistributeCenter'], ['Times', 'Em cadeia', 'Link'], ['Times', 'Isolado', 'Unlink'],
+    ['Times', 'Organizar em árvore', 'AlignVerticalDistributeCenter'], ['Times', 'Desligar “reporta a”', 'Unplug'], ['Times', 'Em cadeia', 'Link'], ['Times', 'Isolado', 'Unlink'],
     ['Times', 'Reordenar (arrastar)', 'GripVertical'], ['Times', 'Subir', 'ChevronUp'], ['Times', 'Descer', 'ChevronDown'], ['Times', 'Limites por execução', 'Gauge'], ['Times', 'Tirar da fila', 'CircleStop'],
     ['Times', 'O que o Claude Code recebe', 'FileText'], ['Times', 'Excluir time', 'Trash2'],
     ['Central', 'Aba Workflows', 'Waypoints'], ['Central', 'Aba Agentes', 'Bot'], ['Central', 'Aba Skills', 'Puzzle'], ['Central', 'Aba Execuções', 'History'],

@@ -47,14 +47,17 @@ O mesmo `WfCanvas` do editor de workflow, com `orientation="vertical"` e o cart�
 Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar membro" e
 "Propriedades" abrem gavetas; abaixo de `md`, só leitura com o aviso.
 
-- **Cartão do membro**: coroa (`Crown`) e "Líder" ou `UserRound` e "Membro", cargo (reticências e
+- **Cartão do membro**: coroa (`Crown`) e "Líder" (todo membro sem chefe) ou `UserRound` e "Membro", cargo (reticências e
   dica), ícone de erro/aviso com os problemas na dica; agente (`Lock` se do Claude Code, "Sem
   agente" em erro), modelo (do agente, senão do time, senão "modelo herdado"), "Delega a N
   subordinados", "Não delega" ou "Ninguém abaixo" e quantos workflows dispara. Entrada no topo (o
-  líder não tem) e saída na base.
+  líder único não tem; com mais de um líder, todos têm) e saída na base.
 - **Reporta a**: puxar da base do chefe ao topo do subordinado troca o chefe dele (cada um tem um
-  só), com a mensagem "X agora responde a Y (antes: Z)". Ciclo e ligação até o líder são recusados
-  com a explicação. Não há ligação solta: para trocar o chefe, ligue outro ou escolha em Reporta a.
+  só), com a mensagem "X agora responde a Y (antes: Z)". Ciclo e ligação até o líder único são
+  recusados com a explicação. **Desligar** (botão no painel da ligação, Delete com a ligação
+  selecionada, "Desligar" no menu da ligação e "Desligar do chefe" no menu e no painel do membro)
+  tira o chefe: o membro vira líder do próprio ramo e leva quem está abaixo dele
+  (`unlinkMember` em `orgChart.ts`; regra no ADR 0003). Desfazer volta a ligação.
 - **Paleta**: busca, **Novo membro** (cargo vazio) e os agentes do time, globais e do Claude Code,
   com quantos cargos do time usam cada um. Arrastar ou dar duplo clique cria o membro sob o líder
   (o primeiro vira o líder), seleciona e abre o painel.
@@ -62,15 +65,17 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   Globais e Do Claude Code, com "Abrir agente"), Reporta a (sem quem está abaixo dele), Abaixo
   dele, Pode delegar (com os limites do time), Workflows que dispara, "O que o Claude Code recebe"
   (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa), **Tornar líder**
-  e **Apagar membro**. Sem seleção: Resumo (líder, membros, níveis), Regras e Atalhos; ligação
-  selecionada: quem responde a quem.
+  (põe todos os líderes atuais abaixo dele), **Desligar do chefe** e **Apagar membro**. Com mais
+  de um líder, Reporta a vira um seletor também para os líderes. Sem seleção: Resumo (líderes,
+  membros, níveis), Regras e Atalhos; ligação selecionada: quem responde a quem e Desligar.
 - **Apagar**: recusado com a lista dos workflows quando um nó Membro usa o membro (`member:usage`)
   e quando é o líder com subordinados ("Escolha outro líder antes"); senão confirma, e os
   subordinados passam ao chefe dele.
-- **Problemas**: time sem líder, membro sem chefe, cargo vazio, sem agente (erros) e "Pode delegar,
-  mas ninguém responde a ele" (aviso). Cargo vazio ou organograma inválido não são gravados: o
+- **Problemas**: time sem líder, cargo vazio, sem agente (erros), "O time tem N líderes" e "Pode
+  delegar, mas ninguém responde a ele" (avisos). Cargo vazio ou organograma inválido não são gravados: o
   indicador fica em "não salvo" até corrigir.
-- **Menu do botão direito**: no membro Tornar líder, Abrir agente e Apagar; no fundo Novo membro
+- **Menu do botão direito**: no membro Tornar líder, Abrir agente, Desligar do chefe e Apagar; na
+  ligação Desligar; no fundo Novo membro
   aqui, Organizar em árvore (dagre, `canvasLayout.ts`) e Ajustar à tela. Travar edição nos
   controles do canvas.
 - **Desfazer/Refazer** (`useEditHistory`, Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y), Delete, Shift+1 e Esc.
