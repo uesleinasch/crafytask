@@ -1048,7 +1048,7 @@ Concluída e Só marcada.
   mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é
   um time. O cabeçalho da tela do time tem o nome
   editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
-  indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente),
+  indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente, níveis acima do limite de delegação),
   Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A
   cor fica na aba Configuração, na paleta fixa de dez dos cadernos, cada amostra com nome. Abas Organograma (`Network`), Tarefas (`ListTodo`), Entrada
   (`ArrowDownToLine`), Fila (`ListOrdered`) e Configuração (`Settings2`); as abas que não são canvas

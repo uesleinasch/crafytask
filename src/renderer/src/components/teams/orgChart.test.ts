@@ -147,6 +147,18 @@ describe('addMember, problemas e gravação', () => {
     expect(canSave(split)).toBe(true)
   })
 
+  it('avisa quando os níveis passam do limite de delegação do time', () => {
+    const chain = [m(1, 'A', null), m(2, 'B', 1), m(3, 'C', 2), m(4, 'D', 3)]
+    expect(orgIssues(chain, agents, [], 3)).toEqual([])
+    expect(orgIssues(chain, agents, [], 2)).toEqual([
+      {
+        level: 'aviso',
+        message:
+          'O organograma tem 3 níveis abaixo do líder, mas a delegação vai até 2: quem está abaixo do nível 2 nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.'
+      }
+    ])
+  })
+
   it('avisa o membro com agente de projeto do Claude Code', () => {
     const claude = { id: 8, source: 'claude', external_name: 'design-reviewer' } as Agent
     const found = [

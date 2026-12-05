@@ -99,7 +99,8 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
 export function orgIssues(
   members: OrgDraft[],
   agents: Agent[] | null,
-  found: readonly ClaudeItem[] = []
+  found: readonly ClaudeItem[] = [],
+  maxDepth?: number
 ): OrgIssue[] {
   if (members.length === 0) return []
   const issues: OrgIssue[] = []
@@ -124,6 +125,12 @@ export function orgIssues(
   }
   const structure = leaders.length ? checkOrg(members) : null
   if (structure) issues.push({ level: 'erro', message: structure })
+  const levels = orgLevels(members)
+  if (maxDepth !== undefined && levels > maxDepth)
+    issues.push({
+      level: 'aviso',
+      message: `O organograma tem ${levels} níveis abaixo do líder, mas a delegação vai até ${maxDepth}: quem está abaixo do nível ${maxDepth} nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.`
+    })
   return issues
 }
 

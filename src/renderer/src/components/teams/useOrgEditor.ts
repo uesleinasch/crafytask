@@ -52,7 +52,8 @@ export function useOrgEditor(
   teamId: number,
   save: UseSaveState,
   initialMember: number | null,
-  onGone: () => void
+  onGone: () => void,
+  maxDepth: number
 ): OrgEditor {
   const { message } = App.useApp()
   const [members, setMembers] = useState<OrgDraft[] | null>(null)
@@ -194,8 +195,8 @@ export function useOrgEditor(
 
   const claude = useClaudeAgents(agents)
   const issues = useMemo(
-    () => (members ? orgIssues(members, agents, claude.found) : []),
-    [members, agents, claude.found]
+    () => (members ? orgIssues(members, agents, claude.found, maxDepth) : []),
+    [members, agents, claude.found, maxDepth]
   )
 
   const pick = (issue: OrgIssue): void => {
