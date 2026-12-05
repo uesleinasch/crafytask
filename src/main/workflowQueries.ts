@@ -559,6 +559,30 @@ export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunIn
   db.prepare(`UPDATE workflow_runs SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
 }
 
+/** Encerra de uma vez as runs nesses estados e os passos ainda rodando delas. Devolve os ids. */
+export function closeRuns(
+  db: SqliteLike,
+  from: WorkflowRunStatus[],
+  status: 'falhou' | 'cancelada',
+  error: string | null
+): number[] {
+  const ids = (
+    db
+      .prepare(`SELECT id FROM workflow_runs WHERE status IN (${placeholders(from)}) ORDER BY id`)
+      .all(...from) as { id: number }[]
+  ).map((r) => r.id)
+  if (ids.length === 0) return []
+  db.prepare(
+    `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
+     WHERE status = 'rodando' AND run_id IN (${placeholders(ids)})`
+  ).run(status, ...ids)
+  db.prepare(
+    `UPDATE workflow_runs SET status = ?, error = COALESCE(?, error), pause_reason = NULL,
+       ended_at = CURRENT_TIMESTAMP WHERE id IN (${placeholders(ids)})`
+  ).run(status, error, ...ids)
+  return ids
+}
+
 export function deleteRuns(db: SqliteLike, ids: number[]): void {
   if (ids.length === 0) return
   db.prepare(`DELETE FROM workflow_runs WHERE id IN (${placeholders(ids)})`).run(...ids)

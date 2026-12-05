@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpCaller } from './auth'
 import type { ConfirmStore } from './confirmGuard'
 import { MCP_INSTRUCTIONS } from './instructions'
 import { registerPrompts } from './prompts'
@@ -18,12 +19,16 @@ import { registerTaskTools } from './tools/tasks'
 import { registerTimerTools } from './tools/timer'
 import { registerWorkSessionTools } from './tools/workSession'
 
-export function createMcpServer(bulkThreshold: number, confirmStore: ConfirmStore): McpServer {
+export function createMcpServer(
+  bulkThreshold: number,
+  confirmStore: ConfirmStore,
+  caller: McpCaller
+): McpServer {
   const server = new McpServer(
     { name: 'crafytask', version: '1.0.0' },
     { instructions: MCP_INSTRUCTIONS }
   )
-  const ctx = { confirmStore, bulkThreshold }
+  const ctx = { confirmStore, bulkThreshold, caller }
 
   server.registerTool(
     'server_info',

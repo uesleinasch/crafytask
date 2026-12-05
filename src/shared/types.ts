@@ -1217,6 +1217,14 @@ export interface UpdateWorkflowRunStepInput {
   cost_usd?: number
 }
 
+/** Evento `workflow:runEvent`: a run ou um passo dela mudou; `text` é o texto novo do passo. */
+export interface WorkflowRunEvent {
+  run_id: number
+  status: WorkflowRunStatus
+  step_id?: number
+  text?: string
+}
+
 export interface WorkflowUsage {
   workflow_id: number
   workflow_name: string

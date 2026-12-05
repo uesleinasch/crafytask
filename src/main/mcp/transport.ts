@@ -1,6 +1,6 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { timingSafeEqual } from 'crypto'
 import http from 'http'
+import { resolveCaller, type McpCaller } from './auth'
 import type { McpConfig } from './config'
 import { createConfirmStore, type ConfirmStore } from './confirmGuard'
 import { createMcpServer } from './server'
@@ -10,17 +10,6 @@ const ROUTE = '/mcp'
 
 let httpServer: http.Server | null = null
 let startPromise: Promise<void> | null = null
-
-export function isAuthorized(header: string | undefined, token: string): boolean {
-  if (!header || token.length === 0) return false
-  if (!header.startsWith('Bearer ')) return false
-
-  const provided = Buffer.from(header.slice('Bearer '.length))
-  const expected = Buffer.from(token)
-  if (provided.length !== expected.length) return false
-
-  return timingSafeEqual(provided, expected)
-}
 
 export function isMcpRunning(): boolean {
   return httpServer !== null
@@ -48,9 +37,10 @@ async function handleMcpRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
   config: McpConfig,
-  confirmStore: ConfirmStore
+  confirmStore: ConfirmStore,
+  caller: McpCaller
 ): Promise<void> {
-  const server = createMcpServer(config.bulkThreshold, confirmStore)
+  const server = createMcpServer(config.bulkThreshold, confirmStore, caller)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
 
   res.on('close', () => {
@@ -70,11 +60,12 @@ async function performStart(config: McpConfig): Promise<void> {
       res.writeHead(404).end()
       return
     }
-    if (!isAuthorized(req.headers.authorization, config.token)) {
+    const caller = resolveCaller(req.headers.authorization, config.token)
+    if (!caller) {
       res.writeHead(401).end()
       return
     }
-    handleMcpRequest(req, res, config, confirmStore).catch((error) => {
+    handleMcpRequest(req, res, config, confirmStore, caller).catch((error) => {
       console.error('[mcp] falha ao tratar requisição:', error)
       if (!res.headersSent) res.writeHead(500).end()
     })

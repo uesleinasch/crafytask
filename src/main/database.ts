@@ -675,6 +675,10 @@ export function notebookDb(): SqliteLike {
   return tagDb()
 }
 
+export function workflowDb(): SqliteLike {
+  return tagDb()
+}
+
 export function listProjectMilestones(projectId: number): ProjectMilestone[] {
   return listMilestones(tagDb(), projectId)
 }
