@@ -7,6 +7,10 @@ export function runsCancelNotice(runs: number): string {
   return ` ${plural(runs, 'execução de workflow ainda não encerrada é cancelada', 'execuções de workflow ainda não encerradas são canceladas')}.`
 }
 
+export function deleteTaskNotice(runs: number): string {
+  return `Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.${runsCancelNotice(runs)}`
+}
+
 export function todayToggle(
   items: { scheduled_date?: string | null }[],
   today: string
