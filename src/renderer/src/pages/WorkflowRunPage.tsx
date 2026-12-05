@@ -36,6 +36,7 @@ import {
   Waypoints
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useNow } from '@renderer/hooks/useNow'
 import type {
   Agent,
   Team,
@@ -160,17 +161,6 @@ interface ScreenProps {
   view: Pick<WfView, 'workflow' | 'agents' | 'skills'> & { context: WorkflowEditorContext }
   intake: WorkflowRunSummary[]
   active: WorkflowRunSummary[]
-}
-
-function useNow(live: boolean): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    setNow(new Date())
-    if (!live) return
-    const t = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(t)
-  }, [live])
-  return now
 }
 
 function RunScreen({
