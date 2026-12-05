@@ -24,6 +24,7 @@ import {
   getWorkflow,
   listAgentUsage,
   listAgents,
+  listClaudeProjectDirs,
   listRuns,
   listRunSteps,
   prunableRuns,
@@ -58,7 +59,7 @@ let db: SqliteLike
 beforeEach(() => {
   raw = new DatabaseSync(':memory:')
   raw.exec(`
-    CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, status TEXT DEFAULT 'active', working_dir TEXT);
     CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
   `)
   db = adapt(raw)
@@ -427,5 +428,23 @@ describe('passos', () => {
     const sub = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: step.id })
     expect(listRuns(db, { parent_run_id: run.id }).map((r) => r.id)).toEqual([sub.id])
     expect(listRuns(db, { parent_run_id: other.id })).toEqual([])
+  })
+})
+
+describe('listClaudeProjectDirs', () => {
+  it('traz as pastas dos projetos ativos e em algum dia, por nome', () => {
+    raw.exec(`
+      INSERT INTO projects (name, status, working_dir) VALUES
+        ('zeta', 'active', ' /z '),
+        ('Alfa', 'someday', '/a'),
+        ('sem pasta', 'active', '  '),
+        ('nula', 'active', NULL),
+        ('feito', 'done', '/f'),
+        ('arquivado', 'archived', '/x')
+    `)
+    expect(listClaudeProjectDirs(db)).toEqual([
+      { name: 'Alfa', dir: '/a' },
+      { name: 'zeta', dir: '/z' }
+    ])
   })
 })

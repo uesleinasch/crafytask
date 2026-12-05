@@ -1264,6 +1264,8 @@ export interface ClaudeItem {
   model: string | null
   source: ClaudeItemSource
   plugin: string | null
+  /** Nome do projeto do CrafyTask cuja pasta tem o item (origem `projeto`). */
+  project: string | null
   path: string
 }
 

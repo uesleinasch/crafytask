@@ -197,6 +197,16 @@ function toAgent(row: AgentRow): Agent {
   }
 }
 
+export function listClaudeProjectDirs(db: SqliteLike): { name: string; dir: string }[] {
+  return db
+    .prepare(
+      `SELECT name, trim(working_dir) AS dir FROM projects
+       WHERE status IN ('active', 'someday') AND trim(coalesce(working_dir, '')) <> ''
+       ORDER BY name COLLATE NOCASE, id`
+    )
+    .all() as { name: string; dir: string }[]
+}
+
 export function listAgents(db: SqliteLike): Agent[] {
   return (db.prepare(`${AGENT_SELECT} ORDER BY a.name, a.id`).all() as AgentRow[]).map(toAgent)
 }
