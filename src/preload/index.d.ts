@@ -80,6 +80,7 @@ import type {
   UpdateMilestoneInput,
   Agent,
   AgentSkill,
+  AgentUsage,
   CreateAgentInput,
   UpdateAgentInput,
   CreateAgentSkillInput,
@@ -149,6 +150,7 @@ interface API {
   getAgent: (id: number) => Promise<Agent>
   createAgent: (input: CreateAgentInput) => Promise<Agent>
   updateAgent: (id: number, input: UpdateAgentInput) => Promise<Agent>
+  listAgentUsage: () => Promise<AgentUsage[]>
   deleteAgent: (id: number) => Promise<void>
   listSkills: () => Promise<AgentSkill[]>
   getSkill: (id: number) => Promise<AgentSkill>

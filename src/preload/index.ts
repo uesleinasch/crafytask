@@ -81,6 +81,7 @@ import type {
   UpdateMilestoneInput,
   Agent,
   AgentSkill,
+  AgentUsage,
   CreateAgentInput,
   UpdateAgentInput,
   CreateAgentSkillInput,
@@ -169,6 +170,7 @@ const api = {
     ipcRenderer.invoke('agent:create', input),
   updateAgent: (id: number, input: UpdateAgentInput): Promise<Agent> =>
     ipcRenderer.invoke('agent:update', id, input),
+  listAgentUsage: (): Promise<AgentUsage[]> => ipcRenderer.invoke('agent:usage'),
   deleteAgent: (id: number): Promise<void> => ipcRenderer.invoke('agent:delete', id),
   listSkills: (): Promise<AgentSkill[]> => ipcRenderer.invoke('skill:list'),
   getSkill: (id: number): Promise<AgentSkill> => ipcRenderer.invoke('skill:get', id),

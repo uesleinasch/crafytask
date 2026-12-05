@@ -1355,3 +1355,9 @@ export interface AgentMemberUsage {
   team_id: number
   team_name: string
 }
+
+export interface AgentUsage {
+  agent_id: number
+  workflows: { workflow_id: number; workflow_name: string }[]
+  members: AgentMemberUsage[]
+}

@@ -21,6 +21,7 @@ import {
   getRun,
   getRunStep,
   getWorkflow,
+  listAgentUsage,
   listAgents,
   listRuns,
   listRunSteps,
@@ -32,7 +33,7 @@ import {
   updateWorkflow
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
-import { ensureTeamSchema } from './teamQueries'
+import { createMember, createTeam, ensureTeamSchema } from './teamQueries'
 
 function adapt(raw: DatabaseSync): SqliteLike {
   return {
@@ -130,6 +131,31 @@ describe('agentes e skills', () => {
     updateWorkflow(db, wf.id, { graph: emptyWorkflowGraph() })
     deleteAgent(db, agent.id)
     expect(getAgent(db, agent.id)).toBeUndefined()
+  })
+
+  it('lista o uso de cada agente: workflows sem repetir e cargos dos times', () => {
+    const dev = createAgent(db, { name: 'Dev' })
+    const idle = createAgent(db, { name: 'Parado' })
+    const twice: WorkflowGraph = {
+      nodes: [
+        ...graphWith(dev.id).nodes,
+        { id: 'n2', type: 'agente', position: { x: 2, y: 0 }, agent_id: dev.id }
+      ],
+      edges: []
+    }
+    const wf = createWorkflow(db, { name: 'Deploy', graph: twice })
+    const team = createTeam(db, { name: 'Core' })
+    const member = createMember(db, { team_id: team.id, role: 'Executor', agent_id: dev.id })
+
+    const usage = listAgentUsage(db)
+    expect(usage).toEqual([
+      {
+        agent_id: dev.id,
+        workflows: [{ workflow_id: wf.id, workflow_name: 'Deploy' }],
+        members: [{ member_id: member.id, role: 'Executor', team_id: team.id, team_name: 'Core' }]
+      }
+    ])
+    expect(usage.some((u) => u.agent_id === idle.id)).toBe(false)
   })
 
   it('recusa apagar skill usada em nó; vínculo com agente não impede', () => {

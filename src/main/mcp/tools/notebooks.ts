@@ -31,7 +31,7 @@ import {
   removeNotebookNode
 } from '../../notebookService'
 import { readDrawingPreview } from '../../drawingAssets'
-import type { PMDoc } from '../../markdownToProsemirror'
+import type { PMDoc } from '@shared/markdownToProsemirror'
 import { readSection, replaceSection } from '../../notesSection'
 import { needsConfirmation } from '../confirmGuard'
 import { fail, ok, okImage } from '../reply'
