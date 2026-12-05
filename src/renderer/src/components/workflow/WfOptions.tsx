@@ -54,7 +54,7 @@ export type WorkflowPatch = Partial<
   >
 >
 
-function OptCard({
+export function OptCard({
   on,
   icon: Icon,
   title,

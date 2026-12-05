@@ -9,11 +9,18 @@ import {
   Play,
   Rows3,
   Search,
+  UsersRound,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { PageSearchResult, Project, Task, WorkflowRunSummary } from '@shared/types'
+import type {
+  PageSearchResult,
+  Project,
+  Task,
+  TeamSummary,
+  WorkflowRunSummary
+} from '@shared/types'
 import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { ACTIVE_RUN } from '@renderer/components/workflow/runView'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
@@ -58,6 +65,7 @@ export function CommandPalette(): React.JSX.Element {
   const [pages, setPages] = useState<PageSearchResult[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [runs, setRuns] = useState<WorkflowRunSummary[]>([])
+  const [teams, setTeams] = useState<TeamSummary[]>([])
   const activeRef = useRef<HTMLDivElement | null>(null)
 
   const show = useCallback(() => {
@@ -70,6 +78,10 @@ export function CommandPalette(): React.JSX.Element {
       .listProjects()
       .then(setProjects)
       .catch((error) => console.error('Falha ao carregar projetos da paleta:', error))
+    window.api
+      .listTeams()
+      .then(setTeams)
+      .catch((error) => console.error('Falha ao carregar times da paleta:', error))
     Promise.all([
       window.api.listWorkflowRuns({ status: ACTIVE_RUN }),
       window.api.listWorkflowRuns({ limit: RUN_LIMIT })
@@ -242,6 +254,18 @@ export function CommandPalette(): React.JSX.Element {
       }
     }
 
+    for (const team of teams) {
+      const label = `Time ${team.name}`
+      if (!matchesQuery(`${label} times`, term)) continue
+      list.push({
+        id: `team-${team.id}`,
+        group: 'Times',
+        label,
+        icon: UsersRound,
+        run: go(`/teams/${team.id}`)
+      })
+    }
+
     for (const run of runs) {
       const state = RUN_STATES[run.status]
       const label = `Execução #${run.id} · ${run.workflow_name}`
@@ -272,6 +296,7 @@ export function CommandPalette(): React.JSX.Element {
     query,
     tasks,
     projects,
+    teams,
     runs,
     pages,
     preference,

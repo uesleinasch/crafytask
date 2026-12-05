@@ -36,6 +36,8 @@ describe('navegação', () => {
     expect(navKeyFor('/settings')).toBe('settings')
     expect(navKeyFor('/workflows')).toBe('workflows')
     expect(navKeyFor('/workflows/3')).toBe('workflows')
+    expect(navKeyFor('/teams')).toBe('teams')
+    expect(navKeyFor('/teams/2')).toBe('teams')
     expect(navKeyFor('/float')).toBeNull()
   })
 
@@ -50,6 +52,8 @@ describe('navegação', () => {
     expect(screenTitle('/contexts')).toBe('Contextos e tags')
     expect(screenTitle('/archived')).toBe('Arquivo')
     expect(screenTitle('/workflows')).toBe('Workflows')
+    expect(screenTitle('/teams')).toBe('Times')
+    expect(screenTitle('/teams/2')).toBe('Time')
   })
 })
 

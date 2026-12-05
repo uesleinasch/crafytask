@@ -11,6 +11,7 @@ export type NavKey =
   | 'labels'
   | 'notebooks'
   | 'dashboard'
+  | 'teams'
   | 'workflows'
   | 'archived'
   | 'settings'
@@ -53,7 +54,10 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Automação',
-    items: [{ key: 'workflows', label: 'Workflows', route: '/workflows' }]
+    items: [
+      { key: 'teams', label: 'Times', route: '/teams' },
+      { key: 'workflows', label: 'Workflows', route: '/workflows' }
+    ]
   }
 ]
 
@@ -69,6 +73,7 @@ export function navKeyFor(pathname: string): NavKey | null {
   if (pathname.startsWith('/project/')) return 'projects'
   if (pathname === '/tags') return 'labels'
   if (pathname.startsWith('/workflows')) return 'workflows'
+  if (pathname.startsWith('/teams')) return 'teams'
   return ALL_ROUTES.find((item) => item.route === pathname)?.key ?? null
 }
 
@@ -78,6 +83,7 @@ export function screenTitle(pathname: string): string {
   if (pathname.startsWith('/workflows/agents/')) return 'Agente'
   if (pathname.startsWith('/workflows/skills/')) return 'Skill'
   if (/^\/workflows\/\d+/.test(pathname)) return 'Workflow'
+  if (/^\/teams\/\d+/.test(pathname)) return 'Time'
   const key = navKeyFor(pathname)
   return ALL_ROUTES.find((item) => item.key === key)?.label ?? 'CrafyTask'
 }
