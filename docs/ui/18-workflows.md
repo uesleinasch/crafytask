@@ -45,6 +45,9 @@ pasta, modelo, permissão e limite por passo. Com uma execução do workflow em 
 botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
 total" a cada vez. `Ctrl+Enter` roda.
 
+O editor (`/workflows/:id`) e a tela da execução (`/workflows/runs/:id`) ainda não têm rota: até lá,
+abrir um workflow ou uma execução mostra o shell vazio.
+
 ## Sidebar
 
 Item Workflows (`Waypoints`) no grupo Automação, com o número de execuções pausadas esperando você.

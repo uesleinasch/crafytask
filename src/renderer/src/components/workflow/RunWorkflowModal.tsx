@@ -10,6 +10,7 @@ import {
   Modal,
   Select,
   Tooltip,
+  Typography,
   theme
 } from 'antd'
 import { Play, ShieldAlert, ShieldCheck } from 'lucide-react'
@@ -160,13 +161,12 @@ export function RunWorkflowModal({
                 key: 'dir',
                 label: 'Pasta',
                 children: (
-                  <span
-                    className="ct-ellipsis"
+                  <Typography.Text
+                    ellipsis={{ tooltip: folder }}
                     style={{ ...mono, display: 'block' }}
-                    title={folder}
                   >
                     {folder}
-                  </span>
+                  </Typography.Text>
                 )
               },
               {

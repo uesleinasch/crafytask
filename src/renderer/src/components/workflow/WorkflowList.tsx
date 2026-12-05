@@ -40,7 +40,7 @@ const TRIGGER_ICONS: Record<TriggerKind, LucideIcon> = {
 
 const CARD_GRID: React.CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
   gap: 16
 }
 
@@ -295,7 +295,7 @@ export function WorkflowCards({
 }: WorkflowListProps): React.JSX.Element {
   const { token } = theme.useToken()
   const label = (text: string): React.ReactNode => (
-    <Typography.Text type="secondary" style={{ fontSize: 12, width: 56, flex: 'none' }}>
+    <Typography.Text type="secondary" style={{ fontSize: 13, width: 92, flex: 'none' }}>
       {text}
     </Typography.Text>
   )
@@ -317,7 +317,22 @@ export function WorkflowCards({
                 }}
               >
                 <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-                  <Waypoints {...ICON} style={{ flex: 'none', color: token.colorTextTertiary }} />
+                  <span
+                    aria-hidden
+                    style={{
+                      width: 28,
+                      height: 28,
+                      flex: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: token.borderRadius,
+                      color: token.colorPrimary,
+                      background: token.colorPrimaryBg
+                    }}
+                  >
+                    <Waypoints {...ICON} />
+                  </span>
                   <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
                     <NameLink workflow={w} onOpen={onOpen} strong />
                   </div>

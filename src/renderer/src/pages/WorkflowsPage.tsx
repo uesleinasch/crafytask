@@ -53,6 +53,7 @@ import {
   ranInLastWeek,
   runBlockedReason,
   runStatsByWorkflow,
+  scheduleLabel,
   type TeamFilter
 } from '@renderer/components/workflow/workflowCentral'
 
@@ -186,7 +187,7 @@ export function WorkflowsPage(): React.JSX.Element {
             message.success(
               w.schedule_enabled
                 ? 'Agenda pausada. O workflow ainda roda à mão.'
-                : 'Agenda retomada.'
+                : `Agenda retomada: ${w.schedule ? scheduleLabel(w.schedule) : ''}`
             )
           )
           .catch((error) => message.error(`Não consegui mudar a agenda: ${errorText(error)}`))
@@ -278,7 +279,11 @@ export function WorkflowsPage(): React.JSX.Element {
         style={{ padding: '32px 0' }}
         description={
           filtered ? (
-            'Nenhum workflow com esses filtros.'
+            projectId === null ? (
+              'Nenhum workflow com essa busca.'
+            ) : (
+              'Nenhum workflow com esses filtros.'
+            )
           ) : (
             <span>
               Nenhum workflow ainda.
@@ -298,7 +303,7 @@ export function WorkflowsPage(): React.JSX.Element {
               setProjectId(null)
             }}
           >
-            Limpar filtros
+            {projectId === null ? 'Limpar busca' : 'Limpar filtros'}
           </Button>
         ) : (
           <Button type="primary" icon={<Plus {...ICON} />} onClick={() => void createWorkflow()}>
