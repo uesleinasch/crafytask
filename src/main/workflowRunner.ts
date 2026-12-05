@@ -418,6 +418,7 @@ async function runStep(
     node_type: node.type,
     member_id: member?.id ?? null,
     depth: ctx.baseDepth,
+    instruction: req.prompt,
     iteration: req.iteration,
     model: resolveModel({
       node: node.model,

@@ -194,7 +194,15 @@ export const listRuns = (filters: unknown = {}): WorkflowRunSummary[] =>
 export function getRunDetail(id: unknown): WorkflowRunDetail {
   const db = workflowDb()
   const found = required(wq.getRun(db, parseInput(ID, id)), 'Execução')
-  return { ...found, steps: wq.runStepTree(wq.listRunSteps(db, found.id)) }
+  return {
+    ...found,
+    steps: wq.runStepTree(wq.listRunSteps(db, found.id)),
+    parent_run_id:
+      found.parent_step_id !== null
+        ? (wq.getRunStep(db, found.parent_step_id)?.run_id ?? null)
+        : null,
+    sub_runs: wq.listRuns(db, { parent_run_id: found.id })
+  }
 }
 
 /** O stream-json do passo, como o Claude Code escreveu; null se o log não existe (ou foi podado). */

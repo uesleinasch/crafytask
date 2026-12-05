@@ -393,4 +393,14 @@ describe('passos', () => {
     expect(tree[0].children[0].children.map((n) => n.id)).toEqual([a1x.id])
     expect(tree[1].children).toEqual([])
   })
+
+  it('filtra as sub-execuções pelos passos da execução pai', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const other = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const step = createRunStep(db, { run_id: run.id, node_id: 'a', node_type: 'membro' })
+    const sub = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: step.id })
+    expect(listRuns(db, { parent_run_id: run.id }).map((r) => r.id)).toEqual([sub.id])
+    expect(listRuns(db, { parent_run_id: other.id })).toEqual([])
+  })
 })

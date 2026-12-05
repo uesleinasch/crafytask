@@ -1161,6 +1161,8 @@ export interface WorkflowRunFilters {
   workflow_id?: number
   team_id?: number
   task_id?: number
+  intake_id?: number
+  parent_run_id?: number
   status?: WorkflowRunStatus[]
   limit?: number
   offset?: number
@@ -1239,6 +1241,8 @@ export interface WorkflowRunStepNode extends WorkflowRunStep {
 
 export interface WorkflowRunDetail extends WorkflowRun {
   steps: WorkflowRunStepNode[]
+  parent_run_id: number | null
+  sub_runs: WorkflowRunSummary[]
 }
 
 export type ClaudeItemSource = 'usuario' | 'projeto' | 'plugin'

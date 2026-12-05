@@ -540,10 +540,14 @@ export function getRun(db: SqliteLike, id: number): WorkflowRun | undefined {
 export function listRuns(db: SqliteLike, filters: WorkflowRunFilters = {}): WorkflowRunSummary[] {
   const where: string[] = []
   const params: SqliteParam[] = []
-  for (const key of ['workflow_id', 'team_id', 'task_id'] as const) {
+  for (const key of ['workflow_id', 'team_id', 'task_id', 'intake_id'] as const) {
     if (filters[key] === undefined) continue
     where.push(`r.${key} = ?`)
     params.push(filters[key])
+  }
+  if (filters.parent_run_id !== undefined) {
+    where.push('r.parent_step_id IN (SELECT id FROM workflow_run_steps WHERE run_id = ?)')
+    params.push(filters.parent_run_id)
   }
   if (filters.status?.length) {
     where.push(`r.status IN (${placeholders(filters.status)})`)
