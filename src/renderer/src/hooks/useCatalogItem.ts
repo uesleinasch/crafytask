@@ -1,21 +1,13 @@
-import { useEffect, useState } from 'react'
+import { notFoundAsNull } from '@renderer/components/workflow/editorSync'
+import { useLiveLoad, type LiveLoad } from './useLiveLoad'
 
 export function useCatalogItem<T>(
   id: number | null,
-  get: (id: number) => Promise<T>
-): T | null | undefined {
-  const [item, setItem] = useState<{ id: number; value: T | null } | null>(null)
-
-  useEffect(() => {
-    if (id === null) return
-    const load = (): void =>
-      void get(id).then(
-        (value) => setItem({ id, value }),
-        () => setItem({ id, value: null })
-      )
-    load()
-    return window.api.onWorkflowsRefresh(load)
-  }, [id, get])
-
-  return item && item.id === id ? item.value : undefined
+  get: (id: number) => Promise<T>,
+  what: string
+): LiveLoad<T | null> {
+  return useLiveLoad(id === null ? null : String(id), () => notFoundAsNull(get(id as number)), {
+    what,
+    on: { workflows: true }
+  })
 }

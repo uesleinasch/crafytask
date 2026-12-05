@@ -22,6 +22,7 @@ import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
+import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
 import {
   CLAUDE_ITEM,
@@ -38,6 +39,7 @@ import {
   CatalogWorkspace,
   ClaudeFileBody,
   ClaudeFileSection,
+  ExternalChangeAlert,
   MarkdownEditor,
   SaveIndicator,
   UsageLink
@@ -110,7 +112,9 @@ export function AgentPage(): React.JSX.Element {
   const discovery = useClaudeDiscovery()
 
   const numericId = param && /^\d+$/.test(param) ? Number(param) : null
-  const byId = useCatalogItem(numericId, getAgent)
+  const item = useCatalogItem(numericId, getAgent, 'o agente')
+  const byId = item.data
+  const [revision, setRevision] = useState(0)
 
   let draft: AgentDraft | undefined
   let claude: ClaudeItem | undefined
@@ -140,7 +144,7 @@ export function AgentPage(): React.JSX.Element {
       <PageContainer>
         {draft && agents && skills ? (
           <AgentEditor
-            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}`}
+            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}:${revision}`}
             agent={draft}
             isNew={param === NEW_ITEM}
             path={claude?.path ?? null}
@@ -149,6 +153,11 @@ export function AgentPage(): React.JSX.Element {
             skills={skills}
             foundSkills={discovery.found.skills}
             usage={draft.id === null ? undefined : usage.get(draft.id)}
+            onReload={(remote) => {
+              if (numericId !== null) item.mutate(remote as Agent)
+              setRevision((n) => n + 1)
+            }}
+            onGone={() => item.mutate(null)}
           />
         ) : (
           <CatalogMissing kind="agents" loading={loading} />
@@ -167,6 +176,8 @@ interface AgentEditorProps {
   skills: AgentSkill[]
   foundSkills: ClaudeItem[]
   usage: AgentUsage | undefined
+  onReload: (remote: AgentDraft) => void
+  onGone: () => void
 }
 
 function AgentEditor({
@@ -177,7 +188,9 @@ function AgentEditor({
   agents,
   skills,
   foundSkills,
-  usage
+  usage,
+  onReload,
+  onGone
 }: AgentEditorProps): React.JSX.Element {
   const { message } = App.useApp()
   const navigate = useNavigate()
@@ -193,22 +206,52 @@ function AgentEditor({
   const editorRef = useRef<TaskNotesEditorHandle>(null)
   const instructions = useRef(agent.instructions)
   const [creating, setCreating] = useState(false)
+  const sync = useCatalogSync<AgentDraft>({
+    initial: agent,
+    local: (base) => ({
+      ...base,
+      name: name.trim(),
+      description,
+      model: model.trim() || null,
+      allowed_tools: tools,
+      skill_ids: skillIds,
+      team_id: teamId
+    }),
+    get: getAgent,
+    update: (id, patch) => window.api.updateAgent(id, patch),
+    save,
+    reload: onReload,
+    gone: onGone
+  })
 
   const persist = (patch: Partial<Omit<Agent, 'id'>>): void => {
-    if (isNew || agent.id === null || readOnly) return
-    void save.track(window.api.updateAgent(agent.id, patch))
+    if (isNew || readOnly) return
+    void sync.write(patch)
   }
 
   const commitName = (): void => {
     const next = name.trim()
     if (isNew) return
-    if (!next) setName(agent.name)
-    else if (next !== agent.name) persist({ name: next })
+    if (!next) setName(sync.base().name)
+    else if (next !== sync.base().name) persist({ name: next })
   }
 
   const commitModel = (value: string): void => {
     const next = value.trim() || null
-    if (next !== agent.model) persist({ model: next })
+    if (next !== sync.base().model) persist({ model: next })
+  }
+
+  const keepMine = async (): Promise<void> => {
+    sync.resolve(true)
+    await editorRef.current?.flushSave()
+    persist({
+      name: name.trim() || sync.base().name,
+      description,
+      model: model.trim() || null,
+      allowed_tools: tools,
+      skill_ids: skillIds,
+      team_id: teamId
+    })
   }
 
   const changeSkills = (next: number[]): void => {
@@ -462,19 +505,29 @@ function AgentEditor({
   return (
     <CatalogLayout
       alert={
-        readOnly && (
-          <Alert
-            type="info"
-            showIcon
-            icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
-            style={{ marginBottom: 12 }}
-            title="Agente do Claude Code · só leitura"
-            description={
-              project
-                ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`
-                : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`
-            }
-          />
+        sync.conflict ? (
+          <div style={{ marginBottom: 12 }}>
+            <ExternalChangeAlert
+              subject="Este agente"
+              onReload={() => sync.resolve(false)}
+              onKeep={() => void keepMine()}
+            />
+          </div>
+        ) : (
+          readOnly && (
+            <Alert
+              type="info"
+              showIcon
+              icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
+              style={{ marginBottom: 12 }}
+              title="Agente do Claude Code · só leitura"
+              description={
+                project
+                  ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`
+                  : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`
+              }
+            />
+          )
         )
       }
       header={
@@ -495,7 +548,7 @@ function AgentEditor({
           onDescription={setDescription}
           onNameCommit={commitName}
           onDescriptionCommit={() => {
-            if (description !== agent.description) persist({ description })
+            if (description !== sync.base().description) persist({ description })
           }}
           actions={actions}
         />
@@ -514,12 +567,13 @@ function AgentEditor({
               markdown={agent.instructions}
               placeholder="Escreva as instruções: o papel do agente, como trabalhar e como responder. Digite / para ver os blocos."
               onChange={() => {
-                if (!isNew) save.markDirty()
+                if (isNew) return
+                sync.edited()
+                save.markDirty()
               }}
               onSave={async (markdown) => {
                 instructions.current = markdown
-                if (!isNew && agent.id !== null)
-                  await save.track(window.api.updateAgent(agent.id, { instructions: markdown }))
+                if (!isNew) await sync.write({ instructions: markdown }, true)
               }}
             />
           )}

@@ -114,6 +114,14 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   caminho para copiar e **Abrir pasta** (`claude:showItem`, abre o gerenciador de arquivos com o
   arquivo marcado). O CrafyTask não copia o texto para o banco: o Claude Code lê o arquivo na hora de
   rodar. Os dois canais só aceitam arquivos que a busca do Claude Code acha.
+- **Mudança de fora** (MCP `manage_agents`, outra janela): a cada `workflows:refresh` a tela relê o
+  agente ou a skill e compara com a última versão gravada, sem as datas (`useCatalogSync`, sobre
+  `useRemoteChanges` e `sameCatalogItem`). Sem edição pendente (campo sendo digitado ou corpo ainda
+  não gravado), recarrega sozinha; com edição pendente, para de gravar e mostra acima do cabeçalho o
+  aviso "Este agente…" / "Esta skill mudou fora desta tela…", com "Manter as minhas" e "Carregar a
+  versão nova". Enquanto o aviso está aberto, sair da tela não grava. Item excluído por fora leva a
+  "Agente não encontrado" / "Skill não encontrada". Falha ao ler o arquivo do Claude Code mostra
+  `LoadErrorAlert` com Tentar de novo.
 - Abaixo de `lg`, a lateral desce para baixo do editor.
 
 Na Configuração, o campo **Time** (`TeamSelect`: Global ou um time, com o ponto de cor) grava

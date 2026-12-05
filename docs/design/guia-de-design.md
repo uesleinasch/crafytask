@@ -1023,7 +1023,7 @@ Concluída e Só marcada.
   (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
   de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
   com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
-  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
   selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,

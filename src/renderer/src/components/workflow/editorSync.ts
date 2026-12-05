@@ -44,6 +44,15 @@ export function sameData(a: unknown, b: unknown): boolean {
   )
 }
 
+const withoutStamps = (item: object): object => ({
+  ...item,
+  created_at: undefined,
+  updated_at: undefined
+})
+
+export const sameCatalogItem = (a: object, b: object): boolean =>
+  sameData(withoutStamps(a), withoutStamps(b))
+
 export type RemoteDecision = 'nada' | 'recarregar' | 'conflito' | 'sumiu'
 
 export function remoteDecision<T>(
