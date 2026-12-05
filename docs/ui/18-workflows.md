@@ -94,8 +94,7 @@ pasta, modelo, permissão e limite por passo. Com uma execução do workflow em 
 botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
 total" a cada vez. `Ctrl+Enter` roda.
 
-A tela da execução (`/workflows/runs/:id`) ainda não tem rota: até lá, abrir uma execução mostra o
-shell vazio.
+A execução criada abre em `/workflows/runs/:id` (abaixo).
 
 ## Editor (`pages/WorkflowEditorPage.tsx`)
 
@@ -165,6 +164,49 @@ Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do 
 organograma" no menu do nó Membro (W18); "Mudar gatilho" no menu do Início e a seção Gatilho das
 opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
 campo); o modelo da Condição por IA (o tipo não guarda modelo).
+
+## Execução (`pages/WorkflowRunPage.tsx`)
+
+Protótipo `#execucao`. Os dados vêm de `hooks/useWorkflowRun.ts`: `workflowRun:get` (a run, a árvore
+de passos de `runStepTree`, as sub-execuções disparadas pelos membros e a execução pai), relido a cada
+evento `workflow:runEvent` sem texto; o log do passo aberto vem de `workflowRun:log` e é relido quando
+chega texto novo dele. As regras de tela são puras em `components/workflow/runView.ts` (testado):
+estado de cada nó, caminho percorrido, "volta N de M" no laço, o laço que pausou e a saída dele,
+contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre
+`shared/claudeStream.ts`).
+
+- **Cabeçalho**: voltar para Execuções, trilha com o workflow, "Execução #id" e o estado; origem
+  (Manual, Agenda, Task, MCP, Time, ou "Sub-execução de #id" para a run que um membro disparou), a
+  task, a posição no recebimento ("2 de 3, em cadeia") e "Próxima"; início, duração (corre enquanto
+  roda), custo (com o teto do time, em `warning` a partir de 80%), delegações e nível contra os
+  limites do time, sessões. Ações: Cancelar (com confirmação) enquanto está na fila, rodando ou
+  pausada; Rodar de novo com a mesma entrada (pede confirmação com acesso total; desligado na
+  sub-execução) quando acabou; Abrir workflow.
+- **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
+  saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
+  comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no
+  app); gasto perto do teto; limite de delegações atingido; cancelada.
+- **Canvas**: o mesmo `WfCanvas`, só leitura, com o grafo guardado na run (`graph_snapshot`). Cada
+  nó leva o chip de estado sobre a borda (Ok, Rodando, Pausada no limite, Falhou…), a borda na cor
+  do estado quando não é ok e, no corpo, o que aconteceu: modelo usado, sessão (4 caracteres e nova,
+  continua ou bifurcada), "Delegou a …", delegações recusadas e volta, duração e custo em mono. O
+  que não chegou fica tracejado e esmaecido, com as linhas do editor. A ligação percorrida fica mais
+  grossa. Clicar num nó abre o último passo dele.
+- **Passos** (à direita a partir de 1200 px, abaixo do canvas antes disso): lista com estado,
+  título, volta e ramo da Condição, duração e custo. As delegações ficam em árvore sob o passo do
+  membro (recolhíveis), com a recusada (`CircleSlash`, "recusada") no meio delas, e as
+  sub-execuções abrem a tela delas. O passo aberto mostra Delegado por (com o nível), agente,
+  modelo, sessão (Abrir no terminal e Copiar comando), custo e as abas Log (ao vivo enquanto roda),
+  Prompt (Instrução na delegação; o prompt já com as variáveis trocadas) e Saída; a aba escolhida
+  vale para o próximo passo aberto. A recusada mostra o motivo; ela é um passo `recusada` gravado
+  pelo runner, fora da contagem do limite de delegações.
+- **Abrir no terminal**: abre o terminal embutido da task da execução (ou do projeto do workflow) e
+  roda `cd <pasta do workflow> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
+- Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
+
+Ainda não: o botão Configurar no aviso de teto e o nome do time como link para a tela do time
+(chegam com a tela de Times, W17); o teto de gasto por passo do protótipo (o workflow não tem esse
+campo). "Copiar comando" no aviso de falha só aparece quando o erro é de login.
 
 ## Sidebar
 

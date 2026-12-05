@@ -25,10 +25,10 @@ import type {
   WorkflowStepStatus,
   WorkflowUsage
 } from '@shared/types'
+import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
 import type { SqliteLike, SqliteParam } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 
-export const RUN_RETENTION_DAYS = 7
 export const DEFAULT_STEP_TIMEOUT_SECONDS = 30 * 60
 
 // team_id e member_id ficam sem FOREIGN KEY: agent_teams e team_members ainda não existem quando
@@ -540,10 +540,14 @@ export function getRun(db: SqliteLike, id: number): WorkflowRun | undefined {
 export function listRuns(db: SqliteLike, filters: WorkflowRunFilters = {}): WorkflowRunSummary[] {
   const where: string[] = []
   const params: SqliteParam[] = []
-  for (const key of ['workflow_id', 'team_id', 'task_id'] as const) {
+  for (const key of ['workflow_id', 'team_id', 'task_id', 'intake_id'] as const) {
     if (filters[key] === undefined) continue
     where.push(`r.${key} = ?`)
     params.push(filters[key])
+  }
+  if (filters.parent_run_id !== undefined) {
+    where.push('r.parent_step_id IN (SELECT id FROM workflow_run_steps WHERE run_id = ?)')
+    params.push(filters.parent_run_id)
   }
   if (filters.status?.length) {
     where.push(`r.status IN (${placeholders(filters.status)})`)
@@ -653,7 +657,7 @@ export function prunableRuns(
 
 // ===================== PASSOS =====================
 
-const ENDED_STEP_STATUSES: WorkflowStepStatus[] = ['ok', 'falhou', 'cancelada']
+const ENDED_STEP_STATUSES: WorkflowStepStatus[] = ['ok', 'falhou', 'cancelada', 'recusada']
 
 export function getRunStep(db: SqliteLike, id: number): WorkflowRunStep | undefined {
   return db.prepare('SELECT * FROM workflow_run_steps WHERE id = ?').get(id) as
@@ -670,7 +674,7 @@ export function listRunSteps(db: SqliteLike, runId: number): WorkflowRunStep[] {
 export function countDelegations(db: SqliteLike, runId: number): number {
   const row = db
     .prepare(
-      "SELECT COUNT(*) AS n FROM workflow_run_steps WHERE run_id = ? AND node_type = 'delegacao'"
+      "SELECT COUNT(*) AS n FROM workflow_run_steps WHERE run_id = ? AND node_type = 'delegacao' AND status != 'recusada'"
     )
     .get(runId) as { n: number }
   return row.n
@@ -728,6 +732,16 @@ export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowR
     sets.push('ended_at = CURRENT_TIMESTAMP')
   }
   db.prepare(`UPDATE workflow_run_steps SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+export function recordRefusedDelegation(
+  db: SqliteLike,
+  input: Omit<CreateWorkflowRunStepInput, 'node_type'>,
+  reason: string
+): WorkflowRunStep {
+  const step = createRunStep(db, { ...input, node_type: 'delegacao' })
+  updateRunStep(db, step.id, { status: 'recusada', error: reason })
+  return getRunStep(db, step.id) as WorkflowRunStep
 }
 
 /** Passos em árvore: os filhos (delegação) ficam sob o passo pai, na ordem de criação. */

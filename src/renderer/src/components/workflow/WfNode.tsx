@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Tooltip, Typography } from 'antd'
 import { Handle } from '@xyflow/react'
 import {
@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleSlash,
   CircleX,
+  Coins,
   Cpu,
   Forward,
   Info,
@@ -15,15 +16,21 @@ import {
   Lock,
   MessagesSquare,
   Puzzle,
+  Repeat,
   Sparkles,
+  Timer,
   TriangleAlert,
   X,
   type LucideIcon
 } from 'lucide-react'
 import type { Agent, AgentSkill, Team, TeamMember, Workflow, WorkflowNode } from '@shared/types'
 import type { WorkflowIssue } from '@shared/workflowGraph'
+import { useThemeSettings } from '@renderer/theme/themeSettings'
 import type { HandleSides } from './WfCanvas'
-import { workflowTriggers, acceptsTask } from './workflowCentral'
+import { RunStateChip } from './RunStateChip'
+import { RUN_STATES } from './runStateMeta'
+import { formatSeconds, type NodeRun } from './runView'
+import { workflowTriggers, acceptsTask, formatUsd } from './workflowCentral'
 import { NODE_ICONS, SESSION_LABELS, TRIGGER_ICONS } from './workflowIcons'
 import {
   NODE_LABELS,
@@ -71,7 +78,7 @@ function Row({
   return tip ? <Tooltip title={tip}>{row}</Tooltip> : row
 }
 
-function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
+function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): ReactNode[] {
   const rows: ReactNode[] = []
   const add = (key: string, el: ReactNode): void => {
     rows.push(<div key={key}>{el}</div>)
@@ -120,7 +127,8 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
         <Row icon={CircleX} text="Sem membro" tone="error" />
       )
     )
-  if (isStep(node)) {
+  if (runFacts) rows.push(...runFacts)
+  if (isStep(node) && !runFacts) {
     const m = effectiveModel(node, {
       agent: agent?.model,
       workflow: view.workflow.default_model,
@@ -128,7 +136,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
     })
     add('md', <Row icon={Cpu} text={`${m.model} · ${m.from}`} />)
   }
-  if (member) {
+  if (member && !runFacts) {
     const below = view.members.filter((m) => m.reports_to_member_id === member.id).length
     add('ss', <Row icon={MessagesSquare} text="Sessão própria do membro" />)
     add(
@@ -140,7 +148,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
       )
     )
   }
-  const session = view.sessions.get(node.id)
+  const session = runFacts ? undefined : view.sessions.get(node.id)
   if (session) {
     const s = session.opens
       ? { icon: MessagesSquare, label: 'Abre a sessão' }
@@ -181,7 +189,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
         </div>
       )
   }
-  if (node.type === 'instrucao')
+  if (node.type === 'instrucao' && !runFacts)
     add(
       'pr',
       <Typography.Paragraph
@@ -212,27 +220,113 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
   return rows
 }
 
+const SESSION_RUN = { nova: 'nova', continuar: 'continua', bifurcar: 'bifurcada' } as const
+
+function runRows(run: NodeRun, view: WfView): ReactNode[] {
+  const rows: ReactNode[] = []
+  if (run.model) rows.push(<Row key="md" icon={Cpu} text={run.model} />)
+  if (run.session)
+    rows.push(
+      <Row
+        key="se"
+        icon={MessagesSquare}
+        text={`sessão ${run.session.id.slice(0, 4)}${run.session.mode ? ` · ${SESSION_RUN[run.session.mode]}` : ''}`}
+        tip={run.session.id}
+      />
+    )
+  const roles = (run.delegatedTo ?? []).map(
+    (id) => view.members.find((m) => m.id === id)?.role ?? `membro ${id}`
+  )
+  if (roles.length)
+    rows.push(<Row key="dg" icon={Forward} text={`Delegou a ${roles.join(', ')}`} />)
+  if (run.refused)
+    rows.push(
+      <Row
+        key="rc"
+        icon={CircleSlash}
+        text={`${run.refused} ${run.refused === 1 ? 'delegação recusada' : 'delegações recusadas'}`}
+      />
+    )
+  return rows
+}
+
+const RUN_CHIP_LABELS: Partial<Record<NodeRun['state'], string>> = {
+  ok: 'Ok',
+  pausada: 'Pausada no limite'
+}
+
+function RunFacts({ run }: { run: NodeRun }): React.JSX.Element | null {
+  if (run.iteration === 0 && run.seconds === null && run.costUsd === 0) return null
+  return (
+    <div className="ct-wf-node-run ct-wf-mono">
+      {run.iteration > 0 && (
+        <span>
+          <Repeat {...ICON} />
+          volta {run.iteration + 1}
+        </span>
+      )}
+      {run.seconds !== null && (
+        <span>
+          <Timer {...ICON} />
+          {formatSeconds(run.seconds)}
+        </span>
+      )}
+      {run.costUsd > 0 && (
+        <span>
+          <Coins {...ICON} />
+          {formatUsd(run.costUsd)}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function WfNodeCard({
   node,
   selected,
   sides,
-  view
+  view,
+  run
 }: {
   node: WorkflowNode
   selected: boolean
   sides: HandleSides
   view: WfView
+  run?: NodeRun
 }): React.JSX.Element {
+  const { mode } = useThemeSettings()
   const Icon = NODE_ICONS[node.type]
   const issues = view.issues.filter((i) => i.node_id === node.id)
   const error = issues.some((i) => i.level === 'erro')
   const title = nodeTitle(node)
-  const state = error ? ' · com erro' : issues.length ? ' · com aviso' : ''
+  const state = run
+    ? ` · ${RUN_STATES[run.state].label}`
+    : error
+      ? ' · com erro'
+      : issues.length
+        ? ' · com aviso'
+        : ''
+  const runClass = run
+    ? run.state === 'nao_chegou'
+      ? ' pending'
+      : run.state === 'ok'
+        ? ' run ok'
+        : ' run'
+    : ''
+  const runStyle = run
+    ? ({ '--ct-wf-state': RUN_STATES[run.state].colors[mode].fg } as CSSProperties)
+    : undefined
   return (
     <div
-      className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}`}
+      className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}${runClass}`}
+      style={runStyle}
       aria-label={`${NODE_LABELS[node.type]}: ${title}${state}`}
     >
+      {run && run.state !== 'nao_chegou' && (
+        <span className="ct-wf-node-state">
+          <RunStateChip status={run.state} label={RUN_CHIP_LABELS[run.state]} />
+        </span>
+      )}
       {node.type !== 'inicio' && <Handle type="target" position={sides.target} />}
       <div className="ct-wf-node-head">
         <span className="ct-wf-ico">
@@ -264,7 +358,14 @@ export function WfNodeCard({
             <Handle type="source" id={out} position={sides.source} />
           </div>
         ))}
-      <div className="ct-wf-node-body">{nodeRows(node, view)}</div>
+      <div className="ct-wf-node-body">
+        {nodeRows(
+          node,
+          view,
+          run && run.state !== 'nao_chegou' && isStep(node) ? runRows(run, view) : undefined
+        )}
+        {run && <RunFacts run={run} />}
+      </div>
       {node.type !== 'fim' && node.type !== 'condicao' && (
         <Handle type="source" position={sides.source} className="ct-wf-main-out" />
       )}

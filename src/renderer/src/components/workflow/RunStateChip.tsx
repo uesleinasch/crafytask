@@ -1,10 +1,15 @@
 import { theme } from 'antd'
-import type { WorkflowRunStatus } from '@shared/types'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { chipStyle } from '@renderer/components/chips/chipStyle'
-import { RUN_STATES } from './runStateMeta'
+import { RUN_STATES, type RunChipState } from './runStateMeta'
 
-export function RunStateChip({ status }: { status: WorkflowRunStatus }): React.JSX.Element {
+export function RunStateChip({
+  status,
+  label: override
+}: {
+  status: RunChipState
+  label?: string
+}): React.JSX.Element {
   const { token } = theme.useToken()
   const { mode } = useThemeSettings()
   const { label, icon: Icon, colors } = RUN_STATES[status]
@@ -12,7 +17,7 @@ export function RunStateChip({ status }: { status: WorkflowRunStatus }): React.J
   return (
     <span style={chipStyle(fg, bg, 'transparent', token.borderRadiusSM)}>
       <Icon size={13} strokeWidth={2} aria-hidden />
-      {label}
+      {override ?? label}
       {status === 'rodando' && (
         <span
           aria-hidden

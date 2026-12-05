@@ -42,7 +42,7 @@ function runView(detail: WorkflowRunDetail, runRoute: (id: number) => string): u
     iteration: step.iteration,
     status: step.status,
     model: step.model,
-    instruction: step.instruction,
+    instruction: step.node_type === 'delegacao' ? step.instruction : undefined,
     output: step.output,
     error: step.error,
     cost_usd: step.cost_usd,

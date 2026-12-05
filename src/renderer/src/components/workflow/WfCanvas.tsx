@@ -110,7 +110,10 @@ const SIDES: Record<Orientation, HandleSides> = {
 }
 
 type FlowNode = Node<{ node: WorkflowNode }, 'wf'>
-type FlowEdge = Edge<{ output?: WorkflowBranch; maxLoops?: number }, 'wf'>
+type FlowEdge = Edge<
+  { output?: WorkflowBranch; maxLoops?: number; note?: string; taken?: boolean },
+  'wf'
+>
 
 function WfFlowNode({ data, selected }: NodeProps<FlowNode>): React.JSX.Element {
   const { renderNode, orientation } = useCanvas()
@@ -139,7 +142,7 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
   const label = loop ? (
     <>
       <Repeat {...ICON} />
-      até {props.data?.maxLoops}×
+      {props.data?.note ?? `até ${props.data?.maxLoops}×`}
     </>
   ) : output ? (
     <>
@@ -149,7 +152,14 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
   ) : null
   return (
     <>
-      <BaseEdge id={props.id} path={path} className={loop ? 'ct-wf-loop' : undefined} />
+      <BaseEdge
+        id={props.id}
+        path={path}
+        className={
+          [loop ? 'ct-wf-loop' : '', props.data?.taken ? 'ct-wf-taken' : ''].join(' ').trim() ||
+          undefined
+        }
+      />
       {label && (
         <EdgeLabelRenderer>
           <button
@@ -215,6 +225,8 @@ export interface WfCanvasProps {
   menu?: (target: CanvasTarget) => MenuProps | null
   apiRef?: RefObject<WfCanvasApi | null>
   emptyHint?: string
+  loopLabels?: Record<string, string>
+  takenEdges?: Record<string, boolean>
 }
 
 export function WfCanvas(props: WfCanvasProps): React.JSX.Element {
@@ -240,7 +252,9 @@ function CanvasInner({
   acceptsSkill,
   menu,
   apiRef,
-  emptyHint
+  emptyHint,
+  loopLabels,
+  takenEdges
 }: WfCanvasProps): React.JSX.Element {
   const { mode } = useThemeSettings()
   const flow = useReactFlow()
@@ -324,11 +338,16 @@ function CanvasInner({
         source: e.source,
         target: e.target,
         sourceHandle: e.output ?? null,
-        data: { output: e.output, maxLoops: e.max_loops },
+        data: {
+          output: e.output,
+          maxLoops: e.max_loops,
+          note: loopLabels?.[e.id],
+          taken: takenEdges?.[e.id]
+        },
         selected: selection?.kind === 'edge' && selection.id === e.id,
         deletable: false
       })),
-    [graph.edges, selection]
+    [graph.edges, selection, loopLabels, takenEdges]
   )
 
   const onNodesChange = useCallback(

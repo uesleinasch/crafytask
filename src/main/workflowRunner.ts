@@ -33,7 +33,7 @@ import {
   type ClaudeStepInput,
   type StepSession
 } from './claudeArgs'
-import { createClaudeStreamParser, type ClaudeStreamEvent } from './claudeStream'
+import { createClaudeStreamParser, type ClaudeStreamEvent } from '@shared/claudeStream'
 import { workflowDb } from './database'
 import {
   canDelegateBelow,
@@ -418,6 +418,7 @@ async function runStep(
     node_type: node.type,
     member_id: member?.id ?? null,
     depth: ctx.baseDepth,
+    instruction: req.prompt,
     iteration: req.iteration,
     model: resolveModel({
       node: node.model,
@@ -591,9 +592,29 @@ export async function delegateToMember(
     busy: tree.busy.has(caller.stepId),
     blocked: !tree.delegates.has(caller.stepId)
   })
-  if (refusal) throw new Error(refusal)
-  const target = findReport(ctx.members, caller.memberId as number, ref) as TeamMember
   const parent = wq.getRunStep(db, caller.stepId)
+  if (refusal) {
+    const refused = wq.recordRefusedDelegation(
+      db,
+      {
+        run_id: ctx.run.id,
+        node_id: parent?.node_id ?? null,
+        member_id:
+          caller.memberId !== null
+            ? (findReport(ctx.members, caller.memberId, ref)?.id ?? null)
+            : null,
+        parent_step_id: caller.stepId,
+        delegated_by_member_id: caller.memberId,
+        depth: caller.depth + 1,
+        instruction,
+        iteration: parent?.iteration ?? 0
+      },
+      refusal
+    )
+    emit({ run_id: ctx.run.id, status: 'rodando', step_id: refused.id })
+    throw new Error(refusal)
+  }
+  const target = findReport(ctx.members, caller.memberId as number, ref) as TeamMember
   const agent = target.agent_id != null ? (wq.getAgent(db, target.agent_id) ?? null) : null
   const previous = tree.sessions[target.id]
   const session: StepSession = previous

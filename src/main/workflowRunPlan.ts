@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { AgentSkill, WorkflowRunStatus } from '@shared/types'
+import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
 
-export const MAX_CONCURRENT_RUNS = 2
 export const SKILL_PLUGIN_NAME = 'crafytask'
 
 export interface QueuedRun {
