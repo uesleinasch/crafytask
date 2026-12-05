@@ -148,6 +148,7 @@ no guia de design §7. Itens e rotas em `navigation.ts`:
 | Organizar | Contextos e tags | `Tags` | `/contexts` (e `/tags`) | — |
 | Conhecimento | Cadernos | `NotebookTabs` | `/notebooks` | — |
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
+| Automação | Times | `UsersRound` | `/teams` (e `/teams/:id`) | — |
 | Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas esperando você |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
@@ -218,6 +219,8 @@ acento e caixa (`paletteCommands.ts`, testado).
 | `/calendar` | Calendário | [04](04-calendario.md) | sim |
 | `/notebooks` | Cadernos | [17](17-cadernos.md) | sim |
 | `/workflows` | Central de Workflows | [18](18-workflows.md) | sim |
+| `/teams` | Times | [19](19-times.md) | sim |
+| `/teams/:id` | Tela do time | [19](19-times.md) | sim |
 | `/projects` | Projetos | [05](05-projetos.md) | sim |
 | `/project/:id` | Detalhe do projeto | [05](05-projetos.md) | sim |
 | `/horizons` | Horizontes GTD | [06](06-horizontes.md) | sim |

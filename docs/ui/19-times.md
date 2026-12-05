@@ -11,7 +11,7 @@ Os dados vêm de `useTeams` (`team:list`, relido em `workflows:refresh` e nos ev
 - **Card**: ponto de cor, nome (link, reticências e dica), estado da fila (`TeamQueueChip`), `⋯`;
   Líder (`Crown`, cargo · agente, ou "Sem organograma"), Membros, Tarefas (link para a aba Tarefas,
   ou "Nenhuma"), Entrada (a cadeia de workflows ligados, com a lista numerada na dica), Fila (`#id`
-  da tarefa em curso, que abre a tarefa, ou "Vazia") e o custo de 7 dias no rodapé.
+  da tarefa em curso, que abre a tarefa; "N na fila" quando há execução ativa sem tarefa; senão "Vazia") e o custo de 7 dias no rodapé.
 - **Tabela**: Time e Fila sempre; Líder a partir de `lg`; Membros, Em curso a partir de `xl`;
   Entrada a partir de `md` (o primeiro workflow e `+N`, a lista na dica); 7 dias a partir de `xxl`.
 - `⋯` e clique direito (card e linha): Abrir organograma, Tarefas, Entrada, Fila (abrem a tela do
@@ -27,8 +27,9 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
 
 ## Tela do time (`/teams/:id`)
 
-- Cabeçalho: "Times" (volta à lista), ponto de cor, nome editável no lugar (fica vermelho vazio e
-  não salva assim), estado da fila a 8 px do nome, indicador de salvo, **Salvar** (Ctrl+S; texto só
+- Cabeçalho: "Times" (volta à lista), ponto de cor, nome editável no lugar (o campo acompanha o
+  tamanho do texto, classe `ct-autow`; fica vermelho vazio e não salva assim), estado da fila a 8 px
+  do nome, indicador de salvo, **Salvar** (Ctrl+S; texto só
   a partir de `xl`) e `⋯` (Ver workflows do time, Excluir time…).
 - Salvar é automático 1,5 s depois da última mudança e ao sair da tela (`team:update` com o time
   inteiro), como no editor de workflow.
@@ -54,5 +55,6 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
 
 - Item **Times** (`UsersRound`) no grupo Automação, acima de Workflows; `/teams/:id` mantém o item
   marcado e o título "Time".
-- Ctrl+K: "Ir para Times" e um item "Time <nome>" por time (grupo Times).
+- Ctrl+K: "Ir para Times" e, por time, "Time <nome> · organograma", "· tarefas" e "· fila"
+  (grupo Times), cada um abrindo a aba.
 - `open_in_app` do MCP aceita `screen: teams`.

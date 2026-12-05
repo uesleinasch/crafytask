@@ -219,7 +219,7 @@ em lote depois da W16, da W20 e da W22.
 | W15 Execução ao vivo (#1076)                         | Tela da execução, estados, pausa no laço, delegação                                                 | W.17–W.20 |
 | W16 Aba Execuções e StatusBar (#1077)                | Tabela de execuções com filtros, StatusBar, paleta, contador na sidebar; conferir Workflows         | W.21–W.23 |
 | W17 Times e configuração (#1078)                     | Item Times, lista, tela do time com abas, aba Configuração                                          | W.24–W.27 |
-| W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro                                                         | W.28–W.29 |
+| W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro, Desfazer e Refazer                                     | W.28–W.29 |
 | W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |
 | W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37 |
 | W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
