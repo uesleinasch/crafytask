@@ -1,6 +1,12 @@
+import { useEffect, useState } from 'react'
 import { Grid, Tooltip, theme } from 'antd'
-import { Info, Plug } from 'lucide-react'
+import { Info, Plug, Waypoints } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  activeRunCounts,
+  type ActiveRunCounts
+} from '@renderer/components/workflow/workflowCentral'
+import { ACTIVE_RUN } from '@renderer/components/workflow/runView'
 import {
   describeIntegration,
   describeMcp,
@@ -54,6 +60,60 @@ function StatusItem({ view, dot = true }: { view: StatusView; dot?: boolean }): 
   return view.tooltip ? <Tooltip title={view.tooltip}>{content}</Tooltip> : content
 }
 
+function RunsStatus(): React.JSX.Element | null {
+  const { token } = theme.useToken()
+  const navigate = useNavigate()
+  const [counts, setCounts] = useState<ActiveRunCounts | null>(null)
+
+  useEffect(() => {
+    const load = (): void =>
+      void window.api
+        .listWorkflowRuns({ status: ACTIVE_RUN })
+        .then((runs) => setCounts(activeRunCounts(runs)))
+        .catch((error) => console.error('Falha ao contar as execuções:', error))
+    load()
+    const offRefresh = window.api.onWorkflowsRefresh(load)
+    const offRun = window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) load()
+    })
+    return () => {
+      offRefresh()
+      offRun()
+    }
+  }, [])
+
+  if (!counts || counts.rodando + counts.pausada + counts.fila === 0) return null
+  const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' } as const
+  const parts = [
+    { n: counts.rodando, label: 'rodando' },
+    { n: counts.pausada, label: counts.pausada === 1 ? 'pausada' : 'pausadas' },
+    { n: counts.fila, label: 'na fila' }
+  ].filter((p) => p.n > 0)
+  const open = (): void => void navigate('/workflows?tab=runs')
+
+  return (
+    <Tooltip title="Abrir execuções">
+      <span
+        role="link"
+        tabIndex={0}
+        onClick={open}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') open()
+        }}
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
+      >
+        <Waypoints size={12} strokeWidth={1.75} aria-hidden />
+        {parts.map((p, i) => (
+          <span key={p.label}>
+            {i > 0 && ' · '}
+            <span style={mono}>{p.n}</span> {p.label}
+          </span>
+        ))}
+      </span>
+    </Tooltip>
+  )
+}
+
 export function StatusBar(): React.JSX.Element {
   const { token } = theme.useToken()
   const location = useLocation()
@@ -64,7 +124,7 @@ export function StatusBar(): React.JSX.Element {
   return (
     <footer
       role="status"
-      aria-label="Estado das integrações"
+      aria-label="Estado das integrações e das execuções"
       style={{
         height: 28,
         flex: 'none',
@@ -89,6 +149,7 @@ export function StatusBar(): React.JSX.Element {
           <StatusItem view={describeMcp(snapshot.mcp)} dot={false} />
         </span>
       )}
+      <RunsStatus />
       {wide && (
         <Tooltip title="Para sair de vez, use Sair no ícone da bandeja.">
           <span
