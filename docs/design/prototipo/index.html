@@ -963,8 +963,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${d.project ? html`<${ProjectLabel} id=${d.project} />` : html`<span><${I.FolderOutlined} /> Sem projeto</span>`}
       <//>
       <${PropPill} label="Time" muted=${!dTeam} content=${html`<${Flex} vertical gap=${8}>
-          <${Select} allowClear placeholder="Sem time" value=${d.team || undefined} onChange=${v => set({ team: v || null })} style=${{ width: '100%' }} aria-label="Time"
-            options=${WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` }))} />
+          <${Select} showSearch allowClear placeholder="Sem time" value=${d.team || undefined} onChange=${v => set({ team: v || null })} optionFilterProp="title" style=${{ width: '100%' }} aria-label="Time"
+            options=${WF_TEAMS.map(t => ({ value: t.id, title: t.name, label: html`<${TeamLabel} id=${t.id} />` }))} />
           <${Text} type="secondary" style=${{ fontSize: 12 }}>Opcional. Ao criar, a tarefa entra na fila do time e os workflows de entrada dele rodam com ela.<//>
         <//>`}>
         ${dTeam ? html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, maxWidth: 200 }}><span className="ct-dot" style=${{ background: dTeam.color }}></span><span className="ct-ellipsis" title=${dTeam.name}>${dTeam.name}</span></span>` : html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><${Lu} n="UsersRound" /> Sem time</span>`}
@@ -7548,7 +7548,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   const orgTops = g => g.nodes.filter(x => !g.edges.some(e => e.to === x.id)).map(x => x.id);
   const orgDescendants = (edges, id) => { const out = new Set(); const q = [id]; while (q.length) { const c = q.shift(); edges.filter(e => e.from === c).forEach(e => { if (!out.has(e.to)) { out.add(e.to); q.push(e.to); } }); } return out; };
-  function orgValidate(g, leader) {
+  function orgValidate(g, leader, maxDepth) {
     const out = [];
     if (!g.nodes.length) return out;
     if (!leader) out.push({ level: 'erro', node: null, text: 'O time não tem líder: use Tornar líder em um membro.' });
@@ -7560,6 +7560,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       if (!(n.title || '').trim()) out.push({ level: 'erro', node: n.id, text: 'O cargo está vazio.' });
       if (n.canDelegate && !g.edges.some(e => e.from === n.id)) out.push({ level: 'aviso', node: n.id, text: 'Pode delegar, mas ninguém responde a ele.' });
     });
+    let levels = 0; const walk = (id, k, seen) => { if (seen.has(id)) return; seen.add(id); levels = Math.max(levels, k); g.edges.filter(e => e.from === id).forEach(e => walk(e.to, k + 1, seen)); };
+    orgTops(g).forEach(t => walk(t, 0, new Set()));
+    if (maxDepth && levels > maxDepth) out.push({ level: 'aviso', node: null, text: 'O organograma tem ' + levels + ' níveis abaixo do líder, mas a delegação vai até ' + maxDepth + ': quem está abaixo do nível ' + maxDepth + ' nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.' });
     return out;
   }
 
@@ -7718,7 +7721,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const checkpoint = () => { const snap = { g: gRef.current, l: lRef.current }; setPast(p => p.concat([snap]).slice(-50)); setFuture([]); };
     const undo = () => { if (!past.length) return; const prev = past[past.length - 1]; setFuture(f => [{ g: gRef.current, l: lRef.current }].concat(f)); setPast(p => p.slice(0, -1)); setGraphRaw(prev.g); setLeaderRaw(prev.l); setSave('dirty'); };
     const redo = () => { if (!future.length) return; const nx = future[0]; setPast(p => p.concat([{ g: gRef.current, l: lRef.current }])); setFuture(f => f.slice(1)); setGraphRaw(nx.g); setLeaderRaw(nx.l); setSave('dirty'); };
-    const problems = useMemo(() => orgValidate(graph, leader), [graph, leader]);
+    const problems = useMemo(() => orgValidate(graph, leader, team.maxDepth), [graph, leader, team.maxDepth]);
     const errs = problems.filter(p => p.level === 'erro');
     const view = useMemo(() => ({ nodes: graph.nodes.map(n => ({ ...n, leader: !graph.edges.some(e => e.to === n.id), sole: orgTops(graph).length === 1, subs: graph.edges.filter(e => e.from === n.id).length })), edges: graph.edges }), [graph, leader]);
     const byTitle = id => (gRef.current.nodes.find(n => n.id === id) || {}).title || 'membro';
