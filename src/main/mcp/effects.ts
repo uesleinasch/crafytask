@@ -26,7 +26,7 @@ interface WriteEffectDeps {
   releaseTasks: (taskIds: number[]) => void
   disposeProjectTerminals: (projectIds: number[]) => void
   recordHistory: (taskId: number, summary: string) => void
-  showNotification: (title: string, body: string, taskId?: number) => void
+  showNotification: (title: string, body: string, route?: string) => void
   navigate: (route: string) => void
 }
 
@@ -97,7 +97,11 @@ function ready(): WriteEffectDeps {
 }
 
 export function notifyUser(title: string, body: string, taskId?: number): void {
-  ready().showNotification(title, body, taskId)
+  ready().showNotification(title, body, taskId === undefined ? undefined : `/task/${taskId}`)
+}
+
+export function notifyAt(title: string, body: string, route: string): void {
+  ready().showNotification(title, body, route)
 }
 
 export function navigateApp(route: string): void {

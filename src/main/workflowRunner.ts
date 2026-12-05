@@ -28,7 +28,7 @@ import type {
 import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
 import { effectiveWorkingDir } from '@shared/workingDir'
-import { resolveModel, validateWorkflowGraph } from '@shared/workflowGraph'
+import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/workflowGraph'
 import {
   buildClaudeArgs,
   canDelegate,
@@ -51,7 +51,7 @@ import {
 } from './delegationRules'
 import { stepTokens, type StepIdentity } from './mcp/auth'
 import { readMcpConfig } from './mcp/store'
-import { broadcastRefresh, changeTaskStatus, notifyUser } from './mcp/effects'
+import { broadcastRefresh, changeTaskStatus, notifyAt, notifyUser } from './mcp/effects'
 import { isMcpRunning } from './mcp/transport'
 import {
   CHAIN_BROKEN,
@@ -59,6 +59,7 @@ import {
   closeInterruptedRuns,
   followIntake,
   followQueueCancel,
+  runRoute,
   type IntakeEffects
 } from './teamIntake'
 import { getTeam, listMembers } from './teamQueries'
@@ -260,7 +261,7 @@ export function workflowGraphError(graph: WorkflowGraph, teamId: number | null):
   const db = workflowDb()
   const issue = validateWorkflowGraph(graph, {
     teamId,
-    agentIds: wq.listAgents(db).map((a) => a.id),
+    agentIds: visibleAgentIds(wq.listAgents(db), teamId),
     memberIds: teamId == null ? [] : listMembers(db, teamId).map((m) => m.id)
   }).find((i) => i.level === 'erro')
   return issue?.message ?? null
@@ -959,10 +960,11 @@ function afterChange(runId: number, status: WorkflowRunStatus, detail: string | 
   emit({ run_id: runId, status })
   if ((status === 'falhou' || status === 'pausada') && Notification.isSupported()) {
     const name = wq.getRun(workflowDb(), runId)?.workflow_name ?? 'Workflow'
-    new Notification({
-      title: status === 'falhou' ? `${name} falhou` : `${name} pausou`,
-      body: detail ?? ''
-    }).show()
+    notifyAt(
+      status === 'falhou' ? `${name} falhou` : `${name} pausou`,
+      detail ?? '',
+      runRoute(runId)
+    )
   }
   intakeChanged(runId)
   pump()
