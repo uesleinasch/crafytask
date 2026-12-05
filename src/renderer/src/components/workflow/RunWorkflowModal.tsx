@@ -1,0 +1,237 @@
+import { useEffect, useState } from 'react'
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Descriptions,
+  Flex,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Tooltip,
+  theme
+} from 'antd'
+import { Play, ShieldAlert, ShieldCheck } from 'lucide-react'
+import type { TaskListItem, Workflow, WorkflowRunInput, WorkflowRunSummary } from '@shared/types'
+import { KeyCombo } from '@renderer/components/shell/Kbd'
+import { RUN_STATES } from './runStateMeta'
+import { acceptsTask } from './workflowCentral'
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+
+interface RunWorkflowModalProps {
+  workflow: Workflow | null
+  active: WorkflowRunSummary | null
+  blocked: string | null
+  onClose: () => void
+  onRun: (input: WorkflowRunInput) => Promise<void>
+}
+
+export function RunWorkflowModal({
+  workflow,
+  active,
+  blocked,
+  onClose,
+  onRun
+}: RunWorkflowModalProps): React.JSX.Element {
+  const { token } = theme.useToken()
+  const [input, setInput] = useState('')
+  const [taskId, setTaskId] = useState<number | null>(null)
+  const [ack, setAck] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [tasks, setTasks] = useState<TaskListItem[]>([])
+  const withTask = workflow ? acceptsTask(workflow.graph) : false
+
+  useEffect(() => {
+    setInput('')
+    setTaskId(null)
+    setAck(false)
+    if (!workflow || !acceptsTask(workflow.graph)) return
+    window.api
+      .listActiveTasksLight()
+      .then(setTasks)
+      .catch((error) => console.error('Falha ao carregar as tasks:', error))
+  }, [workflow])
+
+  const total = workflow?.permission_mode === 'total'
+  const ok = !!workflow && !blocked && (!total || ack) && !running
+  const mono = { fontFamily: token.fontFamilyCode, fontSize: 12 }
+
+  const submit = async (): Promise<void> => {
+    if (!ok || !workflow) return
+    setRunning(true)
+    try {
+      await onRun({ workflow_id: workflow.id, task_id: taskId, input: input.trim() || null })
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  const folder = workflow?.working_dir
+    ? workflow.working_dir
+    : workflow?.team_id != null
+      ? 'a do time'
+      : '~ · padrão'
+
+  return (
+    <Modal
+      open={!!workflow}
+      onCancel={onClose}
+      title={workflow ? `Rodar ${workflow.name}` : undefined}
+      width={560}
+      destroyOnHidden
+      footer={
+        <Flex justify="end" gap={8} align="center">
+          <Button onClick={onClose}>Cancelar</Button>
+          <Tooltip title={<KeyCombo keys={['Ctrl', 'Enter']} />}>
+            <Button
+              type="primary"
+              icon={<Play {...ICON} />}
+              disabled={!ok}
+              loading={running}
+              onClick={() => void submit()}
+            >
+              {active ? 'Pôr na fila' : 'Rodar'}
+            </Button>
+          </Tooltip>
+        </Flex>
+      }
+    >
+      {workflow && (
+        <div
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault()
+              void submit()
+            }
+          }}
+        >
+          <Form layout="vertical" component="div">
+            <Form.Item
+              label="Entrada"
+              extra="Chega ao primeiro passo como {{entrada}}. Opcional."
+              style={{ marginBottom: 14 }}
+            >
+              <Input.TextArea
+                autoFocus
+                autoSize={{ minRows: 2, maxRows: 6 }}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ex.: foque no caso de lista vazia"
+              />
+            </Form.Item>
+            {withTask && (
+              <Form.Item
+                label="Task"
+                extra="Chega como {{task.nome}} e {{task.notas}}."
+                style={{ marginBottom: 14 }}
+              >
+                <Select
+                  showSearch
+                  allowClear
+                  optionFilterProp="title"
+                  placeholder="Sem task"
+                  value={taskId ?? undefined}
+                  onChange={(value?: number) => setTaskId(value ?? null)}
+                  style={{ width: '100%' }}
+                  options={tasks.map((task) => ({
+                    value: task.id,
+                    title: `#${task.id} ${task.name}`,
+                    label: (
+                      <span className="ct-ellipsis" style={{ display: 'block' }}>
+                        <span style={{ ...mono, color: token.colorTextTertiary }}>#{task.id}</span>{' '}
+                        {task.name}
+                      </span>
+                    )
+                  }))}
+                />
+              </Form.Item>
+            )}
+          </Form>
+          <Descriptions
+            size="small"
+            column={1}
+            colon={false}
+            bordered
+            styles={{ label: { width: 110 } }}
+            items={[
+              {
+                key: 'dir',
+                label: 'Pasta',
+                children: (
+                  <span
+                    className="ct-ellipsis"
+                    style={{ ...mono, display: 'block' }}
+                    title={folder}
+                  >
+                    {folder}
+                  </span>
+                )
+              },
+              {
+                key: 'model',
+                label: 'Modelo',
+                children: (
+                  <span style={mono}>{workflow.default_model ?? 'padrão do Claude Code'}</span>
+                )
+              },
+              {
+                key: 'perm',
+                label: 'Permissão',
+                children: total ? (
+                  <Flex align="center" gap={6} style={{ color: token.colorWarningText }}>
+                    <ShieldAlert {...ICON} /> Acesso total
+                  </Flex>
+                ) : (
+                  <Flex align="center" gap={6}>
+                    <ShieldCheck {...ICON} style={{ color: token.colorTextTertiary }} /> Restrita
+                  </Flex>
+                )
+              },
+              {
+                key: 'limits',
+                label: 'Limites',
+                children: (
+                  <span style={mono}>
+                    {Math.round(workflow.step_timeout_seconds / 60)} min por passo
+                  </span>
+                )
+              }
+            ]}
+          />
+          {active && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginTop: 12 }}
+              title={`Já há uma execução de ${workflow.name} em andamento (#${active.id}, ${RUN_STATES[active.status].label.toLowerCase()}).`}
+              description="Uma execução por workflow de cada vez: esta entra na fila e começa quando a outra terminar."
+            />
+          )}
+          {blocked && <Alert type="warning" showIcon style={{ marginTop: 12 }} title={blocked} />}
+          {total && (
+            <Alert
+              type="warning"
+              showIcon
+              icon={<ShieldAlert size={16} strokeWidth={1.75} aria-hidden />}
+              style={{ marginTop: 12 }}
+              title="Acesso total à máquina"
+              description={
+                <Flex vertical gap={8}>
+                  <span>
+                    Este workflow roda sem limite de ferramentas: o agente pode alterar e apagar
+                    arquivos e rodar comandos, sem perguntar.
+                  </span>
+                  <Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)}>
+                    Entendo e quero rodar com acesso total
+                  </Checkbox>
+                </Flex>
+              }
+            />
+          )}
+        </div>
+      )}
+    </Modal>
+  )
+}

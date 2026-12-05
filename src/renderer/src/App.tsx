@@ -14,6 +14,7 @@ import { TodayPage } from './pages/TodayPage'
 import { HorizonsPage } from './pages/HorizonsPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { NotebooksPage } from './pages/NotebooksPage'
+import { WorkflowsPage } from './pages/WorkflowsPage'
 import { AppShell } from './components/shell/AppShell'
 
 function App(): React.JSX.Element {
@@ -37,6 +38,7 @@ function App(): React.JSX.Element {
           <Route path="/horizons" element={<HorizonsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/notebooks" element={<NotebooksPage />} />
+          <Route path="/workflows" element={<WorkflowsPage />} />
         </Route>
       </Routes>
     </HashRouter>
