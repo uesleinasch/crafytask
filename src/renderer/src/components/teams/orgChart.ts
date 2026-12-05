@@ -129,7 +129,7 @@ export function orgIssues(
   if (maxDepth !== undefined && levels > maxDepth)
     issues.push({
       level: 'aviso',
-      message: `O organograma tem ${levels} níveis abaixo do líder, mas a delegação vai até ${maxDepth}: quem está abaixo do nível ${maxDepth} nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.`
+      message: `O organograma tem ${levels} níveis abaixo do líder, mas a delegação vai até ${maxDepth}: quem está abaixo do nível ${maxDepth} nunca recebe tarefa. Ligue esses membros a um chefe mais acima ou aumente o limite na Configuração.`
     })
   return issues
 }

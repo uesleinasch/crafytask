@@ -7562,7 +7562,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     });
     let levels = 0; const walk = (id, k, seen) => { if (seen.has(id)) return; seen.add(id); levels = Math.max(levels, k); g.edges.filter(e => e.from === id).forEach(e => walk(e.to, k + 1, seen)); };
     orgTops(g).forEach(t => walk(t, 0, new Set()));
-    if (maxDepth && levels > maxDepth) out.push({ level: 'aviso', node: null, text: 'O organograma tem ' + levels + ' níveis abaixo do líder, mas a delegação vai até ' + maxDepth + ': quem está abaixo do nível ' + maxDepth + ' nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.' });
+    if (maxDepth && levels > maxDepth) out.push({ level: 'aviso', node: null, text: 'O organograma tem ' + levels + ' níveis abaixo do líder, mas a delegação vai até ' + maxDepth + ': quem está abaixo do nível ' + maxDepth + ' nunca recebe tarefa. Ligue esses membros a um chefe mais acima ou aumente o limite na Configuração.' });
     return out;
   }
 

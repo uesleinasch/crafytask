@@ -154,7 +154,7 @@ describe('addMember, problemas e gravação', () => {
       {
         level: 'aviso',
         message:
-          'O organograma tem 3 níveis abaixo do líder, mas a delegação vai até 2: quem está abaixo do nível 2 nunca recebe tarefa. Suba esses membros ou aumente o limite na Configuração.'
+          'O organograma tem 3 níveis abaixo do líder, mas a delegação vai até 2: quem está abaixo do nível 2 nunca recebe tarefa. Ligue esses membros a um chefe mais acima ou aumente o limite na Configuração.'
       }
     ])
   })
