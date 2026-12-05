@@ -131,3 +131,7 @@ export function discoverClaude(opts: {
     skills: parts.flatMap((p) => p.skills).sort(byName)
   }
 }
+
+export function isDiscoveredFile(found: ClaudeDiscovery, path: unknown): path is string {
+  return typeof path === 'string' && [...found.agents, ...found.skills].some((i) => i.path === path)
+}

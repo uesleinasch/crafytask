@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { discoverClaude, parseFrontmatter, type DiscoveryFs } from './claudeDiscovery'
+import {
+  discoverClaude,
+  isDiscoveredFile,
+  parseFrontmatter,
+  type DiscoveryFs
+} from './claudeDiscovery'
 
 function memoryFs(files: Record<string, string>): DiscoveryFs {
   return {
@@ -79,6 +84,13 @@ describe('discoverClaude', () => {
     expect(result.agents.find((a) => a.name === 'revisor')?.path).toBe(
       '/h/.claude/agents/revisor.md'
     )
+  })
+
+  it('só aceita arquivo achado na busca', () => {
+    const result = discoverClaude({ home, projectDir: null, fs: memoryFs(files) })
+    expect(isDiscoveredFile(result, '/h/.claude/agents/revisor.md')).toBe(true)
+    expect(isDiscoveredFile(result, '/h/.ssh/id_rsa')).toBe(false)
+    expect(isDiscoveredFile(result, 42)).toBe(false)
   })
 
   it('sem pasta de projeto ignora o projeto e os plugins de projeto', () => {

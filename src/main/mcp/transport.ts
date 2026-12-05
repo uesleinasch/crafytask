@@ -15,6 +15,11 @@ export function isMcpRunning(): boolean {
   return httpServer !== null
 }
 
+export function mcpAddress(): string | null {
+  const address = httpServer?.address()
+  return address && typeof address === 'object' ? `${HOST}:${address.port}` : null
+}
+
 export function startMcpServer(config: McpConfig): Promise<void> {
   if (httpServer) return Promise.resolve()
 

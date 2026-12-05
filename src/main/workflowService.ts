@@ -27,9 +27,9 @@ import type {
   WorkflowRunSummary,
   WorkflowUsage
 } from '@shared/types'
-import { discoverClaude } from './claudeDiscovery'
+import { discoverClaude, isDiscoveredFile } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
-import { isMcpRunning } from './mcp/transport'
+import { isMcpRunning, mcpAddress } from './mcp/transport'
 import {
   claudeBinary,
   cancelRun,
@@ -391,6 +391,7 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
     logged_in: false,
     login_expires_at: null,
     mcp_running: isMcpRunning(),
+    mcp_address: mcpAddress(),
     error: null
   }
   if (!status.binary) {
@@ -440,3 +441,11 @@ export function discoverClaudeItems(projectDir?: unknown): ClaudeDiscovery {
     }
   })
 }
+
+export function claudeItemFile(path: unknown): string {
+  if (!isDiscoveredFile(discoverClaudeItems(), path))
+    throw new Error('Este arquivo não é um agente nem uma skill do Claude Code.')
+  return path
+}
+
+export const readClaudeItem = (path: unknown): string => readFileSync(claudeItemFile(path), 'utf8')

@@ -244,6 +244,8 @@ const api = {
   getClaudeStatus: (): Promise<ClaudeStatus> => ipcRenderer.invoke('claude:status'),
   discoverClaude: (projectDir?: string): Promise<ClaudeDiscovery> =>
     ipcRenderer.invoke('claude:discover', projectDir),
+  readClaudeItem: (path: string): Promise<string> => ipcRenderer.invoke('claude:readItem', path),
+  showClaudeItem: (path: string): Promise<void> => ipcRenderer.invoke('claude:showItem', path),
   onWorkflowsRefresh: (callback: () => void): (() => void) => {
     const handler = (): void => callback()
     ipcRenderer.on('workflows:refresh', handler)

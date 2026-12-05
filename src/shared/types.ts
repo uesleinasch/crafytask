@@ -1278,6 +1278,7 @@ export interface ClaudeStatus {
   logged_in: boolean
   login_expires_at: string | null
   mcp_running: boolean
+  mcp_address: string | null
   error: string | null
 }
 
