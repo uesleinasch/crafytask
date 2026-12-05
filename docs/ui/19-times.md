@@ -37,7 +37,7 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
   inteiro e `member:saveOrg` com o organograma inteiro), como no editor de workflow. Mudança de
   fora (MCP `manage_teams`, outra tela) segue a mesma regra do editor: sem mudança pendente
   recarrega; com mudança pendente, o aviso "Este time mudou fora desta tela" pede a escolha entre
-  "Manter as minhas" e "Carregar a nova". Time excluído por fora leva a "Time não encontrado".
+  "Manter as minhas" e "Carregar a versão nova". Time excluído por fora leva a "Time não encontrado".
 - Abas em `?tab=` (`tarefas`, `entrada`, `fila`, `config`; sem o parâmetro, Organograma), cada uma
   com ícone e contagem: membros, tarefas, workflows de entrada e tarefas na fila (andando ou esperando, `team:queueCounts`); Fila ganha o ponto
   ao vivo quando o time trabalha. Cada aba fica no próprio `RegionBoundary`.

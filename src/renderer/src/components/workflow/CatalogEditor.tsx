@@ -13,7 +13,6 @@ import {
   Row,
   Space,
   Spin,
-  Tooltip,
   Typography,
   theme
 } from 'antd'
@@ -24,6 +23,7 @@ import {
   FolderOpen,
   Lock,
   LoaderCircle,
+  TriangleAlert,
   type LucideIcon
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -94,19 +94,16 @@ export function ExternalChangeAlert({
     <Alert
       type="warning"
       showIcon
+      icon={<TriangleAlert size={16} strokeWidth={1.75} aria-hidden />}
       title={`${subject} mudou fora desta tela e você tem mudanças não salvas.`}
       action={
         <Space wrap>
-          <Tooltip title="Salva as suas mudanças por cima">
-            <Button size="small" type="primary" onClick={onKeep}>
-              Manter as minhas
-            </Button>
-          </Tooltip>
-          <Tooltip title="Descarta as suas mudanças e mostra a versão nova">
-            <Button size="small" type="text" onClick={onReload}>
-              Carregar a nova
-            </Button>
-          </Tooltip>
+          <Button size="small" type="primary" onClick={onKeep}>
+            Manter as minhas
+          </Button>
+          <Button size="small" type="text" onClick={onReload}>
+            Carregar a versão nova
+          </Button>
         </Space>
       }
     />

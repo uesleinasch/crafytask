@@ -154,7 +154,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Mudança de fora** (MCP `write_workflow`, outra tela): a cada `workflows:refresh` o editor relê o
   workflow e compara com a última versão gravada (`useRemoteChanges` + `remoteDecision`). Sem
   mudança pendente, recarrega sozinho; com mudança pendente, para de gravar e mostra um `Alert` de
-  aviso com "Manter as minhas" (grava por cima) e "Carregar a nova" (descarta as suas). Enquanto o
+  aviso com "Manter as minhas" (grava por cima) e "Carregar a versão nova" (descarta as suas). Enquanto o
   aviso está aberto, sair da tela não grava e Rodar espera a escolha. Workflow excluído por fora
   leva a "Este workflow não existe mais".
 - **Rodar** (botão ou `Ctrl+Enter`) recusa com Claude Code bloqueado ou com a gravação falha.
