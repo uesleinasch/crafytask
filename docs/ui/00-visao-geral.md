@@ -200,8 +200,9 @@ atalho é do shell. Um `Modal` com campo de busca e lista navegável por setas e
   rodando.
 - **Projetos:** `listProjects` ao abrir a paleta, filtrado pelo nome (sem acento e caixa), até 5,
   abrindo `/project/<id>`; arquivado leva a dica "Arquivado".
-- **Execuções recentes:** `listWorkflowRuns({ limit: 5 })` ao abrir a paleta, "Execução #id ·
-  workflow" com o estado na dica, abrindo `/workflows/runs/<id>`.
+- **Execuções:** ao abrir a paleta, as execuções ativas e, até completar 5, as mais recentes
+  (`listWorkflowRuns`), "Execução #id · workflow" com o estado na dica, abrindo
+  `/workflows/runs/<id>`.
 - **Páginas:** `searchPages`, até 5, abrindo `/notebooks?page=<id>`.
 
 A busca espera 150 ms sem digitar e descarta respostas atrasadas. A filtragem de comandos ignora

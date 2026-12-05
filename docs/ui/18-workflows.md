@@ -68,8 +68,8 @@ Tabelas em `components/workflow/CatalogTables.tsx`; dados de `useAgents`, `useSk
   recorta a lista pelos workflows dele. À direita, "Execuções e transcrições ficam 7 dias".
 - Tabela, da mais nova para a mais antiga: `#id` e Workflow (abrem `/workflows/runs/:id`; o nome
   corta com reticências e dica), Estado (`RunStateChip`, com ponto ao vivo em Rodando), Origem (a
-  partir de `md`: ícone de `RUN_ORIGINS` e o texto de `runOriginText`, com o time e a `#task` quando
-  houver), Início e Duração (a partir de `xl`; a duração conta ao vivo enquanto algo roda; na fila,
+  partir de `md`: ícone de `RUN_ORIGINS` e o texto de `runOriginText`, com o time, a `#task` e a
+  posição no recebimento, "2/3", quando houver), Início e Duração (a partir de `xl`; a duração conta ao vivo enquanto algo roda; na fila,
   "—") e Custo. Mais de 50 linhas paginam.
 - Recarrega nos eventos de execução (`onWorkflowRunEvent` sem `text`) e em `workflows:refresh`.
 - Vazio: "Nenhuma execução nos últimos 7 dias."; com filtro, "Nenhuma execução com esses filtros." e
@@ -231,6 +231,8 @@ Item Workflows (`Waypoints`) no grupo Automação, com o número de execuções 
 - A barra de status (`StatusBar`) mostra `Waypoints` e "N rodando · N pausada(s) · N na fila", só
   com as partes diferentes de zero, e some quando nada está ativo. Clicar (ou Enter) abre
   `/workflows?tab=runs`. Conta com `listWorkflowRuns({ status: ACTIVE_RUN })`, relido nos eventos
-  de execução.
-- A paleta (`Ctrl+K`) tem "Ir para Workflows" (como toda tela da sidebar) e o grupo "Execuções
-  recentes": as 5 últimas, "Execução #id · workflow" com o estado na dica, abrindo a execução.
+  de execução e em `workflows:refresh`.
+- A paleta (`Ctrl+K`) tem "Ir para Workflows" (como toda tela da sidebar) e o grupo "Execuções":
+  todas as ativas primeiro, completadas até 5 com as mais recentes, "Execução #id · workflow" com o
+  estado na dica, abrindo a execução.
+- A aba fica num `RegionBoundary` próprio: um erro ao listar não derruba a central.
