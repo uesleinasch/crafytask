@@ -983,8 +983,11 @@ Concluída e Só marcada.
   e quero rodar com acesso total") antes de liberar o primário.
 - **Canvas** (editor, execução e organograma são o mesmo componente, em modo editar ou ler e na
   horizontal ou vertical): fundo `bg` com pontos de 1px a cada 16px em `borderStrong` a 50%, borda
-  `border` e raio 12; controles de zoom, ajustar e travar no canto inferior esquerdo e minimapa
-  (168×104) no inferior direito, ambos em `elevated`. Ligações em `borderStrong` 1,5px; selecionada
+  `border` e raio 12; controles de zoom, ajustar, Organizar (`AlignHorizontalDistributeCenter`, ou
+  `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
+  e minimapa (168×104, nó selecionado na cor primária) no inferior direito, ambos em `elevated`.
+  Botão direito abre um `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e
+  Apagar; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
   na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
   rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
 - **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
