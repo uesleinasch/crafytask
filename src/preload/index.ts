@@ -184,6 +184,8 @@ const api = {
   getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
   getWorkflowEditorContext: (): Promise<WorkflowEditorContext> =>
     ipcRenderer.invoke('workflow:editorContext'),
+  pickWorkflowDirectory: (current: string | null): Promise<string | null> =>
+    ipcRenderer.invoke('workflow:pickDirectory', current),
   createWorkflow: (input: CreateWorkflowInput): Promise<Workflow> =>
     ipcRenderer.invoke('workflow:create', input),
   updateWorkflow: (id: number, input: UpdateWorkflowInput): Promise<Workflow> =>

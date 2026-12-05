@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
 import * as ws from './workflowService'
 
 export function registerWorkflowIpc(): void {
@@ -18,6 +18,18 @@ export function registerWorkflowIpc(): void {
   ipcMain.handle('workflow:list', () => ws.listWorkflows())
   ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))
   ipcMain.handle('workflow:editorContext', () => ws.workflowEditorContext())
+  ipcMain.handle('workflow:pickDirectory', async (event, current: unknown) => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Pasta de trabalho do workflow',
+      defaultPath: typeof current === 'string' && current ? current : undefined,
+      properties: ['openDirectory']
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    return result.canceled ? null : (result.filePaths[0] ?? null)
+  })
   ipcMain.handle('workflow:create', (_, input: unknown) => ws.createWorkflow(input))
   ipcMain.handle('workflow:update', (_, id: unknown, input: unknown) =>
     ws.updateWorkflow(id, input)

@@ -9,8 +9,10 @@ import {
   runBlockedReason,
   runOriginText,
   runStatsByWorkflow,
+  runFolderText,
   runTimeLabel,
   scheduleLabel,
+  stepLimitsText,
   workflowTriggers
 } from './workflowCentral'
 
@@ -26,6 +28,7 @@ const workflow = (over: Partial<Workflow> = {}): Workflow => ({
   working_dir: null,
   permission_mode: null,
   step_timeout_seconds: 600,
+  step_budget_usd: null,
   schedule: null,
   schedule_enabled: false,
   last_scheduled_at: null,
@@ -173,6 +176,19 @@ it('mostra só a hora da execução de hoje e a data nas outras', () => {
 
 it('formata dólar com vírgula', () => {
   expect(formatUsd(1.5)).toBe('US$ 1,50')
+})
+
+it('mostra o teto por passo só quando definido', () => {
+  expect(stepLimitsText(workflow())).toBe('10 min por passo')
+  expect(stepLimitsText(workflow({ step_budget_usd: 1 }))).toBe('US$ 1,00 e 10 min por passo')
+})
+
+it('mostra a pasta da run na ordem task, workflow, projeto, time', () => {
+  expect(runFolderText(workflow({ working_dir: '/w' }), '/t')).toBe('/t · da task')
+  expect(runFolderText(workflow({ working_dir: '/w', project_id: 2 }), null)).toBe('/w')
+  expect(runFolderText(workflow({ project_id: 2 }), null)).toBe('a do projeto')
+  expect(runFolderText(workflow({ team_id: 3 }), null)).toBe('a do time')
+  expect(runFolderText(workflow(), null)).toBe('~ · padrão')
 })
 
 describe('execuções ativas e origem', () => {
