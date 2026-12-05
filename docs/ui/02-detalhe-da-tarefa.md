@@ -204,7 +204,7 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
     por `message` e o campo retorna ao valor anterior.
 - **Time** (`TaskTeamSection`, âncora `#ct-task-team`; dados de `teams/useTaskTeam`, que relê no
   `tasks:refresh` e nos eventos de workflow; se a leitura falha, o bloco mostra "Não deu para carregar
-  o time da tarefa" com Tentar de novo) — `Select` do time ("Sem time" limpa). A primeira
+  o time da tarefa" com Tentar de novo) — `Select` do time, com busca pelo nome ("Sem time" limpa). A primeira
   entrega a cada time pede confirmação com a lista dos workflows de entrada; quem já confirmou fica
   em `localStorage` (`ticktask:teamIntakeConfirmed`, `teams/teamIntakeConfirm.ts`; a Nova tarefa
   também marca). Trocar ou tirar o time com a fila andando confirma antes ("Trocar de time" /

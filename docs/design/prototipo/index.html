@@ -5971,7 +5971,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     </div>` : null;
     return html`<div className="ct-wf-panel-head">Adicionar</div>
       <div className="ct-wf-panel-body" style=${{ paddingInline: 8 }}>
-        <${Input} allowClear size="small" placeholder="Buscar nó, agente ou skill" prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} aria-label="Buscar na paleta" style=${{ marginBottom: 12 }} />
+        <${Input} allowClear placeholder="Buscar nó, agente ou skill" prefix=${lu('Search', { size: 16 })} value=${q} onChange=${e => setQ(e.target.value)} aria-label="Buscar na paleta" style=${{ marginBottom: 12 }} />
         ${group('Nós', nodes.length, nodes.map(k => item({ key: k, kind: 'node', type: k, label: NODE_TYPES[k].label }, NODE_TYPES[k].icon, NODE_TYPES[k].label, NODE_TYPES[k].desc)))}
         ${group('Membros · ' + (teamOf(wf.team) ? teamOf(wf.team).name : ''), members.length, members.map(m => item({ key: 'm' + m.id, kind: 'member', id: m.id, label: m.role }, m.parent ? 'UserRound' : 'Crown', m.role, (agentOf(m.agent) || {}).name + (m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id) ? ' · delega' : ''))))}
         ${group('Agentes', agents.length, agents.map(a => item({ key: 'a' + a.id, kind: 'agent', id: a.id, label: a.name }, a.source === 'claude' ? 'Lock' : 'Bot', a.name, a.source === 'claude' ? 'Claude Code · só leitura' : (teamOf(a.team) ? teamOf(a.team).name : 'Global') + ' · ' + (a.model || 'modelo herdado'), a.source === 'claude')))}
@@ -7305,7 +7305,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <div onKeyDown=${e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); } }}>
         <${Form} layout="vertical" component="div">
           <${Form.Item} label="Time" style=${{ marginBottom: 14 }}>
-            <${Select} autoFocus placeholder="Escolha o time" value=${teamId || undefined} onChange=${setTeamId} style=${{ width: '100%' }} aria-label="Time" optionFilterProp="title"
+            <${Select} autoFocus showSearch placeholder="Escolha o time" value=${teamId || undefined} onChange=${setTeamId} style=${{ width: '100%' }} aria-label="Time" optionFilterProp="title"
               options=${WF_TEAMS.map(t => ({ value: t.id, title: t.name, label: html`<${TeamLabel} id=${t.id} />` }))} />
           <//>
           <${Form.Item} label=${html`<span>Tarefas <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>${list.length}</span></span>`} style=${{ marginBottom: 14 }}>
@@ -7389,8 +7389,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       } else confirmFirst(next);
     };
     return html`<div id="ct-task-team"><${Section} icon=${lu('UsersRound')} title="Time">
-      <${Field} label="Time"><${Select} allowClear placeholder="Sem time" value=${teamId || undefined} onChange=${change} style=${{ width: '100%' }} aria-label="Time da tarefa"
-        options=${WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` }))} /><//>
+      <${Field} label="Time"><${Select} allowClear showSearch optionFilterProp="title" placeholder="Sem time" value=${teamId || undefined} onChange=${change} style=${{ width: '100%' }} aria-label="Time da tarefa"
+        options=${WF_TEAMS.map(t => ({ value: t.id, title: t.name, label: html`<${TeamLabel} id=${t.id} />` }))} /><//>
       ${!team ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Entregue a tarefa a um time: os workflows de entrada dele rodam em fila, com esta tarefa como entrada.<//>`
         : !entries(team).length ? html`<${Alert} type="info" showIcon message="O time não tem workflow de entrada" description="A tarefa fica só marcada no time. Escolha os workflows na aba Entrada do time." action=${html`<${Button} size="small" onClick=${() => goWith(go, 'time', { team: team.id, tab: 'entrada' })}>Abrir<//>`} />`
         : html`<${Flex} vertical gap=${10}>
@@ -7601,7 +7601,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const agents = WF_AGENTS.filter(a => visibleTo(a, team.id) && (!needle || a.name.toLowerCase().includes(needle)));
     return html`<div className="ct-wf-panel-head">Adicionar</div>
       <div className="ct-wf-panel-body" style=${{ paddingInline: 8 }}>
-        <${Input} allowClear size="small" placeholder="Buscar agente" prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} aria-label="Buscar agente" style=${{ marginBottom: 12 }} />
+        <${Input} allowClear placeholder="Buscar agente" prefix=${lu('Search', { size: 16 })} value=${q} onChange=${e => setQ(e.target.value)} aria-label="Buscar agente" style=${{ marginBottom: 12 }} />
         <div style=${{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 12 }}>${item({ key: 'novo', kind: 'novo', label: 'Novo membro' }, 'UserPlus', 'Novo membro', 'Cargo vazio: escolha o agente depois')}</div>
         <${Flex} align="center" gap=${6} style=${{ padding: '0 4px 4px' }}><span className="ct-eyebrow">Agentes</span><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${agents.length}<//><//>
         <div style=${{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 12 }}>

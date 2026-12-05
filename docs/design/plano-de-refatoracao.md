@@ -234,6 +234,7 @@ em lote depois da W16, da W20 e da W22.
 | W31 Pasta real da execução (#1092) | Sem mudança visual: coluna `workflow_runs.working_dir` gravada pelo runner; `runResumeDir` no Copiar comando, Abrir no terminal e detalhe do passo | —     |
 | W32 Ajustes do lote W22 (#1093) | Props depreciadas do antd 6 trocadas no renderer; nome do time e do workflow na largura do texto (`.ct-autow`); conferir o lote W22 | W.40 |
 | W33 Agente do Claude Code no membro (#1094) | Seletor do membro e do nó Agente e as duas paletas com os agentes descobertos no Claude Code; escolher cria o registro (`source = 'claude'`); agente de projeto com aviso, e o runner recusa o passo fora da pasta (ADR 0003) | W.50 |
+| C12 Padrão visual das paletas (#1107) | Busca das paletas do editor e do organograma no tamanho padrão dos inputs (ícone 16, largura toda), corpo com 8px nas laterais, Novo membro fora dos grupos e a ajuda com `padding: 0 4px`; o Select de time da tarefa busca pelo nome | W.52 |
 
 O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
 `/teams`), e o item W.24 aceita as duas.

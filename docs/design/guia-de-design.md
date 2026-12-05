@@ -1014,7 +1014,10 @@ Concluída e Só marcada.
   ganha volta, duração e custo em mono.
 - **Editor `/workflows/:id`:** paleta (Nós, Membros só em workflow de time, Agentes, Skills, busca)
   à esquerda, com o nome no início da dica de cada item (o texto da linha pode cortar), canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
-  abaixo. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
+  abaixo. A busca da paleta (e a do organograma) tem o tamanho padrão dos inputs, como as barras
+  de Tarefas, Projetos e Workflows: altura padrão do antd (nunca `size="small"`), ícone `Search`
+  16 e a largura toda do painel; o corpo da paleta tem 8px nas laterais e a ajuda do rodapé
+  `padding: 0 4px`, alinhada aos títulos dos grupos. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
   andamento, indicador Salvo / Salvando / Não salvo, Desfazer, Refazer (a partir de 768px, onde o
   canvas edita), Problemas, Opções, Salvar
   (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
@@ -1057,8 +1060,9 @@ Concluída e Só marcada.
   a ligação selecionada, e "Desligar do chefe" no painel e no menu do membro) tira o chefe: quem
   fica sem chefe é líder do próprio ramo, com a coroa, e leva quem está abaixo dele. Com mais de um
   líder, Problemas avisa que a delegação de um não chega ao ramo do outro, e Tornar líder junta os
-  ramos sob o escolhido. A paleta tem Novo membro e os agentes (arrastar um agente cria o
-  membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
+  ramos sob o escolhido. A paleta tem a busca no tamanho padrão (a mesma regra da paleta do
+  editor), Novo membro solto logo abaixo dela, fora dos grupos, e os agentes (arrastar um agente
+  cria o membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
   workflows que dispara, Tornar líder, Desligar do chefe e Apagar (recusado com a lista quando o
   membro é usado).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
@@ -1074,7 +1078,7 @@ Concluída e Só marcada.
   `textTertiary`. No cabeçalho da tarefa o clique abre o bloco Time; na lista e em Hoje, abre a
   tela do time na aba Tarefas.
 - **Na tarefa:** o selo ao lado do status no cabeçalho e o botão "Rodar workflow" (`Play`, com a
-  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, em curso "2
+  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, com busca pelo nome no seletor; em curso "2
   de 3", membro atual, execuções do recebimento, Enviar de novo ao time, Cancelar fila) e Workflow
   (seletor, Rodar, última execução). Na lista, o selo colado ao nome, o filtro Time (com "Sem
   time", etiqueta removível "Filtrando por") e "Enviar ao time…" (`SendHorizontal`) no lote e no

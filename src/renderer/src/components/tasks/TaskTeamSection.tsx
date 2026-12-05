@@ -364,6 +364,7 @@ export function TaskTeamSection({
         <Field label="Time">
           <Select<number>
             allowClear
+            showSearch={{ optionFilterProp: 'title' }}
             placeholder="Sem time"
             aria-label="Time da tarefa"
             value={teamId ?? undefined}
