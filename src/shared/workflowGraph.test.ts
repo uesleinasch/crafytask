@@ -11,6 +11,7 @@ import {
   resolveSessionMode,
   substituteVariables,
   validateWorkflowGraph,
+  visibleAgentIds,
   type WorkflowGraphContext,
   type WorkflowIssueCode
 } from './workflowGraph'
@@ -109,6 +110,27 @@ describe('validateWorkflowGraph', () => {
     })
     expect(codes(g(agente('a', { agent_id: null })))).toEqual(['sem_agente'])
     expect(codes(g(agente('a', { agent_id: 99 })))).toEqual(['sem_agente'])
+  })
+
+  it('erro: agente de time fora do próprio time', () => {
+    const agents = [
+      { id: 1, team_id: null },
+      { id: 2, team_id: 7 },
+      { id: 3, team_id: 8 }
+    ]
+    const g = (agent_id: number): WorkflowGraph => ({
+      nodes: [inicio, agente('a', { agent_id }), fim('f')],
+      edges: [edge('ini', 'a'), edge('a', 'f')]
+    })
+    const ctx = (teamId: number | null): WorkflowGraphContext => ({
+      teamId,
+      agentIds: visibleAgentIds(agents, teamId),
+      memberIds: []
+    })
+    expect(codes(g(1), ctx(null))).toEqual([])
+    expect(codes(g(2), ctx(null))).toEqual(['sem_agente'])
+    expect(codes(g(2), ctx(7))).toEqual([])
+    expect(codes(g(3), ctx(7))).toEqual(['sem_agente'])
   })
 
   it('erro: Agente, Instrução ou Membro com prompt vazio', () => {

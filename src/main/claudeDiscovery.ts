@@ -95,6 +95,19 @@ function scan(
   }
 }
 
+/** O Claude Code só carrega o plugin com `true` em enabledPlugins; o arquivo seguinte vence o anterior. */
+function enabledPlugins(fs: DiscoveryFs, files: string[]): Record<string, unknown> {
+  const merged: Record<string, unknown> = {}
+  for (const file of files) {
+    try {
+      Object.assign(merged, JSON.parse(fs.readFile(file) ?? '{}').enabledPlugins)
+    } catch {
+      continue
+    }
+  }
+  return merged
+}
+
 function installedPlugins(
   fs: DiscoveryFs,
   home: string,
@@ -108,12 +121,23 @@ function installedPlugins(
   } catch {
     return []
   }
+  const userEnabled = enabledPlugins(fs, [join(home, '.claude', 'settings.json')])
+  const enabledFor = (project: string): Record<string, unknown> => ({
+    ...userEnabled,
+    ...enabledPlugins(fs, [
+      join(project, '.claude', 'settings.json'),
+      join(project, '.claude', 'settings.local.json')
+    ])
+  })
   const found: { name: string; path: string }[] = []
   for (const [key, installs] of Object.entries(plugins)) {
-    const install = (Array.isArray(installs) ? installs : []).find(
-      (i) =>
-        i.installPath && (i.scope === 'user' || (!!i.projectPath && projectDirs.has(i.projectPath)))
-    )
+    const install = (Array.isArray(installs) ? installs : []).find((i) => {
+      if (!i.installPath) return false
+      if (i.scope === 'user') return userEnabled[key] === true
+      return (
+        !!i.projectPath && projectDirs.has(i.projectPath) && enabledFor(i.projectPath)[key] === true
+      )
+    })
     if (install?.installPath) found.push({ name: key.split('@')[0], path: install.installPath })
   }
   return found

@@ -13,6 +13,7 @@ import {
   listTeamSummaries,
   listEntryWorkflows,
   listMembers,
+  listTeams,
   memberUsage,
   saveOrg,
   setEntryWorkflows,
@@ -88,19 +89,28 @@ describe('ensureTeamSchema', () => {
     const columns = raw.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
     expect(columns.filter((c) => c.name === 'team_id')).toHaveLength(1)
   })
+
+  it('tira a coluna allowed_tools de banco antigo', () => {
+    raw.exec(`ALTER TABLE agent_teams ADD COLUMN allowed_tools TEXT NOT NULL DEFAULT '[]'`)
+    createTeam(db, { name: 'Antigo' })
+    ensureTeamSchema(db)
+    const columns = raw.prepare("PRAGMA table_info('agent_teams')").all() as { name: string }[]
+    expect(columns.map((c) => c.name)).not.toContain('allowed_tools')
+    expect(listTeams(db)[0]).not.toHaveProperty('allowed_tools')
+  })
 })
 
 describe('times', () => {
   it('nasce com os limites de fábrica e aceita editar', () => {
     const team = createTeam(db, { name: ' Produto ' })
-    expect(team).toMatchObject({ name: 'Produto', allowed_tools: [], ...TEAM_DEFAULT_LIMITS })
+    expect(team).toMatchObject({ name: 'Produto', ...TEAM_DEFAULT_LIMITS })
     expect(TEAM_DEFAULT_LIMITS).toEqual({
       max_delegation_depth: 3,
       max_delegations_per_run: 10,
       run_budget_usd: 5
     })
-    updateTeam(db, team.id, { run_budget_usd: 2.5, allowed_tools: ['Read'] })
-    expect(getTeam(db, team.id)).toMatchObject({ run_budget_usd: 2.5, allowed_tools: ['Read'] })
+    updateTeam(db, team.id, { run_budget_usd: 2.5 })
+    expect(getTeam(db, team.id)).toMatchObject({ run_budget_usd: 2.5 })
   })
 
   it('recusa nome vazio e limites inválidos', () => {

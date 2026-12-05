@@ -5,7 +5,13 @@ const id = z.number().int().positive()
 const name = z.string().trim().min(1).max(200)
 const text = z.string().max(100_000)
 const model = z.string().trim().min(1).max(100).nullable()
-const workingDir = z.string().trim().min(1).max(4096).nullable()
+const workingDir = z
+  .string()
+  .trim()
+  .min(1)
+  .max(4096)
+  .refine((v) => v.startsWith('/'), 'A pasta de trabalho precisa ser um caminho absoluto.')
+  .nullable()
 
 export const PERMISSION_MODE = z.enum(['restrito', 'total']).nullable()
 export const RUN_STATUS = z.enum(['fila', 'rodando', 'pausada', 'ok', 'falhou', 'cancelada'])
@@ -43,7 +49,19 @@ const edge = z.object({
   max_loops: z.number().int().min(1).max(MAX_LOOPS_LIMIT).optional()
 })
 
-export const WORKFLOW_GRAPH = z.object({ nodes: z.array(node), edges: z.array(edge) })
+const uniqueIds = (items: { id: string }[], ctx: z.RefinementCtx): void => {
+  const seen = new Set<string>()
+  items.forEach((item, i) => {
+    if (seen.has(item.id))
+      ctx.addIssue({ code: 'custom', path: [i, 'id'], message: `id "${item.id}" repetido.` })
+    seen.add(item.id)
+  })
+}
+
+export const WORKFLOW_GRAPH = z.object({
+  nodes: z.array(node).max(500).superRefine(uniqueIds),
+  edges: z.array(edge).max(2000).superRefine(uniqueIds)
+})
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 

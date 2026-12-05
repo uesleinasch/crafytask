@@ -82,7 +82,7 @@ describe('buildClaudeArgs', () => {
   it('o prompt vai por stdin: nenhum argumento posicional', () => {
     const args = buildClaudeArgs({
       ...base,
-      team: { default_model: null, permission_mode: null, allowed_tools: ['Read'] }
+      team: { default_model: null, permission_mode: null }
     })
     expect(args).not.toContain('--')
     expect(args.at(-1)).toBe(DELEGATE_TOOL)
@@ -94,7 +94,7 @@ describe('buildClaudeArgs', () => {
       node: node({ model: 'opus' }),
       agent: agent({ model: 'sonnet' }),
       workflow: { default_model: 'haiku', permission_mode: null },
-      team: { default_model: 'haiku', permission_mode: null, allowed_tools: [] }
+      team: { default_model: 'haiku', permission_mode: null }
     })
     expect(flag(args, '--model')).toBe('opus')
     expect(flag(buildClaudeArgs({ ...base, agent: agent({ model: 'sonnet' }) }), '--model')).toBe(
@@ -169,28 +169,22 @@ describe('buildClaudeArgs', () => {
     ).toBe(true)
   })
 
-  it('permissão restrita libera o MCP e as ferramentas do time e do agente', () => {
+  it('permissão restrita libera o MCP e as ferramentas do agente', () => {
     const args = buildClaudeArgs({
       ...base,
       agent: agent({ allowed_tools: ['Read', 'Bash(git log:*)'] }),
-      team: { default_model: null, permission_mode: null, allowed_tools: ['Read', 'Grep'] }
+      team: { default_model: null, permission_mode: null }
     })
     expect(flag(args, '--permission-mode')).toBe('default')
     const from = args.indexOf('--allowedTools') + 1
-    expect(args.slice(from, from + 4)).toEqual([
-      'mcp__crafytask',
-      'Read',
-      'Grep',
-      'Bash(git log:*)'
-    ])
+    expect(args.slice(from, from + 3)).toEqual(['mcp__crafytask', 'Read', 'Bash(git log:*)'])
     expect(args).not.toContain('--dangerously-skip-permissions')
   })
 
   it('item de allowed_tools que começa com "-" nunca vira flag', () => {
     const args = buildClaudeArgs({
       ...base,
-      agent: agent({ allowed_tools: ['--dangerously-skip-permissions', 'Read'] }),
-      team: { default_model: null, permission_mode: null, allowed_tools: [' -p'] }
+      agent: agent({ allowed_tools: ['--dangerously-skip-permissions', ' -p', 'Read'] })
     })
     expect(args).not.toContain('--dangerously-skip-permissions')
     expect(args).not.toContain(' -p')
@@ -207,7 +201,7 @@ describe('buildClaudeArgs', () => {
     const args = buildClaudeArgs({
       ...base,
       workflow: { default_model: null, permission_mode: 'total' },
-      team: { default_model: null, permission_mode: 'restrita', allowed_tools: [] }
+      team: { default_model: null, permission_mode: 'restrita' }
     })
     expect(args).toContain('--dangerously-skip-permissions')
     expect(args).not.toContain('--allowedTools')

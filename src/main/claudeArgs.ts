@@ -39,7 +39,7 @@ export interface ClaudeStepInput {
   agent?: Agent | null
   member?: MemberContext | null
   workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
-  team?: Pick<Team, 'default_model' | 'permission_mode' | 'allowed_tools'> | null
+  team?: Pick<Team, 'default_model' | 'permission_mode'> | null
   pluginDir?: string | null
   session?: StepSession | null
   budget?: { stepUsd?: number | null; runRemainingUsd?: number | null }
@@ -119,9 +119,7 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   } else {
     const allowed = new Set([
       MCP_SERVER_TOOLS,
-      ...[...(input.team?.allowed_tools ?? []), ...(input.agent?.allowed_tools ?? [])].filter(
-        (tool) => !tool.trim().startsWith('-')
-      )
+      ...(input.agent?.allowed_tools ?? []).filter((tool) => !tool.trim().startsWith('-'))
     ])
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
   }

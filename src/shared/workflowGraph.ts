@@ -49,6 +49,12 @@ export interface WorkflowGraphContext {
   memberIds: number[]
 }
 
+/** Workflow global só usa agentes globais; o de time, os globais e os do próprio time. */
+export const visibleAgentIds = (
+  agents: readonly { id: number; team_id: number | null }[],
+  teamId: number | null
+): number[] => agents.filter((a) => a.team_id === null || a.team_id === teamId).map((a) => a.id)
+
 export interface Connection {
   source: string
   target: string

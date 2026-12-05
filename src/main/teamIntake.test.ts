@@ -421,6 +421,30 @@ describe('fila do time', () => {
     expect(calls.history).toHaveLength(2)
   })
 
+  it('cancelar a fila com dois recebimentos ativos na tarefa avisa uma vez', () => {
+    const team = teamWith('Jacto', [
+      { name: 'A1', mode: 'isolado' },
+      { name: 'A2', mode: 'isolado' }
+    ])
+    const first = assignTeam(db, taskId, null, team).runs
+    updateRun(db, first[0].id, { status: 'rodando' })
+    updateRun(db, first[0].id, { status: 'ok' })
+    resendIntake(db, taskId, team)
+    const { fx, calls } = effects([
+      { id: taskId, name: 'Revisar contrato', status: 'executando', team_id: team }
+    ])
+
+    const ids = cancelQueuedRuns(
+      db,
+      queuedRunIds(db, { team_id: team, task_id: taskId }),
+      QUEUE_CANCELLED
+    )
+    followQueueCancel(db, ids, fx)
+
+    expect(ids).toHaveLength(3)
+    expect(calls.notified).toBe(1)
+  })
+
   it('cancelar a fila com run em curso deixa a tarefa como está', () => {
     const team = teamWith('Jacto', [
       { name: 'A1', mode: 'isolado' },

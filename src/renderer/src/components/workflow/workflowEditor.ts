@@ -14,6 +14,7 @@ import {
   DEFAULT_MAX_LOOPS,
   canConnect,
   resolveSessionMode,
+  visibleAgentIds,
   type Connection,
   type ResolvedSession,
   type WorkflowGraphContext
@@ -340,7 +341,7 @@ export function graphContext(
 ): WorkflowGraphContext {
   return {
     teamId: workflow.team_id,
-    agentIds: agents.map((a) => a.id),
+    agentIds: visibleAgentIds(agents, workflow.team_id),
     memberIds: members.filter((m) => m.team_id === workflow.team_id).map((m) => m.id)
   }
 }

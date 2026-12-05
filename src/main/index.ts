@@ -801,7 +801,7 @@ function sendHandyStatus(status: HandyStatus): void {
 // O Electron não segura a Notification: sem esta referência ela pode ser coletada antes do clique.
 const liveNotifications = new Set<Notification>()
 
-function showNotification(title: string, body: string, taskId?: number): void {
+function showNotification(title: string, body: string, route?: string): void {
   if (!Notification.isSupported()) {
     throw new Error('Este sistema não aceita notificações.')
   }
@@ -814,7 +814,7 @@ function showNotification(title: string, body: string, taskId?: number): void {
   notification.on('failed', release)
   notification.on('click', () => {
     release()
-    if (taskId !== undefined) navigateMainWindow(`/task/${taskId}`)
+    if (route) navigateMainWindow(route)
   })
   notification.show()
 }

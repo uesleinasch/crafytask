@@ -1311,7 +1311,6 @@ export interface Team {
   working_dir: string | null
   default_model: string | null
   permission_mode: string | null
-  allowed_tools: string[]
   max_delegation_depth: number
   max_delegations_per_run: number
   run_budget_usd: number
@@ -1325,7 +1324,6 @@ export interface CreateTeamInput {
   working_dir?: string | null
   default_model?: string | null
   permission_mode?: string | null
-  allowed_tools?: string[]
   max_delegation_depth?: number
   max_delegations_per_run?: number
   run_budget_usd?: number

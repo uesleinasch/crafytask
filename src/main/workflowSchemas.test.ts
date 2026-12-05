@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   CREATE_AGENT,
+  CREATE_TEAM,
   CREATE_WORKFLOW,
   RESUME_ACTION,
   RUN_FILTERS,
+  UPDATE_TEAM,
   UPDATE_WORKFLOW,
   WORKFLOW_GRAPH,
   parseInput
@@ -40,6 +42,42 @@ describe('workflowSchemas', () => {
   it('recusa laço acima do limite', () => {
     const bad = { ...graph, edges: [{ id: 'e', source: 'c', target: 'a', max_loops: 99 }] }
     expect(() => parseInput(WORKFLOW_GRAPH, bad)).toThrow(/edges\.0\.max_loops/)
+  })
+
+  it('recusa id de nó ou de ligação repetido', () => {
+    const twin = {
+      ...graph,
+      nodes: [...graph.nodes, { ...graph.nodes[1], position: { x: 9, y: 9 } }]
+    }
+    expect(() => parseInput(WORKFLOW_GRAPH, twin)).toThrow(/nodes.*"a"/)
+    const twinEdge = { ...graph, edges: [...graph.edges, { ...graph.edges[0], target: 'c' }] }
+    expect(() => parseInput(WORKFLOW_GRAPH, twinEdge)).toThrow(/edges.*"e1"/)
+  })
+
+  it('recusa grafo grande demais', () => {
+    const nodes = Array.from({ length: 501 }, (_, i) => ({
+      id: `n${i}`,
+      type: 'instrucao',
+      position: { x: i, y: 0 }
+    }))
+    expect(() => parseInput(WORKFLOW_GRAPH, { nodes, edges: [] })).toThrow(/nodes/)
+    const edges = Array.from({ length: 2001 }, (_, i) => ({
+      id: `e${i}`,
+      source: 'a',
+      target: 'c'
+    }))
+    expect(() => parseInput(WORKFLOW_GRAPH, { nodes: graph.nodes, edges })).toThrow(/edges/)
+  })
+
+  it('pasta de trabalho só absoluta', () => {
+    expect(parseInput(UPDATE_WORKFLOW, { working_dir: '/home/x' })).toEqual({
+      working_dir: '/home/x'
+    })
+    expect(parseInput(UPDATE_TEAM, { working_dir: null })).toEqual({ working_dir: null })
+    for (const dir of ['src', './src', '~/Code']) {
+      expect(() => parseInput(UPDATE_WORKFLOW, { working_dir: dir })).toThrow(/working_dir/)
+      expect(() => parseInput(CREATE_TEAM, { name: 'T', working_dir: dir })).toThrow(/working_dir/)
+    }
   })
 
   it('recusa ferramenta permitida que começa com "-"', () => {
