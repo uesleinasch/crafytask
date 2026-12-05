@@ -118,9 +118,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
   Agente selecionado. Enquanto a skill passa por cima de um nó Agente, ele fica realçado.
 - **Seleção, copiar e colar**: `Ctrl+A` seleciona todos os nós (o painel mostra "N nós
-  selecionados", com Duplicar e Apagar os passos). Copiar leva os nós escolhidos e as ligações entre
+  selecionados", com Duplicar e Apagar os passos). Arrastar um dos nós selecionados leva todos. Copiar leva os nós escolhidos e as ligações entre
   eles, nunca o Início; colar cria ids novos e desloca 48 px (de novo, se cair em cima de outro nó);
-  Duplicar copia e cola de uma vez, deslocando 32 px. A área de cópia vale entre workflows enquanto o
+  Duplicar copia e cola de uma vez, deslocando 32 px e com "(cópia)" no título. A área de cópia vale entre workflows enquanto o
   app está aberto (`copySelection`/`pasteClip` em `workflowEditor.ts`).
 - **Menu do botão direito** (a partir de 768 px): no nó Duplicar, Copiar, Abrir agente (nó Agente)
   e Apagar, desligados no Início; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e
@@ -130,7 +130,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   na cor primária; some com o canvas abaixo de 560 px). Organizar usa `@dagrejs/dagre`
   (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
   orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
-  impede arrastar, ligar, soltar da paleta e Organizar no canvas ("Edição travada" no rodapé); o
+  impede arrastar, ligar e soltar da paleta no canvas ("Edição travada" no rodapé); Organizar, o
   painel, o menu e os atalhos continuam valendo. Só
   com o Início, o centro diz "Arraste um nó da paleta para o canvas e ligue o Início a ele".
   Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
@@ -162,9 +162,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   opções.
 
 Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Abrir no
-organograma" no menu do nó Membro (W18) e "Mudar gatilho" no do Início (W23); a seção Gatilho das opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o
-workflow não tem esse campo); o modelo da Condição por IA (o tipo não guarda modelo); "Mudar
-gatilho" no Início (W23).
+organograma" no menu do nó Membro (W18); "Mudar gatilho" no menu do Início e a seção Gatilho das
+opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
+campo); o modelo da Condição por IA (o tipo não guarda modelo).
 
 ## Sidebar
 

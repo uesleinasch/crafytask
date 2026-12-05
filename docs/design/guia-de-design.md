@@ -986,8 +986,10 @@ Concluída e Só marcada.
   `border` e raio 12; controles de zoom, ajustar, Organizar (`AlignHorizontalDistributeCenter`, ou
   `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
   e minimapa (168×104, nó selecionado na cor primária) no inferior direito, ambos em `elevated`.
-  Botão direito abre um `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e
-  Apagar; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
+  Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
+  `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
+  Apagar (o protótipo ainda não mostra esse menu); no fundo Colar, Selecionar tudo, Organizar e
+  Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
   na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
   rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
 - **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
@@ -1003,8 +1005,10 @@ Concluída e Só marcada.
 - **Editor `/workflows/:id`:** paleta (Nós, Membros só em workflow de time, Agentes, Skills, busca)
   à esquerda, canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
   abaixo. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
-  andamento, Desfazer, Refazer, indicador Salvo / Salvando / Não salvo, Problemas, Opções, Salvar
-  (Ctrl+S) e Rodar. O selo "Acesso total" (`ShieldAlert`)
+  andamento, indicador Salvo / Salvando / Não salvo, Desfazer, Refazer (a partir de 768px, onde o
+  canvas edita), Problemas, Opções, Salvar
+  (Ctrl+S) e Rodar. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
   descrição, time, projeto, pasta), Execução (sessão única ou nova por passo, modelo, tempo limite e
