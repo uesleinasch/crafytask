@@ -38,6 +38,7 @@ import {
   resolveClaudeBinary,
   resumeLoop,
   runsDir,
+  stopRuns,
   workflowGraphError
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
@@ -487,6 +488,20 @@ export function cancelTeamQueue(teamId: unknown, taskId?: unknown): number {
   afterQueueChange(ids)
   return ids.length
 }
+
+const TASK_DELETED = 'A tarefa foi apagada.'
+
+/** Recebe as tarefas já com as subtarefas; chamar antes de apagar. */
+export function cancelRunsOfTasks(taskIds: number[]): number {
+  const { cancelled, running } = wq.cancelTaskRuns(workflowDb(), taskIds, TASK_DELETED)
+  if (cancelled.length + running.length === 0) return 0
+  stopRuns(cancelled, running)
+  refreshWorkflows()
+  return cancelled.length + running.length
+}
+
+export const countRunsOfTasks = (taskIds: number[]): number =>
+  wq.activeTaskRuns(workflowDb(), taskIds).length
 
 // ===================== CLAUDE CODE =====================
 

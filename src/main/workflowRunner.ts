@@ -1085,6 +1085,13 @@ export function cancelRun(runId: number): void {
   if (wq.ACTIVE_RUN_STATUSES.includes(run.status)) close(runId, 'cancelada', null)
 }
 
+/** Runs já canceladas no banco por quem chama, e as rodando, que param pelo sinal. */
+export function stopRuns(cancelled: number[], running: number[]): void {
+  for (const id of cancelled) live.delete(id)
+  for (const id of running) live.get(id)?.controller.abort()
+  queueChanged(cancelled)
+}
+
 export function resumeLoop(runId: number, action: ResumeAction): void {
   const entry = live.get(runId)
   if (!entry?.paused) throw new Error('A execução não está pausada.')
