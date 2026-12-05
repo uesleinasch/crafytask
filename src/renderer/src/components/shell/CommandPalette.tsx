@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { PageSearchResult, Project, Task, WorkflowRunSummary } from '@shared/types'
 import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
+import { ACTIVE_RUN } from '@renderer/components/workflow/runView'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { useTimerStore } from '@renderer/stores/timerStore'
 import {
@@ -69,9 +70,14 @@ export function CommandPalette(): React.JSX.Element {
       .listProjects()
       .then(setProjects)
       .catch((error) => console.error('Falha ao carregar projetos da paleta:', error))
-    window.api
-      .listWorkflowRuns({ limit: RUN_LIMIT })
-      .then(setRuns)
+    Promise.all([
+      window.api.listWorkflowRuns({ status: ACTIVE_RUN }),
+      window.api.listWorkflowRuns({ limit: RUN_LIMIT })
+    ])
+      .then(([active, recent]) => {
+        const rest = recent.filter((r) => !active.some((a) => a.id === r.id))
+        setRuns([...active, ...rest].slice(0, Math.max(RUN_LIMIT, active.length)))
+      })
       .catch((error) => console.error('Falha ao carregar execuções da paleta:', error))
   }, [])
 
@@ -242,7 +248,7 @@ export function CommandPalette(): React.JSX.Element {
       if (!matchesQuery(`${label} ${state.label} execuções`, term)) continue
       list.push({
         id: `run-${run.id}`,
-        group: 'Execuções recentes',
+        group: 'Execuções',
         label,
         hint: state.label,
         icon: state.icon,
@@ -367,7 +373,10 @@ export function CommandPalette(): React.JSX.Element {
                 }}
               >
                 <Icon size={16} strokeWidth={1.75} aria-hidden style={{ flex: 'none' }} />
-                <Typography.Text ellipsis style={{ flex: 1, minWidth: 0 }}>
+                <Typography.Text
+                  ellipsis={{ tooltip: item.label }}
+                  style={{ flex: 1, minWidth: 0 }}
+                >
                   {item.label}
                 </Typography.Text>
                 {item.hint && (
