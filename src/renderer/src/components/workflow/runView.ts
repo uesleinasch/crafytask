@@ -4,6 +4,7 @@ import type {
   WorkflowNode,
   WorkflowRunStatus,
   WorkflowRunStepNode,
+  WorkflowRun,
   WorkflowRunSummary,
   TeamMember
 } from '@shared/types'
@@ -61,6 +62,13 @@ export function formatSeconds(total: number | null): string {
   const m = Math.floor(total / 60)
   if (m < 60) return `${m}m${String(total % 60).padStart(2, '0')}s`
   return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`
+}
+
+export function runMembers(
+  run: Pick<WorkflowRun, 'team_id' | 'team_snapshot'>,
+  live: TeamMember[]
+): TeamMember[] {
+  return run.team_snapshot?.members ?? live.filter((m) => m.team_id === run.team_id)
 }
 
 export function stepTitle(

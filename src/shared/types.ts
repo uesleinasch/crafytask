@@ -1144,9 +1144,18 @@ export interface WorkflowRunSummary {
   working_dir: string | null
 }
 
+export interface TeamSnapshotMember extends TeamMember {
+  agent_name: string | null
+  agent_instructions: string | null
+}
+
+export interface TeamSnapshot {
+  members: TeamSnapshotMember[]
+}
+
 export interface WorkflowRun extends WorkflowRunSummary {
   graph_snapshot: WorkflowGraph
-  team_snapshot: unknown
+  team_snapshot: TeamSnapshot | null
 }
 
 export interface CreateWorkflowRunInput {
@@ -1159,7 +1168,6 @@ export interface CreateWorkflowRunInput {
   intake_mode?: TeamIntakeMode | null
   parent_step_id?: number | null
   input?: string | null
-  team_snapshot?: unknown
 }
 
 export interface UpdateWorkflowRunInput {

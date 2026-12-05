@@ -88,7 +88,8 @@ import {
   resumeRefusal,
   runsToStart,
   skillPluginDir,
-  skillPluginFiles
+  skillPluginFiles,
+  stepSkills
 } from './workflowRunPlan'
 import { readClaudeBinaryPref } from './workflowPrefsStore'
 
@@ -136,7 +137,6 @@ interface RunContext {
   members: TeamMember[]
   binary: string
   cwd: string
-  pluginDir: string | null
   baseDepth: number
   budgetUsd: number | null
   sub: boolean
@@ -243,13 +243,11 @@ function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
   }
 }
 
-function writeSkillPlugin(teamId: number | null, runId: number): string | null {
-  const skills = wq
-    .listSkills(workflowDb())
-    .filter((s) => s.team_id === null || s.team_id === teamId)
+function writeSkillPlugin(ctx: RunContext, l: StepLaunch): string | null {
+  const skills = stepSkills(wq.listSkills(workflowDb()), l.agent, l.node, ctx.team?.id ?? null)
   const files = skillPluginFiles(skills)
   if (files.length === 1) return null
-  const dir = skillPluginDir(runsDir(), runId)
+  const dir = skillPluginDir(runsDir(), ctx.run.id, l.step.id)
   rmSync(dir, { recursive: true, force: true })
   for (const file of files) {
     mkdirSync(dirname(join(dir, file.path)), { recursive: true })
@@ -319,7 +317,6 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
     members,
     binary,
     cwd,
-    pluginDir: writeSkillPlugin(team?.id ?? null, run.id),
     baseDepth: sub?.baseDepth ?? 0,
     budgetUsd: sub ? sub.budgetUsd : team && team.run_budget_usd > 0 ? team.run_budget_usd : null,
     sub: !!sub
@@ -472,7 +469,6 @@ async function startStep(
     },
     workflow,
     team,
-    pluginDir: ctx.pluginDir,
     session: l.session,
     budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
@@ -497,7 +493,11 @@ async function startStep(
       ctx,
       entry,
       l.step.id,
-      buildClaudeArgs({ ...input, agentsFile: agentsJson ? agentsPath : null }),
+      buildClaudeArgs({
+        ...input,
+        agentsFile: agentsJson ? agentsPath : null,
+        pluginDir: writeSkillPlugin(ctx, l)
+      }),
       l.prompt,
       join(dir, `${l.step.id}.jsonl`),
       l.signal,

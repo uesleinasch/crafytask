@@ -9,6 +9,8 @@ import type {
   CreateWorkflowInput,
   CreateWorkflowRunInput,
   CreateWorkflowRunStepInput,
+  TeamMember,
+  TeamSnapshot,
   UpdateAgentInput,
   UpdateAgentSkillInput,
   UpdateWorkflowInput,
@@ -550,19 +552,62 @@ type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
   team_snapshot: string | null
 }
 
-/** A run guarda uma cópia do grafo do workflow no momento da criação. Nasce na fila. */
+export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids'> & {
+  can_delegate: number
+  workflow_ids: string | null
+}
+
+export const MEMBER_SELECT = `SELECT m.*, (
+    SELECT group_concat(workflow_id) FROM team_member_workflows WHERE member_id = m.id
+  ) AS workflow_ids FROM team_members m`
+
+export function toMember(row: MemberRow): TeamMember {
+  return {
+    ...row,
+    can_delegate: row.can_delegate === 1,
+    workflow_ids: row.workflow_ids
+      ? row.workflow_ids
+          .split(',')
+          .map(Number)
+          .sort((a, b) => a - b)
+      : []
+  }
+}
+
+function teamSnapshot(db: SqliteLike, teamId: number): TeamSnapshot {
+  const rows = db
+    .prepare(
+      `SELECT m.*, a.name AS agent_name, a.instructions AS agent_instructions
+       FROM (${MEMBER_SELECT} WHERE m.team_id = ?) m LEFT JOIN agents a ON a.id = m.agent_id
+       ORDER BY m.id`
+    )
+    .all(teamId) as (MemberRow & { agent_name: string | null; agent_instructions: string | null })[]
+  return {
+    members: rows.map(({ agent_name, agent_instructions, ...row }) => ({
+      ...toMember(row),
+      agent_name,
+      agent_instructions
+    }))
+  }
+}
+
+/** A run guarda uma cópia do grafo e do organograma do time no momento da criação. Nasce na fila. */
 export function createRun(db: SqliteLike, input: CreateWorkflowRunInput): WorkflowRun {
+  const workflow = db
+    .prepare('SELECT COALESCE(?, team_id) AS team_id FROM workflows WHERE id = ?')
+    .get(input.team_id ?? null, input.workflow_id) as { team_id: number | null } | undefined
+  if (!workflow) throw new Error('Workflow não encontrado.')
   const result = db
     .prepare(
       `INSERT INTO workflow_runs (workflow_id, graph_snapshot, team_snapshot, origin, task_id,
          team_id, intake_id, intake_position, intake_mode, parent_step_id, input)
-       SELECT id, graph, ?, ?, ?, COALESCE(?, team_id), ?, ?, ?, ?, ? FROM workflows WHERE id = ?`
+       SELECT id, graph, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM workflows WHERE id = ?`
     )
     .run(
-      json(input.team_snapshot ?? null) as string | null,
+      workflow.team_id == null ? null : JSON.stringify(teamSnapshot(db, workflow.team_id)),
       input.origin,
       input.task_id ?? null,
-      input.team_id ?? null,
+      workflow.team_id,
       input.intake_id ?? null,
       input.intake_position ?? null,
       input.intake_mode ?? null,

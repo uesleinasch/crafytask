@@ -22,7 +22,14 @@ import {
 } from '@shared/teamTree'
 import type { SqliteLike } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
-import { ACTIVE_RUN_STATUSES, placeholders, usageNames } from './workflowQueries'
+import {
+  ACTIVE_RUN_STATUSES,
+  MEMBER_SELECT,
+  placeholders,
+  toMember,
+  usageNames,
+  type MemberRow
+} from './workflowQueries'
 
 export { TEAM_DEFAULT_LIMITS }
 
@@ -83,11 +90,8 @@ const SCHEMA = [
     UPDATE workflows SET team_id = NULL WHERE team_id = OLD.id;
     UPDATE workflow_runs SET team_id = NULL WHERE team_id = OLD.id;
   END`,
-  `CREATE TRIGGER IF NOT EXISTS team_members_clear_refs AFTER DELETE ON team_members BEGIN
-    UPDATE workflow_run_steps SET member_id = NULL WHERE member_id = OLD.id;
-    UPDATE workflow_run_steps SET delegated_by_member_id = NULL
-      WHERE delegated_by_member_id = OLD.id;
-  END`
+  // O passo guarda o id do membro apagado: a tela da execução acha o cargo no team_snapshot.
+  'DROP TRIGGER IF EXISTS team_members_clear_refs'
 ]
 
 /** Roda depois de ensureWorkflowSchema: as tabelas daqui apontam para agents e workflows. */
@@ -258,28 +262,6 @@ export function deleteTeam(db: SqliteLike, id: number): void {
 }
 
 // ===================== MEMBROS =====================
-
-type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids'> & {
-  can_delegate: number
-  workflow_ids: string | null
-}
-
-const MEMBER_SELECT = `SELECT m.*, (
-    SELECT group_concat(workflow_id) FROM team_member_workflows WHERE member_id = m.id
-  ) AS workflow_ids FROM team_members m`
-
-function toMember(row: MemberRow): TeamMember {
-  return {
-    ...row,
-    can_delegate: row.can_delegate === 1,
-    workflow_ids: row.workflow_ids
-      ? row.workflow_ids
-          .split(',')
-          .map(Number)
-          .sort((a, b) => a - b)
-      : []
-  }
-}
 
 export function listMembers(db: SqliteLike, teamId: number): TeamMember[] {
   return (

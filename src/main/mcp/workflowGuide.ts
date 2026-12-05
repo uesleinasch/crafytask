@@ -18,7 +18,7 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 | type | Faz | Campos |
 | --- | --- | --- |
 | inicio | Ponto de entrada; exatamente um por workflow. | nenhum |
-| agente | Roda um agente com o prompt. | agent_id, prompt, skill_ids (skills extras deste passo), model, session |
+| agente | Roda um agente com o prompt. | agent_id, prompt, skill_ids (skills locais extras deste passo, somadas às do agente), model, session |
 | instrucao | Roda o Claude Code sem agente: uma instrução solta ("use a skill X"). | prompt, model, session |
 | membro | Chama um membro do time (o agente dele, com cargo e responsabilidade). Só em workflow de time. | member_id, prompt, can_delegate (false impede este passo de delegar aos subordinados), model, session |
 | condicao | Escolhe a saída sim ou nao olhando o passo anterior. | condition, model (só na condição por IA; vazio usa haiku) |
