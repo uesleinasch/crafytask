@@ -15,12 +15,11 @@ import {
   placeholders,
   updateRun
 } from './workflowQueries'
+import { BLOCKED_FOR_TEAM } from '@shared/teamTree'
 
-export { CHAIN_BROKEN } from '@shared/teamTree'
+export { BLOCKED_FOR_TEAM, CHAIN_BROKEN } from '@shared/teamTree'
 export const LEFT_TEAM = 'A tarefa saiu do time.'
 export const QUEUE_CANCELLED = 'Fila cancelada.'
-export const BLOCKED_FOR_TEAM =
-  'Tarefa bloqueada por dependências não concluídas: foi recusada e não entrou na fila do time.'
 export const NO_ENTRY_WORKFLOWS = 'O time não tem workflow de entrada ligado.'
 
 export const runRoute = (runId: number): string => `/workflows/runs/${runId}`

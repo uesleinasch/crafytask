@@ -1,6 +1,8 @@
 import type { TeamMember } from './types'
 
 export const CHAIN_BROKEN = 'Cadeia interrompida: uma execução anterior da cadeia não terminou bem.'
+export const BLOCKED_FOR_TEAM =
+  'Tarefa bloqueada por dependências não concluídas: foi recusada e não entrou na fila do time.'
 
 export const TEAM_DEFAULT_LIMITS = {
   max_delegation_depth: 3,

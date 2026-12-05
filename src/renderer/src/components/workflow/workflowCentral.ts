@@ -71,6 +71,9 @@ export function scheduleLabel(schedule: WorkflowSchedule): string {
 export const acceptsTask = (graph: WorkflowGraph): boolean =>
   graph.nodes.some((node) => /\{\{\s*task\./.test(node.prompt ?? ''))
 
+export const taskWorkflows = (workflows: Workflow[] | null, keepId?: number | null): Workflow[] =>
+  (workflows ?? []).filter((w) => acceptsTask(w.graph) || w.id === keepId)
+
 export type TriggerKind = 'entrada' | 'agenda' | 'task' | 'manual'
 
 export interface WorkflowTrigger {

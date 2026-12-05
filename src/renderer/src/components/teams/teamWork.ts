@@ -16,6 +16,8 @@ import { CHAIN_BROKEN } from '@shared/teamTree'
 import { STATUS_COLORS } from '@renderer/theme/semantic'
 import type { RunChipState } from '@renderer/components/workflow/runStateMeta'
 
+export const TASK_TEAM_ANCHOR = 'ct-task-team'
+
 export type TaskQueueState = 'andando' | 'espera' | 'parada' | 'concluida' | 'marcada'
 
 export const TASK_QUEUE: Record<
@@ -112,6 +114,11 @@ export function currentRun(intake: Intake): IntakeRun | null {
     intake.runs.find((r) => r.status === 'fila') ??
     null
   )
+}
+
+export function intakeProgress(intake: Intake): string | null {
+  const run = currentRun(intake)
+  return run ? `${run.intake_position ?? 0} de ${intake.runs.length} · ${run.workflow_name}` : null
 }
 
 export function intakeOutcome(intake: Intake): RunChipState {

@@ -13,6 +13,7 @@ import {
   runTimeLabel,
   scheduleLabel,
   stepLimitsText,
+  taskWorkflows,
   workflowTriggers
 } from './workflowCentral'
 
@@ -111,6 +112,20 @@ describe('gatilho', () => {
     })
     expect(acceptsTask({ nodes: [node('Revise {{ task.nome }}')], edges: [] })).toBe(true)
     expect(acceptsTask({ nodes: [node('Revise {{entrada}}')], edges: [] })).toBe(false)
+  })
+
+  it('oferece à tarefa os workflows que a usam, mais o já escolhido nela', () => {
+    const node = (prompt: string): WorkflowNode => ({
+      id: 'a',
+      type: 'agente',
+      position: { x: 0, y: 0 },
+      prompt
+    })
+    const usa = workflow({ id: 1, graph: { nodes: [node('{{task.nome}}')], edges: [] } })
+    const outro = workflow({ id: 2, graph: { nodes: [node('{{entrada}}')], edges: [] } })
+    expect(taskWorkflows([usa, outro]).map((w) => w.id)).toEqual([1])
+    expect(taskWorkflows([usa, outro], 2).map((w) => w.id)).toEqual([1, 2])
+    expect(taskWorkflows(null)).toEqual([])
   })
 
   it('lista agenda pausada e cai em Manual sem nada', () => {

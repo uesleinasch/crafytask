@@ -52,6 +52,7 @@ import {
   currentRun,
   intakeCost,
   intakeOutcome,
+  intakeProgress,
   latestIntakeByTask,
   queueView,
   type Intake,
@@ -109,7 +110,7 @@ function TaskLink({
   )
 }
 
-function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element {
+export function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element {
   const { token } = theme.useToken()
   const { mode } = useThemeSettings()
   const { label, icon: Icon, colors } = TASK_QUEUE[state]
@@ -123,7 +124,7 @@ function TaskQueueChip({ state }: { state: TaskQueueState }): React.JSX.Element 
   )
 }
 
-function MemberNow({
+export function MemberNow({
   run,
   members,
   withDepth
@@ -158,7 +159,7 @@ function MemberNow({
   )
 }
 
-function IntakeRunRow({ run, total }: { run: IntakeRun; total: number }): React.JSX.Element {
+export function IntakeRunRow({ run, total }: { run: IntakeRun; total: number }): React.JSX.Element {
   const { token } = theme.useToken()
   const navigate = useNavigate()
   const chain = run.intake_mode !== 'isolado'
@@ -395,8 +396,7 @@ export function TeamQueueTab({
 
 function inCourse(intake: Intake | undefined): string | null {
   if (!intake || (intake.state !== 'andando' && intake.state !== 'parada')) return null
-  const run = currentRun(intake)
-  return run ? `${run.intake_position ?? 0} de ${intake.runs.length} · ${run.workflow_name}` : null
+  return intakeProgress(intake)
 }
 
 const IDLE_TEXT: Record<TaskQueueState, string> = {

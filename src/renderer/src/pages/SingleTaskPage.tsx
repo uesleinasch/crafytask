@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { App, Button, Card, ConfigProvider, Drawer, Empty, Flex, Grid, Spin } from 'antd'
 import { ArchivedTaskBanner } from '@renderer/components/tasks/ArchivedTaskBanner'
 import { ArrowLeft } from 'lucide-react'
-import type { TaskStatus, UpdateTaskInput } from '@shared/types'
+import type { TaskStatus, UpdateTaskInput, Workflow } from '@shared/types'
 import { useTaskDetail } from '@renderer/hooks/useTaskDetail'
 import { useParentTask } from '@renderer/hooks/useParentTask'
 import { useTimerStore } from '@renderer/stores/timerStore'
@@ -29,6 +29,17 @@ import { TaskTimePanel } from '@renderer/components/tasks/TaskTimePanel'
 import { TaskDetailsPanel } from '@renderer/components/tasks/TaskDetailsPanel'
 import { TaskRelationsPanel } from '@renderer/components/tasks/TaskRelationsPanel'
 import { useWorkflowPrefs } from '@renderer/lib/workflowPrefs'
+import { useWorkflows } from '@renderer/hooks/useWorkflows'
+import { TaskTeamSection } from '@renderer/components/tasks/TaskTeamSection'
+import { TASK_TEAM_ANCHOR } from '@renderer/components/teams/teamWork'
+import { taskWorkflows } from '@renderer/components/workflow/workflowCentral'
+import {
+  TaskRunWorkflowButton,
+  TaskRunWorkflowModal,
+  TaskWorkflowSection
+} from '@renderer/components/tasks/TaskWorkflow'
+import { TaskTeamChip } from '@renderer/components/teams/TaskTeamChip'
+import { useTaskTeam } from '@renderer/components/teams/useTaskTeam'
 
 export function SingleTaskPage(): React.JSX.Element {
   const navigate = useNavigate()
@@ -67,6 +78,9 @@ export function SingleTaskPage(): React.JSX.Element {
   const [narrowTab, setNarrowTab] = useState<DetailTab>('notas')
   const [focus, setFocus] = useState(false)
   const [jiraFieldsOpen, setJiraFieldsOpen] = useState(false)
+  const [runTarget, setRunTarget] = useState<Workflow | null>(null)
+  const { workflows } = useWorkflows()
+  const taskTeam = useTaskTeam(taskId, task?.id === taskId ? (task.team_id ?? null) : null)
 
   const [syncingNotes, setSyncingNotes] = useState(false)
   const notesEditorRef = useRef<TaskNotesEditorHandle>(null)
@@ -298,6 +312,22 @@ export function SingleTaskPage(): React.JSX.Element {
     else if (placement === 'drawer') setInspectorDrawer(true)
   }, [placement, setInspectorOpen])
 
+  const showTeam = useCallback((): void => {
+    setInspectorTab('detalhes')
+    setNarrowTab('detalhes')
+    if (placement === 'side') setInspectorOpen(true)
+    else if (placement === 'drawer') setInspectorDrawer(true)
+    window.setTimeout(() => {
+      const el = document.getElementById(TASK_TEAM_ANCHOR)
+      if (!el) return
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      el.classList.remove('ct-flash')
+      void el.offsetWidth
+      el.classList.add('ct-flash')
+      window.setTimeout(() => el.classList.remove('ct-flash'), 1400)
+    }, 260)
+  }, [placement, setInspectorOpen])
+
   const toggleInspector = useCallback((): void => {
     if (placement === 'side') setInspectorOpen(!inspectorOpen)
     else setInspectorDrawer(true)
@@ -320,6 +350,7 @@ export function SingleTaskPage(): React.JSX.Element {
 
   const startBlocked = !!task.is_blocked && !isRunning
   const readOnly = !!task.is_archived
+  const runnable = taskWorkflows(workflows, task.workflow_id)
   const lock = (node: React.JSX.Element): React.JSX.Element =>
     readOnly ? <ConfigProvider componentDisabled>{node}</ConfigProvider> : node
   const banner = readOnly ? (
@@ -352,6 +383,34 @@ export function SingleTaskPage(): React.JSX.Element {
       onWorkingDirChange={refreshTask}
       onUpdate={update}
       onShowRelations={showRelations}
+      teamChip={
+        <TaskTeamChip
+          team={
+            task.team_id == null
+              ? null
+              : taskTeam
+                ? { name: taskTeam.state.team_name, color: taskTeam.state.team_color }
+                : { name: '…', color: null }
+          }
+          state={taskTeam?.intake?.state ?? 'marcada'}
+          maxName={220}
+          detail={
+            task.team_id == null
+              ? 'Entregar a um time: os workflows de entrada dele rodam com esta tarefa'
+              : 'Clique para ver o bloco Time'
+          }
+          onClick={showTeam}
+        />
+      }
+      runWorkflow={
+        <TaskRunWorkflowButton
+          task={task}
+          workflows={runnable}
+          showLabel={!!screens.lg}
+          disabled={readOnly}
+          onRun={setRunTarget}
+        />
+      }
     />
   )
 
@@ -424,6 +483,15 @@ export function SingleTaskPage(): React.JSX.Element {
         task={task}
         refreshTask={refreshTask}
         onOpenJiraFields={() => setJiraFieldsOpen(true)}
+        teamSection={<TaskTeamSection task={task} team={taskTeam} refreshTask={refreshTask} />}
+        workflowSection={
+          <TaskWorkflowSection
+            task={task}
+            workflows={runnable}
+            refreshTask={refreshTask}
+            onRun={setRunTarget}
+          />
+        }
       />
     ),
     relacoes: lock(<TaskRelationsPanel task={task} parent={parent} refreshTask={refreshTask} />)
@@ -438,9 +506,20 @@ export function SingleTaskPage(): React.JSX.Element {
     />
   )
 
-  const jiraSheet = task.jira_key ? (
-    <JiraFieldsSheet taskId={task.id} open={jiraFieldsOpen} onOpenChange={setJiraFieldsOpen} />
-  ) : null
+  const overlays = (
+    <>
+      {task.jira_key && (
+        <JiraFieldsSheet taskId={task.id} open={jiraFieldsOpen} onOpenChange={setJiraFieldsOpen} />
+      )}
+      {runTarget && (
+        <TaskRunWorkflowModal
+          workflow={runTarget}
+          taskId={task.id}
+          onClose={() => setRunTarget(null)}
+        />
+      )}
+    </>
+  )
 
   if (placement === 'tabs') {
     return (
@@ -456,7 +535,7 @@ export function SingleTaskPage(): React.JSX.Element {
             panels={panels}
           />
         </PageContainer>
-        {jiraSheet}
+        {overlays}
       </div>
     )
   }
@@ -499,7 +578,7 @@ export function SingleTaskPage(): React.JSX.Element {
           {inspector}
         </Drawer>
       )}
-      {jiraSheet}
+      {overlays}
     </div>
   )
 }

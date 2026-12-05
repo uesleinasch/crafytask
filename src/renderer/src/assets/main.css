@@ -1628,6 +1628,96 @@ button.ct-health:focus-visible {
   border-radius: 50%;
 }
 
+.ct-teamchip {
+  display: inline-flex;
+  align-items: stretch;
+  height: 24px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ct-teamchip-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.ct-teamchip-name {
+  min-width: 0;
+  max-width: var(--ct-tc-max, 160px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-teamchip-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+}
+
+.ct-teamchip.muted {
+  border-style: dashed;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ct-teamchip.muted .ct-teamchip-team {
+  gap: 5px;
+}
+
+button.ct-teamchip {
+  cursor: pointer;
+}
+
+button.ct-teamchip:hover {
+  border-color: var(--ant-color-text-quaternary);
+}
+
+button.ct-teamchip:hover .ct-teamchip-team {
+  background: var(--ant-color-bg-layout);
+}
+
+button.ct-teamchip:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 1px;
+}
+
+.ct-flash {
+  border-radius: var(--ant-border-radius);
+  animation: ct-flash 1.4s ease-out;
+}
+
+@keyframes ct-flash {
+  0% {
+    box-shadow: 0 0 0 2px var(--ant-color-primary);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-flash {
+    animation: none;
+    outline: 2px solid var(--ant-color-primary);
+    outline-offset: 2px;
+  }
+}
+
 .ct-kbd {
   padding: 1px 6px;
   border: 1px solid var(--ant-color-border);
