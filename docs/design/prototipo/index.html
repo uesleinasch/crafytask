@@ -6602,7 +6602,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Field} label="Agente"><span className="ct-ellipsis">${ag.name}</span><//>
           ${d.sid ? html`<${Field} label="Sessão"><${Flex} align="center" gap=${6} wrap="wrap">
             <span className="ct-mono" style=${{ fontSize: 13 }}>${d.sid}</span><${Text} type="secondary" style=${{ fontSize: 12 }}>${earlier ? 'continua a dele' : 'própria, nova'}<//>
-            <${Tooltip} title=${'Abrir no terminal: claude --resume ' + d.sid}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal com claude --resume ' + d.sid); }} /><//>
+            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/crafytask && claude --resume ' + d.sid}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal com claude --resume ' + d.sid); }} /><//>
           <//><//>` : null}
           <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${d.cost ? usd(d.cost) : '—'}</span><//>
         </div>
@@ -6628,7 +6628,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${sel.session ? html`<${Field} label="Sessão"><${Flex} align="center" gap=${6} wrap="wrap">
             <${Tooltip} title=${sel.session.id}><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.session.id}</span><//>
             <${Text} type="secondary" style=${{ fontSize: 12 }}>${sel.session.own ? (sel.session.mode === 'continuar' ? 'do membro, continua a dele' : 'do membro, nova') : sel.session.mode === 'continuar' ? 'continua a anterior' : sel.session.mode === 'bifurcar' ? 'bifurcada de ' + sel.session.from : 'nova'}<//>
-            <${Tooltip} title=${'Abrir no terminal: claude --resume ' + sel.session.id}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal na pasta do workflow com claude --resume ' + sel.session.id); }} /><//>
+            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/crafytask && claude --resume ' + sel.session.id}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal na pasta do workflow com claude --resume ' + sel.session.id); }} /><//>
           <//><//>` : null}
           <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.cost ? usd(sel.cost) : '—'} <${Text} type="secondary" style=${{ fontSize: 12, fontFamily: 'var(--ct-font)' }}>${wf.budget ? 'teto ' + usd(wf.budget) + ' por passo' : ''}<//></span><//>
         </div>` : null}

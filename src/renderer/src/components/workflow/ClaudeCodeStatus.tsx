@@ -199,10 +199,12 @@ export function ClaudeStatusAlert({
     </Button>
   )
   const style = { marginBottom: 12 }
+  const found = (next: ClaudeStatus): string =>
+    ['Claude Code', next.version, 'encontrado.'].filter(Boolean).join(' ')
   const pick = async (): Promise<void> => {
     try {
       const next = await onPickBinary()
-      if (next?.binary) message.success(`Claude Code ${next.version ?? ''} encontrado.`)
+      if (next?.binary) message.success(found(next))
     } catch (error) {
       message.error(errorMessage(error))
     }
@@ -211,7 +213,7 @@ export function ClaudeStatusAlert({
     const next = await onRecheck()
     if (!next) message.error('Não consegui conferir o Claude Code.')
     else if (!next.binary) message.warning('Claude Code ainda não encontrado.')
-    else message.success(`Claude Code ${next.version ?? ''} encontrado.`)
+    else message.success(found(next))
   }
 
   if (state === 'missing')
@@ -223,7 +225,9 @@ export function ClaudeStatusAlert({
         title="Claude Code não encontrado"
         description={
           <Flex vertical gap={6} style={{ minWidth: 0 }}>
-            <span>Instale o Claude Code e faça login: até lá, nenhum workflow roda.</span>
+            <span>
+              Instale o Claude Code e faça login: até lá, nada roda (botão, agenda e MCP).
+            </span>
             <Typography.Text
               copyable={{ text: INSTALL_COMMAND, tooltips: ['Copiar comando', 'Copiado'] }}
               style={{
