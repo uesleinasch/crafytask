@@ -1017,7 +1017,7 @@ Concluída e Só marcada.
   ver, rodar e mudar as opções.
 - **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
   passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
-  por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
+  por"; a recusa, que não vira passo, aparece com o motivo no passo de quem pediu) e o passo aberto: log ao vivo em mono, prompt com as variáveis
   trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
   duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
   mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera.
