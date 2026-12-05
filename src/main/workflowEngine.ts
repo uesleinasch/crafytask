@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm'
 import type {
   WorkflowBranch,
   WorkflowCondition,
@@ -17,6 +18,7 @@ import {
 } from '@shared/workflowGraph'
 
 export const CONDITION_MODEL = 'haiku'
+const REGEX_TIMEOUT_MS = 200
 
 export type EngineStatus = Exclude<WorkflowRunStatus, 'fila'>
 
@@ -168,7 +170,12 @@ export function evaluateRule(
     case 'regex':
       if (!value) return null
       try {
-        return yes(new RegExp(value).test(previous.output))
+        const matched: unknown = runInNewContext(
+          'new RegExp(pattern).test(text)',
+          { pattern: value, text: previous.output },
+          { timeout: REGEX_TIMEOUT_MS }
+        )
+        return yes(matched === true)
       } catch {
         return null
       }
