@@ -16,6 +16,7 @@ import { registerPlanningTools } from './tools/planning'
 import { registerSearchTools } from './tools/search'
 import { registerStructureTools } from './tools/structure'
 import { registerTaskTools } from './tools/tasks'
+import { registerTeamTools } from './tools/teams'
 import { registerTimerTools } from './tools/timer'
 import { registerWorkSessionTools } from './tools/workSession'
 import { registerWorkflowTools } from './tools/workflows'
@@ -55,6 +56,7 @@ export function createMcpServer(
   registerBriefingTools(server)
   registerSearchTools(server)
   registerWorkflowTools(server, ctx)
+  registerTeamTools(server, ctx)
   registerPrompts(server)
 
   return server

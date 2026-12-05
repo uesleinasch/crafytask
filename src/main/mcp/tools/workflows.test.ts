@@ -5,6 +5,7 @@ import type { WorkflowRunDetail, WorkflowRunStepNode } from '@shared/types'
 import type { McpCaller } from '../auth'
 import type { ToolContext } from '../toolContext'
 import * as service from '../../workflowService'
+import * as runner from '../../workflowRunner'
 import { registerWorkflowTools } from './workflows'
 
 vi.mock('../../database', () => ({ workflowDb: () => ({}) }))
@@ -19,8 +20,9 @@ vi.mock('../../workflowService', () => ({
   resumeWorkflowRun: vi.fn(),
   runRoute: (id: number) => `/workflows/runs/${id}`
 }))
+vi.mock('../../workflowRunner', () => ({ runMemberWorkflow: vi.fn() }))
 
-type Handler = (args: Record<string, unknown>) => Promise<CallToolResult>
+type Handler = (args: Record<string, unknown>, extra?: unknown) => Promise<CallToolResult>
 
 function tools(caller: McpCaller = { kind: 'user' }): Map<string, Handler> {
   const registered = new Map<string, Handler>()
@@ -128,18 +130,53 @@ describe('run_workflow', () => {
     expect(body(result).code).toBe('not_found')
   })
 
-  it('recusa chamada de um passo de workflow', async () => {
-    const caller: McpCaller = {
-      kind: 'step',
-      runId: 1,
-      stepId: 2,
-      memberId: null,
-      teamId: null,
-      depth: 0
-    }
-    const result = await tools(caller).get('run_workflow')!({ workflow_id: 3 })
-    expect(body(result).code).toBe('app_state')
+  const stepCaller: McpCaller = {
+    kind: 'step',
+    runId: 1,
+    stepId: 2,
+    memberId: 5,
+    teamId: 9,
+    depth: 0
+  }
+  const extra = { signal: new AbortController().signal, sendNotification: vi.fn() }
+
+  it('com token do passo roda o workflow do membro como sub-run e espera a saída', async () => {
+    vi.mocked(runner.runMemberWorkflow).mockResolvedValue({
+      run_id: 40,
+      status: 'ok',
+      output: 'feito',
+      error: null,
+      cost_usd: 0.02
+    })
+    const result = await tools(stepCaller).get('run_workflow')!(
+      { workflow_id: 3, input: 'x' },
+      extra
+    )
+    expect(runner.runMemberWorkflow).toHaveBeenCalledWith(
+      stepCaller,
+      3,
+      'x',
+      expect.objectContaining({ signal: extra.signal })
+    )
+    expect(body(result)).toMatchObject({ run_id: 40, output: 'feito' })
     expect(service.runWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('com token do passo devolve a recusa e a sub-run que falhou como erro', async () => {
+    vi.mocked(runner.runMemberWorkflow).mockRejectedValueOnce(new Error('fora da lista'))
+    const refused = await tools(stepCaller).get('run_workflow')!({ workflow_id: 3 }, extra)
+    expect(body(refused)).toMatchObject({ code: 'app_state', message: 'fora da lista' })
+
+    vi.mocked(runner.runMemberWorkflow).mockResolvedValueOnce({
+      run_id: 41,
+      status: 'falhou',
+      output: null,
+      error: 'quebrou',
+      cost_usd: 0
+    })
+    const failed = await tools(stepCaller).get('run_workflow')!({ workflow_id: 3 }, extra)
+    expect(failed.isError).toBe(true)
+    expect(body(failed)).toMatchObject({ run_id: 41, message: expect.stringContaining('quebrou') })
   })
 })
 

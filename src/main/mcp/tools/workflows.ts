@@ -7,6 +7,7 @@ import { listMembers } from '../../teamQueries'
 import { RUN_STATUS } from '../../workflowSchemas'
 import { fail, ok } from '../reply'
 import type { ToolContext } from '../toolContext'
+import { childCallOptions, errorText, runner } from './teams'
 
 const LIST_DEFAULT_LIMIT = 20
 
@@ -53,23 +54,44 @@ function runView(detail: WorkflowRunDetail, runRoute: (id: number) => string): u
 }
 
 export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void {
-  const fromStep = ctx.caller.kind === 'step'
+  const caller = ctx.caller
+  const fromStep = caller.kind === 'step'
 
   server.registerTool(
     'run_workflow',
     {
       title: 'Rodar um workflow',
-      description:
-        'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
+      description: fromStep
+        ? 'Roda um workflow da sua lista (veja my_team) como sub-execução e espera terminar: devolve a saída final, o estado e o custo. input é o texto da variável {{entrada}}. Conta na profundidade e no teto de gasto da execução.'
+        : 'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
       inputSchema: {
         workflow_id: z.number().int().positive(),
         task_id: z.number().int().positive().optional(),
         input: z.string().max(100_000).optional()
       }
     },
-    async ({ workflow_id, task_id, input }) => {
-      if (fromStep) {
-        return fail('app_state', 'Um passo de workflow ainda não pode disparar outro workflow.')
+    async ({ workflow_id, task_id, input }, extra) => {
+      if (caller.kind === 'step') {
+        try {
+          const { runMemberWorkflow } = await runner()
+          const result = await runMemberWorkflow(
+            caller,
+            workflow_id,
+            input ?? null,
+            childCallOptions(extra)
+          )
+          return result.status === 'ok'
+            ? ok(result)
+            : fail(
+                'app_state',
+                `O workflow terminou como ${result.status}: ${result.error ?? 'sem detalhe'}.`,
+                {
+                  ...result
+                }
+              )
+        } catch (error) {
+          return fail('app_state', errorText(error))
+        }
       }
       try {
         const { runWorkflow, runRoute } = await service()
