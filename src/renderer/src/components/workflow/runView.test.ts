@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { WorkflowGraph, WorkflowRunStepNode, WorkflowRunSummary } from '@shared/types'
+import type {
+  TeamMember,
+  WorkflowGraph,
+  WorkflowRunStepNode,
+  WorkflowRunSummary
+} from '@shared/types'
 import {
   failureCommand,
   runResumeDir,
@@ -11,6 +16,8 @@ import {
   pausedLoop,
   queueWait,
   runCounters,
+  runMembers,
+  stepTitle,
   takenEdges
 } from './runView'
 
@@ -300,5 +307,37 @@ describe('failureCommand', () => {
     )
     expect(failureCommand(['Tempo limite'], 'abc', null)).toBe('cd && claude --resume abc')
     expect(failureCommand(['Tempo limite'], null, '/w')).toBeNull()
+  })
+})
+
+describe('runMembers', () => {
+  const member = (id: number, role: string, team_id = 1): TeamMember => ({
+    id,
+    team_id,
+    role,
+    responsibility: '',
+    agent_id: null,
+    reports_to_member_id: null,
+    can_delegate: true,
+    pos_x: 0,
+    pos_y: 0,
+    workflow_ids: [],
+    created_at: '',
+    updated_at: ''
+  })
+  const delegation = { node_type: 'delegacao', member_id: 4 } as WorkflowRunStepNode
+  const graph: WorkflowGraph = { nodes: [], edges: [] }
+
+  it('acha o membro apagado pelo organograma guardado na run', () => {
+    const snapshot = {
+      members: [{ ...member(4, 'Arquiteto'), agent_name: null, agent_instructions: null }]
+    }
+    const members = runMembers({ team_id: null, team_snapshot: snapshot }, [member(5, 'Novo')])
+    expect(stepTitle(delegation, graph, members)).toBe('Arquiteto')
+  })
+
+  it('run sem cópia usa os membros de hoje do time dela', () => {
+    const live = [member(4, 'Dev'), member(6, 'Outro', 2)]
+    expect(runMembers({ team_id: 1, team_snapshot: null }, live)).toEqual([member(4, 'Dev')])
   })
 })

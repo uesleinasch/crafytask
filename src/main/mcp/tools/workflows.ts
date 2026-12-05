@@ -27,11 +27,10 @@ function runView(detail: WorkflowRunDetail, runRoute: (id: number) => string): u
   const { graph_snapshot, steps, ...rest } = detail
   const run = { ...rest, team_snapshot: undefined }
   const titles = new Map(graph_snapshot.nodes.map((n) => [n.id, n.title ?? null]))
-  const roles = new Map(
-    detail.team_id != null
-      ? listMembers(workflowDb(), detail.team_id).map((m) => [m.id, m.role])
-      : []
-  )
+  const members =
+    detail.team_snapshot?.members ??
+    (detail.team_id != null ? listMembers(workflowDb(), detail.team_id) : [])
+  const roles = new Map(members.map((m) => [m.id, m.role]))
   const view = (step: WorkflowRunStepNode): unknown => ({
     id: step.id,
     node_id: step.node_id,

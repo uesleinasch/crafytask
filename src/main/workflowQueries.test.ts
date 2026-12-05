@@ -268,6 +268,28 @@ describe('runs', () => {
     })
   })
 
+  it('copia o organograma do time, com agente e instruções, e não acompanha mudanças', () => {
+    const team = createTeam(db, { name: 'T' })
+    const agent = createAgent(db, { name: 'Dev', instructions: 'Programe.' })
+    const lead = createMember(db, { team_id: team.id, role: 'CEO', agent_id: agent.id })
+    const wf = createWorkflow(db, { name: 'W', team_id: team.id })
+    const global = createWorkflow(db, { name: 'G' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateAgent(db, agent.id, { instructions: 'Outra coisa.' })
+    createMember(db, { team_id: team.id, role: 'Novo' })
+
+    expect(getRun(db, run.id)?.team_snapshot).toEqual({
+      members: [
+        {
+          ...lead,
+          agent_name: 'Dev',
+          agent_instructions: 'Programe.'
+        }
+      ]
+    })
+    expect(createRun(db, { workflow_id: global.id, origin: 'manual' }).team_snapshot).toBeNull()
+  })
+
   it('recusa workflow inexistente', () => {
     expect(() => createRun(db, { workflow_id: 99, origin: 'manual' })).toThrow(/não encontrado/)
   })

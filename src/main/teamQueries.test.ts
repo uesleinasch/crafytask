@@ -31,6 +31,7 @@ import {
   deleteWorkflow,
   ensureWorkflowSchema,
   getAgent,
+  getRun,
   getRunStep,
   getSkill,
   updateRun
@@ -138,7 +139,7 @@ describe('times', () => {
     expect(getTeam(db, team.id)).toBeUndefined()
   })
 
-  it('apagar o time apaga membros e solta agentes, skills, runs e passos', () => {
+  it('apagar o time apaga membros e solta agentes, skills e runs; a run guarda o organograma', () => {
     const team = createTeam(db, { name: 'T' })
     const agent = createAgent(db, { name: 'Dev', team_id: team.id })
     const skill = createSkill(db, { name: 'Revisar', team_id: team.id })
@@ -153,7 +154,10 @@ describe('times', () => {
     expect(getAgent(db, agent.id)?.team_id).toBeNull()
     expect(getSkill(db, skill.id)?.team_id).toBeNull()
     expect(raw.prepare('SELECT team_id FROM workflow_runs').get()).toEqual({ team_id: null })
-    expect(getRunStep(db, step.id)?.member_id).toBeNull()
+    expect(getRunStep(db, step.id)?.member_id).toBe(member.id)
+    expect(getRun(db, run.id)?.team_snapshot?.members).toMatchObject([
+      { id: member.id, role: 'CEO', agent_name: 'Dev' }
+    ])
   })
 })
 

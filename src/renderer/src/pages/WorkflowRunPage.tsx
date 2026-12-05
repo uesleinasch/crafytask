@@ -75,6 +75,7 @@ import {
   queueWait,
   resumeCommand,
   runCounters,
+  runMembers,
   runResumeDir,
   stepTitle,
   takenEdges
@@ -197,8 +198,8 @@ function RunScreen({
   const team: Team | null = teamOf(view.context.teams, run.team_id)
   const entryTeam = entryOf(useTeams(true) ?? [], workflow.id)?.team.name ?? null
   const members: TeamMember[] = useMemo(
-    () => view.context.members.filter((m) => m.team_id === run.team_id),
-    [view.context.members, run.team_id]
+    () => runMembers(run, view.context.members),
+    [run, view.context.members]
   )
   const all = useMemo(() => flattenSteps(run.steps), [run.steps])
   const runs = useMemo(() => nodeRuns(graph, run, now), [graph, run, now])
