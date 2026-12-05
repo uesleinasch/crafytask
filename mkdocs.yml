@@ -125,6 +125,7 @@ nav:
           - Terminal: ui/16-terminal.md
           - Cadernos: ui/17-cadernos.md
           - Workflows: ui/18-workflows.md
+          - Times: ui/19-times.md
       - Identidade visual:
           - design/index.md
           - Guia de design: design/guia-de-design.md
