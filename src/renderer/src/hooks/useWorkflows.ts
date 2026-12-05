@@ -76,6 +76,7 @@ export interface UseClaudeStatusReturn {
   status: ClaudeStatus | null
   checking: boolean
   recheck: () => Promise<ClaudeStatus | null>
+  pickBinary: () => Promise<ClaudeStatus | null>
 }
 
 export function useClaudeStatus(): UseClaudeStatusReturn {
@@ -100,7 +101,13 @@ export function useClaudeStatus(): UseClaudeStatusReturn {
     void recheck()
   }, [recheck])
 
-  return { status, checking, recheck }
+  const pickBinary = useCallback(async () => {
+    const next = await window.api.pickClaudeBinary()
+    if (next) setStatus(next)
+    return next
+  }, [])
+
+  return { status, checking, recheck, pickBinary }
 }
 
 export interface UseClaudeDiscoveryReturn {

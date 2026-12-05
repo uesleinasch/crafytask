@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { readdirSync, readFileSync, rmSync } from 'node:fs'
+import { accessSync, constants, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -31,13 +31,15 @@ import { discoverClaude, isDiscoveredFile } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning, mcpAddress } from './mcp/transport'
 import {
-  claudeBinary,
   cancelRun,
   enqueueRun,
   queueChanged,
+  resolveClaudeBinary,
   resumeLoop,
   runsDir
 } from './workflowRunner'
+import { isClaudeVersionOutput } from './workflowRunPlan'
+import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
 import * as tq from './teamQueries'
 import * as it from './teamIntake'
@@ -386,7 +388,7 @@ export function cancelTeamQueue(teamId: unknown, taskId?: unknown): number {
 
 export async function claudeStatus(): Promise<ClaudeStatus> {
   const status: ClaudeStatus = {
-    binary: claudeBinary(),
+    binary: await resolveClaudeBinary(true),
     version: null,
     logged_in: false,
     login_expires_at: null,
@@ -395,7 +397,7 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
     error: null
   }
   if (!status.binary) {
-    status.error = 'Não achei o Claude Code em ~/.local/bin/claude nem no PATH.'
+    status.error = 'Não achei o Claude Code nesta máquina.'
     return status
   }
   try {
@@ -416,6 +418,19 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
     status.error = err instanceof Error ? err.message : String(err)
   }
   return status
+}
+
+export async function chooseClaudeBinary(path: string): Promise<ClaudeStatus> {
+  const invalid = new Error('Esse arquivo não é o Claude Code. Escolha o executável claude.')
+  try {
+    accessSync(path, constants.X_OK)
+    const { stdout } = await run(path, ['--version'], { timeout: CLI_TIMEOUT_MS, cwd: homedir() })
+    if (!isClaudeVersionOutput(stdout)) throw invalid
+  } catch {
+    throw invalid
+  }
+  writeClaudeBinaryPref(workflowDb(), path)
+  return claudeStatus()
 }
 
 export function discoverClaudeItems(projectDir?: unknown): ClaudeDiscovery {

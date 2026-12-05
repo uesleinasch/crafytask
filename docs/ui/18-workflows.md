@@ -15,7 +15,10 @@ Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, comp
   "Verificar de novo" (relê `claude:status`). O estado
   é lido uma vez ao abrir a tela.
 - **Alerta** (`ClaudeStatusAlert`), só quando impede ou vai impedir:
-  - não encontrado: "Como instalar" abre a documentação do Claude Code;
+  - não encontrado: o comando de instalação para copiar, "Como instalar" (documentação do Claude
+    Code), "Procurar o binário…" (escolher o arquivo; vale enquanto for executável e responder
+    `--version` como Claude Code, salvo em `app_prefs`) e "Procurar de novo". O app acha o binário
+    sozinho nos lugares comuns de instalação (`resolveClaudeBinary`, ADR 0003, ponto 7);
   - sem login: "Copiar comando" (`claude auth login`);
   - login acabando em até 3 dias: "Copiar comando" (`claude setup-token`);
   - MCP desligado: "Ligar o MCP" abre Configurações na seção MCP.

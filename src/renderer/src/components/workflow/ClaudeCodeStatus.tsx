@@ -1,11 +1,13 @@
-import { Alert, App, Button, Descriptions, Popover, Typography, theme } from 'antd'
-import { Copy, ExternalLink, RefreshCw } from 'lucide-react'
+import { Alert, App, Button, Descriptions, Flex, Popover, Typography, theme } from 'antd'
+import { Copy, ExternalLink, FolderOpen, RefreshCw } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { ClaudeStatus } from '@shared/types'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { claudeState, loginDaysLeft, type ClaudeState } from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const INSTALL_URL = 'https://docs.claude.com/en/docs/claude-code/setup'
+const INSTALL_COMMAND = 'curl -fsSL https://claude.ai/install.sh | bash'
 
 const shortDate = (iso: string): string =>
   new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
@@ -166,12 +168,21 @@ export function ClaudeStatusButton({
   )
 }
 
-export function ClaudeStatusAlert({
-  status
-}: {
+interface ClaudeStatusAlertProps {
   status: ClaudeStatus | null
-}): React.JSX.Element | null {
+  checking: boolean
+  onRecheck: () => Promise<ClaudeStatus | null>
+  onPickBinary: () => Promise<ClaudeStatus | null>
+}
+
+export function ClaudeStatusAlert({
+  status,
+  checking,
+  onRecheck,
+  onPickBinary
+}: ClaudeStatusAlertProps): React.JSX.Element | null {
   const { message } = App.useApp()
+  const { token } = theme.useToken()
   const navigate = useNavigate()
   if (!status) return null
   const now = new Date()
@@ -188,6 +199,22 @@ export function ClaudeStatusAlert({
     </Button>
   )
   const style = { marginBottom: 12 }
+  const found = (next: ClaudeStatus): string =>
+    ['Claude Code', next.version, 'encontrado.'].filter(Boolean).join(' ')
+  const pick = async (): Promise<void> => {
+    try {
+      const next = await onPickBinary()
+      if (next?.binary) message.success(found(next))
+    } catch (error) {
+      message.error(errorMessage(error))
+    }
+  }
+  const searchAgain = async (): Promise<void> => {
+    const next = await onRecheck()
+    if (!next) message.error('Não consegui conferir o Claude Code.')
+    else if (!next.binary) message.warning('Claude Code ainda não encontrado.')
+    else message.success(found(next))
+  }
 
   if (state === 'missing')
     return (
@@ -196,15 +223,44 @@ export function ClaudeStatusAlert({
         showIcon
         style={style}
         title="Claude Code não encontrado"
-        description="O CrafyTask procura o binário em ~/.local/bin/claude e no PATH, sem passar pelo shell. Instale o Claude Code e faça login: até lá, nenhum workflow roda."
+        description={
+          <Flex vertical gap={6} style={{ minWidth: 0 }}>
+            <span>
+              Instale o Claude Code e faça login: até lá, nada roda (botão, agenda e MCP).
+            </span>
+            <Typography.Text
+              copyable={{ text: INSTALL_COMMAND, tooltips: ['Copiar comando', 'Copiado'] }}
+              style={{
+                fontFamily: token.fontFamilyCode,
+                fontSize: 12,
+                overflowWrap: 'anywhere'
+              }}
+            >
+              {INSTALL_COMMAND}
+            </Typography.Text>
+          </Flex>
+        }
         action={
-          <Button
-            size="small"
-            icon={<ExternalLink {...ICON} />}
-            onClick={() => void window.api.appOpenExternal(INSTALL_URL)}
-          >
-            Como instalar
-          </Button>
+          <Flex vertical gap={6}>
+            <Button
+              size="small"
+              icon={<ExternalLink {...ICON} />}
+              onClick={() => void window.api.appOpenExternal(INSTALL_URL)}
+            >
+              Como instalar
+            </Button>
+            <Button size="small" icon={<FolderOpen {...ICON} />} onClick={() => void pick()}>
+              Procurar o binário…
+            </Button>
+            <Button
+              size="small"
+              icon={<RefreshCw {...ICON} />}
+              loading={checking}
+              onClick={() => void searchAgain()}
+            >
+              Procurar de novo
+            </Button>
+          </Flex>
         }
       />
     )
