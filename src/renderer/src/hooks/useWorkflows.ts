@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useErrorBoundary } from 'react-error-boundary'
 import type {
   ClaudeDiscovery,
   ClaudeStatus,
@@ -8,6 +7,7 @@ import type {
   WorkflowRunSummary
 } from '@shared/types'
 import { fetchWorkflowRuns } from '@renderer/components/workflow/workflowCentral'
+import { useLiveLoad } from './useLiveLoad'
 
 export interface UseWorkflowsReturn {
   workflows: Workflow[] | null
@@ -15,33 +15,12 @@ export interface UseWorkflowsReturn {
 }
 
 export function useWorkflows(): UseWorkflowsReturn {
-  const { showBoundary } = useErrorBoundary()
-  const [workflows, setWorkflows] = useState<Workflow[] | null>(null)
-  const [runs, setRuns] = useState<WorkflowRunSummary[]>([])
-
-  const load = useCallback(async () => {
-    const [list, recent] = await Promise.all([
-      window.api.listWorkflows(),
-      window.api.listWorkflowRuns()
-    ])
-    setWorkflows(list)
-    setRuns(recent)
-  }, [])
-
-  useEffect(() => {
-    const reload = (): void => void load().catch(showBoundary)
-    reload()
-    const offRefresh = window.api.onWorkflowsRefresh(reload)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) reload()
-    })
-    return () => {
-      offRefresh()
-      offRun()
-    }
-  }, [load, showBoundary])
-
-  return { workflows, runs }
+  const { data } = useLiveLoad(
+    'all',
+    () => Promise.all([window.api.listWorkflows(), window.api.listWorkflowRuns()]),
+    { what: 'os workflows', on: { workflows: true, runs: true } }
+  )
+  return { workflows: data?.[0] ?? null, runs: data?.[1] ?? [] }
 }
 
 export function useWorkflowList(): Workflow[] | null {
@@ -68,33 +47,16 @@ export function useWorkflowList(): Workflow[] | null {
 }
 
 export function useWorkflowRuns(filters: WorkflowRunFilters | null): WorkflowRunSummary[] | null {
-  const { showBoundary } = useErrorBoundary()
-  const [runs, setRuns] = useState<WorkflowRunSummary[] | null>(null)
   const key = JSON.stringify(filters)
-
-  useEffect(() => {
-    let stale = false
-    const reload = (): void =>
-      void fetchWorkflowRuns(JSON.parse(key) as WorkflowRunFilters | null, (f) =>
+  const { data } = useLiveLoad(
+    key,
+    () =>
+      fetchWorkflowRuns(JSON.parse(key) as WorkflowRunFilters | null, (f) =>
         window.api.listWorkflowRuns(f)
-      )
-        .then((found) => {
-          if (!stale) setRuns(found)
-        })
-        .catch(showBoundary)
-    reload()
-    const offRefresh = window.api.onWorkflowsRefresh(reload)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) reload()
-    })
-    return () => {
-      stale = true
-      offRefresh()
-      offRun()
-    }
-  }, [key, showBoundary])
-
-  return runs
+      ),
+    { what: 'as execuções', on: { workflows: true, runs: true } }
+  )
+  return data ?? null
 }
 
 export interface UseClaudeStatusReturn {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { localDateString } from '@shared/dueState'
 import { teamQueueIndicator } from '@renderer/components/teams/teamWork'
+import { subscribeLive } from '@renderer/hooks/useLiveLoad'
 import { isWeeklyReviewOverdue } from './navigation'
 
 export interface NavCounts {
@@ -50,7 +51,7 @@ export function useNavCounts(pathname: string): NavCounts {
     void load()
   }, [load, pathname])
 
-  useEffect(() => window.api.onTasksRefresh(() => void load()), [load])
+  useEffect(() => subscribeLive({ tasks: true }, () => void load()), [load])
 
   useEffect(() => {
     const loadPaused = (): void =>
@@ -68,14 +69,7 @@ export function useNavCounts(pathname: string): NavCounts {
       loadTeams()
     }
     loadRuns()
-    const offRefresh = window.api.onWorkflowsRefresh(loadRuns)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) loadRuns()
-    })
-    return () => {
-      offRefresh()
-      offRun()
-    }
+    return subscribeLive({ workflows: true, runs: true }, loadRuns)
   }, [])
 
   return { ...counts, pausedRuns, teamQueue }

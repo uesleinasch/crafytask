@@ -61,6 +61,7 @@ o antd está no guia de design, §10.
 | `smallListyProps` (`listy.ts`) | props do `Listy` no lugar do antigo `List size="small"` (depreciado no antd 6.6): item 8/16px, linha entre itens e não depois do último, sem hover | sessões do painel de tempo, lista do Hoje |
 | `PageContainer` | margens e largura máxima (1480px) da página; `fullWidth` e `padBlock` | todas as telas da sidebar e os detalhes |
 | `RegionBoundary` | isola uma região: `Result` "Esta área falhou", Tentar de novo, Copiar detalhes | raiz, shell, rota, editores, terminal, dashboard, revisão, calendário, cadernos, Configurações |
+| `LoadErrorAlert` | bloco que não carregou: `Alert` de aviso (`TriangleAlert`) "Não deu para carregar …", a mensagem do erro e Tentar de novo (`RotateCcw`), sem derrubar a rota | bloco Time da tarefa, modal Enviar ao time, execução, editor de workflow |
 | `SectionHeader`, `Section`, `Field` | rótulo de seção 11/600 em maiúsculas com linha até o fim e número em mono; `Section` junta cabeçalho e conteúdo; `Field` é a grade rótulo (92px) + valor | inspetor da tarefa, dashboard, revisão, Campos do Jira, Arquivo, novo bloco |
 | `Kbd`, `KeyCombo` | tecla em mono (`.ct-kbd`) e combinação de teclas | captura rápida, Configurações (Geral, Terminal), rodapé do `NewTaskModal` |
 | `MenuRow` | `<tr>` de `Table` com o menu da linha no botão direito (via `RowMenuContext`) | `TaskTable`, `ProjectTable`, Contextos e tags, Arquivo |

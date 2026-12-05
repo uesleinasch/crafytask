@@ -49,6 +49,7 @@ import type {
 } from '@shared/types'
 import { effectiveRunSettings, MAX_CONCURRENT_RUNS, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useWorkflowRun } from '@renderer/hooks/useWorkflowRun'
@@ -112,7 +113,7 @@ export function WorkflowRunPage(): React.JSX.Element {
   const { id } = useParams()
   const navigate = useNavigate()
   const runId = id && /^\d+$/.test(id) ? Number(id) : null
-  const { run, workflow, intake, active } = useWorkflowRun(runId)
+  const { run, workflow, intake, active, error, reload } = useWorkflowRun(runId)
   const { agents } = useAgents()
   const skills = useSkills()
   const [context, setContext] = useState<WorkflowEditorContext>(NO_CONTEXT)
@@ -151,6 +152,13 @@ export function WorkflowRunPage(): React.JSX.Element {
             Execuções
           </Button>
         </>
+      ) : run === undefined && error ? (
+        <LoadErrorAlert
+          title="Não deu para carregar a execução"
+          error={error}
+          onRetry={reload}
+          style={{ maxWidth: 480, marginInline: 16 }}
+        />
       ) : (
         <Spin />
       )}

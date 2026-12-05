@@ -156,7 +156,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   mudança pendente, recarrega sozinho; com mudança pendente, para de gravar e mostra um `Alert` de
   aviso com "Manter as minhas" (grava por cima) e "Carregar a versão nova" (descarta as suas). Enquanto o
   aviso está aberto, sair da tela não grava e Rodar espera a escolha. Workflow excluído por fora
-  leva a "Este workflow não existe mais".
+  leva a "Este workflow não existe mais". Falha ao ler o workflow (outra que não "não encontrado")
+  mostra "Não deu para carregar o workflow" com Tentar de novo (`LoadErrorAlert`).
 - **Rodar** (botão ou `Ctrl+Enter`) recusa com Claude Code bloqueado ou com a gravação falha.
 - **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes (inclusive os descobertos
   no Claude Code: usar um cria o registro dele), Skills e busca. Arrastar
@@ -234,9 +235,11 @@ Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do 
 ## Execução (`pages/WorkflowRunPage.tsx`)
 
 Protótipo `#execucao`. Os dados vêm de `hooks/useWorkflowRun.ts`: `workflowRun:get` (a run, a árvore
-de passos de `runStepTree`, as sub-execuções disparadas pelos membros e a execução pai), relido a cada
-evento `workflow:runEvent` sem texto e a cada `workflows:refresh` (workflow excluído por fora leva
-a execução junto, e a tela passa a "Esta execução não existe mais"); o log do passo aberto vem de `workflowRun:log` e é relido quando
+de passos de `runStepTree`, as sub-execuções disparadas pelos membros e a execução pai), relido (com debounce, via
+`useLiveLoad`) a cada evento `workflow:runEvent` sem texto da própria execução, das do mesmo
+recebimento e das sub-execuções (de qualquer uma enquanto ela está na fila) e a cada `workflows:refresh` (workflow excluído por fora leva
+a execução junto, e a tela passa a "Esta execução não existe mais"; falha de leitura mostra "Não deu
+para carregar a execução" com Tentar de novo); o log do passo aberto vem de `workflowRun:log` e é relido quando
 chega texto novo dele. As regras de tela são puras em `components/workflow/runView.ts` (testado):
 estado de cada nó, caminho percorrido, "volta N de M" no laço, o laço que pausou e a saída dele,
 contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre

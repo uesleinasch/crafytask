@@ -68,6 +68,8 @@ import { ExternalChangeAlert, SaveIndicator } from '@renderer/components/workflo
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
 import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
 import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
+import { subscribeLive, useLiveLoad } from '@renderer/hooks/useLiveLoad'
 import { RunWorkflowModal } from '@renderer/components/workflow/RunWorkflowModal'
 import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { claudeState, runBlockedReason } from '@renderer/components/workflow/workflowCentral'
@@ -143,19 +145,16 @@ export function WorkflowEditorPage(): React.JSX.Element {
   const { id } = useParams()
   const navigate = useNavigate()
   const workflowId = id && /^\d+$/.test(id) ? Number(id) : null
-  const [loaded, setLoaded] = useState<Workflow | null | undefined>(undefined)
+  const workflowLoad = useLiveLoad(
+    workflowId === null ? null : String(workflowId),
+    () => notFoundAsNull(window.api.getWorkflow(workflowId as number)),
+    { what: 'o workflow', on: {}, firstError: 'state' }
+  )
+  const loaded = workflowId === null ? null : workflowLoad.data
   const [context, setContext] = useState<WorkflowEditorContext>(NO_CONTEXT)
   const { agents } = useAgents()
   const skills = useSkills()
   const { projects } = useProjects()
-
-  useEffect(() => {
-    if (workflowId === null) return setLoaded(null)
-    window.api
-      .getWorkflow(workflowId)
-      .then(setLoaded)
-      .catch(() => setLoaded(null))
-  }, [workflowId])
 
   useEffect(() => {
     const load = (): void =>
@@ -176,7 +175,7 @@ export function WorkflowEditorPage(): React.JSX.Element {
         skills={skills}
         projects={projects}
         context={context}
-        onGone={() => setLoaded(null)}
+        onGone={() => workflowLoad.mutate(null)}
       />
     )
   return (
@@ -188,6 +187,13 @@ export function WorkflowEditorPage(): React.JSX.Element {
             Workflows
           </Button>
         </>
+      ) : loaded === undefined && workflowLoad.error ? (
+        <LoadErrorAlert
+          title="Não deu para carregar o workflow"
+          error={workflowLoad.error}
+          onRetry={workflowLoad.reload}
+          style={{ maxWidth: 480, marginInline: 16 }}
+        />
       ) : (
         <Spin />
       )}
@@ -305,9 +311,7 @@ function WorkflowEditor({
         .then((runs) => setActive(runs[0] ?? null))
         .catch((error) => console.error('Falha ao carregar as execuções:', error))
     load()
-    return window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) load()
-    })
+    return subscribeLive({ runs: true }, load)
   }, [initial.id])
 
   const change = useCallback(

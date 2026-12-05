@@ -14,6 +14,7 @@ import {
   type StatusView
 } from './integrationStatus'
 import { useIntegrationStatus } from './useIntegrationStatus'
+import { subscribeLive } from '@renderer/hooks/useLiveLoad'
 
 function StatusItem({ view, dot = true }: { view: StatusView; dot?: boolean }): React.JSX.Element {
   const { token } = theme.useToken()
@@ -72,14 +73,7 @@ function RunsStatus(): React.JSX.Element | null {
         .then((runs) => setCounts(activeRunCounts(runs)))
         .catch((error) => console.error('Falha ao contar as execuções:', error))
     load()
-    const offRefresh = window.api.onWorkflowsRefresh(load)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) load()
-    })
-    return () => {
-      offRefresh()
-      offRun()
-    }
+    return subscribeLive({ workflows: true, runs: true }, load)
   }, [])
 
   if (!counts || counts.rodando + counts.pausada + counts.fila === 0) return null

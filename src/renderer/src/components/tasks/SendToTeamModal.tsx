@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, App, Button, Flex, Form, Modal, Select, Tooltip, Typography, theme } from 'antd'
 import { Lock, SendHorizontal } from 'lucide-react'
-import type { Task, TeamEntryWorkflow, TeamSummary } from '@shared/types'
+import type { Task, TeamSummary } from '@shared/types'
 import { BLOCKED_FOR_TEAM } from '@shared/teamTree'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { TeamLabel } from '@renderer/components/teams/TeamLabel'
+import { useLiveLoad } from '@renderer/hooks/useLiveLoad'
 import { markTeamConfirmed } from '@renderer/components/teams/teamIntakeConfirm'
 import { EntryList } from './TaskTeamSection'
 import { plural } from './bulkActionText'
@@ -28,8 +30,6 @@ export function SendToTeamModal({
   const { token } = theme.useToken()
   const { message } = App.useApp()
   const [teamId, setTeamId] = useState<number | null>(null)
-  const [entries, setEntries] = useState<TeamEntryWorkflow[] | null>(null)
-  const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const open = ids !== null
@@ -38,23 +38,21 @@ export function SendToTeamModal({
     if (open) setTeamId(null)
   }, [open])
 
-  useEffect(() => {
-    setEntries(null)
-    setBusy(false)
-    if (teamId === null) return
-    let stale = false
-    Promise.all([window.api.teamIntakePreview(teamId), window.api.teamQueueCounts()])
-      .then(([preview, counts]) => {
-        if (stale) return
-        setEntries(preview)
-        const count = counts.find((c) => c.team_id === teamId)
-        setBusy(!!count && count.working_tasks + count.waiting_tasks > 0)
-      })
-      .catch((error) => console.error('Falha ao carregar a entrada do time:', error))
-    return () => {
-      stale = true
-    }
-  }, [teamId])
+  const preview = useLiveLoad(
+    teamId === null ? null : String(teamId),
+    async () => {
+      const id = teamId as number
+      const [entries, counts] = await Promise.all([
+        window.api.teamIntakePreview(id),
+        window.api.teamQueueCounts()
+      ])
+      const count = counts.find((c) => c.team_id === id)
+      return { entries, busy: !!count && count.working_tasks + count.waiting_tasks > 0 }
+    },
+    { what: 'a entrada do time', on: {}, firstError: 'state' }
+  )
+  const entries = preview.data?.entries ?? null
+  const busy = preview.data?.busy ?? false
 
   const team = teams.find((t) => t.id === teamId) ?? null
   const list = (ids ?? []).map(taskById).filter((t): t is Task => !!t)
@@ -221,6 +219,13 @@ export function SendToTeamModal({
             </div>
           </Form.Item>
         </Form>
+        {team && !!preview.error && (
+          <LoadErrorAlert
+            title="Não deu para carregar a entrada do time"
+            error={preview.error}
+            onRetry={preview.reload}
+          />
+        )}
         {team &&
           entries &&
           (entries.length ? (
