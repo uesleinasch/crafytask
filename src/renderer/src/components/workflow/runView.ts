@@ -35,6 +35,14 @@ export function elapsedSeconds(from: string | null, to: string | null, now: Date
   return Math.max(0, Math.round((end.getTime() - parseSqlTime(from).getTime()) / 1000))
 }
 
+export function failureCommand(
+  error: string | null,
+  sessionId: string | null | undefined
+): string | null {
+  if (/\/login/.test(error ?? '')) return 'claude /login'
+  return sessionId ? `claude --resume ${sessionId}` : null
+}
+
 export function formatSeconds(total: number | null): string {
   if (total === null) return '—'
   if (total < 60) return `${total}s`

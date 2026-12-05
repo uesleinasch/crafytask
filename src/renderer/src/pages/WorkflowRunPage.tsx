@@ -62,6 +62,7 @@ import { RunStepDetail, RunStepList, type RunPick } from '@renderer/components/w
 import {
   ACTIVE_RUN,
   elapsedSeconds,
+  failureCommand,
   flattenSteps,
   formatSeconds,
   keptUntil,
@@ -251,6 +252,7 @@ function RunScreen({
   const atDelegationLimit = !!team && counters.delegations >= team.max_delegations_per_run
   const isActive = ACTIVE_RUN.includes(run.status)
   const failed = [...run.steps].reverse().find((s) => s.status === 'falhou')
+  const failCommand = failureCommand(run.error ?? failed?.error ?? null, failed?.claude_session_id)
   const origin = RUN_ORIGINS[run.origin]
   const nextIntake =
     run.intake_position !== null
@@ -421,18 +423,21 @@ function RunScreen({
                 Ver nó
               </Button>
             )}
-            {/\/login/.test(run.error ?? '') && (
-              <Button
-                size="small"
-                icon={<Copy {...ICON} />}
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText('claude /login')
-                    .then(() => message.success('Copiado: claude /login'))
-                }
-              >
-                Copiar comando
-              </Button>
+            {failCommand && (
+              <Tooltip title={failCommand}>
+                <Button
+                  size="small"
+                  icon={<Copy {...ICON} />}
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(failCommand)
+                      .then(() => message.success(`Copiado: ${failCommand}`))
+                      .catch(() => message.error('Não consegui copiar o comando.'))
+                  }
+                >
+                  Copiar comando
+                </Button>
+              </Tooltip>
             )}
           </Flex>
         }

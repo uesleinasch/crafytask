@@ -18,7 +18,7 @@ import type { TaskListItem, Workflow, WorkflowRunInput, WorkflowRunSummary } fro
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { RUN_STATES } from './runStateMeta'
 import { effectiveWorkingDir } from '@shared/workingDir'
-import { acceptsTask, runFolderText, stepLimitsText } from './workflowCentral'
+import { acceptsTask, runFolderText, stepLimitsText, type InheritedDirs } from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -44,6 +44,7 @@ export function RunWorkflowModal({
   const [running, setRunning] = useState(false)
   const [tasks, setTasks] = useState<TaskListItem[]>([])
   const [taskDir, setTaskDir] = useState<string | null>(null)
+  const [inherited, setInherited] = useState<InheritedDirs | undefined>()
   const withTask = workflow ? acceptsTask(workflow.graph) : false
 
   useEffect(() => {
@@ -55,6 +56,24 @@ export function RunWorkflowModal({
       .listActiveTasksLight()
       .then(setTasks)
       .catch((error) => console.error('Falha ao carregar as tasks:', error))
+  }, [workflow])
+
+  useEffect(() => {
+    setInherited(undefined)
+    if (!workflow || workflow.working_dir) return
+    let alive = true
+    Promise.all([
+      workflow.project_id != null ? window.api.getProject(workflow.project_id) : undefined,
+      workflow.team_id != null ? window.api.getTeam(workflow.team_id) : undefined
+    ])
+      .then(([project, team]) => {
+        if (alive)
+          setInherited({ project: project?.working_dir ?? null, team: team?.working_dir ?? null })
+      })
+      .catch((error) => console.error('Falha ao carregar a pasta herdada:', error))
+    return () => {
+      alive = false
+    }
   }, [workflow])
 
   useEffect(() => {
@@ -86,7 +105,7 @@ export function RunWorkflowModal({
     }
   }
 
-  const folder = workflow ? runFolderText(workflow, taskDir) : ''
+  const folder = workflow ? runFolderText(workflow, taskDir, inherited) : ''
 
   return (
     <Modal

@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
+  App,
   Badge,
   Button,
   Card,
@@ -13,7 +14,15 @@ import {
   Typography,
   theme
 } from 'antd'
-import { ArrowLeft, CircleCheck, FileText, Lock, LoaderCircle, type LucideIcon } from 'lucide-react'
+import {
+  ArrowLeft,
+  CircleCheck,
+  FileText,
+  FolderOpen,
+  Lock,
+  LoaderCircle,
+  type LucideIcon
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { JSONContent } from '@tiptap/core'
 import type { AgentSource } from '@shared/types'
@@ -23,6 +32,8 @@ import {
   type TaskNotesEditorHandle
 } from '@renderer/components/editor/TaskNotesEditor'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
+import { Section } from '@renderer/components/shell/SectionHeader'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 import { ItemIcon, SourceTag } from './CatalogTables'
 import { catalogTabRoute, type CatalogKind } from './catalog'
@@ -247,13 +258,15 @@ export function MarkdownEditor({
   markdown,
   placeholder,
   onChange,
-  onSave
+  onSave,
+  readOnly
 }: {
   editorRef?: React.Ref<TaskNotesEditorHandle>
   markdown: string
-  placeholder: string
-  onChange: () => void
-  onSave: (markdown: string) => Promise<void>
+  placeholder?: string
+  onChange?: () => void
+  onSave?: (markdown: string) => Promise<void>
+  readOnly?: boolean
 }): React.JSX.Element {
   const [parsed] = useState(() => markdownToCatalogDoc(markdown))
   return (
@@ -264,18 +277,75 @@ export function MarkdownEditor({
         placeholder={placeholder}
         initialContent={parsed.doc as JSONContent}
         onChange={onChange}
-        save={(json) => onSave(catalogDocToMarkdown(json, parsed.frontmatter))}
+        readOnly={readOnly}
+        save={onSave && ((json) => onSave(catalogDocToMarkdown(json, parsed.frontmatter)))}
       />
     </RegionBoundary>
   )
 }
 
-export function ClaudeFileNote(): React.JSX.Element {
+export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Element {
+  const [text, setText] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setText(null)
+    setFailed(false)
+    if (!path) return
+    let alive = true
+    window.api
+      .readClaudeItem(path)
+      .then((value) => alive && setText(value))
+      .catch(() => alive && setFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [path])
+  if (path && text !== null) return <MarkdownEditor key={path} markdown={text} readOnly />
+  if (path && !failed)
+    return (
+      <Flex justify="center" style={{ padding: 32 }}>
+        <Spin />
+      </Flex>
+    )
   return (
     <Typography.Paragraph type="secondary" style={{ padding: '20px 24px', margin: 0 }}>
-      O texto fica no arquivo do Claude Code, que o lê na hora de rodar. Para ler ou mudar, abra o
-      arquivo de origem.
+      {failed
+        ? 'Não consegui ler o arquivo do Claude Code. O Claude Code lê o texto dele na hora de rodar.'
+        : 'O texto fica no arquivo do Claude Code, que o lê na hora de rodar.'}
     </Typography.Paragraph>
+  )
+}
+
+export function ClaudeFileSection({
+  title,
+  path
+}: {
+  title: string
+  path: string
+}): React.JSX.Element {
+  const { message } = App.useApp()
+  return (
+    <Section icon={FolderOpen} title={title}>
+      <Typography.Text
+        copyable={{ text: path, tooltips: ['Copiar caminho', 'Copiado'] }}
+        style={{ fontSize: 12, wordBreak: 'break-all' }}
+        code
+      >
+        {path}
+      </Typography.Text>
+      <Button
+        size="small"
+        icon={<FolderOpen {...ICON} />}
+        style={{ alignSelf: 'start' }}
+        onClick={() =>
+          void window.api
+            .showClaudeItem(path)
+            .catch((error: unknown) => void message.error(errorMessage(error)))
+        }
+      >
+        Abrir pasta
+      </Button>
+    </Section>
   )
 }
 

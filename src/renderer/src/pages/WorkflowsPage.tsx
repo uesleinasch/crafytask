@@ -221,7 +221,8 @@ export function WorkflowsPage(): React.JSX.Element {
       if (key === 'del')
         modal.confirm({
           title: `Excluir o workflow ${w.name}?`,
-          content: 'O histórico de execuções dele também sai.',
+          content:
+            'O histórico de execuções dele também sai. Tasks que usam este workflow ficam sem workflow.',
           okText: 'Excluir',
           okButtonProps: { danger: true },
           cancelText: 'Cancelar',

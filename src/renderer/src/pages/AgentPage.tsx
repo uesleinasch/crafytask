@@ -4,7 +4,6 @@ import {
   Bot,
   CopyPlus,
   Ellipsis,
-  FolderOpen,
   Lock,
   Plus,
   Puzzle,
@@ -37,7 +36,8 @@ import {
   CatalogLayout,
   CatalogMissing,
   CatalogWorkspace,
-  ClaudeFileNote,
+  ClaudeFileBody,
+  ClaudeFileSection,
   MarkdownEditor,
   SaveIndicator,
   UsageLink
@@ -453,17 +453,7 @@ function AgentEditor({
           </Typography.Text>
         )}
       </Section>
-      {readOnly && path && (
-        <Section icon={FolderOpen} title="Arquivo">
-          <Typography.Text
-            copyable={{ text: path, tooltips: ['Copiar caminho', 'Copiado'] }}
-            style={{ fontSize: 12, wordBreak: 'break-all' }}
-            code
-          >
-            {path}
-          </Typography.Text>
-        </Section>
-      )}
+      {readOnly && path && <ClaudeFileSection title="Arquivo" path={path} />}
     </Flex>
   )
 
@@ -510,7 +500,7 @@ function AgentEditor({
           readOnly={readOnly}
         >
           {readOnly ? (
-            <ClaudeFileNote />
+            <ClaudeFileBody path={path} />
           ) : (
             <MarkdownEditor
               editorRef={editorRef}

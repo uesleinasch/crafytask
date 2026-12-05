@@ -195,6 +195,12 @@ it('mostra a pasta da run na ordem task, workflow, projeto, time', () => {
   expect(runFolderText(workflow({ project_id: 2 }), null)).toBe('a do projeto')
   expect(runFolderText(workflow({ team_id: 3 }), null)).toBe('a do time')
   expect(runFolderText(workflow(), null)).toBe('~ · padrão')
+  const dirs = { project: '/p', team: '/t' }
+  expect(runFolderText(workflow({ project_id: 2, team_id: 3 }), null, dirs)).toBe('/p · do projeto')
+  expect(runFolderText(workflow({ team_id: 3 }), null, { ...dirs, project: null })).toBe(
+    '/t · do time'
+  )
+  expect(runFolderText(workflow(), null, { project: null, team: null })).toBe('~ · padrão')
 })
 
 describe('execuções ativas e origem', () => {
