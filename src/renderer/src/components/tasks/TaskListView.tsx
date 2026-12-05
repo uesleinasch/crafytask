@@ -11,6 +11,7 @@ import {
   Select,
   Spin,
   Tabs,
+  Tag as AntTag,
   Typography
 } from 'antd'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -41,8 +42,12 @@ import { plural } from '@renderer/components/tasks/bulkActionText'
 import { StatusTabLabel } from '@renderer/components/tasks/StatusTabLabel'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { TaskFilters } from '@renderer/components/tasks/TaskFilters'
+import { SendToTeamModal } from '@renderer/components/tasks/SendToTeamModal'
+import { TeamLabel } from '@renderer/components/teams/TeamLabel'
+import { useTeams } from '@renderer/hooks/useTeams'
 import {
   EMPTY_TASK_FILTERS,
+  NO_TEAM_FILTER,
   listIntentFromSearch,
   type FilterStatus,
   activeFilterCount,
@@ -72,7 +77,7 @@ import {
   type TaskListFilters,
   type ProjectMilestone
 } from '@shared/types'
-import { Copy, LayoutGrid, Plus, Search, Columns3, Table2 } from 'lucide-react'
+import { Copy, LayoutGrid, Plus, Search, Columns3, Table2, X } from 'lucide-react'
 
 const STATUS_TABS: FilterStatus[] = ['all', ...TASK_STATUSES]
 const SEARCH_DEBOUNCE_MS = 250
@@ -147,6 +152,7 @@ export function TaskListView({
     category: categoryFilter,
     contextId: contextFilter,
     projectId: projectFilter,
+    teamId: teamFilter = null,
     energy: energyFilter,
     tagId: tagFilter,
     blockedOnly: blockedFilter,
@@ -160,6 +166,8 @@ export function TaskListView({
   const [availableTags, setAvailableTags] = useState<Tag[]>([])
   const [availableContexts, setAvailableContexts] = useState<Context[]>([])
   const [availableProjects, setAvailableProjects] = useState<Project[]>([])
+  const teams = useTeams(true) ?? []
+  const [sendIds, setSendIds] = useState<number[] | null>(null)
   const legacyPrefs = useMemo(() => legacyListPrefs(readStorage), [])
   const [listView, setListView] = usePersistedState<ListView>(
     inProject ? PROJECT_VIEW_KEY : LIST_VIEW_KEY,
@@ -200,6 +208,7 @@ export function TaskListView({
       status: statusFilter,
       category: categoryFilter,
       projectId: projectId ?? (projectFilter === -1 ? 'none' : projectFilter),
+      teamId: teamFilter === NO_TEAM_FILTER ? 'none' : teamFilter,
       energy: energyFilter ?? undefined,
       tagId: tagFilter,
       contextId: contextFilter,
@@ -220,6 +229,7 @@ export function TaskListView({
       statusFilter,
       categoryFilter,
       projectFilter,
+      teamFilter,
       energyFilter,
       tagFilter,
       contextFilter,
@@ -267,6 +277,14 @@ export function TaskListView({
     return unsubscribe
   }, [refreshTasks])
 
+  const hasTeamTasks = tasks.some((task) => task.team_badge)
+  useEffect(() => {
+    if (!hasTeamTasks) return
+    return window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) void refreshTasks()
+    })
+  }, [hasTeamTasks, refreshTasks])
+
   const filteredTaskIds = useMemo(() => tasks.map((task) => task.id), [tasks])
 
   const defaultTaskGroups = useMemo<TaskGroup[]>(
@@ -300,7 +318,8 @@ export function TaskListView({
       contexts: availableContexts,
       milestones,
       selectedIds: selectedTaskIds,
-      taskById
+      taskById,
+      onSendToTeam: setSendIds
     }),
     [availableProjects, availableContexts, milestones, selectedTaskIds, taskById]
   )
@@ -478,6 +497,7 @@ export function TaskListView({
           contexts={availableContexts}
           projects={availableProjects}
           tags={availableTags}
+          teams={teams}
           shown={tasks.length}
           total={totalTasks}
           hideProject={inProject}
@@ -564,6 +584,34 @@ export function TaskListView({
           }
           style={{ marginTop: 12 }}
         />
+      )}
+
+      {teamFilter != null && (
+        <Flex align="center" gap={8} wrap="wrap" style={{ marginTop: 12, minWidth: 0 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Filtrando por
+          </Typography.Text>
+          <AntTag
+            closable
+            bordered={false}
+            closeIcon={<X size={12} strokeWidth={1.75} aria-label="Tirar o filtro de time" />}
+            onClose={() => setFilterValue((current) => ({ ...current, teamId: null }))}
+            style={{ margin: 0, maxWidth: '100%', display: 'inline-flex', alignItems: 'center' }}
+          >
+            {teamFilter === NO_TEAM_FILTER ? (
+              'Sem time'
+            ) : (
+              <TeamLabel
+                team={
+                  teams.find((team) => team.id === teamFilter) ?? {
+                    name: `#${teamFilter}`,
+                    color: null
+                  }
+                }
+              />
+            )}
+          </AntTag>
+        </Flex>
       )}
 
       <TaskMenuChangedContext.Provider value={handleMenuChanged}>
@@ -736,6 +784,18 @@ export function TaskListView({
                 setSelectedTaskIds((current) => [...new Set([...current, ...filteredTaskIds])])
               }
               onClear={() => setSelectedTaskIds([])}
+              onSendToTeam={() => setSendIds(selectedTaskIds)}
+            />
+            <SendToTeamModal
+              ids={sendIds}
+              taskById={taskById}
+              teams={teams}
+              onClose={() => setSendIds(null)}
+              onSent={() => {
+                setSendIds(null)
+                setSelectedTaskIds([])
+                handleMenuChanged()
+              }}
             />
           </div>
         </TaskMenuDataContext.Provider>

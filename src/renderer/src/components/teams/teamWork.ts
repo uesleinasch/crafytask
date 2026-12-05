@@ -7,6 +7,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import type {
+  TaskTeamBadge,
   TeamEntryWorkflow,
   TeamQueueCount,
   TeamQueueRun,
@@ -119,6 +120,29 @@ export function currentRun(intake: Intake): IntakeRun | null {
 export function intakeProgress(intake: Intake): string | null {
   const run = currentRun(intake)
   return run ? `${run.intake_position ?? 0} de ${intake.runs.length} · ${run.workflow_name}` : null
+}
+
+export function badgeQueue(intake: TaskTeamBadge['intake']): {
+  state: TaskQueueState
+  detail: string
+} {
+  const state = intakeState(intake)
+  const run =
+    intake.find((r) => r.status === 'rodando' || r.status === 'pausada') ??
+    intake.find((r) => r.status === 'fila')
+  const detail =
+    state === 'andando' && run
+      ? `${run.intake_position ?? 0} de ${intake.length} · ${run.workflow_name}${run.member_role ? ` · ${run.member_role}` : ''}`
+      : state === 'espera'
+        ? `Esperando a vez: ${intake.length} ${intake.length === 1 ? 'workflow' : 'workflows'} quando chegar`
+        : state === 'parada'
+          ? 'A execução pausou e a fila parou'
+          : state === 'concluida'
+            ? 'Os workflows de entrada terminaram'
+            : intake.length
+              ? 'A fila foi cancelada'
+              : 'O time não tem workflow de entrada'
+  return { state, detail }
 }
 
 export function intakeOutcome(intake: Intake): RunChipState {

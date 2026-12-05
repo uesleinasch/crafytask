@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { TeamQueueRun, WorkflowRunStatus, WorkflowRunSummary } from '@shared/types'
+import type {
+  TaskTeamBadge,
+  TeamQueueRun,
+  WorkflowRunStatus,
+  WorkflowRunSummary
+} from '@shared/types'
 import { CHAIN_BROKEN } from '@shared/teamTree'
 import {
+  badgeQueue,
   chainNote,
   entrySummary,
   groupIntakes,
@@ -205,5 +211,43 @@ describe('intakeProgress', () => {
     expect(intakeProgress(espera)).toBe('1 de 2 · wf1')
     const [fim] = groupIntakes([run(6, 11, 7, 1, 'ok'), run(7, 11, 7, 2, 'falhou')], [])
     expect(intakeProgress(fim)).toBeNull()
+  })
+})
+
+describe('badgeQueue', () => {
+  const r = (
+    status: WorkflowRunStatus,
+    intake_position: number,
+    workflow_name = `W${intake_position}`
+  ): TaskTeamBadge['intake'][number] => ({
+    status,
+    intake_position,
+    workflow_name
+  })
+
+  it('diz a posição e o workflow em curso', () => {
+    expect(badgeQueue([r('ok', 1), r('rodando', 2, 'Revisar'), r('fila', 3)])).toEqual({
+      state: 'andando',
+      detail: '2 de 3 · Revisar'
+    })
+    expect(badgeQueue([{ ...r('rodando', 1, 'Revisar'), member_role: 'Revisora' }]).detail).toBe(
+      '1 de 1 · Revisar · Revisora'
+    )
+  })
+
+  it('cobre espera, parada, concluída, cancelada e time sem entrada', () => {
+    expect(badgeQueue([r('fila', 1), r('fila', 2)]).detail).toBe(
+      'Esperando a vez: 2 workflows quando chegar'
+    )
+    expect(badgeQueue([r('pausada', 1)]).state).toBe('parada')
+    expect(badgeQueue([r('ok', 1)]).state).toBe('concluida')
+    expect(badgeQueue([r('cancelada', 1)])).toEqual({
+      state: 'marcada',
+      detail: 'A fila foi cancelada'
+    })
+    expect(badgeQueue([])).toEqual({
+      state: 'marcada',
+      detail: 'O time não tem workflow de entrada'
+    })
   })
 })

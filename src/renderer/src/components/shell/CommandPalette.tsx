@@ -12,6 +12,7 @@ import {
   ListOrdered,
   ListTodo,
   Network,
+  UsersRound,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -274,6 +275,15 @@ export function CommandPalette(): React.JSX.Element {
           run: go(`/teams/${team.id}${view.query}`)
         })
       }
+      const label = `Tarefas do time ${team.name}`
+      if (matchesQuery(`${label} lista times`, term))
+        list.push({
+          id: `team-${team.id}-list`,
+          group: 'Times',
+          label,
+          icon: UsersRound,
+          run: go(`/?status=all&time=${team.id}`)
+        })
     }
 
     for (const run of runs) {

@@ -565,10 +565,20 @@ export function TeamTasksTab({
 
   return (
     <Flex vertical gap={16}>
-      <Typography.Text type="secondary">
-        Tarefas entregues a este time. O status de cada uma muda sozinho pela fila; a ordem de
-        execução está na aba Fila.
-      </Typography.Text>
+      <Flex align="center" gap={8} wrap="wrap">
+        <Typography.Text type="secondary" style={{ flex: '1 1 320px', minWidth: 0 }}>
+          Tarefas entregues a este time. O status de cada uma muda sozinho pela fila; a ordem de
+          execução está na aba Fila.
+        </Typography.Text>
+        {work.tasks.length > 0 && (
+          <Button
+            icon={<ListTodo {...ICON} />}
+            onClick={() => void navigate(`/?status=all&time=${team.id}`)}
+          >
+            Ver na lista
+          </Button>
+        )}
+      </Flex>
       {work.tasks.length ? (
         <Card size="small" styles={{ body: { padding: 0 } }}>
           <RowMenuContext.Provider
@@ -597,7 +607,8 @@ export function TeamTasksTab({
                 Nenhuma tarefa com este time.
                 <br />
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Entregue pelo campo Time da tarefa, ao criar, ou pelo Claude Code, via MCP.
+                  Entregue pelo campo Time da tarefa, ao criar, por Enviar ao time… na lista (várias
+                  de uma vez) ou pelo Claude Code, via MCP.
                 </Typography.Text>
               </span>
             }

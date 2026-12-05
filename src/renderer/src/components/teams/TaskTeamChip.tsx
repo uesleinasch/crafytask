@@ -1,10 +1,11 @@
 import { Tooltip } from 'antd'
 import { UsersRound } from 'lucide-react'
-import type { Team } from '@shared/types'
+import { useNavigate } from 'react-router-dom'
+import type { Task, Team } from '@shared/types'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { TeamDot } from './TeamLabel'
-import { TASK_QUEUE, type TaskQueueState } from './teamWork'
+import { TASK_QUEUE, badgeQueue, type TaskQueueState } from './teamWork'
 
 const ICON = { size: 13, strokeWidth: 2, 'aria-hidden': true } as const
 
@@ -13,12 +14,14 @@ export function TaskTeamChip({
   state,
   detail,
   maxName = 160,
+  compact = false,
   onClick
 }: {
   team: Pick<Team, 'name' | 'color'> | null
   state: TaskQueueState
   detail: string
   maxName?: number
+  compact?: boolean
   onClick: () => void
 }): React.JSX.Element {
   const { mode } = useThemeSettings()
@@ -63,10 +66,33 @@ export function TaskTeamChip({
         </span>
         <span className="ct-teamchip-state" style={{ color: fg, background: bg }}>
           <Icon {...ICON} />
-          {label}
+          {!compact && label}
           {state === 'andando' && <LiveDot />}
         </span>
       </button>
     </Tooltip>
+  )
+}
+
+export function ListTeamChip({
+  task,
+  compact
+}: {
+  task: Pick<Task, 'team_id' | 'team_badge'>
+  compact?: boolean
+}): React.JSX.Element | null {
+  const navigate = useNavigate()
+  const badge = task.team_badge
+  if (task.team_id == null || !badge) return null
+  const { state, detail } = badgeQueue(badge.intake)
+  return (
+    <TaskTeamChip
+      team={badge}
+      state={state}
+      detail={detail}
+      compact={compact}
+      maxName={compact ? 96 : undefined}
+      onClick={() => void navigate(`/teams/${task.team_id}?tab=tarefas`)}
+    />
   )
 }

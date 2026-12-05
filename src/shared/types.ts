@@ -307,6 +307,7 @@ export interface Task {
   jira_parent_summary?: string | null
   team_id?: number | null
   workflow_id?: number | null
+  team_badge?: TaskTeamBadge | null
 }
 
 export type JiraIssueKind = 'epic' | 'story' | 'task' | 'bug' | 'subtask'
@@ -1412,6 +1413,14 @@ export interface TaskTeamState {
   team_color: string | null
   /** Runs do recebimento mais recente da tarefa, na ordem da fila. */
   intake: TeamQueueRun[]
+}
+
+export interface TaskTeamBadge {
+  name: string
+  color: string | null
+  intake: (Pick<WorkflowRunSummary, 'status' | 'intake_position' | 'workflow_name'> & {
+    member_role?: string | null
+  })[]
 }
 
 export interface AgentMemberUsage {

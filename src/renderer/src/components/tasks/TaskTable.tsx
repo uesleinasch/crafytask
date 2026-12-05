@@ -29,6 +29,7 @@ import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { useTimeLeakThresholds } from '@renderer/lib/workflowPrefs'
 import { ContextsCell } from './ContextsCell'
 import { JiraKey } from './JiraKey'
+import { ListTeamChip } from '@renderer/components/teams/TaskTeamChip'
 import { WaitingForIcon } from './WaitingFor'
 import { GroupHeader } from './GroupHeader'
 import { ProjectLabel } from './ProjectLabel'
@@ -345,6 +346,7 @@ export function TaskTable({
         )}
         <WaitingForIcon text={task.waiting_for} />
         <JiraKey {...task} />
+        {!isSub && <ListTeamChip task={task} compact />}
         {otherContexts.length > 0 && (
           <Tooltip title={`Também em ${otherContexts.join(', ')}`}>
             <Copy

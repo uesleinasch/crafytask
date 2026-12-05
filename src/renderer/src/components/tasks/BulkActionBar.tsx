@@ -1,5 +1,5 @@
 import { Button, Select, Typography } from 'antd'
-import { Archive, CalendarDays, Trash2 } from 'lucide-react'
+import { Archive, CalendarDays, SendHorizontal, Trash2 } from 'lucide-react'
 import { STATUS_LABELS, type Project, type Task, type TaskStatus } from '@shared/types'
 import { plural } from './bulkActionText'
 import { useTaskBulkActions } from './useTaskBulkActions'
@@ -17,6 +17,7 @@ interface BulkActionBarProps {
   selectedVisibleCount: number
   onSelectAll: () => void
   onClear: () => void
+  onSendToTeam: () => void
 }
 
 export function BulkActionBar({
@@ -26,7 +27,8 @@ export function BulkActionBar({
   visibleCount,
   selectedVisibleCount,
   onSelectAll,
-  onClear
+  onClear,
+  onSendToTeam
 }: BulkActionBarProps): React.JSX.Element | null {
   const bulk = useTaskBulkActions()
   const count = selectedIds.length
@@ -88,6 +90,9 @@ export function BulkActionBar({
             )
           }}
         />
+        <Button size="small" icon={<SendHorizontal {...ICON} />} onClick={onSendToTeam}>
+          Enviar ao time…
+        </Button>
         <Button
           size="small"
           icon={<CalendarDays {...ICON} />}

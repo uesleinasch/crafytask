@@ -72,6 +72,7 @@ import {
 } from './contextQueries'
 import { ensureNotebookSchema } from './notebookQueries'
 import { ensureWorkflowSchema } from './workflowQueries'
+import { taskTeamBadges } from './teamIntake'
 import { ensureTeamSchema } from './teamQueries'
 import {
   ensurePrefsSchema,
@@ -1146,6 +1147,11 @@ function enrichTasks(rows: (Task & { project_name?: string })[]): Task[] {
     else blockedBy.set(owner_task_id, [blocker_id])
   }
 
+  const teamBadges = taskTeamBadges(
+    workflowDb(),
+    rows.filter((row) => row.team_id != null).map((row) => row.id)
+  )
+
   return rows.map((row) => {
     const stats = subtaskStats.get(row.id)
     return {
@@ -1158,7 +1164,8 @@ function enrichTasks(rows: (Task & { project_name?: string })[]): Task[] {
       subtask_count: stats?.total ?? 0,
       completed_subtask_count: stats?.completed ?? 0,
       is_blocked: blockedBy.has(row.id),
-      blocked_by: blockedBy.get(row.id) ?? []
+      blocked_by: blockedBy.get(row.id) ?? [],
+      team_badge: teamBadges.get(row.id) ?? null
     }
   })
 }

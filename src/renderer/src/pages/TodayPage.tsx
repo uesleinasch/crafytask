@@ -25,6 +25,7 @@ import { formatTimeRange } from '@shared/taskTime'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
 import { ProjectLabel } from '@renderer/components/tasks/ProjectLabel'
+import { ListTeamChip } from '@renderer/components/teams/TaskTeamChip'
 import { formatShortDuration } from '@renderer/components/tasks/taskTableFormat'
 import {
   formatPlannedHours,
@@ -88,6 +89,7 @@ function PlanItem({ task, today }: { task: Task; today: string }): React.JSX.Ele
             {task.project_name && (
               <ProjectLabel name={task.project_name} color={task.project_color} />
             )}
+            <ListTeamChip task={task} />
           </Space>
         }
       />

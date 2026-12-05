@@ -7269,11 +7269,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const entries = team ? (team.entry || []).filter(e => e.on) : [];
     const list = ids.map(findTask).filter(Boolean);
     const same = team ? list.filter(x => TASK_TEAM[x.id] && TASK_TEAM[x.id].team === team.id) : [];
-    const moving = team ? list.filter(x => TASK_TEAM[x.id] && TASK_TEAM[x.id].team !== team.id) : [];
-    const fresh = list.length - same.length;
+    const blocked = team ? list.filter(x => x.blocked && !(TASK_TEAM[x.id] && TASK_TEAM[x.id].team === team.id)) : [];
+    const moving = team ? list.filter(x => TASK_TEAM[x.id] && TASK_TEAM[x.id].team !== team.id && !x.blocked) : [];
+    const fresh = list.length - same.length - blocked.length;
     const busy = team && teamTaskIds(team.id).some(k => TASK_TEAM[k].q === 'andando');
     const ok = !!team && fresh > 0;
-    const send = () => { if (ok) onSend(team.id, list.map(x => x.id)); };
+    const send = () => { if (ok) onSend(team.id, list.filter(x => !x.blocked).map(x => x.id)); };
     const n = v => html`<span className="ct-mono">${v}</span>`;
     return html`<${Modal} open=${open} onCancel=${onClose} title="Enviar ao time" width=${560} destroyOnClose
       footer=${html`<${Flex} justify="end" gap=${8} align="center">
@@ -7288,11 +7289,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
           <${Form.Item} label=${html`<span>Tarefas <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>${list.length}</span></span>`} style=${{ marginBottom: 14 }}>
             <div style=${{ border: '1px solid var(--ct-border)', borderRadius: 8, maxHeight: 176, overflowY: 'auto', padding: '4px 0' }}>
-              ${list.map(x => { const cur = TASK_TEAM[x.id]; const isSame = team && cur && cur.team === team.id; const isMove = team && cur && cur.team !== team.id;
+              ${list.map(x => { const cur = TASK_TEAM[x.id]; const isSame = team && cur && cur.team === team.id; const isMove = team && cur && cur.team !== team.id && !x.blocked; const isBlocked = team && x.blocked && !isSame;
                 return html`<div key=${x.id} style=${{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 10px', minWidth: 0, opacity: isSame ? 0.6 : 1 }}>
                   <span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-3)', flex: 'none' }}>#${x.id}</span>
                   <span className="ct-ellipsis" style=${{ flex: '1 1 0', minWidth: 96 }} title=${x.name}>${x.name}</span>
-                  ${isSame ? html`<${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>já está no time<//>` : isMove ? html`<${Text} type="secondary" style=${{ fontSize: 12, flex: '0 1 auto', minWidth: 0, maxWidth: '45%', display: 'inline-flex', gap: 4 }}><span style=${{ flex: 'none' }}>sai de</span><span className="ct-ellipsis" title=${teamOf(cur.team).name}>${teamOf(cur.team).name}</span><//>` : null}
+                  ${isSame ? html`<${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>já está no time<//>` : isBlocked ? html`<${Tooltip} title="Tarefa bloqueada por dependências não concluídas: foi recusada e não entrou na fila do time."><${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}><${I.LockOutlined} /> bloqueada<//><//>` : isMove ? html`<${Text} type="secondary" style=${{ fontSize: 12, flex: '0 1 auto', minWidth: 0, maxWidth: '45%', display: 'inline-flex', gap: 4 }}><span style=${{ flex: 'none' }}>sai de</span><span className="ct-ellipsis" title=${teamOf(cur.team).name}>${teamOf(cur.team).name}</span><//>` : null}
                 </div>`; })}
             </div>
           <//>
@@ -7305,6 +7306,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             </div>`
           : html`<${Alert} type="info" showIcon message="O time não tem workflow de entrada" description="As tarefas ficam só marcadas no time. Escolha os workflows na aba Entrada do time." />`) : null}
         ${same.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>${plural(same.length, 'tarefa já está', 'tarefas já estão')} neste time e ${same.length === 1 ? 'fica' : 'ficam'} como ${same.length === 1 ? 'está' : 'estão'}. Para rodar de novo, use Enviar de novo ao time na tarefa.<//>` : null}
+        ${blocked.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>${plural(blocked.length, 'tarefa bloqueada fica', 'tarefas bloqueadas ficam')} de fora: conclua as dependências antes de enviar ao time.<//>` : null}
         ${moving.length ? html`<${Alert} type="warning" showIcon style=${{ marginTop: 10 }} message=${plural(moving.length, 'tarefa troca', 'tarefas trocam') + ' de time'} description=${(moving.length === 1 ? 'A fila pendente dela' : 'A fila pendente delas') + ' no time antigo é cancelada; a execução em andamento termina e fica no histórico.'} />` : null}
         ${team && entries.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>Esta confirmação vale para o lote. A que está em curso fica em Executando; pausada, em Aguardando; ao fim, volta para Próximas.<//>` : null}
       </div>
