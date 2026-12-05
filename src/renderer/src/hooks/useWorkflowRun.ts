@@ -60,8 +60,10 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
     const off = window.api.onWorkflowRunEvent((event) => {
       if (event.text === undefined) reload()
     })
+    const offRefresh = window.api.onWorkflowsRefresh(reload)
     return () => {
       off()
+      offRefresh()
       if (timer.current) clearTimeout(timer.current)
     }
   }, [load, reload, showBoundary])

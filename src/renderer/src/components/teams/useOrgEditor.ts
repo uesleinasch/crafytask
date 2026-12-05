@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { App } from 'antd'
-import type { Agent, Workflow } from '@shared/types'
+import type { Agent, TeamMember, Workflow } from '@shared/types'
 import type { WfCanvasApi } from '@renderer/components/workflow/WfCanvas'
 import type { Selection } from '@renderer/components/workflow/workflowEditor'
 import type { UseSaveState } from '@renderer/components/workflow/useSaveState'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useEditHistory } from '@renderer/components/workflow/useEditHistory'
+import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
+import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
 import { useClaudeAgents, type UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
 import {
   arrangeIfStacked,
@@ -41,12 +43,16 @@ export interface OrgEditor {
   pick: (issue: OrgIssue) => void
   persist: () => Promise<void>
   savedId: (id: number) => number
+  dirty: () => boolean
+  conflict: boolean
+  resolveConflict: (keep: boolean) => void
 }
 
 export function useOrgEditor(
   teamId: number,
   save: UseSaveState,
-  initialMember: number | null
+  initialMember: number | null,
+  onGone: () => void
 ): OrgEditor {
   const { message } = App.useApp()
   const [members, setMembers] = useState<OrgDraft[] | null>(null)
@@ -61,20 +67,44 @@ export function useOrgEditor(
   const latest = useRef<OrgDraft[] | null>(null)
   const dirty = useRef(false)
   const saved = useRef(new Map<number, number>())
-  const queue = useRef<Promise<void>>(Promise.resolve())
-  const { record, undo, redo, canUndo, canRedo } = useEditHistory<OrgDraft[]>()
-  const { track, markDirty } = save
+  const { record, undo, redo, canUndo, canRedo, clear } = useEditHistory<OrgDraft[]>()
+  const { track, markDirty, markSaved } = save
+
+  const show = useCallback((list: TeamMember[]) => {
+    const draft = arrangeIfStacked(list.map(toDraft))
+    latest.current = draft
+    setMembers(draft)
+  }, [])
+  const sync = useRemoteChanges<TeamMember[]>({
+    initial: [],
+    fetch: () => notFoundAsNull(window.api.listMembers(teamId)),
+    same: sameData,
+    pending: () => dirty.current,
+    reload: (remote) => {
+      dirty.current = false
+      markSaved()
+      clear()
+      show(remote)
+      setSelection((s) =>
+        s?.kind === 'node' && !remote.some((m) => String(m.id) === s.id) ? null : s
+      )
+    },
+    gone: () => {
+      dirty.current = false
+      onGone()
+    }
+  })
+  const { run: serial, saved: savedBase, blocked: conflictOpen } = sync
 
   useEffect(() => {
     window.api
       .listMembers(teamId)
       .then((list) => {
-        const draft = arrangeIfStacked(list.map(toDraft))
-        latest.current = draft
-        setMembers(draft)
+        savedBase(list)
+        show(list)
       })
       .catch(setLoadError)
-  }, [teamId])
+  }, [teamId, savedBase, show])
 
   useEffect(() => {
     const load = (): void =>
@@ -119,24 +149,29 @@ export function useOrgEditor(
     setSelection((s) => (s?.kind === 'node' && !next.some((m) => String(m.id) === s.id) ? null : s))
   }
 
-  const persist = useCallback(async () => {
-    const write = async (): Promise<void> => {
-      const draft = latest.current && savableDraft(latest.current)
-      if (!dirty.current || !draft || !canSave(draft)) return
-      dirty.current = false
-      await track(
-        window.api
-          .saveTeamOrg(teamId, orgPayload(draft, saved.current))
-          .then((pairs) => pairs.forEach(([from, to]) => saved.current.set(from, to)))
-          .catch((error: unknown) => {
-            dirty.current = true
-            throw error
-          })
-      )
-    }
-    queue.current = queue.current.then(write)
-    await queue.current
-  }, [teamId, track])
+  const persist = useCallback(
+    () =>
+      serial(async () => {
+        const draft = latest.current && savableDraft(latest.current)
+        if (!dirty.current || !draft || !canSave(draft) || conflictOpen()) return
+        dirty.current = false
+        const ok = await track(
+          window.api
+            .saveTeamOrg(teamId, orgPayload(draft, saved.current))
+            .then((pairs) => pairs.forEach(([from, to]) => saved.current.set(from, to)))
+            .catch((error: unknown) => {
+              dirty.current = true
+              throw error
+            })
+        )
+        if (ok)
+          await window.api
+            .listMembers(teamId)
+            .then(savedBase)
+            .catch((error) => console.error('Falha ao reler o organograma salvo:', error))
+      }),
+    [serial, savedBase, conflictOpen, teamId, track]
+  )
 
   useEffect(() => {
     if (!dirty.current) return
@@ -150,12 +185,12 @@ export function useOrgEditor(
     const ids = saved.current
     return () => {
       const draft = current.current && savableDraft(current.current)
-      if (pending.current && draft && canSave(draft))
+      if (pending.current && draft && canSave(draft) && !conflictOpen())
         void window.api
           .saveTeamOrg(teamId, orgPayload(draft, ids))
           .catch((error) => console.error('Falha ao salvar o organograma ao sair:', error))
     }
-  }, [teamId])
+  }, [teamId, conflictOpen])
 
   const claude = useClaudeAgents(agents)
   const issues = useMemo(
@@ -189,6 +224,9 @@ export function useOrgEditor(
     canRedo,
     pick,
     persist,
-    savedId: (id) => realId(id, saved.current)
+    savedId: (id) => realId(id, saved.current),
+    dirty: () => dirty.current,
+    conflict: sync.conflict,
+    resolveConflict: sync.resolve
   }
 }

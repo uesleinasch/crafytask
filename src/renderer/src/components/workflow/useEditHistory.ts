@@ -7,6 +7,7 @@ export interface EditHistoryApi<T> {
   record: (previous: T, key?: string) => void
   undo: (current: T) => T | null
   redo: (current: T) => T | null
+  clear: () => void
 }
 
 export function useEditHistory<T>(): EditHistoryApi<T> {
@@ -25,7 +26,8 @@ export function useEditHistory<T>(): EditHistoryApi<T> {
     return {
       record: (previous: T, key?: string) => commit(record(ref.current, previous, Date.now(), key)),
       undo: (current: T) => step(undo(ref.current, current)),
-      redo: (current: T) => step(redo(ref.current, current))
+      redo: (current: T) => step(redo(ref.current, current)),
+      clear: () => commit(emptyHistory<T>())
     }
   }, [])
   return { ...actions, canUndo: counts.past > 0, canRedo: counts.future > 0 }

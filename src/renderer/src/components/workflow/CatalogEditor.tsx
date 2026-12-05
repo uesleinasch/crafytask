@@ -11,6 +11,7 @@ import {
   Grid,
   Input,
   Row,
+  Space,
   Spin,
   Typography,
   theme
@@ -22,6 +23,7 @@ import {
   FolderOpen,
   Lock,
   LoaderCircle,
+  TriangleAlert,
   type LucideIcon
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -76,6 +78,35 @@ export function SaveIndicator({ state }: { state: SaveState }): React.JSX.Elemen
       />
       {state === 'saving' ? 'Salvando…' : 'Salvo'}
     </Typography.Text>
+  )
+}
+
+export function ExternalChangeAlert({
+  subject,
+  onReload,
+  onKeep
+}: {
+  subject: string
+  onReload: () => void
+  onKeep: () => void
+}): React.JSX.Element {
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      icon={<TriangleAlert size={16} strokeWidth={1.75} aria-hidden />}
+      title={`${subject} mudou fora desta tela e você tem mudanças não salvas.`}
+      action={
+        <Space wrap>
+          <Button size="small" type="primary" onClick={onKeep}>
+            Manter as minhas
+          </Button>
+          <Button size="small" type="text" onClick={onReload}>
+            Carregar a versão nova
+          </Button>
+        </Space>
+      }
+    />
   )
 }
 

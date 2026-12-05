@@ -33,8 +33,10 @@ import type { Team, UpdateTeamInput } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
-import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
+import { ExternalChangeAlert, SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
+import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
+import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
 import { ProblemsButton } from '@renderer/components/workflow/WfOptions'
 import { TeamConfigTab } from '@renderer/components/teams/TeamConfigTab'
 import { TeamEntryTab } from '@renderer/components/teams/TeamEntryTab'
@@ -111,10 +113,10 @@ export function TeamPage(): React.JSX.Element {
         }
       />
     )
-  return <TeamView key={team.id} initial={team} />
+  return <TeamView key={team.id} initial={team} onGone={() => setTeam(null)} />
 }
 
-function TeamView({ initial }: { initial: Team }): React.JSX.Element {
+function TeamView({ initial, onGone }: { initial: Team; onGone: () => void }): React.JSX.Element {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const wide = screens.xl === true
@@ -129,16 +131,39 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   const summary = useTeams(true)?.find((t) => t.id === initial.id)
   const deleteTeam = useTeamDelete()
   const save = useSaveState()
-  const memberParam = Number(params.get('member'))
-  const org = useOrgEditor(
-    initial.id,
-    save,
-    Number.isInteger(memberParam) && memberParam > 0 ? memberParam : null
-  )
-  const orgPersist = org.persist
   const [team, setTeam] = useState(initial)
   const latest = useRef(initial)
   const dirty = useRef(false)
+  const memberParam = Number(params.get('member'))
+  const org = useOrgEditor(
+    initial.id,
+    {
+      ...save,
+      markSaved: () => {
+        if (!dirty.current) save.markSaved()
+      }
+    },
+    Number.isInteger(memberParam) && memberParam > 0 ? memberParam : null,
+    onGone
+  )
+  const orgPersist = org.persist
+  const sync = useRemoteChanges<Team>({
+    initial,
+    fetch: () => notFoundAsNull(window.api.getTeam(initial.id)),
+    same: (a, b) => sameData(toInput(a), toInput(b)),
+    pending: () => dirty.current,
+    reload: (remote) => {
+      latest.current = remote
+      dirty.current = false
+      if (!org.dirty()) save.markSaved()
+      setTeam(remote)
+    },
+    gone: () => {
+      dirty.current = false
+      onGone()
+    }
+  })
+  const { run: serial, saved, blocked: conflictOpen } = sync
 
   const change = (patch: UpdateTeamInput): void => {
     setTeam((t) => {
@@ -151,17 +176,21 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
   }
 
   const { track } = save
-  const persistTeam = useCallback(async () => {
-    if (!dirty.current || !latest.current.name.trim()) return
-    dirty.current = false
-    const t = latest.current
-    await track(
-      window.api.updateTeam(t.id, toInput(t)).catch((error: unknown) => {
-        dirty.current = true
-        throw error
-      })
-    )
-  }, [track])
+  const persistTeam = useCallback(
+    () =>
+      serial(async () => {
+        if (!dirty.current || !latest.current.name.trim() || conflictOpen()) return
+        dirty.current = false
+        const t = latest.current
+        await track(
+          window.api.updateTeam(t.id, toInput(t)).then(saved, (error: unknown) => {
+            dirty.current = true
+            throw error
+          })
+        )
+      }),
+    [serial, saved, conflictOpen, track]
+  )
   const persist = useCallback(
     async () => void (await Promise.all([persistTeam(), orgPersist()])),
     [persistTeam, orgPersist]
@@ -177,12 +206,12 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
     const pending = dirty
     const current = latest
     return () => {
-      if (pending.current && current.current.name.trim())
+      if (pending.current && current.current.name.trim() && !conflictOpen())
         void window.api
           .updateTeam(current.current.id, toInput(current.current))
           .catch((error) => console.error('Falha ao salvar o time ao sair:', error))
     }
-  }, [])
+  }, [conflictOpen])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -215,6 +244,19 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
       offRun()
     }
   }, [initial.id])
+
+  const resolveConflict = (keep: boolean): void => {
+    sync.resolve(keep)
+    org.resolveConflict(keep)
+    if (keep) void persist()
+  }
+  const conflictAlert = (sync.conflict || org.conflict) && (
+    <ExternalChangeAlert
+      subject="Este time"
+      onReload={() => resolveConflict(false)}
+      onKeep={() => resolveConflict(true)}
+    />
+  )
 
   const queue = summary ? teamQueueState(summary) : 'vazia'
   const counts: Partial<Record<TeamTab, number>> = {
@@ -370,6 +412,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
     return (
       <div className={`ct-wf-editor h-full${screens.md ? '' : ' narrow'}`}>
         {head}
+        {conflictAlert}
         <RegionBoundary region="aba Organograma" resetKeys={[team.id]}>
           <TeamOrgTab team={team} org={org} />
         </RegionBoundary>
@@ -381,6 +424,7 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
       <PageContainer>
         <Flex vertical gap={12}>
           {head}
+          {conflictAlert}
           <RegionBoundary region={`aba ${TAB_META[tab].label}`} resetKeys={[team.id, tab]}>
             {tab === 'tarefas' && <TeamTasksTab team={team} members={org.members} />}
             {tab === 'entrada' && <TeamEntryTab team={team} />}

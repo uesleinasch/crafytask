@@ -1011,7 +1011,10 @@ Concluída e Só marcada.
   abaixo. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
   andamento, indicador Salvo / Salvando / Não salvo, Desfazer, Refazer (a partir de 768px, onde o
   canvas edita), Problemas, Opções, Salvar
-  (Ctrl+S) e Rodar. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
+  de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
+  com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
+  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
   selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
