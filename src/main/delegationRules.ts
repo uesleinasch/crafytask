@@ -14,6 +14,8 @@ export interface DelegationUsage {
   delegations: number
   remainingUsd: number | null
   busy?: boolean
+  /** O passo rodou sem a tool (pode delegar desligado ou último nível). */
+  blocked?: boolean
 }
 
 export interface ReportMember extends OrgMember {
@@ -66,6 +68,7 @@ export function delegationRefusal(
   usage: DelegationUsage
 ): string | null {
   if (fromId === null) return refuse('Só um membro de time pode delegar.')
+  if (usage.blocked) return refuse('Este passo roda sem delegação.')
   if (!findReport(members, fromId, ref)) {
     const names = directReports(members, fromId).map((m) => `${m.role} (membro ${m.id})`)
     return refuse(

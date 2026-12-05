@@ -12,27 +12,47 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { app, BrowserWindow, Notification } from 'electron'
 import type {
+  Agent,
   CreateWorkflowRunInput,
   Team,
   TeamMember,
   Workflow,
+  WorkflowNode,
   WorkflowRun,
   WorkflowRunEvent,
-  WorkflowRunStatus
+  WorkflowRunStatus,
+  WorkflowRunStep
 } from '@shared/types'
 import { directReports } from '@shared/teamTree'
 import { resolveModel, validateWorkflowGraph } from '@shared/workflowGraph'
-import { buildClaudeArgs, stepIdentity, stepMcpConfig, type ClaudeStepInput } from './claudeArgs'
+import {
+  buildClaudeArgs,
+  canDelegate,
+  stepIdentity,
+  stepMcpConfig,
+  type ClaudeStepInput,
+  type StepSession
+} from './claudeArgs'
 import { createClaudeStreamParser, type ClaudeStreamEvent } from './claudeStream'
 import { workflowDb } from './database'
-import { stepTokens } from './mcp/auth'
+import {
+  canDelegateBelow,
+  crossedBudgetWarning,
+  delegationRefusal,
+  findReport,
+  subRunRefusal,
+  type DelegationLimits
+} from './delegationRules'
+import { stepTokens, type StepIdentity } from './mcp/auth'
 import { readMcpConfig } from './mcp/store'
 import { isMcpRunning } from './mcp/transport'
 import { getTeam, listMembers } from './teamQueries'
 import {
+  createStepClock,
   driveRun,
   resumeRun,
   startRun,
+  type MemberSession,
   type EngineConditionRecord,
   type EngineOptions,
   type EngineState,
@@ -45,14 +65,38 @@ import { findClaudeBinary, runsToStart, skillPluginFiles } from './workflowRunPl
 
 const KILL_GRACE_MS = 5000
 const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
+// Teto do "timeout" do MCP no passo de membro: delegate_to_member e run_workflow esperam o filho.
+const MEMBER_TOOL_TIMEOUT_MS = 6 * 60 * 60 * 1000
+const PROGRESS_INTERVAL_MS = 30_000
+const NO_DELEGATION: DelegationLimits = { max_delegation_depth: 0, max_delegations_per_run: 0 }
 
 type StepOptions = Omit<EngineOptions, 'signal'>
 type ResultEvent = Extract<ClaudeStreamEvent, { type: 'result' }>
+
+/** O que vale durante um passo do grafo e todos os filhos dele (delegações e sub-runs). */
+interface StepTree {
+  budgetUsd: number | null
+  runCostUsd: number
+  childCostUsd: number
+  sessions: Record<number, MemberSession>
+  touched: Record<number, MemberSession>
+  holds: Map<number, () => () => void>
+  busy: Set<number>
+  delegates: Set<number>
+  signal: AbortSignal
+}
 
 interface LiveRun {
   controller: AbortController
   procs: Set<ChildProcess>
   paused: { state: EngineState; opts: StepOptions } | null
+  ctx: RunContext
+  tree: StepTree | null
+}
+
+interface SubRunOptions {
+  baseDepth: number
+  budgetUsd: number | null
 }
 
 interface RunContext {
@@ -63,6 +107,27 @@ interface RunContext {
   binary: string
   cwd: string
   pluginDir: string | null
+  baseDepth: number
+  budgetUsd: number | null
+  sub: boolean
+}
+
+interface StepLaunch {
+  step: WorkflowRunStep
+  node: WorkflowNode
+  member: TeamMember | null
+  agent: Agent | null
+  prompt: string
+  session: StepSession
+  budgetUsd: number | null
+  depth: number
+  timeoutSeconds: number
+  signal: AbortSignal
+}
+
+export interface ChildCallOptions {
+  signal: AbortSignal
+  onProgress: (message: string) => void
 }
 
 interface SpawnResult {
@@ -127,7 +192,7 @@ function writeSkillPlugin(teamId: number | null): string | null {
   return dir
 }
 
-function prepare(run: WorkflowRun): RunContext {
+function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
   const db = workflowDb()
   const workflow = wq.getWorkflow(db, run.workflow_id)
   if (!workflow) throw new Error('Workflow não encontrado.')
@@ -155,7 +220,10 @@ function prepare(run: WorkflowRun): RunContext {
     members,
     binary,
     cwd,
-    pluginDir: writeSkillPlugin(team?.id ?? null)
+    pluginDir: writeSkillPlugin(team?.id ?? null),
+    baseDepth: sub?.baseDepth ?? 0,
+    budgetUsd: sub ? sub.budgetUsd : team && team.run_budget_usd > 0 ? team.run_budget_usd : null,
+    sub: !!sub
   }
 }
 
@@ -254,6 +322,84 @@ function spawnClaude(
   })
 }
 
+async function launchStep(
+  ctx: RunContext,
+  entry: LiveRun,
+  l: StepLaunch
+): Promise<SpawnResult & { identity: string }> {
+  const { run, workflow, team, members } = ctx
+  const dir = join(runsDir(), String(run.id))
+  mkdirSync(dir, { recursive: true })
+  const mcpConfigPath = join(dir, `${l.step.id}.mcp.json`)
+  const timeoutMs = l.timeoutSeconds * 1000
+  const toolTimeoutMs = l.member ? Math.max(timeoutMs, MEMBER_TOOL_TIMEOUT_MS) : timeoutMs
+  const token = stepTokens.issue({
+    runId: run.id,
+    stepId: l.step.id,
+    memberId: l.member?.id ?? null,
+    teamId: team?.id ?? null,
+    depth: l.depth
+  })
+  const input: ClaudeStepInput = {
+    prompt: l.prompt,
+    mcpConfigPath,
+    node: l.node,
+    agent: l.agent,
+    member: l.member && {
+      member: l.member,
+      teamName: team?.name ?? '',
+      boss: members.find((m) => m.id === l.member?.reports_to_member_id) ?? null,
+      reports: directReports(members, l.member.id),
+      delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION)
+    },
+    workflow,
+    team,
+    pluginDir: ctx.pluginDir,
+    session: l.session,
+    budget: { runRemainingUsd: l.budgetUsd }
+  }
+  if (canDelegate(input)) entry.tree?.delegates.add(l.step.id)
+
+  try {
+    writeFileSync(
+      mcpConfigPath,
+      isMcpRunning()
+        ? stepMcpConfig({
+            url: `http://127.0.0.1:${readMcpConfig().port}/mcp`,
+            token,
+            timeoutMs: toolTimeoutMs
+          })
+        : JSON.stringify({ mcpServers: {} }),
+      { mode: 0o600 }
+    )
+    const result = await spawnClaude(
+      ctx,
+      entry,
+      buildClaudeArgs(input),
+      join(dir, `${l.step.id}.jsonl`),
+      l.signal,
+      toolTimeoutMs,
+      (text) => emit({ run_id: run.id, status: 'rodando', step_id: l.step.id, text })
+    )
+    return { ...result, identity: stepIdentity(input) }
+  } finally {
+    stepTokens.revoke(token)
+    rmSync(mcpConfigPath, { force: true })
+  }
+}
+
+function warnBudget(ctx: RunContext, before: number, after: number): void {
+  if (ctx.sub || !crossedBudgetWarning(ctx.budgetUsd, before, after)) return
+  if (!Notification.isSupported()) return
+  new Notification({
+    title: `${ctx.workflow.name} passou de 80% do teto de gasto`,
+    body: `US$ ${after.toFixed(2)} de US$ ${ctx.budgetUsd?.toFixed(2)} nesta execução.`
+  }).show()
+}
+
+const timeoutText = (seconds: number): string =>
+  `O passo passou do tempo limite de ${Math.round(seconds / 60)} min.`
+
 async function runStep(
   ctx: RunContext,
   entry: LiveRun,
@@ -271,6 +417,7 @@ async function runStep(
     node_id: node.id,
     node_type: node.type,
     member_id: member?.id ?? null,
+    depth: ctx.baseDepth,
     iteration: req.iteration,
     model: resolveModel({
       node: node.model,
@@ -283,57 +430,31 @@ async function runStep(
   })
   emit({ run_id: run.id, status: 'rodando', step_id: step.id })
 
-  const dir = join(runsDir(), String(run.id))
-  mkdirSync(dir, { recursive: true })
-  const mcpConfigPath = join(dir, `${step.id}.mcp.json`)
-  const timeoutMs = req.timeoutSeconds * 1000
-  const token = stepTokens.issue({
-    runId: run.id,
-    stepId: step.id,
-    memberId: member?.id ?? null,
-    teamId: team?.id ?? null,
-    depth: 0
-  })
-  const input: ClaudeStepInput = {
-    prompt: req.prompt,
-    mcpConfigPath,
-    node,
-    agent,
-    member: member && {
-      member,
-      teamName: team?.name ?? '',
-      boss: members.find((m) => m.id === member.reports_to_member_id) ?? null,
-      reports: directReports(members, member.id),
-      delegationBlocked: true
-    },
-    workflow,
-    team,
-    pluginDir: ctx.pluginDir,
-    session: req.session,
-    budget: { runRemainingUsd: req.budgetUsd }
+  const tree: StepTree = {
+    budgetUsd: req.budgetUsd,
+    runCostUsd: req.runCostUsd,
+    childCostUsd: 0,
+    sessions: { ...req.memberSessions },
+    touched: {},
+    holds: new Map([[step.id, req.hold]]),
+    busy: new Set(),
+    delegates: new Set(),
+    signal: req.signal
   }
-
+  entry.tree = tree
   try {
-    writeFileSync(
-      mcpConfigPath,
-      isMcpRunning()
-        ? stepMcpConfig({
-            url: `http://127.0.0.1:${readMcpConfig().port}/mcp`,
-            token,
-            timeoutMs
-          })
-        : JSON.stringify({ mcpServers: {} }),
-      { mode: 0o600 }
-    )
-    const result = await spawnClaude(
-      ctx,
-      entry,
-      buildClaudeArgs(input),
-      join(dir, `${step.id}.jsonl`),
-      req.signal,
-      timeoutMs,
-      (text) => emit({ run_id: run.id, status: 'rodando', step_id: step.id, text })
-    )
+    const result = await launchStep(ctx, entry, {
+      step,
+      node,
+      member,
+      agent,
+      prompt: req.prompt,
+      session: req.session,
+      budgetUsd: req.budgetUsd,
+      depth: ctx.baseDepth,
+      timeoutSeconds: req.timeoutSeconds,
+      signal: req.signal
+    })
     if (stopping) return result
     const cancelled = entry.controller.signal.aborted
     const error = result.ok
@@ -341,7 +462,7 @@ async function runStep(
       : cancelled
         ? 'Execução cancelada.'
         : req.signal.aborted
-          ? `O passo passou do tempo limite de ${Math.round(req.timeoutSeconds / 60)} min.`
+          ? timeoutText(req.timeoutSeconds)
           : result.error
     wq.updateRunStep(db, step.id, {
       status: result.ok ? 'ok' : cancelled ? 'cancelada' : 'falhou',
@@ -351,10 +472,278 @@ async function runStep(
       cost_usd: result.costUsd
     })
     emit({ run_id: run.id, status: 'rodando', step_id: step.id })
-    return { ...result, error, identity: stepIdentity(input) }
+    const costUsd = result.costUsd + tree.childCostUsd
+    warnBudget(ctx, req.runCostUsd + tree.childCostUsd, req.runCostUsd + costUsd)
+    return { ...result, error, costUsd, memberSessions: tree.touched }
   } finally {
-    stepTokens.revoke(token)
-    rmSync(mcpConfigPath, { force: true })
+    entry.tree = null
+  }
+}
+
+function liveTree(caller: StepIdentity): { entry: LiveRun; tree: StepTree } {
+  const entry = live.get(caller.runId)
+  if (!entry?.tree) throw new Error('A execução deste passo não está rodando.')
+  return { entry, tree: entry.tree }
+}
+
+const remainingUsd = (tree: StepTree): number | null =>
+  tree.budgetUsd === null ? null : tree.budgetUsd - tree.childCostUsd
+
+function addChildCost(ctx: RunContext, tree: StepTree, costUsd: number): void {
+  const before = tree.runCostUsd + tree.childCostUsd
+  tree.childCostUsd += costUsd
+  warnBudget(ctx, before, before + costUsd)
+}
+
+/** Para o relógio do passo que espera, avisa o progresso e marca o passo como ocupado. */
+function waitForChild(
+  tree: StepTree,
+  stepId: number,
+  opts: ChildCallOptions,
+  label: string
+): () => void {
+  tree.busy.add(stepId)
+  const release = tree.holds.get(stepId)?.()
+  const progress = setInterval(() => opts.onProgress(label), PROGRESS_INTERVAL_MS)
+  return () => {
+    clearInterval(progress)
+    release?.()
+    tree.busy.delete(stepId)
+  }
+}
+
+export interface MyTeamView {
+  team: { id: number; name: string } | null
+  me: { member_id: number; role: string; responsibility: string } | null
+  boss: { member_id: number; role: string } | null
+  reports: { member_id: number; role: string; responsibility: string }[]
+  can_delegate: boolean
+  depth: number
+  max_depth: number
+  delegations: { used: number; limit: number }
+  spend: { spent_usd: number; budget_usd: number | null; remaining_usd: number | null }
+  workflows: { id: number; name: string }[]
+}
+
+export function teamOverview(caller: StepIdentity): MyTeamView {
+  const { entry, tree } = liveTree(caller)
+  const { ctx } = entry
+  const limits = ctx.team ?? NO_DELEGATION
+  const me = ctx.members.find((m) => m.id === caller.memberId) ?? null
+  const boss = me ? ctx.members.find((m) => m.id === me.reports_to_member_id) : undefined
+  const db = workflowDb()
+  const remaining = remainingUsd(tree)
+  const spent = tree.runCostUsd + tree.childCostUsd
+  return {
+    team: ctx.team && { id: ctx.team.id, name: ctx.team.name },
+    me: me && { member_id: me.id, role: me.role, responsibility: me.responsibility },
+    boss: boss ? { member_id: boss.id, role: boss.role } : null,
+    reports: me
+      ? directReports(ctx.members, me.id).map((m) => ({
+          member_id: m.id,
+          role: m.role,
+          responsibility: m.responsibility
+        }))
+      : [],
+    can_delegate: tree.delegates.has(caller.stepId),
+    depth: caller.depth,
+    max_depth: limits.max_delegation_depth,
+    delegations: {
+      used: wq.countDelegations(db, ctx.run.id),
+      limit: limits.max_delegations_per_run
+    },
+    spend: {
+      spent_usd: spent,
+      budget_usd: remaining === null ? null : spent + remaining,
+      remaining_usd: remaining
+    },
+    workflows: (me?.workflow_ids ?? []).map((id) => ({
+      id,
+      name: wq.getWorkflow(db, id)?.name ?? `Workflow ${id}`
+    }))
+  }
+}
+
+export interface DelegationResult {
+  step_id: number
+  member_id: number
+  role: string
+  ok: boolean
+  output: string | null
+  error: string | null
+  cost_usd: number
+}
+
+/** Roda o subordinado direto como passo filho e devolve a saída final dele. */
+export async function delegateToMember(
+  caller: StepIdentity,
+  ref: number | string,
+  instruction: string,
+  opts: ChildCallOptions
+): Promise<DelegationResult> {
+  const { entry, tree } = liveTree(caller)
+  const { ctx } = entry
+  const db = workflowDb()
+  const refusal = delegationRefusal(ctx.members, caller.memberId, ref, ctx.team ?? NO_DELEGATION, {
+    depth: caller.depth,
+    delegations: wq.countDelegations(db, ctx.run.id),
+    remainingUsd: remainingUsd(tree),
+    busy: tree.busy.has(caller.stepId),
+    blocked: !tree.delegates.has(caller.stepId)
+  })
+  if (refusal) throw new Error(refusal)
+  const target = findReport(ctx.members, caller.memberId as number, ref) as TeamMember
+  const parent = wq.getRunStep(db, caller.stepId)
+  const agent = target.agent_id != null ? (wq.getAgent(db, target.agent_id) ?? null) : null
+  const previous = tree.sessions[target.id]
+  const session: StepSession = previous
+    ? { mode: 'continuar', id: previous.id, previousIdentity: previous.identity }
+    : { mode: 'nova', id: null }
+  const node: WorkflowNode = {
+    id: parent?.node_id ?? 'delegacao',
+    type: 'membro',
+    position: { x: 0, y: 0 },
+    member_id: target.id
+  }
+  const step = wq.createRunStep(db, {
+    run_id: ctx.run.id,
+    node_id: parent?.node_id ?? null,
+    node_type: 'delegacao',
+    member_id: target.id,
+    parent_step_id: caller.stepId,
+    delegated_by_member_id: caller.memberId,
+    depth: caller.depth + 1,
+    instruction,
+    iteration: parent?.iteration ?? 0,
+    model: resolveModel({
+      agent: agent?.model,
+      workflow: ctx.workflow.default_model,
+      team: ctx.team?.default_model
+    }),
+    session_mode: session.mode,
+    claude_session_id: session.id
+  })
+  emit({ run_id: ctx.run.id, status: 'rodando', step_id: step.id })
+
+  const timeoutSeconds = ctx.workflow.step_timeout_seconds
+  const own = new AbortController()
+  let timedOut = false
+  const clock = createStepClock(timeoutSeconds * 1000, () => {
+    timedOut = true
+    own.abort()
+  })
+  tree.holds.set(step.id, clock.hold)
+  const done = waitForChild(tree, caller.stepId, opts, `${target.role} está trabalhando.`)
+  try {
+    const result = await launchStep(ctx, entry, {
+      step,
+      node,
+      member: target,
+      agent,
+      prompt: instruction,
+      session,
+      budgetUsd: remainingUsd(tree),
+      depth: caller.depth + 1,
+      timeoutSeconds,
+      signal: AbortSignal.any([own.signal, tree.signal, opts.signal])
+    })
+    const cancelled = !result.ok && (tree.signal.aborted || opts.signal.aborted)
+    const error = result.ok
+      ? null
+      : cancelled
+        ? 'Delegação cancelada.'
+        : timedOut
+          ? timeoutText(timeoutSeconds)
+          : result.error
+    if (!stopping) {
+      wq.updateRunStep(db, step.id, {
+        status: result.ok ? 'ok' : cancelled ? 'cancelada' : 'falhou',
+        claude_session_id: result.sessionId,
+        output: result.output,
+        error,
+        cost_usd: result.costUsd
+      })
+    }
+    addChildCost(ctx, tree, result.costUsd)
+    if (result.sessionId) {
+      const s = { id: result.sessionId, identity: result.identity }
+      tree.sessions[target.id] = s
+      tree.touched[target.id] = s
+    }
+    emit({ run_id: ctx.run.id, status: 'rodando', step_id: step.id })
+    return {
+      step_id: step.id,
+      member_id: target.id,
+      role: target.role,
+      ok: result.ok,
+      output: result.output,
+      error,
+      cost_usd: result.costUsd
+    }
+  } finally {
+    clock.stop()
+    tree.holds.delete(step.id)
+    done()
+  }
+}
+
+export interface SubRunResult {
+  run_id: number
+  status: WorkflowRunStatus
+  output: string | null
+  error: string | null
+  cost_usd: number
+}
+
+/** run_workflow com o token do passo: sub-run de um workflow do membro, esperada até o fim. */
+export async function runMemberWorkflow(
+  caller: StepIdentity,
+  workflowId: number,
+  input: string | null,
+  opts: ChildCallOptions
+): Promise<SubRunResult> {
+  const { entry, tree } = liveTree(caller)
+  const { ctx } = entry
+  const db = workflowDb()
+  const me = ctx.members.find((m) => m.id === caller.memberId) ?? null
+  const refusal = subRunRefusal(me?.workflow_ids ?? null, workflowId, ctx.team ?? NO_DELEGATION, {
+    depth: caller.depth,
+    delegations: 0,
+    remainingUsd: remainingUsd(tree),
+    busy: tree.busy.has(caller.stepId)
+  })
+  if (refusal) throw new Error(refusal)
+  const sub = wq.createRun(db, {
+    workflow_id: workflowId,
+    origin: 'membro',
+    task_id: ctx.run.task_id,
+    parent_step_id: caller.stepId,
+    input
+  })
+  emit({ run_id: sub.id, status: 'fila' })
+
+  const cancel = (): void => live.get(sub.id)?.controller.abort()
+  const signal = AbortSignal.any([tree.signal, opts.signal])
+  signal.addEventListener('abort', cancel, { once: true })
+  const done = waitForChild(tree, caller.stepId, opts, `${sub.workflow_name} está rodando.`)
+  try {
+    await execute(sub.id, { baseDepth: caller.depth + 1, budgetUsd: remainingUsd(tree) })
+    const paused = wq.getRun(db, sub.id)
+    if (paused?.status === 'pausada') {
+      close(sub.id, 'cancelada', `A sub-execução parou: ${paused.pause_reason ?? 'laço no limite'}`)
+    }
+    const end = wq.getRun(db, sub.id) ?? sub
+    addChildCost(ctx, tree, end.cost_usd)
+    return {
+      run_id: end.id,
+      status: end.status,
+      output: end.output,
+      error: end.error,
+      cost_usd: end.cost_usd
+    }
+  } finally {
+    signal.removeEventListener('abort', cancel)
+    done()
   }
 }
 
@@ -389,7 +778,7 @@ function engineOptions(ctx: RunContext, entry: LiveRun): StepOptions {
     recordCondition: (rec) => recordCondition(run.id, rec),
     sessionMode: workflow.session_mode,
     stepTimeoutSeconds: workflow.step_timeout_seconds,
-    budgetUsd: team && team.run_budget_usd > 0 ? team.run_budget_usd : null,
+    budgetUsd: ctx.budgetUsd,
     variables: {
       entrada: run.input ?? '',
       'task.nome': task?.name ?? '',
@@ -444,21 +833,27 @@ async function advance(
   afterChange(runId, state.status, state.status === 'pausada' ? state.pauseReason : state.error)
 }
 
-function execute(runId: number): void {
+async function execute(runId: number, sub?: SubRunOptions): Promise<void> {
   const run = wq.getRun(workflowDb(), runId)
   if (run?.status !== 'fila') return
   let ctx: RunContext
   try {
-    ctx = prepare(run)
+    ctx = prepare(run, sub)
   } catch (err) {
     close(runId, 'falhou', message(err))
     return
   }
-  const entry: LiveRun = { controller: new AbortController(), procs: new Set(), paused: null }
+  const entry: LiveRun = {
+    controller: new AbortController(),
+    procs: new Set(),
+    paused: null,
+    ctx,
+    tree: null
+  }
   live.set(runId, entry)
   wq.updateRun(workflowDb(), runId, { status: 'rodando' })
   emit({ run_id: runId, status: 'rodando' })
-  advance(runId, entry, engineOptions(ctx, entry), (opts) =>
+  await advance(runId, entry, engineOptions(ctx, entry), (opts) =>
     driveRun(startRun(run.graph_snapshot), opts)
   ).catch((err) => console.error('[workflows] falha ao encerrar a run:', err))
 }
@@ -466,7 +861,7 @@ function execute(runId: number): void {
 function pump(): void {
   if (stopping) return
   const runs = wq.listRuns(workflowDb(), { status: wq.ACTIVE_RUN_STATUSES })
-  for (const id of runsToStart(runs)) execute(id)
+  for (const id of runsToStart(runs)) void execute(id)
 }
 
 function prune(): void {

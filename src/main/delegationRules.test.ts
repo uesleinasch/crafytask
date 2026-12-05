@@ -58,6 +58,12 @@ describe('delegationRefusal', () => {
     expect(delegationRefusal(members, 3, 1, limits, usage())).toContain('não tem subordinados')
   })
 
+  it('recusa o passo que rodou sem a tool', () => {
+    expect(delegationRefusal(members, 1, 2, limits, usage({ blocked: true }))).toContain(
+      'sem delegação'
+    )
+  })
+
   it('recusa na profundidade máxima', () => {
     expect(delegationRefusal(members, 2, 3, limits, usage({ depth: 3 }))).toContain('3 saltos')
   })

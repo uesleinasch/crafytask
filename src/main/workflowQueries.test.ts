@@ -5,6 +5,7 @@ import type { WorkflowGraph } from '@shared/types'
 import {
   agentUsage,
   closeRuns,
+  countDelegations,
   createAgent,
   createRun,
   createRunStep,
@@ -234,6 +235,29 @@ describe('runs', () => {
     expect(ids({ status: ['fila'] })).toEqual([r2.id, r1.id])
     expect(ids({ limit: 1, offset: 1 })).toEqual([r2.id])
     expect(listRuns(db)[0]).not.toHaveProperty('graph_snapshot')
+  })
+
+  it('conta as delegações da run em todos os níveis', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const other = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const top = createRunStep(db, { run_id: run.id, node_id: 'n1', node_type: 'membro' })
+    const child = createRunStep(db, {
+      run_id: run.id,
+      node_id: 'n1',
+      node_type: 'delegacao',
+      parent_step_id: top.id,
+      depth: 1
+    })
+    createRunStep(db, {
+      run_id: run.id,
+      node_id: 'n1',
+      node_type: 'delegacao',
+      parent_step_id: child.id,
+      depth: 2
+    })
+    createRunStep(db, { run_id: other.id, node_id: 'n1', node_type: 'delegacao' })
+    expect(countDelegations(db, run.id)).toBe(2)
   })
 
   it('poda só runs encerradas há mais de 7 dias, com os logs dos passos', () => {

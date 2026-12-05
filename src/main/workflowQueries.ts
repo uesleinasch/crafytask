@@ -634,6 +634,15 @@ export function listRunSteps(db: SqliteLike, runId: number): WorkflowRunStep[] {
     .all(runId) as WorkflowRunStep[]
 }
 
+export function countDelegations(db: SqliteLike, runId: number): number {
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM workflow_run_steps WHERE run_id = ? AND node_type = 'delegacao'"
+    )
+    .get(runId) as { n: number }
+  return row.n
+}
+
 /** O passo nasce rodando, com a hora de início. */
 export function createRunStep(db: SqliteLike, input: CreateWorkflowRunStepInput): WorkflowRunStep {
   const id = insertId(
