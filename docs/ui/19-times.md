@@ -79,8 +79,9 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   e quando é o líder com subordinados ("Escolha outro líder antes"); senão confirma, e os
   subordinados passam ao chefe dele.
 - **Problemas**: time sem líder, cargo vazio, sem agente (erros), "O time tem N líderes", "Pode
-  delegar, mas ninguém responde a ele" e agente de projeto do Claude Code ("só roda quando o passo
-  usa a pasta desse projeto") (avisos). Fora da pasta, o runner falha o passo com o motivo. Cargo vazio ou organograma inválido não são gravados: o
+  delegar, mas ninguém responde a ele", agente de projeto do Claude Code ("só roda quando o passo
+  usa a pasta desse projeto") e níveis abaixo do líder acima do limite de delegação do time ("nunca
+  recebe tarefa") (avisos). Fora da pasta, o runner falha o passo com o motivo. Cargo vazio ou organograma inválido não são gravados: o
   indicador fica em "não salvo" até corrigir.
 - **Menu do botão direito**: no membro Tornar líder, Abrir agente, Desligar do chefe e Apagar; na
   ligação Desligar; no fundo Novo membro

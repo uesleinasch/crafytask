@@ -134,7 +134,8 @@ function TeamView({ initial, onGone }: { initial: Team; onGone: () => void }): R
       }
     },
     Number.isInteger(memberParam) && memberParam > 0 ? memberParam : null,
-    onGone
+    onGone,
+    team.max_delegation_depth
   )
   const orgPersist = org.persist
   const sync = useRemoteChanges<Team>({
