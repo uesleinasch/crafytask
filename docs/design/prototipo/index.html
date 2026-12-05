@@ -7592,7 +7592,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       return html`${head('Network', 'Organograma')}
         <div className="ct-wf-panel-body"><${Flex} vertical gap=${18}>
           <${Section} icon=${lu('SlidersHorizontal')} title="Resumo">
-            <${Field} label="Líder">${byId[leader] ? html`<span><${Lu} n="Crown" style=${{ color: 'var(--ct-text-3)' }} /> ${byId[leader].title}</span>` : html`<${Text} type="secondary">Nenhum<//>`}<//>
+            ${(() => { const ls = orgTops(graph).map(id => byId[id].title || 'sem cargo').join(', '); return html`<${Field} label=${orgTops(graph).length > 1 ? 'Líderes' : 'Líder'}>${ls ? html`<span className="ct-ellipsis" title=${ls}><${Lu} n="Crown" style=${{ color: 'var(--ct-text-3)' }} /> ${ls}</span>` : html`<${Text} type="secondary">Nenhum<//>`}<//>`; })()}
             <${Field} label="Membros"><span className="ct-mono">${graph.nodes.length}</span><//>
             <${Field} label="Níveis"><span><span className="ct-mono">${depth}</span> abaixo do líder <${Text} type="secondary" style=${{ fontSize: 12 }}>· delegação vai até ${team.maxDepth}<//></span><//>
           <//>
