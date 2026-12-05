@@ -59,7 +59,7 @@ describe('scheduleTick', () => {
       ],
       now
     )
-    expect(tick).toEqual({ stamp: [3], run: [] })
+    expect(tick).toEqual({ stamp: [3], run: [], skipped: [] })
   })
 
   it('pula a vez de quem já tem execução ativa, mas marca', () => {
@@ -72,7 +72,16 @@ describe('scheduleTick', () => {
       now,
       new Set([2])
     )
-    expect(tick).toEqual({ stamp: [1, 2], run: [1] })
+    expect(tick).toEqual({ stamp: [1, 2], run: [1], skipped: [2] })
+  })
+
+  it('relógio para trás: marca no futuro recomeça a contagem de agora, sem rodar', () => {
+    const future = at(6, 7).toISOString()
+    expect(scheduleTick([{ id: 1, ...base, last_scheduled_at: future }], now)).toEqual({
+      stamp: [1],
+      run: [],
+      skipped: []
+    })
   })
 })
 

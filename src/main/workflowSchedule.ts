@@ -25,24 +25,30 @@ export interface ScheduleTick {
   /** Recebem `now` em last_scheduled_at: os que vencem e os sem marca ainda. */
   stamp: number[]
   run: number[]
+  /** Venceram, mas tinham execução ativa. */
+  skipped: number[]
 }
 
-/** `busy`: workflows com execução ativa; a vez deles é pulada, para não empilhar na fila. */
+/**
+ * `busy`: workflows com execução ativa; a vez deles é pulada, para não empilhar na fila. Marca no
+ * futuro (relógio voltou) recomeça a contagem de agora, como a falta de marca.
+ */
 export function scheduleTick(
   workflows: readonly Scheduled[],
   now: Date,
   busy: ReadonlySet<number> = new Set()
 ): ScheduleTick {
-  const tick: ScheduleTick = { stamp: [], run: [] }
+  const tick: ScheduleTick = { stamp: [], run: [], skipped: [] }
   for (const w of workflows) {
     if (!w.schedule_enabled || !w.schedule) continue
-    if (!w.last_scheduled_at) {
+    if (!w.last_scheduled_at || new Date(w.last_scheduled_at) > now) {
       tick.stamp.push(w.id)
       continue
     }
     if (!isScheduleDue(w.schedule, new Date(w.last_scheduled_at), now)) continue
     tick.stamp.push(w.id)
-    if (!busy.has(w.id)) tick.run.push(w.id)
+    if (busy.has(w.id)) tick.skipped.push(w.id)
+    else tick.run.push(w.id)
   }
   return tick
 }
