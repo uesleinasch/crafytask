@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { AgentSkill, WorkflowRunStatus } from '@shared/types'
+import type { Agent, AgentSkill, WorkflowNode, WorkflowRunStatus } from '@shared/types'
 import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
 
 export const SKILL_PLUGIN_NAME = 'crafytask'
@@ -93,9 +93,20 @@ export function pausedInLane(
   )
 }
 
-/** Uma pasta por execução, apagada com ela na poda: o plugin não é regravado sob outro passo. */
-export const skillPluginDir = (runsDir: string, runId: number): string =>
-  join(runsDir, String(runId), 'plugin')
+/** Uma pasta por passo, dentro da pasta da execução (apagada com ela na poda). */
+export const skillPluginDir = (runsDir: string, runId: number, stepId: number): string =>
+  join(runsDir, String(runId), `${stepId}.plugin`)
+
+/** As skills do agente mais as extras do nó, só as que o time da execução enxerga. */
+export function stepSkills(
+  skills: AgentSkill[],
+  agent: Pick<Agent, 'skill_ids'> | null,
+  node: Pick<WorkflowNode, 'skill_ids'>,
+  teamId: number | null
+): AgentSkill[] {
+  const ids = new Set([...(agent?.skill_ids ?? []), ...(node.skill_ids ?? [])])
+  return skills.filter((s) => ids.has(s.id) && (s.team_id === null || s.team_id === teamId))
+}
 
 /**
  * Grupos de processo de passos que ficaram vivos depois de um crash. O PID pode ter sido reusado:

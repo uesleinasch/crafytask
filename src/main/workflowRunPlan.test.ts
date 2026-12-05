@@ -16,6 +16,7 @@ import {
   runsToStart,
   skillPluginDir,
   skillPluginFiles,
+  stepSkills,
   type QueuedRun
 } from './workflowRunPlan'
 
@@ -99,9 +100,11 @@ describe('pausedInLane', () => {
 })
 
 describe('skillPluginDir', () => {
-  it('uma pasta por execução, dentro da pasta que a poda apaga', () => {
-    expect(skillPluginDir('/d/workflow-runs', 7)).toBe(join('/d/workflow-runs', '7', 'plugin'))
-    expect(skillPluginDir('/d/workflow-runs', 8)).not.toBe(skillPluginDir('/d/workflow-runs', 7))
+  it('uma pasta por passo, dentro da pasta da execução que a poda apaga', () => {
+    expect(skillPluginDir('/d/workflow-runs', 7, 3)).toBe(join('/d/workflow-runs', '7', '3.plugin'))
+    expect(skillPluginDir('/d/workflow-runs', 7, 4)).not.toBe(
+      skillPluginDir('/d/workflow-runs', 7, 3)
+    )
   })
 })
 
@@ -174,20 +177,45 @@ describe('isClaudeVersionOutput', () => {
   })
 })
 
-describe('skillPluginFiles', () => {
-  const skill = (id: number, name: string, extra: Partial<AgentSkill> = {}): AgentSkill => ({
-    id,
-    team_id: null,
-    name,
-    description: '',
-    body: 'Faça assim.',
-    source: 'local',
-    external_name: null,
-    created_at: '',
-    updated_at: '',
-    ...extra
+const skill = (id: number, name: string, extra: Partial<AgentSkill> = {}): AgentSkill => ({
+  id,
+  team_id: null,
+  name,
+  description: '',
+  body: 'Faça assim.',
+  source: 'local',
+  external_name: null,
+  created_at: '',
+  updated_at: '',
+  ...extra
+})
+
+describe('stepSkills', () => {
+  const all = [
+    skill(1, 'Do agente'),
+    skill(2, 'Extra do passo', { team_id: 5 }),
+    skill(3, 'Sem vínculo'),
+    skill(4, 'De outro time', { team_id: 9 })
+  ]
+  const names = (list: AgentSkill[]): string[] => list.map((s) => s.name)
+
+  it('leva as skills do agente e as extras do nó, não as outras', () => {
+    expect(names(stepSkills(all, { skill_ids: [1] }, { skill_ids: [2, 1] }, 5))).toEqual([
+      'Do agente',
+      'Extra do passo'
+    ])
   })
 
+  it('sem agente nem extras, nenhuma skill', () => {
+    expect(stepSkills(all, null, {}, 5)).toEqual([])
+  })
+
+  it('não leva skill de outro time', () => {
+    expect(names(stepSkills(all, { skill_ids: [4] }, { skill_ids: [2] }, null))).toEqual([])
+  })
+})
+
+describe('skillPluginFiles', () => {
   it('gera o plugin.json e um SKILL.md por skill local, com nomes únicos', () => {
     const files = skillPluginFiles([
       skill(1, 'Revisão de Código', { description: 'Revisa\n"o diff"' }),
