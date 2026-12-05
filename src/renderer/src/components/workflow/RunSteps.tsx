@@ -37,6 +37,7 @@ import {
   elapsedSeconds,
   formatSeconds,
   parseStepLog,
+  resumeCommand,
   stepTitle,
   type LogKind
 } from './runView'
@@ -281,6 +282,7 @@ interface DetailProps {
   paused: boolean
   tab: string
   onTab: (tab: string) => void
+  workingDir: string | null
   onTerminal: (sessionId: string) => void
 }
 
@@ -295,6 +297,7 @@ export function RunStepDetail({
   paused,
   tab,
   onTab,
+  workingDir,
   onTerminal
 }: DetailProps): React.JSX.Element {
   const { message } = App.useApp()
@@ -328,7 +331,7 @@ export function RunStepDetail({
   const copyResume = (): void => {
     if (!sid) return
     void navigator.clipboard
-      .writeText(`claude --resume ${sid}`)
+      .writeText(resumeCommand(sid, workingDir))
       .then(() => message.success('Comando copiado'))
       .catch(() => message.error('Não consegui copiar o comando.'))
   }
@@ -439,7 +442,7 @@ export function RunStepDetail({
                   {sessionText}
                 </Typography.Text>
               )}
-              <Tooltip title={`Abrir no terminal: claude --resume ${sid}`}>
+              <Tooltip title={`Abrir no terminal: ${resumeCommand(sid, workingDir)}`}>
                 <Button
                   size="small"
                   type="text"

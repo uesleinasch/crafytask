@@ -766,6 +766,7 @@ function RunScreen({
                 paused={!!paused && run.steps.at(-1)?.id === step.id}
                 tab={tab}
                 onTab={setTab}
+                workingDir={workflow.working_dir || team?.working_dir || null}
                 onTerminal={(sid) => void openTerminal(sid)}
               />
             ) : (
