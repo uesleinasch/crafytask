@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Button,
   Dropdown,
-  Empty,
   Flex,
   Grid,
   Input,
@@ -38,6 +37,8 @@ import { SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
 import { ProblemsButton } from '@renderer/components/workflow/WfOptions'
 import { TeamConfigTab } from '@renderer/components/teams/TeamConfigTab'
+import { TeamEntryTab } from '@renderer/components/teams/TeamEntryTab'
+import { TeamQueueTab, TeamTasksTab } from '@renderer/components/teams/TeamWorkTabs'
 import { TeamOrgTab } from '@renderer/components/teams/TeamOrgTab'
 import { useOrgEditor } from '@renderer/components/teams/useOrgEditor'
 import { orgGraph } from '@renderer/components/teams/orgChart'
@@ -50,23 +51,11 @@ import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const AUTOSAVE_MS = 1500
 
-const TAB_META: Record<TeamTab, { label: string; icon: LucideIcon; soon?: string }> = {
+const TAB_META: Record<TeamTab, { label: string; icon: LucideIcon }> = {
   org: { label: 'Organograma', icon: Network },
-  tarefas: {
-    label: 'Tarefas',
-    icon: ListTodo,
-    soon: 'As tarefas entregues ao time vão aparecer aqui.'
-  },
-  entrada: {
-    label: 'Entrada',
-    icon: ArrowDownToLine,
-    soon: 'Os workflows que rodam quando o time recebe uma tarefa vão aparecer aqui.'
-  },
-  fila: {
-    label: 'Fila',
-    icon: ListOrdered,
-    soon: 'Os recebimentos em curso e os que esperam a vez vão aparecer aqui.'
-  },
+  tarefas: { label: 'Tarefas', icon: ListTodo },
+  entrada: { label: 'Entrada', icon: ArrowDownToLine },
+  fila: { label: 'Fila', icon: ListOrdered },
   config: { label: 'Configuração', icon: Settings2 }
 }
 
@@ -206,12 +195,33 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [persist])
 
+  const [queuedTasks, setQueuedTasks] = useState<number>()
+  useEffect(() => {
+    const load = (): void =>
+      void window.api
+        .teamQueueCounts()
+        .then((counts) => {
+          const c = counts.find((x) => x.team_id === initial.id)
+          setQueuedTasks(c ? c.working_tasks + c.waiting_tasks : 0)
+        })
+        .catch((error) => console.error('Falha ao contar a fila do time:', error))
+    load()
+    const offRefresh = window.api.onWorkflowsRefresh(load)
+    const offRun = window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) load()
+    })
+    return () => {
+      offRefresh()
+      offRun()
+    }
+  }, [initial.id])
+
   const queue = summary ? teamQueueState(summary) : 'vazia'
   const counts: Partial<Record<TeamTab, number>> = {
     org: org.members?.length ?? summary?.member_count,
     tarefas: summary?.task_count,
     entrada: summary?.entry.length,
-    fila: summary ? summary.running_runs + summary.paused_runs : undefined
+    fila: queuedTasks
   }
 
   const remove = (): void =>
@@ -249,8 +259,6 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
       )
     }
   })
-
-  const soon = TAB_META[tab].soon
 
   const head = (
     <div className="ct-wf-head" style={{ paddingBottom: 0 }}>
@@ -373,15 +381,12 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
       <PageContainer>
         <Flex vertical gap={12}>
           {head}
-          {soon ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={soon}
-              style={{ padding: '32px 0' }}
-            />
-          ) : (
-            <TeamConfigTab team={team} onChange={change} onDelete={remove} />
-          )}
+          <RegionBoundary region={`aba ${TAB_META[tab].label}`} resetKeys={[team.id, tab]}>
+            {tab === 'tarefas' && <TeamTasksTab team={team} members={org.members} />}
+            {tab === 'entrada' && <TeamEntryTab team={team} />}
+            {tab === 'fila' && <TeamQueueTab team={team} members={org.members} />}
+            {tab === 'config' && <TeamConfigTab team={team} onChange={change} onDelete={remove} />}
+          </RegionBoundary>
         </Flex>
       </PageContainer>
     </div>

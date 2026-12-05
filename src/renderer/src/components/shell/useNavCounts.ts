@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { localDateString } from '@shared/dueState'
+import { teamQueueIndicator } from '@renderer/components/teams/teamWork'
 import { isWeeklyReviewOverdue } from './navigation'
 
 export interface NavCounts {
@@ -8,6 +9,7 @@ export interface NavCounts {
   activeProjects: number
   reviewOverdue: boolean
   pausedRuns: number
+  teamQueue: ReturnType<typeof teamQueueIndicator>
 }
 
 const EMPTY: NavCounts = {
@@ -15,12 +17,14 @@ const EMPTY: NavCounts = {
   today: 0,
   activeProjects: 0,
   reviewOverdue: false,
-  pausedRuns: 0
+  pausedRuns: 0,
+  teamQueue: null
 }
 
 export function useNavCounts(pathname: string): NavCounts {
-  const [counts, setCounts] = useState<Omit<NavCounts, 'pausedRuns'>>(EMPTY)
+  const [counts, setCounts] = useState<Omit<NavCounts, 'pausedRuns' | 'teamQueue'>>(EMPTY)
   const [pausedRuns, setPausedRuns] = useState(0)
+  const [teamQueue, setTeamQueue] = useState<NavCounts['teamQueue']>(null)
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -54,10 +58,19 @@ export function useNavCounts(pathname: string): NavCounts {
         .listWorkflowRuns({ status: ['pausada'] })
         .then((runs) => setPausedRuns(runs.length))
         .catch((error) => console.error('Falha ao contar as execuções pausadas:', error))
-    loadPaused()
-    const offRefresh = window.api.onWorkflowsRefresh(loadPaused)
+    const loadTeams = (): void =>
+      void window.api
+        .teamQueueCounts()
+        .then((counts) => setTeamQueue(teamQueueIndicator(counts)))
+        .catch((error) => console.error('Falha ao contar as filas dos times:', error))
+    const loadRuns = (): void => {
+      loadPaused()
+      loadTeams()
+    }
+    loadRuns()
+    const offRefresh = window.api.onWorkflowsRefresh(loadRuns)
     const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) loadPaused()
+      if (event.text === undefined) loadRuns()
     })
     return () => {
       offRefresh()
@@ -65,5 +78,5 @@ export function useNavCounts(pathname: string): NavCounts {
     }
   }, [])
 
-  return { ...counts, pausedRuns }
+  return { ...counts, pausedRuns, teamQueue }
 }

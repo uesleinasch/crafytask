@@ -35,8 +35,8 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
 - Salvar é automático 1,5 s depois da última mudança e ao sair da tela (`team:update` com o time
   inteiro e `member:saveOrg` com o organograma inteiro), como no editor de workflow.
 - Abas em `?tab=` (`tarefas`, `entrada`, `fila`, `config`; sem o parâmetro, Organograma), cada uma
-  com ícone e contagem: membros, tarefas, workflows de entrada e execuções ativas; Fila ganha o ponto
-  ao vivo quando o time trabalha. Tarefas, Entrada e Fila ainda mostram só um aviso.
+  com ícone e contagem: membros, tarefas, workflows de entrada e tarefas na fila (andando ou esperando, `team:queueCounts`); Fila ganha o ponto
+  ao vivo quando o time trabalha. Cada aba fica no próprio `RegionBoundary`.
 - O Organograma ocupa a altura toda, fora do contêiner de página (como o editor de workflow); as
   outras abas ficam no `PageContainer`.
 - Time inexistente: "Time não encontrado" com o botão para a lista.
@@ -80,6 +80,48 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   transação, validado por `checkOrg`. Membro novo nasce com id negativo no rascunho e o main devolve
   o id gravado; membro apagado que volta pelo Refazer é regravado com o mesmo id.
 
+## Aba Tarefas (`TeamTasksTab`)
+
+- Tabela das tarefas com `tasks.team_id` do time, filtradas em SQL (`listTasks({ teamId })`,
+  `buildTaskListWhere`): Tarefa (`#id` + nome com reticências e dica), Status (a partir de `md`),
+  Fila, Workflow em curso e Membro agora (a partir de `xl`) e `⋯`.
+- A Fila de cada tarefa vem do recebimento mais recente dela (`teamWork.ts`, puro): Trabalhando
+  (rodando, ou entre uma execução e a próxima), Na fila, Fila parada (alguma pausou), Concluída e Só
+  marcada (sem recebimento, ou com tudo cancelado por "Tirar da fila").
+- Workflow em curso: "2 de 3 · <workflow>". Membro agora: o cargo do membro que roda o passo mais
+  fundo (`current_member_id` da fila, inclui o subordinado numa delegação), com o ponto ao vivo.
+- `⋯`: Abrir tarefa, Abrir execução #N, Enviar de novo ao time (só com a fila concluída ou só
+  marcada; `team:resend`), Tirar da fila (só esperando; `team:cancelQueue`) e Tirar do time…
+  (confirmação; `task:update` com `team_id: null`, que cancela a fila e deixa a execução em curso
+  terminar).
+- Vazio: "Nenhuma tarefa com este time." com Ir para Tarefas.
+
+## Aba Entrada (`TeamEntryTab`)
+
+- **Workflows de entrada**: lista ordenada (arrastar pela alça, Subir, Descer), cada um com
+  posição, nome (abre o editor), descrição ou "Global", Em cadeia (`Link`) ou Isolado (`Unlink`),
+  liga/desliga e Tirar da entrada. "Adicionar workflow…" lista os do time e os globais que ainda não
+  estão nela; entra no fim, em cadeia. Cada mudança grava na hora (`teamEntry:set`) e devolve a
+  lista salva.
+- Sem nenhum: aviso "Sem workflow de entrada" (a tarefa entregue fica só marcada).
+- **Ao receber uma tarefa**: o que cada workflow ligado recebe (`entrySummary`) e as regras: um por
+  vez, cadeia interrompida, pausa para a fila.
+
+## Aba Fila (`TeamQueueTab`)
+
+- Junta a fila (`team:queue`) com as últimas 200 execuções do time (`listWorkflowRuns({ team_id })`)
+  por recebimento (`intake_id`); recarrega em `workflow:runEvent`, `workflows:refresh` e
+  `tasks:refresh`.
+- **Fila parada**: aviso quando a execução do recebimento atual pausou, com o motivo e **Resolver**
+  (abre a execução).
+- **Agora**: a tarefa, o status dela, o membro atual ("Ninguém: a execução espera você" na pausa) e
+  as execuções do recebimento (posição, cadeia ou isolado, estado, custo, `#id`; clique abre).
+- **Esperando a vez**: os outros recebimentos, com hora e **Tirar da fila** (confirmação;
+  `team:cancelQueue` só cancela o que espera).
+- **Recebimentos recentes**: os cinco últimos terminados, com o resultado (Falhou se algum falhou),
+  hora, execuções e custo.
+- Vazio: "Nada na fila."
+
 ## Aba Configuração (`TeamConfigTab`)
 
 - **Geral**: Nome, Cor (`ColorSwatches`), Pasta de trabalho (campo + "Escolher pasta", o mesmo
@@ -96,7 +138,9 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
 ## Paleta e sidebar
 
 - Item **Times** (`UsersRound`) no grupo Automação, acima de Workflows; `/teams/:id` mantém o item
-  marcado e o título "Time".
+  marcado e o título "Time". O contador soma as tarefas dos times andando ou esperando
+  (`team:queueCounts`, `teamQueueIndicator`), com a dica por time ("Jacto: 1 tarefa em andamento,
+  1 esperando"); recarrega a cada `workflow:runEvent`.
 - Ctrl+K: "Ir para Times" e, por time, "Time <nome> · organograma", "· tarefas" e "· fila"
   (grupo Times), cada um abrindo a aba.
 - `open_in_app` do MCP aceita `screen: teams`.
