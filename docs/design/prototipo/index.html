@@ -5193,6 +5193,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ? html`<${Tooltip} title="Instalado no Claude Code: só leitura aqui"><${Tag} bordered=${false} style=${{ margin: 0 }}><${Lu} n="Lock" /> Claude Code<//><//>`
       : html`<${Tag} bordered=${false} style=${{ margin: 0 }}>CrafyTask<//>`;
   }
+  function ProjectOrigin({ project }) {
+    return html`<span className="ct-ellipsis" title=${'Da pasta do projeto ' + project} style=${{ display: 'block', fontSize: 12, color: 'var(--ct-text-2)' }}>Projeto ${project}</span>`;
+  }
+  const OriginCell = ({ item }) => html`<div style=${{ minWidth: 0 }}><${SourceTag} source=${item.source} />${item.project ? html`<${ProjectOrigin} project=${item.project} />` : null}</div>`;
 
   const WF_AGENTS = [
     { id: 1, name: 'Executor', team: null, source: 'local', model: 'sonnet', description: 'Implementa a task no repositório seguindo o CLAUDE.md e as notas da task.', tools: ['Read', 'Grep', 'Edit', 'Write', 'Bash', 'mcp__crafytask'], skills: [1], usedIn: [1, 5] },
@@ -5200,14 +5204,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 3, name: 'Organizador GTD', team: null, source: 'local', model: 'haiku', description: 'Processa o Inbox: sugere próxima ação, contexto e projeto de cada item.', tools: ['mcp__crafytask'], skills: [4], usedIn: [2] },
     { id: 4, name: 'Escritor', team: 2, source: 'local', model: 'sonnet', description: 'Escreve o resumo da semana no caderno Diário.', tools: ['mcp__crafytask'], skills: [6], usedIn: [3] },
     { id: 5, name: 'Analista de issues', team: 1, source: 'local', model: null, description: 'Lê as issues novas do board e anota riscos e dependências em cada task.', tools: ['Read', 'mcp__crafytask'], skills: [7], usedIn: [4] },
-    { id: 6, name: 'design-reviewer', team: null, source: 'claude', model: null, external: '.claude/agents/design-reviewer.md', description: 'Revisor de design do CrafyTask: compara o diff com o protótipo e o guia.', tools: ['Read', 'Grep', 'Glob', 'Bash'], skills: [], usedIn: [] },
+    { id: 6, name: 'design-reviewer', team: null, source: 'claude', project: 'CrafyTask', model: null, external: '.claude/agents/design-reviewer.md', description: 'Revisor de design do CrafyTask: compara o diff com o protótipo e o guia.', tools: ['Read', 'Grep', 'Glob', 'Bash'], skills: [], usedIn: [] },
     { id: 7, name: 'code-reviewer', team: null, source: 'claude', model: 'opus', external: '~/.claude/agents/code-reviewer.md', description: 'Revisa bugs, segurança e convenções com filtro de confiança.', tools: ['Read', 'Grep', 'Glob'], skills: [], usedIn: [] },
     { id: 8, name: 'Arquiteto', team: 1, source: 'local', model: 'opus', description: 'Planeja a implementação: lê o código, divide em partes e define o critério de pronto.', tools: ['Read', 'Grep', 'Glob', 'mcp__crafytask'], skills: [7], usedIn: [] },
     { id: 9, name: 'Testador', team: 1, source: 'local', model: 'haiku', description: 'Escreve o teste que falha antes da correção e roda a suíte.', tools: ['Read', 'Edit', 'Bash', 'mcp__crafytask'], skills: [], usedIn: [] }
   ];
   const WF_SKILLS = [
     { id: 1, name: 'conventional-commits', team: null, source: 'local', description: 'Use ao commitar: tipo(escopo): descrição imperativa, minúscula, sem ponto final.' },
-    { id: 2, name: 'design-crafytask', team: null, source: 'claude', external: '.claude/skills/design-crafytask', description: 'Direção de design do CrafyTask. Use antes de mexer em qualquer tela.' },
+    { id: 2, name: 'design-crafytask', team: null, source: 'claude', project: 'CrafyTask', external: '.claude/skills/design-crafytask', description: 'Direção de design do CrafyTask. Use antes de mexer em qualquer tela.' },
     { id: 3, name: 'checklist-de-revisao', team: null, source: 'local', description: 'Use ao revisar um diff: testes, nomes, escopo, segurança e o que ficou de fora.' },
     { id: 4, name: 'processar-inbox', team: null, source: 'local', description: 'Use para esclarecer itens do Inbox: próxima ação, contexto, projeto ou someday.' },
     { id: 5, name: 'impeccable', team: null, source: 'claude', external: '~/.claude/skills/impeccable', description: 'Desenho, crítica e polimento de interface.' },
@@ -6837,7 +6841,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ].filter(Boolean);
     const agentCols = [
       { title: 'Agente', key: 'name', render: (_, a) => nameCell(a.name, a.description, () => goWith(go, 'agente', { id: a.id }), lu(a.source === 'claude' ? 'Lock' : 'Bot')) },
-      { title: 'Origem', key: 'src', width: 128, render: (_, a) => html`<${SourceTag} source=${a.source} />` },
+      { title: 'Origem', key: 'src', width: 128, render: (_, a) => html`<${OriginCell} item=${a} />` },
       screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, a) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${a.team} /></div>` } : null,
       { title: 'Modelo', key: 'model', width: 100, render: (_, a) => a.model ? html`<span className="ct-mono">${a.model}</span>` : html`<${Text} type="secondary">herda<//>` },
       screens.xl ? { title: 'Skills', key: 'skills', width: 200, render: (_, a) => a.skills.length ? html`<${Flex} gap=${4} style=${{ minWidth: 0, maxWidth: 184 }}>${a.skills.slice(0, 2).map(id => html`<span key=${id} className="ct-wf-chip"><${Lu} n="Puzzle" />${skillOf(id).name}</span>`)}${a.skills.length > 2 ? html`<${Text} type="secondary">+${a.skills.length - 2}<//>` : null}<//>` : html`<${Text} type="secondary">—<//>` } : null,
@@ -6846,7 +6850,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ].filter(Boolean);
     const skillCols = [
       { title: 'Skill', key: 'name', render: (_, s) => nameCell(s.name, s.description, () => goWith(go, 'skill', { id: s.id }), lu('Puzzle')) },
-      { title: 'Origem', key: 'src', width: 128, render: (_, s) => html`<${SourceTag} source=${s.source} />` },
+      { title: 'Origem', key: 'src', width: 128, render: (_, s) => html`<${OriginCell} item=${s} />` },
       screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, s) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${s.team} /></div>` } : null,
       screens.md ? { title: 'Agentes que usam', key: 'users', width: 200, render: (_, s) => { const u = skillUsers(s); return u.length ? html`<span className="ct-ellipsis" style=${{ maxWidth: 184 }}>${u.map(a => a.name).join(', ')}</span>` : html`<${Text} type="secondary">—<//>`; } } : null,
       { title: '', key: 'act', width: 48, render: (_, s) => more(skillMenu(s)) }
@@ -6894,7 +6898,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const search = ph => html`<${Input} allowClear placeholder=${ph} prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 340 }} aria-label=${ph} />`;
     const srcSeg = html`<${Segmented} value=${src} onChange=${setSrc} options=${[{ value: 'all', label: 'Todos' }, { value: 'local', label: 'CrafyTask' }, { value: 'claude', icon: lu('Lock'), label: 'Claude Code' }]} />`;
-    const discover = what => html`<${Tooltip} title=${'Procura ' + what + ' em ~/.claude, no projeto e nos plugins'}><${Button} icon=${lu('RefreshCw')} onClick=${() => message.success(what === 'agentes' ? '2 agentes do Claude Code encontrados' : '2 skills do Claude Code encontradas')}>${screens.lg ? 'Procurar no Claude Code' : null}<//><//>`;
+    const discover = what => html`<${Tooltip} title=${'Procura ' + what + ' em ~/.claude, nas pastas dos projetos e nos plugins'}><${Button} icon=${lu('RefreshCw')} onClick=${() => message.success(what === 'agentes' ? '2 agentes do Claude Code encontrados' : '2 skills do Claude Code encontradas')}>${screens.lg ? 'Procurar no Claude Code' : null}<//><//>`;
     let body;
     if (tab === 'workflows') body = html`<div>
       <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
@@ -7037,6 +7041,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Flex} align="center" gap=${8} wrap="wrap">
             <span className="ct-wf-ico"><${Lu} n=${ro ? 'Lock' : 'Bot'} /></span>
             <${SourceTag} source=${a.source} />
+            ${a.project ? html`<div style=${{ minWidth: 0 }}><${ProjectOrigin} project=${a.project} /></div>` : null}
             <${TeamLabel} id=${a.team} />
           <//>
           <${Input} variant="borderless" readOnly=${ro} value=${a.name} autoFocus=${isNew} placeholder="Nome do agente" aria-label="Nome do agente" onChange=${e => set({ name: e.target.value })} className="ct-taskname-input ct-inline-edit" />
@@ -7091,7 +7096,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>` : null}
     <//><//>`;
     return html`<div className=${narrow && !screens.md ? 'ct-page-narrow' : 'ct-page'}>
-      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${'Vem de ' + a.external + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
+      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${a.project ? 'Vem de ' + a.external + ', na pasta do projeto ' + a.project + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.' : 'Vem de ' + a.external + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
       ${head}
       ${narrow ? html`<${Flex} vertical gap=${16} style=${{ marginTop: 16 }}>${workspace}${inspector}<//>`
         : html`<${Row} gutter=${16} wrap=${false} style=${{ marginTop: 16 }}><${Col} flex="1 1 0" style=${{ minWidth: 0 }}>${workspace}<//><${Col} flex=${screens.xxl ? '0 0 420px' : '0 0 380px'} style=${{ minWidth: 0 }}>${inspector}<//><//>`}
@@ -7131,6 +7136,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Flex} align="center" gap=${8} wrap="wrap">
             <span className="ct-wf-ico"><${Lu} n="Puzzle" /></span>
             <${SourceTag} source=${s.source} />
+            ${s.project ? html`<div style=${{ minWidth: 0 }}><${ProjectOrigin} project=${s.project} /></div>` : null}
             <${TeamLabel} id=${s.team} />
           <//>
           <${Input} variant="borderless" readOnly=${ro} value=${s.name} autoFocus=${isNew} placeholder="nome-da-skill" aria-label="Nome da skill" onChange=${e => set({ name: e.target.value })} className="ct-taskname-input ct-inline-edit ct-mono" />
@@ -7169,7 +7175,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>` : null}
     <//><//>`;
     return html`<div className=${narrow && !screens.md ? 'ct-page-narrow' : 'ct-page'}>
-      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Skill do Claude Code · só leitura" description=${'Vem de ' + s.external + '. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.'} />` : null}
+      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Skill do Claude Code · só leitura" description=${s.project ? 'Vem de ' + s.external + ', na pasta do projeto ' + s.project + '. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.' : 'Vem de ' + s.external + '. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.'} />` : null}
       ${head}
       ${narrow ? html`<${Flex} vertical gap=${16} style=${{ marginTop: 16 }}>${workspace}${inspector}<//>`
         : html`<${Row} gutter=${16} wrap=${false} style=${{ marginTop: 16 }}><${Col} flex="1 1 0" style=${{ minWidth: 0 }}>${workspace}<//><${Col} flex=${screens.xxl ? '0 0 420px' : '0 0 380px'} style=${{ minWidth: 0 }}>${inspector}<//><//>`}

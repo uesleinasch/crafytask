@@ -2336,6 +2336,20 @@
           "ficam sem workflow"
         ]
       }
+    },
+    {
+      "id": "W.48",
+      "fase": "W",
+      "titulo": "Agentes e Skills: itens do Claude Code da pasta dos projetos, com a origem \"Projeto <nome>\" e o aviso de que só valem na pasta do projeto · W30 #1091",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "<ProjectOrigin",
+          "Da pasta do projeto",
+          "quando o passo roda na pasta do projeto"
+        ]
+      }
     }
   ]
 }

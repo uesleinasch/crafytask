@@ -89,6 +89,24 @@ Decisão: o runner herda a configuração do usuário por padrão (os agentes e 
 fazem parte do produto) e isola o MCP com `--strict-mcp-config`. Isolar o resto fica para quando
 houver pedido.
 
+## Agentes e skills da pasta do projeto
+
+As abas Agentes e Skills mostram o que o Claude Code acha em `~/.claude`, nos plugins e em
+`<pasta>/.claude` dos projetos. Decisão (2026-12-05):
+
+- **De quais pastas**: a `working_dir` de cada projeto do CrafyTask em `active` ou `someday`
+  (`listClaudeProjectDirs`). Projeto `done` ou `archived` fica de fora. A pasta do workflow e a do
+  time não são lidas: a origem mostra o nome do projeto, e essas pastas costumam ser a de um
+  projeto. Pasta repetida é lida uma vez (vale o primeiro projeto por nome); pasta igual à pessoal
+  não é relida como projeto. Plugins de escopo de projeto entram quando o `projectPath` é uma
+  dessas pastas.
+- **Mesmo nome em dois lugares**: o catálogo identifica o item pelo nome, então fica o primeiro, na
+  ordem `~/.claude` → projetos (por nome) → plugins. O de `~/.claude` vale em qualquer pasta.
+- **Uso**: o Claude Code só acha o item do projeto quando o passo roda na pasta daquele projeto
+  (ver a ordem de `cwd` abaixo). A tela diz isso no aviso de só leitura; o runner não muda.
+- `claude:discover` não recebe mais pasta do renderer: o main lê os projetos do banco, e
+  `claude:readItem`/`claude:showItem` aceitam só arquivo dessa mesma busca.
+
 ## Pasta, teto por passo e modelo da Condição
 
 - **Pasta (`cwd`)**: a da task da run (ou a do projeto dela), depois a do workflow, a do projeto do

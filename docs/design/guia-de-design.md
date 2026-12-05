@@ -973,7 +973,8 @@ Concluída e Só marcada.
   atalho para Times. Workflows em Cards ou Tabela (padrão Tabela, preferência persistida): nome,
   time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir, Rodar…, Duplicar,
   Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
-  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`). O estado do Claude Code fica
+  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`), de `~/.claude`, dos plugins e
+  da pasta dos projetos; os de projeto levam "Projeto <nome>" sob o selo, com reticências. O estado do Claude Code fica
   num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
   encontrado (comando de instalação para copiar, Como instalar, Procurar o binário…, Procurar de
   novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
@@ -1028,7 +1029,7 @@ Concluída e Só marcada.
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
   workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
   Os do Claude Code abrem só para leitura: o texto lido do arquivo, o caminho dele e Abrir pasta
-  (`FolderOpen`).
+  (`FolderOpen`); os de projeto dizem que só valem quando o passo roda na pasta do projeto.
 - **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder (com mais de um, "+N" em
   mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é
   um time. O cabeçalho da tela do time tem o nome
