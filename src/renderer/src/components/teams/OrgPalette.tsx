@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { Empty, Input, Typography } from 'antd'
 import { Bot, Lock, Search, UserPlus, type LucideIcon } from 'lucide-react'
-import type { Agent, Team } from '@shared/types'
+import type { Agent, ClaudeItem, Team } from '@shared/types'
 import { SectionHeader } from '@renderer/components/shell/SectionHeader'
 import { PALETTE_DRAG_TYPE, visibleTo } from '@renderer/components/workflow/workflowEditor'
 import type { OrgDraft } from './orgChart'
 
-export type OrgPaletteItem = { kind: 'new' } | { kind: 'agent'; id: number }
+export type OrgPaletteItem =
+  | { kind: 'new' }
+  | { kind: 'agent'; id: number }
+  | { kind: 'claude'; name: string }
 
 interface Entry {
   key: string
@@ -22,11 +25,13 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 export function OrgPalette({
   team,
   agents,
+  pending,
   members,
   onAdd
 }: {
   team: Team
   agents: Agent[]
+  pending: ClaudeItem[]
   members: OrgDraft[]
   onAdd: (item: OrgPaletteItem) => void
 }): React.JSX.Element {
@@ -46,6 +51,19 @@ export function OrgPalette({
       )}`,
       muted: a.source === 'claude'
     }))
+    .concat(
+      pending
+        .filter((c) => !needle || c.name.toLowerCase().includes(needle))
+        .map<Entry>((c) => ({
+          key: `c${c.name}`,
+          item: { kind: 'claude', name: c.name },
+          icon: Lock,
+          title: c.name,
+          sub: 'Claude Code · 0 cargos',
+          muted: true
+        }))
+    )
+    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' }))
 
   const item = (e: Entry): React.JSX.Element => (
     <button

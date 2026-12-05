@@ -49,7 +49,9 @@ import type {
 } from '@shared/types'
 import { canConnect, validateWorkflowGraph, type Connection } from '@shared/workflowGraph'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
+import { projectAgentIssues } from '@shared/claudeAgents'
 import { useAgents } from '@renderer/hooks/useAgents'
+import { useClaudeAgents } from '@renderer/hooks/useClaudeAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useProjects } from '@renderer/hooks/useProjects'
 import { useClaudeStatus } from '@renderer/hooks/useWorkflows'
@@ -305,9 +307,13 @@ function WorkflowEditor({
 
   const team = teamOf(context.teams, wf.team_id)
   const members = context.members
+  const claudeAgents = useClaudeAgents(agents)
   const issues = useMemo(
-    () => validateWorkflowGraph(wf.graph, graphContext(wf, agents, members)),
-    [wf, agents, members]
+    () => [
+      ...validateWorkflowGraph(wf.graph, graphContext(wf, agents, members)),
+      ...projectAgentIssues(wf.graph, agents, claudeAgents.found)
+    ],
+    [wf, agents, members, claudeAgents.found]
   )
   const errors = issues.filter((i) => i.level === 'erro').length
   const sessions = useMemo(
@@ -328,8 +334,17 @@ function WorkflowEditor({
   const addItem = (
     item: PaletteItem,
     at?: { x: number; y: number },
-    target?: string | null
+    target?: string | null,
+    known?: string
   ): void => {
+    if (item.kind === 'claude') {
+      void claudeAgents
+        .adopt(item.name)
+        .then(
+          (picked) => picked && addItem({ kind: 'agent', id: picked.id }, at, target, picked.name)
+        )
+      return
+    }
     if (item.kind === 'skill') {
       const nodeId =
         target !== undefined ? target : selection?.kind === 'node' ? selection.id : null
@@ -350,11 +365,12 @@ function WorkflowEditor({
       return
     }
     const name =
-      item.kind === 'agent'
+      known ??
+      (item.kind === 'agent'
         ? agents.find((a) => a.id === item.id)?.name
         : item.kind === 'member'
           ? members.find((m) => m.id === item.id)?.role
-          : undefined
+          : undefined)
     const node = createNode(
       wf.graph,
       item,
@@ -607,6 +623,7 @@ function WorkflowEditor({
       <WfPalette
         team={team}
         agents={agents}
+        pending={claudeAgents.pending}
         skills={skills}
         members={members}
         onAdd={(item) => addItem(item)}
@@ -620,6 +637,7 @@ function WorkflowEditor({
     >
       <WfProps
         view={view}
+        claude={claudeAgents}
         projects={projects}
         selection={selection}
         onSelect={setSelection}

@@ -11,7 +11,7 @@ import {
   UserPlus
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import type { Team, WorkflowNode } from '@shared/types'
+import type { Agent, Team, WorkflowNode } from '@shared/types'
 import { teamLeaders } from '@shared/teamTree'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { catalogRoute } from '@renderer/components/workflow/catalog'
@@ -83,7 +83,14 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
   }
 
   const add = (item: OrgPaletteItem, at?: { x: number; y: number }): void => {
-    const agent = item.kind === 'agent' ? agents.find((a) => a.id === item.id) : undefined
+    if (item.kind === 'claude') {
+      void org.claude.adopt(item.name).then((picked) => picked && place(picked, at))
+      return
+    }
+    place(item.kind === 'agent' ? agents.find((a) => a.id === item.id) : undefined, at)
+  }
+
+  const place = (agent: Agent | undefined, at?: { x: number; y: number }): void => {
     const spot = at ?? canvas.current?.center() ?? { x: 320, y: 160 }
     const first = list.length === 0
     const result = addMember(list, team.id, {
@@ -267,7 +274,13 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
 
   const palette = (
     <RegionBoundary region="paleta do organograma" resetKeys={[team.id]}>
-      <OrgPalette team={team} agents={agents} members={list} onAdd={(item) => add(item)} />
+      <OrgPalette
+        team={team}
+        agents={agents}
+        pending={org.claude.pending}
+        members={list}
+        onAdd={(item) => add(item)}
+      />
     </RegionBoundary>
   )
   const properties = (
@@ -277,6 +290,7 @@ export function TeamOrgTab({ team, org }: { team: Team; org: OrgEditor }): React
     >
       <OrgProps
         view={view}
+        claude={org.claude}
         workflows={org.workflows}
         selection={selection}
         savedId={org.savedId}

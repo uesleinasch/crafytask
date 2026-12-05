@@ -32,6 +32,7 @@ export type PaletteItem =
   | { kind: 'agent'; id: number }
   | { kind: 'member'; id: number }
   | { kind: 'skill'; id: number }
+  | { kind: 'claude'; name: string }
 
 export type Selection =
   | { kind: 'node'; id: string }
@@ -82,7 +83,7 @@ function nextId(used: readonly string[], prefix: string): string {
 
 export function createNode(
   graph: WorkflowGraph,
-  item: Exclude<PaletteItem, { kind: 'skill' }>,
+  item: Exclude<PaletteItem, { kind: 'skill' | 'claude' }>,
   at: { x: number; y: number },
   name?: string
 ): WorkflowNode {
