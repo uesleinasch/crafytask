@@ -244,7 +244,9 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   vale para o próximo passo aberto. A recusada mostra o motivo; ela é um passo `recusada` gravado
   pelo runner, fora da contagem do limite de delegações.
 - **Abrir no terminal**: abre o terminal embutido da task da execução (ou do projeto do workflow) e
-  roda `cd <pasta do workflow> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
+  roda `cd <pasta da execução> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
+  A pasta é a que a execução usou de fato (`workflow_runs.working_dir`, gravada pelo runner);
+  execuções de antes dessa coluna usam a do workflow ou a do time (`runResumeDir`).
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
 
 O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
