@@ -330,7 +330,8 @@ seleção, se a linha faz parte dela). Tem:
 - Com time escolhido: os workflows de entrada que cada tarefa roda, em ordem (`team:intakePreview`),
   a conta "N recebimentos × N workflows = N execuções, na ordem da seleção" e se começa agora ou
   entra depois do que está na fila (`team:queueCounts`); sem entrada, um `Alert` diz que as tarefas
-  ficam só marcadas. Avisos: as que já estão no time ficam como estão; as bloqueadas ficam de fora;
+  ficam só marcadas; se a leitura falha, "Não deu para carregar a entrada do time" com Tentar de
+  novo, e Enviar fica desabilitado até carregar. Avisos: as que já estão no time ficam como estão; as bloqueadas ficam de fora;
   as que trocam de time cancelam a fila pendente no antigo.
 - **Enviar N tarefas** (`Ctrl+Enter`) — a única confirmação do lote. Envia uma por vez, na ordem da
   seleção, com `task:update` (`team_id`); recusa por bloqueio (`BLOCKED_FOR_TEAM`) vira aviso com os

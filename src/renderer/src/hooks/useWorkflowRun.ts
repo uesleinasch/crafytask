@@ -53,7 +53,7 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
     open.current = {
       id: id ?? 0,
       queued: data?.detail.status === 'fila',
-      related: data?.intake.map((r) => r.id) ?? []
+      related: data ? [...data.intake, ...data.detail.sub_runs].map((r) => r.id) : []
     }
   }, [id, data])
 

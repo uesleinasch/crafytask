@@ -82,7 +82,10 @@ export function useLiveLoad<T>(
     }
   }, [key])
 
-  const reload = useCallback(() => reloader.current?.now(), [])
+  const reload = useCallback(() => {
+    setState((s) => (s.error === undefined ? s : { key: s.key }))
+    reloader.current?.now()
+  }, [])
   const mutate = useCallback((value: T) => reloader.current?.put(value), [])
   const fresh = state.key === key
   return {

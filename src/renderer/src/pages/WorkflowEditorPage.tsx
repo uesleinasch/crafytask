@@ -192,7 +192,7 @@ export function WorkflowEditorPage(): React.JSX.Element {
           title="Não deu para carregar o workflow"
           error={workflowLoad.error}
           onRetry={workflowLoad.reload}
-          style={{ maxWidth: 480 }}
+          style={{ maxWidth: 480, marginInline: 16 }}
         />
       ) : (
         <Spin />

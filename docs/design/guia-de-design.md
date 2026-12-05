@@ -351,8 +351,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
 - **Falha de carga dentro da tela:** quando só um bloco não carrega (o time da tarefa, a entrada
   do time no envio, a execução, o workflow no editor), ele mostra `LoadErrorAlert` (`Alert` de
   aviso com `TriangleAlert`, "Não deu para carregar …", a mensagem do erro e "Tentar de novo"), sem
-  derrubar a rota. Recarga por evento que falha mantém o dado na tela e avisa uma vez por
-  `message`: "Não deu para atualizar …".
+  derrubar a rota; "Tentar de novo" volta ao `Spin` enquanto tenta. Recarga por evento que falha
+  mantém o dado na tela e avisa por `message` (um aviso por vez, sem empilhar): "Não deu para
+  atualizar …".
 - **Feedback:** sempre por `App.useApp()` (`message`, `modal`, `notification`). Os métodos
   estáticos ignoram o tema.
 - **Modo foco (zen):** uma camada de tela cheia dentro do app (`FocusOverlay`, `position: fixed`

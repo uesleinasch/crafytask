@@ -157,7 +157,7 @@ export function WorkflowRunPage(): React.JSX.Element {
           title="Não deu para carregar a execução"
           error={error}
           onRetry={reload}
-          style={{ maxWidth: 480 }}
+          style={{ maxWidth: 480, marginInline: 16 }}
         />
       ) : (
         <Spin />
