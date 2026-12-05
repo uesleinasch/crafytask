@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest'
+import type { WorkflowGraph, WorkflowRunStepNode, WorkflowRunSummary } from '@shared/types'
+import {
+  conditionBranch,
+  formatSeconds,
+  loopLabels,
+  nodeRuns,
+  parseStepLog,
+  pausedLoop,
+  queueWait,
+  refusedDelegations,
+  runCounters
+} from './runView'
+
+const graph: WorkflowGraph = {
+  nodes: [
+    { id: 'i', type: 'inicio', position: { x: 0, y: 0 } },
+    { id: 'a', type: 'agente', position: { x: 0, y: 0 }, title: 'Implementar' },
+    { id: 'c', type: 'condicao', position: { x: 0, y: 0 }, title: 'Testes passam?' },
+    { id: 'f', type: 'fim', position: { x: 0, y: 0 }, title: 'Pronto' },
+    { id: 'x', type: 'fim', position: { x: 0, y: 0 }, result: 'falhou' }
+  ],
+  edges: [
+    { id: 'e1', source: 'i', target: 'a' },
+    { id: 'e2', source: 'a', target: 'c' },
+    { id: 'e3', source: 'c', target: 'f', output: 'sim' },
+    { id: 'loop', source: 'c', target: 'a', output: 'nao', max_loops: 2 }
+  ]
+}
+
+let nextId = 1
+function step(p: Partial<WorkflowRunStepNode>): WorkflowRunStepNode {
+  return {
+    id: nextId++,
+    run_id: 1,
+    node_id: null,
+    node_type: 'agente',
+    member_id: null,
+    parent_step_id: null,
+    delegated_by_member_id: null,
+    depth: 0,
+    instruction: null,
+    iteration: 0,
+    status: 'ok',
+    model: null,
+    claude_session_id: null,
+    session_mode: null,
+    output: null,
+    error: null,
+    cost_usd: 0,
+    started_at: '2026-12-05 10:00:00',
+    ended_at: '2026-12-05 10:00:30',
+    children: [],
+    ...p
+  }
+}
+
+const now = new Date('2026-12-05T10:05:00Z')
+
+describe('nodeRuns', () => {
+  it('marca o último passo de cada nó, soma voltas e custo, e o que não chegou', () => {
+    const steps = [
+      step({ node_id: 'a', cost_usd: 0.1 }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'nao' }),
+      step({
+        node_id: 'a',
+        iteration: 1,
+        status: 'rodando',
+        ended_at: null,
+        cost_usd: 0.2,
+        children: [step({ node_type: 'delegacao', node_id: 'a', cost_usd: 0.05 })]
+      })
+    ]
+    const runs = nodeRuns(graph, { status: 'rodando', steps, started_at: 'x' }, now)
+    expect(runs.get('i')?.state).toBe('ok')
+    expect(runs.get('a')).toMatchObject({ state: 'rodando', iteration: 1, seconds: 330 })
+    expect(runs.get('a')?.costUsd).toBeCloseTo(0.35)
+    expect(runs.get('c')?.state).toBe('ok')
+    expect(runs.get('f')?.state).toBe('nao_chegou')
+  })
+
+  it('chega ao Fim pelo ramo que a Condição escolheu', () => {
+    const steps = [
+      step({ node_id: 'a' }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'sim' })
+    ]
+    const runs = nodeRuns(graph, { status: 'ok', steps, started_at: 'x' }, now)
+    expect(runs.get('f')?.state).toBe('ok')
+    expect(runs.get('x')?.state).toBe('nao_chegou')
+  })
+
+  it('na fila nada rodou, nem o Início', () => {
+    const runs = nodeRuns(graph, { status: 'fila', steps: [], started_at: null }, now)
+    expect([...runs.values()].every((r) => r.state === 'nao_chegou')).toBe(true)
+  })
+
+  it('pausada marca a Condição do laço', () => {
+    const steps = [
+      step({ node_id: 'a' }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'nao' }),
+      step({ node_id: 'a', iteration: 1 }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'nao', iteration: 1 }),
+      step({ node_id: 'a', iteration: 2 }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'nao', iteration: 2 })
+    ]
+    const runs = nodeRuns(graph, { status: 'pausada', steps, started_at: 'x' }, now)
+    expect(runs.get('c')?.state).toBe('pausada')
+    expect(loopLabels(graph, steps)).toEqual({ loop: 'volta 2 de 2' })
+  })
+})
+
+describe('pausedLoop', () => {
+  it('acha o laço, o destino e a outra saída', () => {
+    const steps = [step({ node_id: 'c', node_type: 'condicao', output: 'Não.' })]
+    const paused = pausedLoop(graph, { status: 'pausada', steps })
+    expect(paused?.edge.id).toBe('loop')
+    expect(paused?.to.id).toBe('a')
+    expect(paused?.exit).toMatchObject({ branch: 'sim', target: { id: 'f' } })
+    expect(pausedLoop(graph, { status: 'rodando', steps })).toBeNull()
+  })
+})
+
+describe('runCounters', () => {
+  it('conta delegações, nível e sessões distintas', () => {
+    const child = step({
+      node_type: 'delegacao',
+      depth: 1,
+      claude_session_id: 's2',
+      children: [step({ node_type: 'delegacao', depth: 2, claude_session_id: 's3' })]
+    })
+    const steps = [
+      step({ claude_session_id: 's1', children: [child] }),
+      step({ claude_session_id: 's1' })
+    ]
+    expect(runCounters(steps)).toEqual({ delegations: 2, depth: 2, sessions: 3 })
+  })
+})
+
+describe('queueWait', () => {
+  const run = (p: Partial<WorkflowRunSummary>): WorkflowRunSummary =>
+    ({
+      id: 1,
+      workflow_id: 1,
+      team_id: null,
+      parent_step_id: null,
+      status: 'fila',
+      ...p
+    }) as WorkflowRunSummary
+
+  it('espera a vez do mesmo workflow ou do mesmo time', () => {
+    expect(queueWait(run({ id: 9 }), [run({ id: 3, status: 'rodando' })])).toEqual({
+      lane: true,
+      ids: [3]
+    })
+    expect(
+      queueWait(run({ id: 9, team_id: 2 }), [
+        run({ id: 4, workflow_id: 7, team_id: 2, status: 'pausada' })
+      ])
+    ).toEqual({ lane: true, ids: [4] })
+  })
+
+  it('sem ninguém na vez, espera vaga entre as que rodam', () => {
+    expect(
+      queueWait(run({ id: 9 }), [
+        run({ id: 3, workflow_id: 2, status: 'rodando' }),
+        run({ id: 4, workflow_id: 3, status: 'rodando', parent_step_id: 8 })
+      ])
+    ).toEqual({ lane: false, ids: [3] })
+  })
+})
+
+const line = (v: unknown): string => JSON.stringify(v)
+
+const stepLog = (toolReply: unknown): string =>
+  [
+    line({ type: 'system', subtype: 'init', session_id: 's1', model: 'haiku' }),
+    line({
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'text', text: 'Vou delegar.' },
+          {
+            type: 'tool_use',
+            id: 't1',
+            name: 'mcp__crafytask__delegate_to_member',
+            input: { member: 'Revisor', instruction: 'Revise o PR' }
+          },
+          { type: 'tool_use', id: 't2', name: 'Read', input: { file_path: 'src/a.ts' } }
+        ]
+      }
+    }),
+    line({
+      type: 'user',
+      message: {
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 't1',
+            is_error: true,
+            content: [{ type: 'text', text: line(toolReply) }]
+          }
+        ]
+      }
+    }),
+    'não é json',
+    line({ type: 'result', is_error: false, result: 'feito', total_cost_usd: 0.5, num_turns: 2 })
+  ].join('\n')
+
+describe('log do passo', () => {
+  const raw = stepLog({ code: 'app_state', message: 'Limite de 3.' })
+
+  it('vira linhas legíveis', () => {
+    expect(parseStepLog(raw)).toEqual([
+      { kind: 'sys', text: 'Sessão s1 · haiku' },
+      { kind: 'text', text: 'Vou delegar.' },
+      { kind: 'tool', text: 'crafytask · delegate_to_member Revisor' },
+      { kind: 'tool', text: 'Read src/a.ts' },
+      { kind: 'error', text: 'Limite de 3.' },
+      { kind: 'result', text: 'Resultado: ok · US$ 0,50 · 2 turnos' }
+    ])
+  })
+
+  it('acha a delegação recusada, que não tem passo', () => {
+    expect(refusedDelegations(raw)).toEqual([
+      { member: 'Revisor', instruction: 'Revise o PR', reason: 'Limite de 3.' }
+    ])
+    expect(refusedDelegations(stepLog({ step_id: 4, message: 'falhou' }))).toEqual([])
+  })
+})
+
+describe('formatação', () => {
+  it('lê a resposta da Condição e formata a duração', () => {
+    expect(conditionBranch('Não.')).toBe('nao')
+    expect(conditionBranch(' sim')).toBe('sim')
+    expect(conditionBranch('talvez')).toBeNull()
+    expect(formatSeconds(42)).toBe('42s')
+    expect(formatSeconds(125)).toBe('2m05s')
+    expect(formatSeconds(3720)).toBe('1h02m')
+    expect(formatSeconds(null)).toBe('—')
+  })
+})

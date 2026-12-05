@@ -110,7 +110,7 @@ const SIDES: Record<Orientation, HandleSides> = {
 }
 
 type FlowNode = Node<{ node: WorkflowNode }, 'wf'>
-type FlowEdge = Edge<{ output?: WorkflowBranch; maxLoops?: number }, 'wf'>
+type FlowEdge = Edge<{ output?: WorkflowBranch; maxLoops?: number; note?: string }, 'wf'>
 
 function WfFlowNode({ data, selected }: NodeProps<FlowNode>): React.JSX.Element {
   const { renderNode, orientation } = useCanvas()
@@ -139,7 +139,7 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
   const label = loop ? (
     <>
       <Repeat {...ICON} />
-      até {props.data?.maxLoops}×
+      {props.data?.note ?? `até ${props.data?.maxLoops}×`}
     </>
   ) : output ? (
     <>
@@ -215,6 +215,7 @@ export interface WfCanvasProps {
   menu?: (target: CanvasTarget) => MenuProps | null
   apiRef?: RefObject<WfCanvasApi | null>
   emptyHint?: string
+  loopLabels?: Record<string, string>
 }
 
 export function WfCanvas(props: WfCanvasProps): React.JSX.Element {
@@ -240,7 +241,8 @@ function CanvasInner({
   acceptsSkill,
   menu,
   apiRef,
-  emptyHint
+  emptyHint,
+  loopLabels
 }: WfCanvasProps): React.JSX.Element {
   const { mode } = useThemeSettings()
   const flow = useReactFlow()
@@ -324,11 +326,11 @@ function CanvasInner({
         source: e.source,
         target: e.target,
         sourceHandle: e.output ?? null,
-        data: { output: e.output, maxLoops: e.max_loops },
+        data: { output: e.output, maxLoops: e.max_loops, note: loopLabels?.[e.id] },
         selected: selection?.kind === 'edge' && selection.id === e.id,
         deletable: false
       })),
-    [graph.edges, selection]
+    [graph.edges, selection, loopLabels]
   )
 
   const onNodesChange = useCallback(

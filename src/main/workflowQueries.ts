@@ -25,10 +25,10 @@ import type {
   WorkflowStepStatus,
   WorkflowUsage
 } from '@shared/types'
+import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
 import type { SqliteLike, SqliteParam } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 
-export const RUN_RETENTION_DAYS = 7
 export const DEFAULT_STEP_TIMEOUT_SECONDS = 30 * 60
 
 // team_id e member_id ficam sem FOREIGN KEY: agent_teams e team_members ainda não existem quando

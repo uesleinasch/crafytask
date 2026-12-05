@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Tooltip, Typography } from 'antd'
 import { Handle } from '@xyflow/react'
 import {
@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleSlash,
   CircleX,
+  Coins,
   Cpu,
   Forward,
   Info,
@@ -15,15 +16,21 @@ import {
   Lock,
   MessagesSquare,
   Puzzle,
+  Repeat,
   Sparkles,
+  Timer,
   TriangleAlert,
   X,
   type LucideIcon
 } from 'lucide-react'
 import type { Agent, AgentSkill, Team, TeamMember, Workflow, WorkflowNode } from '@shared/types'
 import type { WorkflowIssue } from '@shared/workflowGraph'
+import { useThemeSettings } from '@renderer/theme/themeSettings'
 import type { HandleSides } from './WfCanvas'
-import { workflowTriggers, acceptsTask } from './workflowCentral'
+import { RunStateChip } from './RunStateChip'
+import { RUN_STATES } from './runStateMeta'
+import { formatSeconds, type NodeRun } from './runView'
+import { workflowTriggers, acceptsTask, formatUsd } from './workflowCentral'
 import { NODE_ICONS, SESSION_LABELS, TRIGGER_ICONS } from './workflowIcons'
 import {
   NODE_LABELS,
@@ -212,27 +219,72 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
   return rows
 }
 
+function RunFacts({ run }: { run: NodeRun }): React.JSX.Element | null {
+  if (run.iteration === 0 && run.seconds === null && run.costUsd === 0) return null
+  return (
+    <div className="ct-wf-node-run ct-wf-mono">
+      {run.iteration > 0 && (
+        <span>
+          <Repeat {...ICON} />
+          volta {run.iteration + 1}
+        </span>
+      )}
+      {run.seconds !== null && (
+        <span>
+          <Timer {...ICON} />
+          {formatSeconds(run.seconds)}
+        </span>
+      )}
+      {run.costUsd > 0 && (
+        <span>
+          <Coins {...ICON} />
+          {formatUsd(run.costUsd)}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function WfNodeCard({
   node,
   selected,
   sides,
-  view
+  view,
+  run
 }: {
   node: WorkflowNode
   selected: boolean
   sides: HandleSides
   view: WfView
+  run?: NodeRun
 }): React.JSX.Element {
+  const { mode } = useThemeSettings()
   const Icon = NODE_ICONS[node.type]
   const issues = view.issues.filter((i) => i.node_id === node.id)
   const error = issues.some((i) => i.level === 'erro')
   const title = nodeTitle(node)
-  const state = error ? ' · com erro' : issues.length ? ' · com aviso' : ''
+  const state = run
+    ? ` · ${RUN_STATES[run.state].label}`
+    : error
+      ? ' · com erro'
+      : issues.length
+        ? ' · com aviso'
+        : ''
+  const runClass = run ? (run.state === 'nao_chegou' ? ' pending' : ' run') : ''
+  const runStyle = run
+    ? ({ '--ct-wf-state': RUN_STATES[run.state].colors[mode].fg } as CSSProperties)
+    : undefined
   return (
     <div
-      className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}`}
+      className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}${runClass}`}
+      style={runStyle}
       aria-label={`${NODE_LABELS[node.type]}: ${title}${state}`}
     >
+      {run && run.state !== 'nao_chegou' && (
+        <span className="ct-wf-node-state">
+          <RunStateChip status={run.state} />
+        </span>
+      )}
       {node.type !== 'inicio' && <Handle type="target" position={sides.target} />}
       <div className="ct-wf-node-head">
         <span className="ct-wf-ico">
@@ -264,7 +316,10 @@ export function WfNodeCard({
             <Handle type="source" id={out} position={sides.source} />
           </div>
         ))}
-      <div className="ct-wf-node-body">{nodeRows(node, view)}</div>
+      <div className="ct-wf-node-body">
+        {nodeRows(node, view)}
+        {run && <RunFacts run={run} />}
+      </div>
       {node.type !== 'fim' && node.type !== 'condicao' && (
         <Handle type="source" position={sides.source} className="ct-wf-main-out" />
       )}

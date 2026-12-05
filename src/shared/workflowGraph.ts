@@ -11,6 +11,7 @@ import type {
 
 export const DEFAULT_MAX_LOOPS = 3
 export const MAX_LOOPS_LIMIT = 10
+export const RUN_RETENTION_DAYS = 7
 
 const STEP_TYPES: WorkflowNodeType[] = ['membro', 'agente', 'instrucao']
 

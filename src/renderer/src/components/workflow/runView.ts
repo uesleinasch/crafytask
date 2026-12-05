@@ -1,0 +1,305 @@
+import type {
+  WorkflowEdge,
+  WorkflowGraph,
+  WorkflowNode,
+  WorkflowRunStatus,
+  WorkflowRunStepNode,
+  WorkflowRunSummary,
+  TeamMember
+} from '@shared/types'
+import { parseClaudeEvent } from '@shared/claudeStream'
+import { parseSqlTime } from '@shared/healthLimits'
+import { RUN_RETENTION_DAYS, findLoopExit } from '@shared/workflowGraph'
+import { formatUsd } from './workflowCentral'
+import type { RunChipState } from './runStateMeta'
+import { NODE_LABELS, nodeTitle } from './workflowEditor'
+
+export interface NodeRun {
+  state: RunChipState
+  iteration: number
+  seconds: number | null
+  costUsd: number
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export const ACTIVE_RUN: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+
+export function elapsedSeconds(from: string | null, to: string | null, now: Date): number | null {
+  if (!from) return null
+  const end = to ? parseSqlTime(to) : now
+  return Math.max(0, Math.round((end.getTime() - parseSqlTime(from).getTime()) / 1000))
+}
+
+export function formatSeconds(total: number | null): string {
+  if (total === null) return '—'
+  if (total < 60) return `${total}s`
+  const m = Math.floor(total / 60)
+  if (m < 60) return `${m}m${String(total % 60).padStart(2, '0')}s`
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`
+}
+
+export function stepTitle(
+  step: WorkflowRunStepNode,
+  graph: WorkflowGraph,
+  members: TeamMember[]
+): string {
+  if (step.node_type === 'delegacao')
+    return members.find((m) => m.id === step.member_id)?.role ?? `Membro ${step.member_id ?? ''}`
+  const node = graph.nodes.find((n) => n.id === step.node_id)
+  return node ? nodeTitle(node) : NODE_LABELS[step.node_type]
+}
+export function flattenSteps(steps: WorkflowRunStepNode[]): WorkflowRunStepNode[] {
+  return steps.flatMap((s) => [s, ...flattenSteps(s.children)])
+}
+
+const treeCost = (s: WorkflowRunStepNode): number =>
+  s.cost_usd + s.children.reduce((sum, c) => sum + treeCost(c), 0)
+
+export function conditionBranch(output: string | null): 'sim' | 'nao' | null {
+  const word = (output ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .match(/^\W*(sim|nao)\b/)
+  return word ? (word[1] as 'sim' | 'nao') : null
+}
+
+interface RunLike {
+  status: WorkflowRunStatus
+  steps: WorkflowRunStepNode[]
+  started_at: string | null
+}
+
+function endNodes(graph: WorkflowGraph, run: RunLike): string[] {
+  if (run.status !== 'ok' && run.status !== 'falhou') return []
+  const last = run.steps.at(-1)
+  const from = last?.node_id ?? graph.nodes.find((n) => n.type === 'inicio')?.id
+  const branch = last?.node_type === 'condicao' ? conditionBranch(last.output) : null
+  return graph.edges
+    .filter((e) => e.source === from && (!branch || !e.output || e.output === branch))
+    .map((e) => graph.nodes.find((n) => n.id === e.target))
+    .filter((n): n is WorkflowNode => n?.type === 'fim' && (n.result ?? 'ok') === run.status)
+    .map((n) => n.id)
+}
+
+/** O estado de cada nó do grafo nesta run: o último passo dele, somando custo e voltas. */
+export function nodeRuns(graph: WorkflowGraph, run: RunLike, now: Date): Map<string, NodeRun> {
+  const out = new Map<string, NodeRun>()
+  const paused = pausedLoop(graph, run)
+  for (const node of graph.nodes) {
+    const steps = run.steps.filter((s) => s.node_id === node.id)
+    const last = steps.at(-1)
+    if (last) {
+      out.set(node.id, {
+        state: paused?.from.id === node.id ? 'pausada' : last.status,
+        iteration: last.iteration,
+        seconds: steps.reduce(
+          (sum, s) => sum + (elapsedSeconds(s.started_at, s.ended_at, now) ?? 0),
+          0
+        ),
+        costUsd: steps.reduce((sum, s) => sum + treeCost(s), 0)
+      })
+    } else if (node.type === 'inicio' && run.started_at) {
+      out.set(node.id, { state: 'ok', iteration: 0, seconds: null, costUsd: 0 })
+    } else {
+      out.set(node.id, { state: 'nao_chegou', iteration: 0, seconds: null, costUsd: 0 })
+    }
+  }
+  for (const id of endNodes(graph, run))
+    out.set(id, { state: run.status, iteration: 0, seconds: null, costUsd: 0 })
+  return out
+}
+
+/** "volta 2 de 3" nas ligações de laço que já voltaram nesta run. */
+export function loopLabels(
+  graph: WorkflowGraph,
+  steps: WorkflowRunStepNode[]
+): Record<string, string> {
+  const labels: Record<string, string> = {}
+  for (const edge of graph.edges) {
+    if (edge.max_loops === undefined) continue
+    const taken = Math.max(
+      0,
+      ...steps.filter((s) => s.node_id === edge.target).map((s) => s.iteration)
+    )
+    if (taken > 0) labels[edge.id] = `volta ${taken} de ${Math.max(edge.max_loops, taken)}`
+  }
+  return labels
+}
+
+export interface PausedLoop {
+  edge: WorkflowEdge
+  from: WorkflowNode
+  to: WorkflowNode
+  exit: { branch: 'sim' | 'nao'; target: WorkflowNode | null } | null
+}
+
+/** O laço que segurou a run: sai do nó do último passo, pelo ramo que ele escolheu. */
+export function pausedLoop(
+  graph: WorkflowGraph,
+  run: Pick<RunLike, 'status' | 'steps'>
+): PausedLoop | null {
+  if (run.status !== 'pausada') return null
+  const last = run.steps.at(-1)
+  if (!last?.node_id) return null
+  const loops = graph.edges.filter((e) => e.max_loops !== undefined && e.source === last.node_id)
+  const branch = conditionBranch(last.output)
+  const edge = loops.find((e) => e.output === branch) ?? loops[0]
+  const from = graph.nodes.find((n) => n.id === edge?.source)
+  const to = graph.nodes.find((n) => n.id === edge?.target)
+  if (!edge || !from || !to) return null
+  const exit = findLoopExit(graph, edge.id)
+  const exitEdge = exit
+    ? graph.edges.find((e) => e.source === exit.node_id && e.output === exit.branch)
+    : undefined
+  return {
+    edge,
+    from,
+    to,
+    exit: exit
+      ? { branch: exit.branch, target: graph.nodes.find((n) => n.id === exitEdge?.target) ?? null }
+      : null
+  }
+}
+
+export interface RunCounters {
+  delegations: number
+  depth: number
+  sessions: number
+}
+
+export function runCounters(steps: WorkflowRunStepNode[]): RunCounters {
+  const all = flattenSteps(steps)
+  const delegated = all.filter((s) => s.node_type === 'delegacao')
+  return {
+    delegations: delegated.length,
+    depth: Math.max(0, ...delegated.map((s) => s.depth)),
+    sessions: new Set(all.map((s) => s.claude_session_id).filter(Boolean)).size
+  }
+}
+
+export interface QueueWait {
+  lane: boolean
+  ids: number[]
+}
+
+/** Por quem a run da fila espera: a vez no time (ou no workflow) ou uma vaga no app. */
+export function queueWait(run: WorkflowRunSummary, others: WorkflowRunSummary[]): QueueWait {
+  const top = others.filter((r) => r.id !== run.id && r.parent_step_id === null)
+  const sameLane = (r: WorkflowRunSummary): boolean =>
+    run.team_id !== null
+      ? r.team_id === run.team_id
+      : r.team_id === null && r.workflow_id === run.workflow_id
+  const busy = top.filter((r) => (r.status === 'rodando' || r.status === 'pausada') && sameLane(r))
+  if (busy.length) return { lane: true, ids: busy.map((r) => r.id) }
+  return { lane: false, ids: top.filter((r) => r.status === 'rodando').map((r) => r.id) }
+}
+
+export function keptUntil(endedAt: string | null): Date | null {
+  return endedAt ? new Date(parseSqlTime(endedAt).getTime() + RUN_RETENTION_DAYS * DAY_MS) : null
+}
+
+export type LogKind = 'sys' | 'text' | 'tool' | 'error' | 'result'
+
+export interface LogLine {
+  kind: LogKind
+  text: string
+}
+
+type Json = Record<string, unknown>
+
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function parseLine(line: string): Json | null {
+  try {
+    const value: unknown = JSON.parse(line)
+    return isObject(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+const SUMMARY_KEYS = ['file_path', 'command', 'pattern', 'path', 'url', 'member', 'description']
+
+function toolSummary(input: unknown): string {
+  if (!isObject(input)) return ''
+  for (const key of SUMMARY_KEYS) {
+    const v = input[key]
+    if (typeof v === 'string' || typeof v === 'number') return String(v)
+  }
+  const text = JSON.stringify(input)
+  return text === '{}' ? '' : text.length > 160 ? `${text.slice(0, 159)}…` : text
+}
+
+export const toolName = (name: string): string => name.replace(/^mcp__([^_]+)__/, '$1 · ')
+
+function toolError(text: string): { message: string; stepId: unknown } {
+  const json = parseLine(text)
+  return json && typeof json.message === 'string'
+    ? { message: json.message, stepId: json.step_id }
+    : { message: text, stepId: undefined }
+}
+
+/** O stream-json do passo em linhas para ler: texto, ferramentas, erros e o resultado. */
+export function parseStepLog(raw: string): LogLine[] {
+  const lines: LogLine[] = []
+  let failed = false
+  for (const row of raw.split('\n')) {
+    const json = parseLine(row.trim())
+    if (!json) continue
+    for (const ev of parseClaudeEvent(json, failed)) {
+      if (ev.type === 'init')
+        lines.push({
+          kind: 'sys',
+          text: `Sessão ${ev.sessionId}${ev.model ? ` · ${ev.model}` : ''}`
+        })
+      else if (ev.type === 'text') lines.push({ kind: 'text', text: ev.text })
+      else if (ev.type === 'tool_use')
+        lines.push({ kind: 'tool', text: `${toolName(ev.name)} ${toolSummary(ev.input)}`.trim() })
+      else if (ev.type === 'tool_result' && ev.isError)
+        lines.push({ kind: 'error', text: toolError(ev.text).message })
+      else if (ev.type === 'login_error') {
+        failed = true
+        lines.push({ kind: 'error', text: ev.message || 'Erro de login no Claude Code.' })
+      } else if (ev.type === 'result')
+        lines.push({
+          kind: 'result',
+          text: `Resultado: ${ev.ok ? 'ok' : 'erro'} · ${formatUsd(ev.costUsd)} · ${ev.numTurns} ${ev.numTurns === 1 ? 'turno' : 'turnos'}`
+        })
+    }
+  }
+  return lines
+}
+
+export interface RefusedDelegation {
+  member: string
+  instruction: string
+  reason: string
+}
+
+/** Delegações recusadas não viram passo: só aparecem como erro da tool no log de quem pediu. */
+export function refusedDelegations(raw: string): RefusedDelegation[] {
+  const asked = new Map<string, Json>()
+  const refused: RefusedDelegation[] = []
+  for (const row of raw.split('\n')) {
+    const json = parseLine(row.trim())
+    if (!json) continue
+    for (const ev of parseClaudeEvent(json)) {
+      if (ev.type === 'tool_use' && ev.name.endsWith('delegate_to_member'))
+        asked.set(ev.id, isObject(ev.input) ? ev.input : {})
+      if (ev.type !== 'tool_result' || !ev.isError) continue
+      const input = asked.get(ev.toolUseId)
+      if (!input) continue
+      const { message, stepId } = toolError(ev.text)
+      if (stepId !== undefined) continue
+      refused.push({
+        member: String(input.member ?? ''),
+        instruction: typeof input.instruction === 'string' ? input.instruction : '',
+        reason: message
+      })
+    }
+  }
+  return refused
+}
