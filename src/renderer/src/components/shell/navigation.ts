@@ -11,6 +11,7 @@ export type NavKey =
   | 'labels'
   | 'notebooks'
   | 'dashboard'
+  | 'workflows'
   | 'archived'
   | 'settings'
 
@@ -49,6 +50,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: 'notebooks', label: 'Cadernos', route: '/notebooks' },
       { key: 'dashboard', label: 'Dashboard', route: '/dashboard' }
     ]
+  },
+  {
+    label: 'Automação',
+    items: [{ key: 'workflows', label: 'Workflows', route: '/workflows' }]
   }
 ]
 
@@ -63,6 +68,7 @@ export function navKeyFor(pathname: string): NavKey | null {
   if (pathname === '/' || pathname.startsWith('/task/')) return 'tasks'
   if (pathname.startsWith('/project/')) return 'projects'
   if (pathname === '/tags') return 'labels'
+  if (pathname.startsWith('/workflows')) return 'workflows'
   return ALL_ROUTES.find((item) => item.route === pathname)?.key ?? null
 }
 
