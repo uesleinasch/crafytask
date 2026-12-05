@@ -40,6 +40,12 @@ const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
 export const resumeCommand = (sessionId: string, dir: string | null | undefined): string =>
   `${dir ? `cd ${shellQuote(dir)}` : 'cd'} && claude --resume ${sessionId}`
 
+export const runResumeDir = (
+  run: Pick<WorkflowRunSummary, 'working_dir'>,
+  workflowDir: string | null | undefined,
+  teamDir: string | null | undefined
+): string | null => run.working_dir || workflowDir || teamDir || null
+
 export function failureCommand(
   errors: readonly (string | null | undefined)[],
   sessionId: string | null | undefined,

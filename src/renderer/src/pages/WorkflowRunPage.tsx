@@ -72,6 +72,7 @@ import {
   queueWait,
   resumeCommand,
   runCounters,
+  runResumeDir,
   stepTitle,
   takenEdges
 } from '@renderer/components/workflow/runView'
@@ -252,10 +253,11 @@ function RunScreen({
   const atDelegationLimit = !!team && counters.delegations >= team.max_delegations_per_run
   const isActive = ACTIVE_RUN.includes(run.status)
   const failed = [...run.steps].reverse().find((s) => s.status === 'falhou')
+  const resumeDir = runResumeDir(run, workflow.working_dir, team?.working_dir)
   const failCommand = failureCommand(
     [run.error, failed?.error],
     failed?.claude_session_id,
-    workflow.working_dir || team?.working_dir
+    resumeDir
   )
   const origin = RUN_ORIGINS[run.origin]
   const nextIntake =
@@ -314,7 +316,7 @@ function RunScreen({
         : workflow.project_id !== null
           ? ({ kind: 'project', id: workflow.project_id } as const)
           : null
-    const command = resumeCommand(sessionId, workflow.working_dir || team?.working_dir)
+    const command = resumeCommand(sessionId, resumeDir)
     if (!owner) {
       await navigator.clipboard.writeText(command).catch(() => undefined)
       return void message.info(
@@ -766,7 +768,7 @@ function RunScreen({
                 paused={!!paused && run.steps.at(-1)?.id === step.id}
                 tab={tab}
                 onTab={setTab}
-                workingDir={workflow.working_dir || team?.working_dir || null}
+                workingDir={resumeDir}
                 onTerminal={(sid) => void openTerminal(sid)}
               />
             ) : (

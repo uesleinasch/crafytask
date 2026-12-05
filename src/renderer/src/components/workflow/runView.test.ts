@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { WorkflowGraph, WorkflowRunStepNode, WorkflowRunSummary } from '@shared/types'
 import {
   failureCommand,
+  runResumeDir,
   conditionBranch,
   formatSeconds,
   loopLabels,
@@ -279,6 +280,15 @@ describe('formatação', () => {
     expect(formatSeconds(125)).toBe('2m05s')
     expect(formatSeconds(3720)).toBe('1h02m')
     expect(formatSeconds(null)).toBe('—')
+  })
+})
+
+describe('runResumeDir', () => {
+  it('usa a pasta gravada na execução; sem ela, a do workflow e depois a do time', () => {
+    expect(runResumeDir({ working_dir: '/task' }, '/w', '/time')).toBe('/task')
+    expect(runResumeDir({ working_dir: null }, '/w', '/time')).toBe('/w')
+    expect(runResumeDir({ working_dir: null }, null, '/time')).toBe('/time')
+    expect(runResumeDir({ working_dir: null }, null, undefined)).toBeNull()
   })
 })
 
