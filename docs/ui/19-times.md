@@ -101,7 +101,10 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   marcada; `team:resend`), Tirar da fila (só esperando; `team:cancelQueue`) e Tirar do time…
   (confirmação; `task:update` com `team_id: null`, que cancela a fila e deixa a execução em curso
   terminar).
-- Vazio: "Nenhuma tarefa com este time." com Ir para Tarefas.
+- **Ver na lista** (`ListTodo`, ao lado do texto da aba, só com tarefas): abre a lista de tarefas
+  em Todas, filtrada por este time (`/?status=all&time=<id>`).
+- Vazio: "Nenhuma tarefa com este time.", a dica de entregar pelo campo Time, ao criar, por
+  Enviar ao time… na lista ou pelo MCP, e Ir para Tarefas.
 
 ## Aba Entrada (`TeamEntryTab`)
 
@@ -151,5 +154,6 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   (`team:queueCounts`, `teamQueueIndicator`), com a dica por time ("Jacto: 1 tarefa em andamento,
   1 esperando"); recarrega a cada `workflow:runEvent`.
 - Ctrl+K: "Ir para Times" e, por time, "Time <nome> · organograma", "· tarefas" e "· fila"
-  (grupo Times), cada um abrindo a aba.
+  (grupo Times), cada um abrindo a aba, e "Tarefas do time <nome>" (`ListFilter`, dica "Na
+  lista"), que abre a lista de tarefas filtrada pelo time.
 - `open_in_app` do MCP aceita `screen: teams`.
