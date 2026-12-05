@@ -82,6 +82,7 @@ import {
   copySelection,
   createNode,
   graphContext,
+  markCopies,
   pasteClip,
   removeSelection,
   selectNodes,
@@ -403,8 +404,10 @@ function WorkflowEditor({
     setSelection(selectNodes(result.ids))
   }
 
-  const duplicate = (target: Selection = selection): void =>
-    paste(copySelection(latest.current.graph, target), DUPLICATE_OFFSET)
+  const duplicate = (target: Selection = selection): void => {
+    const clip = copySelection(latest.current.graph, target)
+    paste(clip && markCopies(clip), DUPLICATE_OFFSET)
+  }
 
   const selectAll = (): void => setSelection(selectNodes(wf.graph.nodes.map((n) => n.id)))
 

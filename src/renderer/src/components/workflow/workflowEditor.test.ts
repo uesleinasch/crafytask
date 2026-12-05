@@ -8,6 +8,7 @@ import {
   connect,
   copySelection,
   createNode,
+  markCopies,
   effectiveModel,
   pasteClip,
   removeSelection,
@@ -124,6 +125,17 @@ describe('copySelection e pasteClip', () => {
       x: 100 + 2 * PASTE_OFFSET,
       y: 2 * PASTE_OFFSET
     })
+  })
+})
+
+describe('markCopies', () => {
+  it('marca o título da cópia e deixa sem título quem não tinha', () => {
+    const clip = copySelection(
+      { nodes: [node('a', 'agente', { title: 'Revisor' }), node('b', 'fim')], edges: [] },
+      { kind: 'nodes', ids: ['a', 'b'] }
+    )
+    if (!clip) throw new Error('sem cópia')
+    expect(markCopies(clip).nodes.map((n) => n.title)).toEqual(['Revisor (cópia)', undefined])
   })
 })
 

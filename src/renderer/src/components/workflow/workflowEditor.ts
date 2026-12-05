@@ -160,6 +160,11 @@ export function copySelection(graph: WorkflowGraph, selection: Selection): Clip 
   return { nodes, edges: graph.edges.filter((e) => kept.has(e.source) && kept.has(e.target)) }
 }
 
+export const markCopies = (clip: Clip): Clip => ({
+  ...clip,
+  nodes: clip.nodes.map((n) => (n.title?.trim() ? { ...n, title: `${n.title} (cópia)` } : n))
+})
+
 export function pasteClip(
   graph: WorkflowGraph,
   clip: Clip,

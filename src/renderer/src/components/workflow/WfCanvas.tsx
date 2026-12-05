@@ -267,7 +267,7 @@ function CanvasInner({
   }, [graph.nodes, flow])
 
   const arrange = (): void => {
-    if (!onGraph || !editable) return
+    if (!onGraph || readOnly) return
     fitNext.current = true
     onGraph(
       arrangeGraph(
@@ -419,7 +419,9 @@ function CanvasInner({
           edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
           onNodeClick={(_, n) => onSelect({ kind: 'node', id: n.id })}
-          onNodeDragStart={(_, n) => onSelect({ kind: 'node', id: n.id })}
+          onNodeDragStart={(_, n) => {
+            if (!selectedNodeIds(selection).includes(n.id)) onSelect({ kind: 'node', id: n.id })
+          }}
           onEdgeClick={(_, e) => onSelect({ kind: 'edge', id: e.id })}
           onPaneClick={() => onSelect(null)}
           onNodeContextMenu={(e, n) => openMenu(e, { kind: 'node', id: n.id })}
@@ -466,11 +468,7 @@ function CanvasInner({
             ))}
             {!readOnly && onGraph && (
               <Tooltip title={ARRANGE[orientation].tip} placement="right">
-                <ControlButton
-                  aria-label={ARRANGE[orientation].tip}
-                  disabled={locked}
-                  onClick={arrange}
-                >
+                <ControlButton aria-label={ARRANGE[orientation].tip} onClick={arrange}>
                   <ArrangeIcon {...CONTROL_ICON} />
                 </ControlButton>
               </Tooltip>
