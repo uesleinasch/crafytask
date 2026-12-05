@@ -47,7 +47,7 @@ import type {
   WorkflowRunDetail,
   WorkflowRunSummary
 } from '@shared/types'
-import { MAX_CONCURRENT_RUNS, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { effectiveRunSettings, MAX_CONCURRENT_RUNS, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
@@ -284,7 +284,7 @@ function RunScreen({
   }
 
   const rerun = async (): Promise<void> => {
-    const total = (workflow.permission_mode ?? team?.permission_mode) === 'total'
+    const total = effectiveRunSettings(workflow, team).fullAccess
     if (
       total &&
       !(await modal.confirm({

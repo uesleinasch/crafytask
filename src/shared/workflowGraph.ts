@@ -412,6 +412,23 @@ export function resolveModel(levels: {
   return null
 }
 
+export const FULL_ACCESS = 'total'
+
+interface RunDefaults {
+  default_model?: string | null
+  permission_mode?: string | null
+}
+
+export function effectiveRunSettings(
+  workflow: RunDefaults | null | undefined,
+  team?: RunDefaults | null
+): { model: string | null; fullAccess: boolean } {
+  return {
+    model: resolveModel({ workflow: workflow?.default_model, team: team?.default_model }),
+    fullAccess: (workflow?.permission_mode ?? team?.permission_mode) === FULL_ACCESS
+  }
+}
+
 export type ResolvedSession = WorkflowStepSessionMode
 
 export function resolveSessionMode(

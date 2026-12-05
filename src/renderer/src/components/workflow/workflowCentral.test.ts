@@ -7,6 +7,7 @@ import {
   fetchWorkflowRuns,
   formatUsd,
   runBlockedReason,
+  runModalSettings,
   runOriginText,
   runStatsByWorkflow,
   runFolderText,
@@ -282,5 +283,22 @@ describe('fetchWorkflowRuns', () => {
     const list = vi.fn().mockResolvedValue([])
     await fetchWorkflowRuns({ workflow_id: 3, limit: 1 }, list)
     expect(list).toHaveBeenCalledWith({ workflow_id: 3, limit: 1 })
+  })
+})
+
+describe('runModalSettings', () => {
+  const team = { default_model: 'opus', permission_mode: 'total' }
+
+  it('herda permissão e modelo do time quando o workflow não define', () => {
+    expect(runModalSettings(workflow({ team_id: 3 }), team)).toEqual({
+      model: 'opus',
+      fullAccess: true,
+      ready: true
+    })
+  })
+
+  it('não libera rodar enquanto o time do workflow não carregou', () => {
+    expect(runModalSettings(workflow({ team_id: 3 }), undefined).ready).toBe(false)
+    expect(runModalSettings(workflow(), undefined).ready).toBe(true)
   })
 })

@@ -55,7 +55,7 @@ import type {
   WorkflowGraph,
   WorkflowNode
 } from '@shared/types'
-import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { effectiveRunSettings, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { CLAUDE_AGENT, catalogRoute, claudeAgentOptions, type AgentOption } from './catalog'
@@ -161,7 +161,7 @@ function Summary({
   const model =
     wf.default_model ??
     (team?.default_model ? `${team.default_model} · do time` : 'padrão do Claude Code')
-  const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
+  const total = effectiveRunSettings(wf, team).fullAccess
   return (
     <>
       <Head icon={Waypoints} title="Workflow" />

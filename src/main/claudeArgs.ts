@@ -6,15 +6,14 @@ import type {
   WorkflowNode,
   WorkflowStepSessionMode
 } from '@shared/types'
-import { resolveModel } from '@shared/workflowGraph'
+import { effectiveRunSettings, FULL_ACCESS, resolveModel } from '@shared/workflowGraph'
 import { memberIdentity } from '@shared/teamTree'
 
-export { memberIdentity }
+export { FULL_ACCESS, memberIdentity }
 
 export const MCP_SERVER_NAME = 'crafytask'
 export const MCP_SERVER_TOOLS = `mcp__${MCP_SERVER_NAME}`
 export const DELEGATE_TOOL = `${MCP_SERVER_TOOLS}__delegate_to_member`
-export const FULL_ACCESS = 'total'
 
 export interface MemberContext {
   member: TeamMember
@@ -106,8 +105,7 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   const delegate = canDelegate(input)
   if (input.member) args.push('--append-system-prompt', memberIdentity(input.member, delegate))
 
-  const permission = input.workflow?.permission_mode ?? input.team?.permission_mode
-  if (permission === FULL_ACCESS) {
+  if (effectiveRunSettings(input.workflow, input.team).fullAccess) {
     args.push('--dangerously-skip-permissions')
   } else {
     const allowed = new Set([

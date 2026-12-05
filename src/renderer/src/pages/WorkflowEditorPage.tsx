@@ -48,7 +48,12 @@ import type {
   WorkflowRunInput,
   WorkflowRunSummary
 } from '@shared/types'
-import { canConnect, validateWorkflowGraph, type Connection } from '@shared/workflowGraph'
+import {
+  canConnect,
+  effectiveRunSettings,
+  validateWorkflowGraph,
+  type Connection
+} from '@shared/workflowGraph'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { projectAgentIssues } from '@shared/claudeAgents'
 import { useAgents } from '@renderer/hooks/useAgents'
@@ -622,7 +627,7 @@ function WorkflowEditor({
   }, [])
 
   const project = projects.find((p) => p.id === wf.project_id)
-  const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
+  const total = effectiveRunSettings(wf, team).fullAccess
   const runTip = errors
     ? `Corrija ${errors} ${errors === 1 ? 'erro' : 'erros'} para rodar`
     : (blocked ??

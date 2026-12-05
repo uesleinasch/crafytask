@@ -14,11 +14,22 @@ import {
   theme
 } from 'antd'
 import { Play, ShieldAlert, ShieldCheck } from 'lucide-react'
-import type { TaskListItem, Workflow, WorkflowRunInput, WorkflowRunSummary } from '@shared/types'
+import type {
+  TaskListItem,
+  Team,
+  Workflow,
+  WorkflowRunInput,
+  WorkflowRunSummary
+} from '@shared/types'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { RUN_STATES } from './runStateMeta'
 import { effectiveWorkingDir } from '@shared/workingDir'
-import { runFolderText, stepLimitsText, type InheritedDirs } from './workflowCentral'
+import {
+  runFolderText,
+  runModalSettings,
+  stepLimitsText,
+  type InheritedDirs
+} from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -46,7 +57,9 @@ export function RunWorkflowModal({
   const [running, setRunning] = useState(false)
   const [tasks, setTasks] = useState<TaskListItem[]>([])
   const [taskDir, setTaskDir] = useState<string | null>(null)
-  const [inherited, setInherited] = useState<InheritedDirs | undefined>()
+  const [team, setTeam] = useState<Team | null | undefined>()
+  const [teamFailed, setTeamFailed] = useState(false)
+  const [project, setProject] = useState<string | null | undefined>()
   const withTask = !!workflow && (workflow.by_task || presetTaskId != null)
 
   useEffect(() => {
@@ -61,16 +74,32 @@ export function RunWorkflowModal({
   }, [workflow, presetTaskId])
 
   useEffect(() => {
-    setInherited(undefined)
-    if (!workflow || workflow.working_dir) return
+    setTeam(undefined)
+    setTeamFailed(false)
+    if (!workflow || workflow.team_id == null) return
     let alive = true
-    Promise.all([
-      workflow.project_id != null ? window.api.getProject(workflow.project_id) : undefined,
-      workflow.team_id != null ? window.api.getTeam(workflow.team_id) : undefined
-    ])
-      .then(([project, team]) => {
-        if (alive)
-          setInherited({ project: project?.working_dir ?? null, team: team?.working_dir ?? null })
+    window.api
+      .getTeam(workflow.team_id)
+      .then((loaded) => {
+        if (alive) setTeam(loaded ?? null)
+      })
+      .catch((error) => {
+        console.error('Falha ao carregar o time:', error)
+        if (alive) setTeamFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [workflow])
+
+  useEffect(() => {
+    setProject(undefined)
+    if (!workflow || workflow.working_dir || workflow.project_id == null) return
+    let alive = true
+    window.api
+      .getProject(workflow.project_id)
+      .then((loaded) => {
+        if (alive) setProject(loaded?.working_dir ?? null)
       })
       .catch((error) => console.error('Falha ao carregar a pasta herdada:', error))
     return () => {
@@ -93,8 +122,9 @@ export function RunWorkflowModal({
     }
   }, [taskId])
 
-  const total = workflow?.permission_mode === 'total'
-  const ok = !!workflow && !blocked && (!total || ack) && !running
+  const settings = workflow ? runModalSettings(workflow, team) : null
+  const total = !!settings?.fullAccess
+  const ok = !!settings?.ready && !blocked && (!total || ack) && !running
   const mono = { fontFamily: token.fontFamilyCode, fontSize: 12 }
 
   const submit = async (): Promise<void> => {
@@ -107,6 +137,13 @@ export function RunWorkflowModal({
     }
   }
 
+  const inherited: InheritedDirs | undefined =
+    workflow &&
+    !workflow.working_dir &&
+    (workflow.project_id == null || project !== undefined) &&
+    (workflow.team_id == null || team !== undefined)
+      ? { project: project ?? null, team: team?.working_dir ?? null }
+      : undefined
   const folder = workflow ? runFolderText(workflow, taskDir, inherited) : ''
 
   return (
@@ -206,9 +243,7 @@ export function RunWorkflowModal({
               {
                 key: 'model',
                 label: 'Modelo',
-                children: (
-                  <span style={mono}>{workflow.default_model ?? 'padrão do Claude Code'}</span>
-                )
+                children: <span style={mono}>{settings?.model ?? 'padrão do Claude Code'}</span>
               },
               {
                 key: 'perm',
@@ -247,6 +282,15 @@ export function RunWorkflowModal({
             />
           )}
           {blocked && <Alert type="warning" showIcon style={{ marginTop: 12 }} title={blocked} />}
+          {teamFailed && (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginTop: 12 }}
+              title="Não foi possível carregar o time deste workflow"
+              description="Sem ele não dá para saber a permissão herdada. Feche e abra de novo."
+            />
+          )}
           {total && (
             <Alert
               type="warning"

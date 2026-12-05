@@ -1,5 +1,6 @@
 import type {
   ClaudeStatus,
+  Team,
   Workflow,
   WorkflowRunFilters,
   WorkflowRunStatus,
@@ -7,6 +8,7 @@ import type {
   WorkflowSchedule
 } from '@shared/types'
 import { parseSqlTime } from '@shared/healthLimits'
+import { effectiveRunSettings } from '@shared/workflowGraph'
 import { RUN_ORIGINS } from './runStateMeta'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -189,6 +191,13 @@ export function runFolderText(
   if (inherited) return inheritedDirText(inherited)
   if (wf.project_id != null) return wf.team_id != null ? 'a do projeto ou do time' : 'a do projeto'
   return wf.team_id != null ? 'a do time' : '~ · padrão'
+}
+
+export function runModalSettings(
+  wf: Pick<Workflow, 'team_id' | 'default_model' | 'permission_mode'>,
+  team: Pick<Team, 'default_model' | 'permission_mode'> | null | undefined
+): { model: string | null; fullAccess: boolean; ready: boolean } {
+  return { ...effectiveRunSettings(wf, team), ready: wf.team_id == null || team !== undefined }
 }
 
 export type ClaudeState = 'missing' | 'logged-out' | 'expiring' | 'mcp-off' | 'ok'
