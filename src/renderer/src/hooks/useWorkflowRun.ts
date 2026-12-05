@@ -26,6 +26,7 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
     try {
       detail = await window.api.getWorkflowRun(id)
     } catch (error) {
+      // acoplado ao texto de required() em src/main/workflowService.ts
       if (/não encontrad/.test(String(error))) return setRun(null)
       throw error
     }

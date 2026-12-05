@@ -78,7 +78,7 @@ function Row({
   return tip ? <Tooltip title={tip}>{row}</Tooltip> : row
 }
 
-function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
+function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): ReactNode[] {
   const rows: ReactNode[] = []
   const add = (key: string, el: ReactNode): void => {
     rows.push(<div key={key}>{el}</div>)
@@ -127,7 +127,8 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
         <Row icon={CircleX} text="Sem membro" tone="error" />
       )
     )
-  if (isStep(node)) {
+  if (runFacts) rows.push(...runFacts)
+  if (isStep(node) && !runFacts) {
     const m = effectiveModel(node, {
       agent: agent?.model,
       workflow: view.workflow.default_model,
@@ -135,7 +136,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
     })
     add('md', <Row icon={Cpu} text={`${m.model} · ${m.from}`} />)
   }
-  if (member) {
+  if (member && !runFacts) {
     const below = view.members.filter((m) => m.reports_to_member_id === member.id).length
     add('ss', <Row icon={MessagesSquare} text="Sessão própria do membro" />)
     add(
@@ -147,7 +148,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
       )
     )
   }
-  const session = view.sessions.get(node.id)
+  const session = runFacts ? undefined : view.sessions.get(node.id)
   if (session) {
     const s = session.opens
       ? { icon: MessagesSquare, label: 'Abre a sessão' }
@@ -188,7 +189,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
         </div>
       )
   }
-  if (node.type === 'instrucao')
+  if (node.type === 'instrucao' && !runFacts)
     add(
       'pr',
       <Typography.Paragraph
@@ -221,7 +222,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
 
 const SESSION_RUN = { nova: 'nova', continuar: 'continua', bifurcar: 'bifurcada' } as const
 
-function runRows(node: WorkflowNode, run: NodeRun, view: WfView): ReactNode[] {
+function runRows(run: NodeRun, view: WfView): ReactNode[] {
   const rows: ReactNode[] = []
   if (run.model) rows.push(<Row key="md" icon={Cpu} text={run.model} />)
   if (run.session)
@@ -246,7 +247,7 @@ function runRows(node: WorkflowNode, run: NodeRun, view: WfView): ReactNode[] {
         text={`${run.refused} ${run.refused === 1 ? 'delegação recusada' : 'delegações recusadas'}`}
       />
     )
-  return node.type === 'condicao' ? [...rows, ...nodeRows(node, view)] : rows
+  return rows
 }
 
 const RUN_CHIP_LABELS: Partial<Record<NodeRun['state'], string>> = {
@@ -358,9 +359,11 @@ export function WfNodeCard({
           </div>
         ))}
       <div className="ct-wf-node-body">
-        {run && run.state !== 'nao_chegou' && isStep(node)
-          ? runRows(node, run, view)
-          : nodeRows(node, view)}
+        {nodeRows(
+          node,
+          view,
+          run && run.state !== 'nao_chegou' && isStep(node) ? runRows(run, view) : undefined
+        )}
         {run && <RunFacts run={run} />}
       </div>
       {node.type !== 'fim' && node.type !== 'condicao' && (
