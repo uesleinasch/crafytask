@@ -2099,11 +2099,15 @@
       "titulo": "Organograma no canvas de cima para baixo: cartão do membro com cargo, agente e coroa do líder; paleta de agentes; Organizar em árvore; Desfazer e Refazer · W18 #1079",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
         "padroes": [
-          "Crown",
+          "<WfCanvas",
+          "orientation=\"vertical\"",
+          "<Crown",
           "AlignVerticalDistributeCenter",
-          "Organizar em árvore"
+          "Organizar em árvore",
+          "useEditHistory",
+          "saveTeamOrg"
         ]
       }
     },

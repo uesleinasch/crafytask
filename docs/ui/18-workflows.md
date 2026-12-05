@@ -124,7 +124,8 @@ Protótipo `#workflow`. O canvas é `components/workflow/WfCanvas.tsx`, sobre `@
 de um `RegionBoundary`; o mesmo componente serve depois à execução e ao organograma (modo só leitura
 e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira por `workflow:update`.
 
-- **Cabeçalho**: voltar para Workflows, trilha do projeto, nome editável no lugar, time (ou Global),
+- **Cabeçalho**: voltar para Workflows, trilha do projeto, nome editável no lugar (o campo acompanha o tamanho do texto,
+  classe `ct-autow`), time (ou Global),
   "Acesso total" (`ShieldAlert`) quando liberado, pílula da execução em andamento (abre
   `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Desfazer e Refazer (a partir de
   768 px), Problemas, Opções, Salvar e Rodar.
@@ -143,8 +144,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   eles, nunca o Início; colar cria ids novos e desloca 48 px (de novo, se cair em cima de outro nó);
   Duplicar copia e cola de uma vez, deslocando 32 px e com "(cópia)" no título. A área de cópia vale entre workflows enquanto o
   app está aberto (`copySelection`/`pasteClip` em `workflowEditor.ts`).
-- **Menu do botão direito** (a partir de 768 px): no nó Duplicar, Copiar, Abrir agente (nó Agente)
-  e Apagar, desligados no Início; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e
+- **Menu do botão direito** (a partir de 768 px): no nó Duplicar, Copiar, Abrir agente (nó Agente),
+  Abrir no organograma (nó Membro: a tela do time com o membro selecionado) e Apagar, desligados no Início; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e
   Ajustar à tela. Clicar com o direito num nó ou ligação também o seleciona.
 - **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), Aproximar, Afastar, Ajustar
   à tela, Organizar e Travar edição no canto inferior esquerdo e minimapa no direito (nó selecionado
