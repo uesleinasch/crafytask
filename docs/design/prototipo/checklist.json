@@ -2233,7 +2233,8 @@
       "id": "W.40",
       "fase": "W",
       "titulo": "Tarefa e lista conferidas no app (selo, Rodar workflow, blocos Time e Workflow, filtro, lote, Nova tarefa), claro e escuro · W22 #1083",
-      "check": { "tipo": "manual" }
+      "check": { "tipo": "manual" },
+      "validado": "2026-12-05"
     },
     {
       "id": "W.41",
