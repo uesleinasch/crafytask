@@ -44,8 +44,10 @@ O editor também aceita os atalhos comuns de formatação de texto (negrito, it�
 
 ## Editor de workflow e organograma
 
-Valem a partir de 768 px e fora de campo de texto. O organograma do time aceita ++ctrl+s++,
-desfazer/refazer, ++delete++, ++shift+1++ e ++esc++.
+Os de edição (desfazer, refazer, colar, duplicar, apagar) não valem em campo de texto nem abaixo
+de 768 px; ++ctrl+s++ e ++ctrl+enter++ valem em qualquer lugar da tela. O organograma do time
+aceita ++ctrl+s++, desfazer/refazer, ++delete++/++backspace++, ++shift+1++ e ++esc++ (fora de
+modal).
 
 | Atalho | Ação |
 | --- | --- |

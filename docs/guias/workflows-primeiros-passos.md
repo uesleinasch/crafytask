@@ -9,9 +9,10 @@ O CrafyTask usa o **Claude Code** já instalado na sua máquina, com o seu login
 **Workflows** (grupo Automação, na barra lateral) e olhe o botão **Claude Code** no topo:
 
 - ponto verde com a versão: tudo pronto;
-- "não encontrado": copie o comando de instalação ou use **Procurar o binário…** se ele está
-  num lugar fora do comum;
-- "sem login": copie `claude auth login`, rode num terminal e clique em **Verificar de novo**.
+- "não encontrado": copie o comando de instalação (ou veja **Como instalar**), instale e clique em
+  **Procurar de novo**; se ele está num lugar fora do comum, use **Procurar o binário…**;
+- "sem login": copie `claude auth login`, rode num terminal e clique em **Verificar de novo** no
+  popover do botão **Claude Code**.
 
 Ligue também o [servidor MCP](../integracoes/mcp.md): é por ele que os passos conversam com o app.
 
@@ -36,8 +37,8 @@ seus projetos) aparecem na mesma lista com o selo **Claude Code** e podem ser us
 6. Ligue a saída **Sim** a um nó **Fim** (ok). Ligue a saída **Não** de volta à Instrução: a ligação
    vira um laço tracejado "até 3×".
 
-O botão **Problemas** do cabeçalho lista o que impede rodar (saída da Condição sem destino, nó sem
-agente). Use **Organizar** no canto do canvas para alinhar tudo.
+O botão **Problemas** do cabeçalho lista o que impede rodar (por exemplo, uma saída da
+Condição sem ligação ou um nó sem agente). Use **Organizar** no canto do canvas para alinhar tudo.
 
 ## 3. Rodar
 
