@@ -225,7 +225,7 @@ export function ArchivePage(): React.JSX.Element {
         doomed.length === 1
           ? `Excluir "${doomed[0].name}" de vez?`
           : `Excluir ${doomed.length} tarefas de vez?`,
-      content: `Apaga ${doomed.length === 1 ? 'a tarefa' : 'as tarefas'}, ${seconds ? `${formatHoursMinutes(seconds)} de sessões, ` : ''}notas e desenhos. No Notion e no Google também, se estiverem ligados. Não dá para desfazer.${runsCancelNotice(runs)}`,
+      content: `Apaga ${doomed.length === 1 ? 'a tarefa' : 'as tarefas'}, ${seconds ? `${formatHoursMinutes(seconds)} de sessões, ` : ''}notas e desenhos. No Notion e no Google também, se estiverem ligados.${runsCancelNotice(runs)} Não dá para desfazer.`,
       okText: 'Excluir de vez',
       okButtonProps: { danger: true },
       cancelText: 'Cancelar',

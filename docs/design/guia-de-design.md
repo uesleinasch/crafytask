@@ -712,7 +712,9 @@ barra flutuante (`FloatingActionBar`), com as colunas próprias do arquivo abaix
   (Iniciar e Finalizar desabilitados); continuam ativos voltar, as abas, o menu `⋯` (Desarquivar,
   Copiar `#id`, Excluir) e exportar as notas. Desarquivar libera a tela na hora.
 - **Desarquivar** devolve a tarefa ao status que tinha e mostra "Desfazer" na mensagem. **Excluir
-  de vez** confirma com o tempo de sessões que vai junto e avisa do Notion e do Google.
+  de vez** confirma com o tempo de sessões que vai junto e avisa do Notion e do Google. Toda
+  confirmação de exclusão de tarefa (aqui, no detalhe e na lista) e o Limpar o arquivo dizem
+  quantas execuções de workflow ainda não encerradas serão canceladas, só quando há alguma.
 - **Ações em massa:** a mesma barra flutuante da lista, com Desarquivar e Excluir de vez.
 - **Limpar o arquivo** (novo, no `⋯` da barra e num `Alert` quando há tarefas arquivadas há mais de
   um ano): `Modal` com "arquivadas há mais de 3 / 6 / 12 / 24 meses", a contagem que vai sair e a
