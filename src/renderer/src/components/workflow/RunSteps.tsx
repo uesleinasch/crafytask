@@ -1,0 +1,494 @@
+import { useMemo, useState } from 'react'
+import { Alert, App, Button, Empty, Flex, Spin, Tabs, Tooltip, Typography } from 'antd'
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronRight,
+  CircleSlash,
+  Copy,
+  CornerDownRight,
+  Forward,
+  Info,
+  MessageSquareText,
+  ScrollText,
+  SquareTerminal,
+  TriangleAlert,
+  UserRound,
+  Waypoints,
+  Wrench
+} from 'lucide-react'
+import type {
+  Agent,
+  Team,
+  TeamMember,
+  WorkflowGraph,
+  WorkflowRunDetail,
+  WorkflowRunStepNode
+} from '@shared/types'
+import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { useStepLog } from '@renderer/hooks/useWorkflowRun'
+import { RunStateChip } from './RunStateChip'
+import { RUN_STATES, type RunChipState } from './runStateMeta'
+import { NODE_ICONS } from './workflowIcons'
+import { conditionText } from './workflowEditor'
+import { formatUsd } from './workflowCentral'
+import {
+  conditionBranch,
+  elapsedSeconds,
+  formatSeconds,
+  parseStepLog,
+  refusedDelegations,
+  stepTitle,
+  type LogKind
+} from './runView'
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+
+export type RunPick = { kind: 'step'; id: number } | { kind: 'node'; id: string } | null
+
+const BRANCH_LABEL = { sim: 'Sim', nao: 'Não' } as const
+
+function StateIcon({ state }: { state: RunChipState }): React.JSX.Element {
+  const { mode } = useThemeSettings()
+  const meta = RUN_STATES[state]
+  return (
+    <span
+      className="ct-wf-step-icon"
+      style={{ width: 16, justifyContent: 'center', color: meta.colors[mode].fg }}
+    >
+      {state === 'rodando' ? (
+        <span className="ct-wf-live ct-live" aria-hidden />
+      ) : (
+        <meta.icon size={14} strokeWidth={2} aria-hidden />
+      )}
+    </span>
+  )
+}
+
+function Num({ children, wide }: { children: React.ReactNode; wide?: boolean }): React.JSX.Element {
+  return (
+    <span className="ct-wf-step-num" style={wide ? { width: 64, textAlign: 'right' } : undefined}>
+      {children}
+    </span>
+  )
+}
+
+interface ListProps {
+  run: WorkflowRunDetail
+  graph: WorkflowGraph
+  members: TeamMember[]
+  pick: RunPick
+  onPick: (pick: RunPick) => void
+  onOpenRun: (id: number) => void
+  now: Date
+}
+
+export function RunStepList({
+  run,
+  graph,
+  members,
+  pick,
+  onPick,
+  onOpenRun,
+  now
+}: ListProps): React.JSX.Element {
+  const [closed, setClosed] = useState<ReadonlySet<number>>(new Set())
+  const toggle = (id: number): void =>
+    setClosed((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+
+  const row = (step: WorkflowRunStepNode, level: number): React.JSX.Element => {
+    const subs = run.sub_runs.filter((r) => r.parent_step_id === step.id)
+    const nested = step.children.length + subs.length > 0
+    const open = !closed.has(step.id)
+    const title = stepTitle(step, graph, members)
+    const delegated = step.node_type === 'delegacao'
+    const branch = step.node_type === 'condicao' ? conditionBranch(step.output) : null
+    const by = delegated
+      ? members.find((m) => m.id === step.delegated_by_member_id)?.role
+      : undefined
+    const label = [
+      title,
+      step.iteration > 0 ? `volta ${step.iteration + 1}` : '',
+      by ? `delegado por ${by}, nível ${step.depth}` : '',
+      RUN_STATES[step.status].label
+    ]
+      .filter(Boolean)
+      .join(', ')
+    return (
+      <div key={step.id}>
+        <Flex align="center" gap={2} style={{ paddingInlineStart: level * 18 }}>
+          {nested ? (
+            <Button
+              type="text"
+              size="small"
+              aria-expanded={open}
+              aria-label={open ? `Recolher ${title}` : `Expandir ${title}`}
+              icon={open ? <ChevronDown {...ICON} /> : <ChevronRight {...ICON} />}
+              onClick={() => toggle(step.id)}
+            />
+          ) : level > 0 ? (
+            <span style={{ width: 24, flex: 'none' }} />
+          ) : null}
+          <button
+            type="button"
+            className={`ct-wf-step${pick?.kind === 'step' && pick.id === step.id ? ' on' : ''}`}
+            aria-label={label}
+            aria-current={pick?.kind === 'step' && pick.id === step.id ? 'true' : undefined}
+            onClick={() => onPick({ kind: 'step', id: step.id })}
+          >
+            {delegated && <Forward {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />}
+            <StateIcon state={step.status} />
+            <span className="ct-wf-step-name">
+              <Typography.Text ellipsis={{ tooltip: title }} style={{ maxWidth: '100%' }}>
+                {title}
+                {step.iteration > 0 && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {' '}
+                    volta {step.iteration + 1}
+                  </Typography.Text>
+                )}
+                {branch && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {' '}
+                    → {BRANCH_LABEL[branch]}
+                  </Typography.Text>
+                )}
+              </Typography.Text>
+            </span>
+            <Num>{formatSeconds(elapsedSeconds(step.started_at, step.ended_at, now))}</Num>
+            <Num wide>{step.cost_usd ? formatUsd(step.cost_usd) : '—'}</Num>
+          </button>
+        </Flex>
+        {open && (
+          <>
+            {step.children.map((child) => row(child, level + 1))}
+            {subs.map((sub) => (
+              <Flex
+                key={`r${sub.id}`}
+                align="center"
+                gap={2}
+                style={{ paddingInlineStart: (level + 1) * 18 }}
+              >
+                <span style={{ width: 24, flex: 'none' }} />
+                <button
+                  type="button"
+                  className="ct-wf-step"
+                  aria-label={`Sub-execução #${sub.id}, ${sub.workflow_name}: ${RUN_STATES[sub.status].label}. Abrir`}
+                  onClick={() => onOpenRun(sub.id)}
+                >
+                  <Waypoints {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />
+                  <StateIcon state={sub.status} />
+                  <span className="ct-wf-step-name">
+                    <Typography.Text ellipsis={{ tooltip: sub.workflow_name }}>
+                      {sub.workflow_name} <span className="ct-wf-mono">#{sub.id}</span>
+                    </Typography.Text>
+                  </span>
+                  <ArrowUpRight {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />
+                  <Num wide>{sub.cost_usd ? formatUsd(sub.cost_usd) : '—'}</Num>
+                </button>
+              </Flex>
+            ))}
+          </>
+        )}
+      </div>
+    )
+  }
+
+  if (!run.steps.length)
+    return (
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description={
+          run.status === 'fila' ? 'A execução ainda não começou.' : 'Nenhum passo ainda.'
+        }
+      />
+    )
+  return (
+    <div
+      role="list"
+      aria-label="Passos"
+      style={{ display: 'flex', flexDirection: 'column', gap: 2 }}
+    >
+      {run.steps.map((s) => (
+        <div role="listitem" key={s.id}>
+          {row(s, 0)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
+  sys: Info,
+  tool: Wrench,
+  error: TriangleAlert,
+  result: CornerDownRight
+}
+
+function Field({
+  label,
+  children
+}: {
+  label: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Flex gap={12} align="baseline" style={{ minWidth: 0 }}>
+      <Typography.Text type="secondary" style={{ width: 104, flex: 'none', fontSize: 13 }}>
+        {label}
+      </Typography.Text>
+      <div style={{ minWidth: 0, flex: 1 }}>{children}</div>
+    </Flex>
+  )
+}
+
+const SESSION_TEXT = {
+  nova: 'nova',
+  continuar: 'continua a anterior',
+  bifurcar: 'bifurcada da anterior'
+} as const
+
+interface DetailProps {
+  run: WorkflowRunDetail
+  step: WorkflowRunStepNode
+  graph: WorkflowGraph
+  members: TeamMember[]
+  agents: Agent[]
+  team: Team | null
+  paused: boolean
+  onTerminal: (sessionId: string) => void
+}
+
+export function RunStepDetail({
+  run,
+  step,
+  graph,
+  members,
+  agents,
+  team,
+  paused,
+  onTerminal
+}: DetailProps): React.JSX.Element {
+  const { message } = App.useApp()
+  const raw = useStepLog(run.id, step.id)
+  const lines = useMemo(() => (raw ? parseStepLog(raw) : []), [raw])
+  const refused = useMemo(() => (raw ? refusedDelegations(raw) : []), [raw])
+  const node = graph.nodes.find((n) => n.id === step.node_id)
+  const delegated = step.node_type === 'delegacao'
+  const member = members.find((m) => m.id === step.member_id)
+  const by = members.find((m) => m.id === step.delegated_by_member_id)
+  const agentId = member ? member.agent_id : node?.agent_id
+  const agent = agents.find((a) => a.id === agentId)
+  const Icon = step.node_type === 'delegacao' ? UserRound : NODE_ICONS[step.node_type]
+  const byRule = step.node_type === 'condicao' && node?.condition?.type !== 'ia'
+  const running = step.status === 'rodando'
+  const title = stepTitle(step, graph, members)
+  const sid = step.claude_session_id
+  const sessionText = !step.session_mode
+    ? null
+    : delegated
+      ? step.session_mode === 'continuar'
+        ? 'continua a dele'
+        : 'própria, nova'
+      : SESSION_TEXT[step.session_mode]
+
+  const copyResume = (): void => {
+    if (!sid) return
+    void navigator.clipboard
+      .writeText(`claude --resume ${sid}`)
+      .then(() => message.success('Comando copiado'))
+      .catch(() => message.error('Não consegui copiar o comando.'))
+  }
+
+  const prose = (text: string): React.JSX.Element => <div className="ct-wf-log prose">{text}</div>
+  const output = byRule
+    ? (() => {
+        const branch = conditionBranch(step.output)
+        return branch ? BRANCH_LABEL[branch] : (step.error ?? 'Sem saída.')
+      })()
+    : (step.output ?? (running ? 'Ainda sem saída.' : 'Sem saída.'))
+
+  const log =
+    raw === undefined ? (
+      <Spin size="small" />
+    ) : byRule ? (
+      <Typography.Text type="secondary">
+        A Condição por regra não chama o Claude Code.
+      </Typography.Text>
+    ) : !lines.length && !running ? (
+      <Typography.Text type="secondary">
+        Sem log: o passo não chegou a chamar o Claude Code ou a transcrição já foi apagada.
+      </Typography.Text>
+    ) : (
+      <div className="ct-wf-log" role="log" aria-live={running ? 'polite' : 'off'}>
+        {lines.map((l, i) => {
+          const LineIcon = LOG_ICONS[l.kind]
+          return (
+            <div key={i} className={l.kind}>
+              {LineIcon && <LineIcon size={12} strokeWidth={2} aria-hidden />}
+              <span>{l.text}</span>
+            </div>
+          )
+        })}
+        {running && (
+          <div className="sys">
+            <Spin size="small" /> <span>trabalhando…</span>
+          </div>
+        )}
+      </div>
+    )
+
+  return (
+    <Flex vertical gap={10}>
+      <Flex align="center" gap={8} style={{ minWidth: 0 }}>
+        <span className="ct-wf-ico">
+          <Icon size={16} strokeWidth={1.75} aria-hidden />
+        </span>
+        <Typography.Text
+          strong
+          ellipsis={{ tooltip: title }}
+          style={{ flex: '0 1 auto', minWidth: 0 }}
+        >
+          {title}
+        </Typography.Text>
+        {step.iteration > 0 && (
+          <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+            volta {step.iteration + 1}
+          </Typography.Text>
+        )}
+        <span style={{ flex: 1 }} />
+        <RunStateChip
+          status={paused ? 'pausada' : step.status}
+          label={paused ? 'Pausada no limite' : step.status === 'ok' ? 'Ok' : undefined}
+        />
+      </Flex>
+      <Flex vertical gap={6}>
+        {delegated && by && (
+          <Field label="Delegado por">
+            <Typography.Text ellipsis={{ tooltip: by.role }}>
+              {by.role}{' '}
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                · nível {step.depth}
+                {team ? ` de ${team.max_delegation_depth}` : ''}
+              </Typography.Text>
+            </Typography.Text>
+          </Field>
+        )}
+        {agent && (
+          <Field label="Agente">
+            <Typography.Text ellipsis={{ tooltip: agent.name }}>{agent.name}</Typography.Text>
+          </Field>
+        )}
+        {step.model && (
+          <Field label="Modelo">
+            <span className="ct-wf-mono">{step.model}</span>
+          </Field>
+        )}
+        {sid && (
+          <Field label="Sessão">
+            <Flex align="center" gap={4} wrap="wrap" style={{ minWidth: 0 }}>
+              <Typography.Text
+                className="ct-wf-mono"
+                ellipsis={{ tooltip: sid }}
+                style={{ maxWidth: 150 }}
+              >
+                {sid}
+              </Typography.Text>
+              {sessionText && (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {sessionText}
+                </Typography.Text>
+              )}
+              <Tooltip title={`Abrir no terminal: claude --resume ${sid}`}>
+                <Button
+                  size="small"
+                  type="text"
+                  aria-label="Abrir a sessão no terminal"
+                  icon={<SquareTerminal {...ICON} />}
+                  onClick={() => onTerminal(sid)}
+                />
+              </Tooltip>
+              <Tooltip title="Copiar comando">
+                <Button
+                  size="small"
+                  type="text"
+                  aria-label="Copiar o comando que retoma a sessão"
+                  icon={<Copy {...ICON} />}
+                  onClick={copyResume}
+                />
+              </Tooltip>
+            </Flex>
+          </Field>
+        )}
+        {!byRule && (
+          <Field label="Custo">
+            <span className="ct-wf-mono">{step.cost_usd ? formatUsd(step.cost_usd) : '—'}</span>
+            {team && team.run_budget_usd > 0 && (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {' '}
+                · teto de {formatUsd(team.run_budget_usd)} por execução
+              </Typography.Text>
+            )}
+          </Field>
+        )}
+      </Flex>
+      {step.error && step.status !== 'ok' && <Alert type="error" showIcon message={step.error} />}
+      {refused.map((r, i) => (
+        <Alert
+          key={i}
+          type="warning"
+          showIcon
+          icon={<CircleSlash {...ICON} />}
+          message={`Delegação recusada${r.member ? `: ${r.member}` : ''}`}
+          description={`${r.reason} O motivo voltou a ${title} como resultado da tool, e a execução seguiu.`}
+        />
+      ))}
+      <Tabs
+        size="small"
+        defaultActiveKey="log"
+        items={[
+          {
+            key: 'log',
+            label: (
+              <Flex align="center" gap={4}>
+                {running ? (
+                  <span className="ct-wf-live ct-live" aria-hidden />
+                ) : (
+                  <ScrollText {...ICON} />
+                )}
+                {running ? 'Log ao vivo' : 'Log'}
+              </Flex>
+            ),
+            children: log
+          },
+          {
+            key: 'prompt',
+            label: (
+              <Flex align="center" gap={4}>
+                <MessageSquareText {...ICON} />
+                {delegated ? 'Instrução' : 'Prompt'}
+              </Flex>
+            ),
+            children: byRule
+              ? prose(`Regra: ${conditionText(node?.condition)}`)
+              : prose(step.instruction ?? 'O prompt deste passo não foi guardado.')
+          },
+          {
+            key: 'saida',
+            label: (
+              <Flex align="center" gap={4}>
+                <CornerDownRight {...ICON} />
+                Saída
+              </Flex>
+            ),
+            children: prose(output)
+          }
+        ]}
+      />
+    </Flex>
+  )
+}
