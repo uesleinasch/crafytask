@@ -45,7 +45,9 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import type { UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
 import type {
+  Agent,
   Project,
   WorkflowCondition,
   WorkflowEndResult,
@@ -55,7 +57,7 @@ import type {
 import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
-import { catalogRoute } from './catalog'
+import { CLAUDE_AGENT, catalogRoute, claudeAgentOptions, type AgentOption } from './catalog'
 import { NODE_ICONS } from './workflowIcons'
 import { formatUsd, stepLimitsText, workflowTriggers } from './workflowCentral'
 import type { WfView } from './WfNode'
@@ -88,6 +90,7 @@ const SHORTCUTS: [string, string][] = [
 
 export interface WfPropsProps {
   view: WfView
+  claude: UseClaudeAgentsReturn
   projects: Project[]
   selection: Selection
   onGraph: (update: (graph: WorkflowGraph) => WorkflowGraph) => void
@@ -235,7 +238,7 @@ function Summary({
 }
 
 export function WfProps(props: WfPropsProps): React.JSX.Element | null {
-  const { view, selection, onGraph, onSelect, onRemove, onDuplicate } = props
+  const { view, claude, selection, onGraph, onSelect, onRemove, onDuplicate } = props
   const navigate = useNavigate()
   const graph = view.workflow.graph
   if (!selection) return <Summary {...props} />
@@ -347,6 +350,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
         <NodeForm
           node={node}
           view={view}
+          claude={claude}
           set={(patch) => onGraph((g) => updateNode(g, node.id, patch))}
           select={onSelect}
           open={(route) => void navigate(route)}
@@ -376,12 +380,13 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
 interface NodeFormProps {
   node: WorkflowNode
   view: WfView
+  claude: UseClaudeAgentsReturn
   set: (patch: Partial<WorkflowNode>) => void
   select: (selection: Selection) => void
   open: (route: string) => void
 }
 
-function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.Element {
+function NodeForm({ node, view, claude, set, select, open }: NodeFormProps): React.JSX.Element {
   const { workflow: wf, team, agents, skills, members } = view
   const graph = wf.graph
   const member = node.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
@@ -528,14 +533,24 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
     const extras = node.skill_ids ?? []
     const own = agent?.skill_ids ?? []
     const skillName = (id: number): string => skills.find((s) => s.id === id)?.name ?? `#${id}`
+    const option = (a: Agent): AgentOption => ({ value: a.id, label: a.name })
     const groups = [
       {
         label: `Do time ${team?.name ?? ''}`,
-        items: agents.filter((a) => team && a.team_id === team.id)
+        options: agents.filter((a) => team && a.team_id === team.id).map(option)
       },
-      { label: 'Globais', items: agents.filter((a) => a.team_id === null && a.source === 'local') },
-      { label: 'Do Claude Code', items: agents.filter((a) => a.source === 'claude') }
-    ].filter((g) => g.items.length)
+      {
+        label: 'Globais',
+        options: agents.filter((a) => a.team_id === null && a.source === 'local').map(option)
+      },
+      {
+        label: 'Do Claude Code',
+        options: claudeAgentOptions(
+          agents.filter((a) => a.source === 'claude'),
+          claude.pending
+        )
+      }
+    ].filter((g) => g.options.length)
     return (
       <Form layout="vertical" component="div">
         {title}
@@ -546,14 +561,19 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
             value={agent?.id}
             status={agent ? undefined : 'error'}
             style={{ width: '100%' }}
-            options={groups.map((g) => ({
-              label: g.label,
-              options: g.items.map((a) => ({ value: a.id, label: a.name }))
-            }))}
-            onChange={(id: number) => {
-              const next = agents.find((a) => a.id === id)
+            options={groups}
+            onChange={(value: number | string) => {
               const keep = node.title?.trim() && node.title !== agent?.name
-              set({ agent_id: id, ...(keep ? {} : { title: next?.name }) })
+              const pick = (next: Agent): void =>
+                set({ agent_id: next.id, ...(keep ? {} : { title: next.name }) })
+              if (typeof value === 'string') {
+                void claude
+                  .adopt(value.slice(CLAUDE_AGENT.length))
+                  .then((next) => next && pick(next))
+                return
+              }
+              const next = agents.find((a) => a.id === value)
+              if (next) pick(next)
             }}
           />
           {agent && (

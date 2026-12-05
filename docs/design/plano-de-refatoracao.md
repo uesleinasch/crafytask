@@ -229,6 +229,7 @@ em lote depois da W16, da W20 e da W22.
 | W29 Funções do mockup que ficaram fora (#1090)       | Times: líderes "+N", delegado pelo, cadeia interrompida, clique direito; Workflows: arquivo do Claude Code, MCP, Copiar comando, pasta herdada | W.46–W.47 |
 | W30 Agentes e skills da pasta do projeto (#1091) | Itens de `<pasta>/.claude` dos projetos ativos nas abas Agentes e Skills, origem "Projeto <nome>", só leitura | W.48 |
 | W32 Ajustes do lote W22 (#1093) | Props depreciadas do antd 6 trocadas no renderer; nome do time e do workflow na largura do texto (`.ct-autow`); conferir o lote W22 | W.40 |
+| W33 Agente do Claude Code no membro (#1094) | Seletor do membro e do nó Agente e as duas paletas com os agentes descobertos no Claude Code; escolher cria o registro (`source = 'claude'`); agente de projeto com aviso, e o runner recusa o passo fora da pasta (ADR 0003) | W.50 |
 
 O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
 `/teams`), e o item W.24 aceita as duas.

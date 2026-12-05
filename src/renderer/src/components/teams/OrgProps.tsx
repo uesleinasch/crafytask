@@ -26,11 +26,17 @@ import {
   UserRound
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import type { Workflow } from '@shared/types'
+import type { UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
+import type { Agent, Workflow } from '@shared/types'
 import { memberIdentity } from '@shared/teamTree'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
-import { catalogRoute } from '@renderer/components/workflow/catalog'
+import {
+  CLAUDE_AGENT,
+  catalogRoute,
+  claudeAgentOptions,
+  type AgentOption
+} from '@renderer/components/workflow/catalog'
 import { F, Head } from '@renderer/components/workflow/WfProps'
 import { formatUsd } from '@renderer/components/workflow/workflowCentral'
 import type { Selection } from '@renderer/components/workflow/workflowEditor'
@@ -51,6 +57,7 @@ type Patch = Partial<Omit<OrgDraft, 'id' | 'team_id'>>
 
 export interface OrgPropsProps {
   view: OrgView
+  claude: UseClaudeAgentsReturn
   workflows: Workflow[]
   selection: Selection
   savedId: (id: number) => number
@@ -117,8 +124,18 @@ function Summary({ view }: { view: OrgView }): React.JSX.Element {
 }
 
 export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
-  const { view, workflows, selection, savedId, onUpdate, onLink, onLeader, onUnlink, onRemove } =
-    props
+  const {
+    view,
+    claude,
+    workflows,
+    selection,
+    savedId,
+    onUpdate,
+    onLink,
+    onLeader,
+    onUnlink,
+    onRemove
+  } = props
   const navigate = useNavigate()
   const { team, members, agents } = view
   if (!selection || selection.kind === 'nodes') return <Summary view={view} />
@@ -174,27 +191,26 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
   const set = (patch: Patch, key?: string): void => onUpdate(member.id, patch, key)
   const title = roleOf(member)
 
+  const option = (a: Agent): AgentOption => ({ value: a.id, label: a.name })
   const agentGroups = [
     {
       label: `Do time ${team.name}`,
-      options: agents.filter((a) => a.team_id === team.id && a.source !== 'claude')
+      options: agents.filter((a) => a.team_id === team.id && a.source !== 'claude').map(option)
     },
     {
       label: 'Globais',
-      options: agents.filter((a) => a.team_id === null && a.source !== 'claude')
+      options: agents.filter((a) => a.team_id === null && a.source !== 'claude').map(option)
     },
     {
       label: 'Do Claude Code',
-      options: agents.filter(
-        (a) => a.source === 'claude' && (a.team_id === null || a.team_id === team.id)
+      options: claudeAgentOptions(
+        agents.filter(
+          (a) => a.source === 'claude' && (a.team_id === null || a.team_id === team.id)
+        ),
+        claude.pending
       )
     }
-  ]
-    .filter((g) => g.options.length)
-    .map((g) => ({
-      label: g.label,
-      options: g.options.map((a) => ({ value: a.id, label: a.name }))
-    }))
+  ].filter((g) => g.options.length)
   const workflowOptions = workflows
     .filter((w) => w.team_id === null || w.team_id === team.id)
     .map((w) => ({ value: w.id, label: w.name }))
@@ -255,7 +271,12 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               value={agent?.id}
               status={agent ? undefined : 'error'}
               options={agentGroups}
-              onChange={(v: number) => set({ agent_id: v })}
+              onChange={(v: number | string) => {
+                if (typeof v === 'number') return set({ agent_id: v })
+                void claude
+                  .adopt(v.slice(CLAUDE_AGENT.length))
+                  .then((picked) => picked && set({ agent_id: picked.id }))
+              }}
               style={{ width: '100%' }}
             />
             {agent && (

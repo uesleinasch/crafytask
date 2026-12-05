@@ -107,6 +107,30 @@ As abas Agentes e Skills mostram o que o Claude Code acha em `~/.claude`, nos pl
 - `claude:discover` não recebe mais pasta do renderer: o main lê os projetos do banco, e
   `claude:readItem`/`claude:showItem` aceitam só arquivo dessa mesma busca.
 
+## Agente do Claude Code no membro e no nó Agente
+
+Decisão (2026-12-05, W33): o membro do organograma e o nó Agente escolhem também os agentes
+descobertos no Claude Code, não só os já guardados.
+
+- **Referência**: o mesmo registro de `agents` que o catálogo já previa, com `source = 'claude'` e
+  `external_name` = o nome que o Claude Code usa (`<plugin>:<agente>` nos de plugin). O membro e o
+  nó continuam apontando `agent_id`. A origem (usuário, projeto, plugin) não é gravada: vem da
+  descoberta a cada uso, porque o arquivo pode mudar de lugar.
+- **Quando o registro nasce**: ao escolher o agente no seletor ou na paleta (organograma e editor
+  de workflow). Antes disso ele aparece no grupo "Do Claude Code" sem registro; escolher cria o
+  registro ou reaproveita o que já tem o mesmo `external_name` (`useClaudeAgents`).
+- **Na linha de comando**: `--agent <external_name>`, sem `--agents` (`claudeArgs`). Instruções,
+  ferramentas e modelo ficam no arquivo do agente.
+- **Agente que não está disponível**: o Claude Code 2.1 avisa `--agent '<nome>' not found` e roda
+  sem o agente, com código 0. Por isso o runner confere antes de cada passo
+  (`claudeAgentRefusal` em `shared/claudeAgents.ts`) e falha o passo com o motivo quando o agente
+  sumiu da descoberta ou quando é de projeto e a pasta da run não é a pasta do projeto nem fica
+  dentro dela. O Claude Code acha o agente de projeto também de uma subpasta (conferido com
+  haiku em 2026-12-05).
+- **Aviso antes de rodar**: agente de projeto ganha aviso no painel e em Problemas, no organograma
+  (`orgIssues`) e no nó Agente (`projectAgentIssues`, código `agente_de_projeto`). É aviso, não erro:
+  a pasta só se sabe na hora da run.
+
 ## Pasta, teto por passo e modelo da Condição
 
 - **Pasta (`cwd`)**: a da task da run (ou a do projeto dela), depois a do workflow, a do projeto do

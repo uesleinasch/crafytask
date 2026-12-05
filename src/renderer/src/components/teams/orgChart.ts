@@ -1,4 +1,11 @@
-import type { Agent, TeamMember, TeamOrgMemberInput, WorkflowGraph } from '@shared/types'
+import type {
+  Agent,
+  ClaudeItem,
+  TeamMember,
+  TeamOrgMemberInput,
+  WorkflowGraph
+} from '@shared/types'
+import { projectAgentNotice } from '@shared/claudeAgents'
 import {
   checkMemberRemoval,
   checkOrg,
@@ -89,7 +96,11 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
   })
 }
 
-export function orgIssues(members: OrgDraft[], agents: Agent[] | null): OrgIssue[] {
+export function orgIssues(
+  members: OrgDraft[],
+  agents: Agent[] | null,
+  found: readonly ClaudeItem[] = []
+): OrgIssue[] {
   if (members.length === 0) return []
   const issues: OrgIssue[] = []
   const leaders = teamLeaders(members)
@@ -103,8 +114,11 @@ export function orgIssues(members: OrgDraft[], agents: Agent[] | null): OrgIssue
   for (const m of members) {
     const node_id = String(m.id)
     if (!m.role.trim()) issues.push({ level: 'erro', node_id, message: 'O cargo está vazio.' })
-    if (agents && !agents.some((a) => a.id === m.agent_id))
+    const agent = agents?.find((a) => a.id === m.agent_id)
+    if (agents && !agent)
       issues.push({ level: 'erro', node_id, message: 'Escolha o agente deste cargo.' })
+    const notice = projectAgentNotice(agent, found)
+    if (notice) issues.push({ level: 'aviso', node_id, message: notice })
     if (m.can_delegate && reportsOf(members, m.id).length === 0)
       issues.push({ level: 'aviso', node_id, message: 'Pode delegar, mas ninguém responde a ele.' })
   }

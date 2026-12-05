@@ -25,6 +25,28 @@ export const catalogRoute = (kind: CatalogKind, row: Pick<CatalogRow, 'id' | 'na
     ? `/workflows/${kind}/${CLAUDE_ITEM}?name=${encodeURIComponent(row.name)}`
     : `/workflows/${kind}/${row.id}`
 
+export const CLAUDE_AGENT = 'claude:'
+
+export const unstoredClaudeAgents = (
+  agents: readonly Agent[],
+  found: readonly ClaudeItem[]
+): ClaudeItem[] =>
+  found.filter((i) => !agents.some((a) => a.source === 'claude' && a.external_name === i.name))
+
+export interface AgentOption {
+  value: number | string
+  label: string
+}
+
+export const claudeAgentOptions = (
+  stored: readonly Agent[],
+  pending: readonly ClaudeItem[]
+): AgentOption[] =>
+  [
+    ...stored.map((a) => ({ value: a.id, label: a.name })),
+    ...pending.map((c) => ({ value: `${CLAUDE_AGENT}${c.name}`, label: c.name }))
+  ].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }))
+
 export const catalogTabRoute = (kind: CatalogKind): string => `/workflows?tab=${kind}`
 
 type CatalogItem = Agent | AgentSkill

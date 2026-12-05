@@ -147,6 +147,26 @@ describe('addMember, problemas e gravação', () => {
     expect(canSave(split)).toBe(true)
   })
 
+  it('avisa o membro com agente de projeto do Claude Code', () => {
+    const claude = { id: 8, source: 'claude', external_name: 'design-reviewer' } as Agent
+    const found = [
+      {
+        name: 'design-reviewer',
+        description: '',
+        model: null,
+        source: 'projeto' as const,
+        plugin: null,
+        project: 'CrafyTask',
+        path: '/code/crafytask/.claude/agents/design-reviewer.md'
+      }
+    ]
+    const members = [m(1, 'A', null, { agent_id: 8 })]
+    expect(orgIssues(members, [claude], found)).toEqual([
+      { level: 'aviso', node_id: '1', message: expect.stringMatching(/projeto CrafyTask/) }
+    ])
+    expect(orgIssues(members, [claude])).toEqual([])
+  })
+
   it('traduz os ids novos já gravados', () => {
     const draft = [m(1, 'A', null), m(-1, 'B', 1), m(-2, 'C', -1)]
     const payload = orgPayload(draft, new Map([[-1, 40]]))

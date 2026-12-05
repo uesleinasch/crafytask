@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Empty, Input, Typography } from 'antd'
 import { Bot, Crown, Lock, Puzzle, Search, UserRound, type LucideIcon } from 'lucide-react'
-import type { Agent, AgentSkill, Team, TeamMember } from '@shared/types'
+import type { Agent, AgentSkill, ClaudeItem, Team, TeamMember } from '@shared/types'
 import { SectionHeader } from '@renderer/components/shell/SectionHeader'
 import { NODE_ICONS } from './workflowIcons'
 import {
@@ -26,6 +26,7 @@ interface Entry {
 export interface WfPaletteProps {
   team: Team | null
   agents: Agent[]
+  pending: ClaudeItem[]
   skills: AgentSkill[]
   members: TeamMember[]
   onAdd: (item: PaletteItem) => void
@@ -34,6 +35,7 @@ export interface WfPaletteProps {
 export function WfPalette({
   team,
   agents,
+  pending,
   skills,
   members,
   onAdd
@@ -77,7 +79,7 @@ export function WfPalette({
       'Agentes',
       agents
         .filter((a) => visibleTo(a, teamId))
-        .map((a) => ({
+        .map<Entry>((a) => ({
           key: `a${a.id}`,
           item: { kind: 'agent', id: a.id },
           icon: a.source === 'claude' ? Lock : Bot,
@@ -88,6 +90,17 @@ export function WfPalette({
               : `${a.team_id === null ? 'Global' : (team?.name ?? 'Time')} · ${a.model ?? 'modelo herdado'}`,
           muted: a.source === 'claude'
         }))
+        .concat(
+          pending.map<Entry>((c) => ({
+            key: `c${c.name}`,
+            item: { kind: 'claude', name: c.name },
+            icon: Lock,
+            title: c.name,
+            sub: 'Claude Code · só leitura',
+            muted: true
+          }))
+        )
+        .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' }))
     ],
     [
       'Skills',

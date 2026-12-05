@@ -60,10 +60,13 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   tira o chefe: o membro vira líder do próprio ramo e leva quem está abaixo dele
   (`unlinkMember` em `orgChart.ts`; regra no ADR 0003). Desfazer volta a ligação.
 - **Paleta**: busca, **Novo membro** (cargo vazio) e os agentes do time, globais e do Claude Code,
-  com quantos cargos do time usam cada um. Arrastar ou dar duplo clique cria o membro sob o líder
+  com quantos cargos do time usam cada um. Os do Claude Code incluem os descobertos em `~/.claude`,
+  nos plugins e na pasta `.claude` dos projetos; usar um deles cria o registro do agente
+  (`useClaudeAgents`). Arrastar ou dar duplo clique cria o membro sob o líder
   (o primeiro vira o líder), seleciona e abre o painel.
 - **Painel do membro**: problemas no topo, Cargo, Responsabilidade, Agente (agrupado em Do time,
-  Globais e Do Claude Code, com "Abrir agente"), Reporta a (sem quem está abaixo dele), Abaixo
+  Globais e Do Claude Code — este também com os agentes descobertos e ainda não usados —, com
+  "Abrir agente"), Reporta a (sem quem está abaixo dele), Abaixo
   dele, Pode delegar (com os limites do time), Workflows que dispara, "O que o Claude Code recebe"
   (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa), **Tornar líder**
   (põe todos os líderes atuais abaixo dele), **Desligar do chefe** e **Apagar membro**. Com mais
@@ -72,8 +75,9 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
 - **Apagar**: recusado com a lista dos workflows quando um nó Membro usa o membro (`member:usage`)
   e quando é o líder com subordinados ("Escolha outro líder antes"); senão confirma, e os
   subordinados passam ao chefe dele.
-- **Problemas**: time sem líder, cargo vazio, sem agente (erros), "O time tem N líderes" e "Pode
-  delegar, mas ninguém responde a ele" (avisos). Cargo vazio ou organograma inválido não são gravados: o
+- **Problemas**: time sem líder, cargo vazio, sem agente (erros), "O time tem N líderes", "Pode
+  delegar, mas ninguém responde a ele" e agente de projeto do Claude Code ("só roda quando o passo
+  usa a pasta desse projeto") (avisos). Fora da pasta, o runner falha o passo com o motivo. Cargo vazio ou organograma inválido não são gravados: o
   indicador fica em "não salvo" até corrigir.
 - **Menu do botão direito**: no membro Tornar líder, Abrir agente, Desligar do chefe e Apagar; na
   ligação Desligar; no fundo Novo membro

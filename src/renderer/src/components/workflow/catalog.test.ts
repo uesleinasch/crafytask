@@ -3,8 +3,10 @@ import type { Agent, AgentUsage, ClaudeItem } from '@shared/types'
 import {
   catalogRoute,
   catalogRows,
+  claudeAgentOptions,
   filterCatalog,
   skillUsers,
+  unstoredClaudeAgents,
   usagePlaces,
   usageSummary
 } from './catalog'
@@ -99,5 +101,27 @@ describe('uso', () => {
   it('agentes que usam a skill', () => {
     const agents = [agent({ id: 1, skill_ids: [5] }), agent({ id: 2, skill_ids: [6] })]
     expect(skillUsers(5, agents).map((a) => a.id)).toEqual([1])
+  })
+})
+
+describe('unstoredClaudeAgents', () => {
+  it('só os descobertos que ainda não viraram agente guardado', () => {
+    const agents = [
+      agent({ id: 1, source: 'claude', external_name: 'revisor' }),
+      agent({ id: 2, name: 'auditor' })
+    ]
+    const names = unstoredClaudeAgents(agents, [found('revisor'), found('auditor'), found('x')])
+    expect(names.map((i) => i.name)).toEqual(['auditor', 'x'])
+  })
+})
+
+describe('claudeAgentOptions', () => {
+  it('guardados por id e descobertos por nome, em ordem de nome', () => {
+    const stored = [agent({ id: 3, name: 'Revisor', source: 'claude', external_name: 'Revisor' })]
+    expect(claudeAgentOptions(stored, [found('auditor'), found('zeta')])).toEqual([
+      { value: 'claude:auditor', label: 'auditor' },
+      { value: 3, label: 'Revisor' },
+      { value: 'claude:zeta', label: 'zeta' }
+    ])
   })
 })

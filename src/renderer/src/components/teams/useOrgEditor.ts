@@ -6,6 +6,7 @@ import type { Selection } from '@renderer/components/workflow/workflowEditor'
 import type { UseSaveState } from '@renderer/components/workflow/useSaveState'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useEditHistory } from '@renderer/components/workflow/useEditHistory'
+import { useClaudeAgents, type UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
 import {
   arrangeIfStacked,
   canSave,
@@ -24,6 +25,7 @@ export interface OrgEditor {
   members: OrgDraft[] | null
   loadError: unknown
   agents: Agent[]
+  claude: UseClaudeAgentsReturn
   workflows: Workflow[]
   issues: OrgIssue[]
   selection: Selection
@@ -155,7 +157,11 @@ export function useOrgEditor(
     }
   }, [teamId])
 
-  const issues = useMemo(() => (members ? orgIssues(members, agents) : []), [members, agents])
+  const claude = useClaudeAgents(agents)
+  const issues = useMemo(
+    () => (members ? orgIssues(members, agents, claude.found) : []),
+    [members, agents, claude.found]
+  )
 
   const pick = (issue: OrgIssue): void => {
     if (!issue.node_id) return
@@ -168,6 +174,7 @@ export function useOrgEditor(
     members,
     loadError,
     agents: agents ?? [],
+    claude,
     workflows,
     issues,
     selection,
