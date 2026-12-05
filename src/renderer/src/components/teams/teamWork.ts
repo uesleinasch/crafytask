@@ -100,7 +100,6 @@ export function latestIntakeByTask(intakes: readonly Intake[]): Map<number, Inta
   return latest
 }
 
-/** A execução que a fila está olhando: a que roda ou pausou, senão a próxima a rodar. */
 export function currentRun(intake: Intake): IntakeRun | null {
   return (
     intake.runs.find((r) => r.status === 'rodando' || r.status === 'pausada') ??
@@ -111,7 +110,7 @@ export function currentRun(intake: Intake): IntakeRun | null {
 
 export function intakeOutcome(intake: Intake): RunChipState {
   if (intake.runs.some((r) => r.status === 'falhou')) return 'falhou'
-  return intake.runs.every((r) => r.status === 'cancelada') ? 'cancelada' : 'ok'
+  return intake.runs.some((r) => r.status === 'cancelada') ? 'cancelada' : 'ok'
 }
 
 export const intakeCost = (intake: Intake): number =>

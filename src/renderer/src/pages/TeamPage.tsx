@@ -195,12 +195,33 @@ function TeamView({ initial }: { initial: Team }): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [persist])
 
+  const [queuedTasks, setQueuedTasks] = useState<number>()
+  useEffect(() => {
+    const load = (): void =>
+      void window.api
+        .teamQueueCounts()
+        .then((counts) => {
+          const c = counts.find((x) => x.team_id === initial.id)
+          setQueuedTasks(c ? c.working_tasks + c.waiting_tasks : 0)
+        })
+        .catch((error) => console.error('Falha ao contar a fila do time:', error))
+    load()
+    const offRefresh = window.api.onWorkflowsRefresh(load)
+    const offRun = window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) load()
+    })
+    return () => {
+      offRefresh()
+      offRun()
+    }
+  }, [initial.id])
+
   const queue = summary ? teamQueueState(summary) : 'vazia'
   const counts: Partial<Record<TeamTab, number>> = {
     org: org.members?.length ?? summary?.member_count,
     tarefas: summary?.task_count,
     entrada: summary?.entry.length,
-    fila: summary ? summary.running_runs + summary.paused_runs : undefined
+    fila: queuedTasks
   }
 
   const remove = (): void =>

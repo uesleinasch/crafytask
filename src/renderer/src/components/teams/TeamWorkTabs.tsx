@@ -38,6 +38,7 @@ import { chipStyle } from '@renderer/components/chips/chipStyle'
 import { Field } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { RunStateChip } from '@renderer/components/workflow/RunStateChip'
+import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { formatUsd, runTimeLabel } from '@renderer/components/workflow/workflowCentral'
 import { useNow } from '@renderer/hooks/useNow'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
@@ -149,7 +150,7 @@ function IntakeRunRow({ run, total }: { run: IntakeRun; total: number }): React.
       type="button"
       className="ct-wf-step"
       onClick={() => void navigate(`/workflows/runs/${run.id}`)}
-      aria-label={`${position} de ${total}, ${run.workflow_name}, ${chain ? 'em cadeia' : 'isolado'}: abrir a execução #${run.id}`}
+      aria-label={`${position} de ${total}, ${run.workflow_name}, ${chain ? 'em cadeia' : 'isolado'}: ${RUN_STATES[run.status].label}${run.cost_usd ? `, ${formatUsd(run.cost_usd)}` : ''}. Abrir a execução #${run.id}`}
     >
       <span className="ct-wf-step-num" style={{ width: 18 }}>
         {position}
@@ -290,7 +291,11 @@ export function TeamQueueTab({
         <Card
           size="small"
           title={<CardTitle icon={Clock}>Esperando a vez</CardTitle>}
-          extra={<span className="ct-wf-mono">{waiting.length}</span>}
+          extra={
+            <span className="ct-wf-mono" style={{ color: token.colorTextTertiary }}>
+              {waiting.length}
+            </span>
+          }
         >
           {waiting.length ? (
             <Flex vertical gap={4}>
@@ -331,8 +336,18 @@ export function TeamQueueTab({
       {recent.length > 0 && (
         <Card size="small" title={<CardTitle icon={History}>Recebimentos recentes</CardTitle>}>
           <Flex vertical>
-            {recent.map((intake) => (
-              <Flex key={intake.id} align="center" gap={8} wrap="wrap" style={{ padding: '6px 0' }}>
+            {recent.map((intake, i) => (
+              <Flex
+                key={intake.id}
+                align="center"
+                gap={8}
+                wrap="wrap"
+                style={{
+                  padding: '6px 0',
+                  borderBottom:
+                    i < recent.length - 1 ? `1px solid ${token.colorBorderSecondary}` : undefined
+                }}
+              >
                 <RunStateChip status={intakeOutcome(intake)} />
                 <div style={{ flex: '1 1 200px', minWidth: 0 }}>
                   <TaskLink id={intake.task_id} name={taskName(work, intake)} />

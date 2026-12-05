@@ -35,7 +35,7 @@ fila". O custo de 7 dias soma só as execuções de topo, que já incluem as sub
 - Salvar é automático 1,5 s depois da última mudança e ao sair da tela (`team:update` com o time
   inteiro e `member:saveOrg` com o organograma inteiro), como no editor de workflow.
 - Abas em `?tab=` (`tarefas`, `entrada`, `fila`, `config`; sem o parâmetro, Organograma), cada uma
-  com ícone e contagem: membros, tarefas, workflows de entrada e execuções ativas; Fila ganha o ponto
+  com ícone e contagem: membros, tarefas, workflows de entrada e tarefas na fila (andando ou esperando, `team:queueCounts`); Fila ganha o ponto
   ao vivo quando o time trabalha. Cada aba fica no próprio `RegionBoundary`.
 - O Organograma ocupa a altura toda, fora do contêiner de página (como o editor de workflow); as
   outras abas ficam no `PageContainer`.

@@ -95,6 +95,11 @@ describe('groupIntakes e queueView', () => {
     expect(intakeOutcome(view.recent[0])).toBe('falhou')
   })
 
+  it('recebimento cancelado no meio não aparece como concluído', () => {
+    const [intake] = groupIntakes([run(1, 1, 10, 1, 'ok'), run(2, 1, 10, 2, 'cancelada')], [])
+    expect(intakeOutcome(intake)).toBe('cancelada')
+  })
+
   it('sem nada rodando, o primeiro da fila é o agora', () => {
     const view = queueView(groupIntakes([run(5, 5, 12, 1, 'fila'), run(8, 8, 14, 1, 'fila')], []))
     expect(view.current?.id).toBe(5)
