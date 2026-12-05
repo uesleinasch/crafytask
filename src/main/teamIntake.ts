@@ -246,14 +246,26 @@ export function followIntake(db: SqliteLike, runId: number, fx: IntakeEffects): 
   return reaction.cancel
 }
 
-/** Depois de cancelar a fila: segue cada recebimento tocado uma vez, pela última run cancelada dele. */
+/**
+ * Depois de cancelar a fila: segue cada recebimento tocado uma vez, pela última run cancelada dele.
+ * Uma tarefa com vários recebimentos fechados de uma vez recebe um aviso só, o do mais recente.
+ */
 export function followQueueCancel(db: SqliteLike, runIds: number[], fx: IntakeEffects): number[] {
   const last = new Map<number, number>()
   for (const id of runIds) {
     const intake = getRun(db, id)?.intake_id
     if (intake != null) last.set(intake, Math.max(id, last.get(intake) ?? 0))
   }
-  return [...last.values()].flatMap((id) => followIntake(db, id, fx) ?? [])
+  const notices = new Map<number, [string, string]>()
+  const quiet: IntakeEffects = {
+    ...fx,
+    notify: fx.notify && ((title, body, taskId) => notices.set(taskId, [title, body]))
+  }
+  const cancelled = [...last.values()]
+    .sort((a, b) => a - b)
+    .flatMap((id) => followIntake(db, id, quiet) ?? [])
+  for (const [taskId, [title, body]] of notices) fx.notify?.(title, body, taskId)
+  return cancelled
 }
 
 /**
