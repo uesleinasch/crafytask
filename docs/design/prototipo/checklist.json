@@ -2317,6 +2317,23 @@
           "chainNote\\(intake\\)"
         ]
       }
+    },
+    {
+      "id": "W.47",
+      "fase": "W",
+      "titulo": "Workflows: texto e Abrir pasta do agente/skill do Claude Code; endereço do MCP no popover; Copiar comando em toda falha com sessão; pasta herdada no Rodar; aviso das tasks ao excluir · W29 #1090",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "readClaudeItem\\(",
+          "showClaudeItem\\(",
+          "mcp_address",
+          "failureCommand\\(",
+          "inheritedDirText\\(",
+          "ficam sem workflow"
+        ]
+      }
     }
   ]
 }
