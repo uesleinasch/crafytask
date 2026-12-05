@@ -97,5 +97,7 @@ export async function stopMcpServer(): Promise<void> {
   const instance = httpServer
   if (!instance) return
   httpServer = null
-  await new Promise<void>((resolve) => instance.close(() => resolve()))
+  const closed = new Promise<void>((resolve) => instance.close(() => resolve()))
+  instance.closeAllConnections()
+  await closed
 }

@@ -209,6 +209,25 @@ para o usuário confirmar, não o próprio passo. Do lado do usuário, `permissi
 mudança de `working_dir` pelo MCP pedem confirmação, e `allowed_tools` não aceita item começando
 com `-`, para nenhum virar flag do Claude Code.
 
+## Saída, crash e restauração
+
+- **Saída limpa** (`before-quit`) e **restauração de backup** chamam `shutdownWorkflowRunner`: aborta
+  as execuções vivas, mata o grupo de processo de cada passo e fecha `rodando`/`pausada` como
+  `cancelada`. A restauração precisa disso porque reinicia com `app.exit`, que não emite
+  `before-quit`.
+- **Abertura** depois de crash: as mesmas execuções viram `falhou` (o estado da pausa vive só na
+  memória). Antes disso, os passos que ficaram vivos são mortos: cada passo grava o PID
+  (`workflow_run_steps.pid`, líder do grupo, já que o processo nasce `detached`), e só se mata o
+  grupo cujo `/proc/<pid>/cmdline` ainda traz o `--mcp-config` daquele passo, para não acertar um
+  PID reusado.
+- Nos dois casos, cada execução fechada passa pela mesma reação do recebimento que uma execução que
+  termina sozinha (`closeInterruptedRuns` → `followIntake`): status da tarefa por
+  `changeTaskStatus`, cadeia interrompida e entrada no histórico. Na saída não há notificação.
+- **A fila sobrevive** à saída limpa, como já sobrevivia ao crash: o que estava esperando a vez roda
+  na próxima abertura. Antes, sair cancelava a fila inteira e o crash a preservava, sem decisão.
+- `stopMcpServer` fecha as conexões abertas (`closeAllConnections`): uma delegação esperando o
+  subordinado segura a requisição por horas, e `http.Server.close()` esperaria por ela.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`

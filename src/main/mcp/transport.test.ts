@@ -5,7 +5,7 @@ import type { ConfirmStore } from './confirmGuard'
 import * as mcpServer from './server'
 import { PROMPT_NAMES } from './prompts'
 import { isAuthorized, stepTokens } from './auth'
-import { isMcpRunning, startMcpServer, stopMcpServer } from './transport'
+import { isMcpRunning, mcpAddress, startMcpServer, stopMcpServer } from './transport'
 
 vi.mock('./server', async (importOriginal) => {
   const original = await importOriginal<typeof import('./server')>()
@@ -71,6 +71,33 @@ describe('startMcpServer', () => {
     await new Promise<void>((resolve) => blocker.close(() => resolve()))
     await startMcpServer(buildConfig(port))
     expect(isMcpRunning()).toBe(true)
+  })
+
+  it('para mesmo com uma requisição aberta', async () => {
+    await startMcpServer(buildConfig(0))
+    const port = Number(mcpAddress()?.split(':')[1])
+    const pending = http.request({
+      host: '127.0.0.1',
+      port,
+      path: '/mcp',
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'Content-Length': '1000'
+      }
+    })
+    pending.on('error', () => undefined)
+    pending.write('{')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    const outcome = await Promise.race([
+      stopMcpServer().then(() => 'parou'),
+      new Promise((resolve) => setTimeout(() => resolve('travou'), 1000))
+    ])
+    pending.destroy()
+    expect(outcome).toBe('parou')
   })
 })
 

@@ -7,6 +7,7 @@ import {
   LOGIN_SHELL_PATH_MARKER,
   loginShellPath,
   loginShellPathCommand,
+  orphanStepGroups,
   runWorkingDir,
   runsToStart,
   skillPluginFiles,
@@ -172,5 +173,24 @@ describe('runWorkingDir', () => {
     expect(runWorkingDir({ ...all, task: null, workflow: null }, '/home')).toBe('/p')
     expect(runWorkingDir({ ...none, team: '/time' }, '/home')).toBe('/time')
     expect(runWorkingDir(none, '/home')).toBe('/home')
+  })
+})
+
+describe('orphanStepGroups', () => {
+  it('só encerra o processo que ainda é o passo, nunca um PID reusado', () => {
+    const dir = '/data/workflow-runs'
+    const procs: Record<number, string> = {
+      101: ['claude', '-p', '--mcp-config', join(dir, '7', '30.mcp.json'), ''].join('\0'),
+      102: ['bash', '-c', 'sleep 9', ''].join('\0'),
+      103: ['claude', '--mcp-config', join(dir, '7', '99.mcp.json'), ''].join('\0')
+    }
+    const steps = [
+      { id: 30, run_id: 7, pid: 101 },
+      { id: 31, run_id: 7, pid: 102 },
+      { id: 32, run_id: 7, pid: 103 },
+      { id: 33, run_id: 8, pid: 104 }
+    ]
+
+    expect(orphanStepGroups(steps, dir, (pid) => procs[pid] ?? null)).toEqual([101])
   })
 })
