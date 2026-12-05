@@ -147,7 +147,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Salvar**: automático 1,5 s depois da última mudança; Salvar e `Ctrl+S` gravam na hora; sair da
   tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima
   mudança.
-- **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes, Skills e busca. Arrastar
+- **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes (inclusive os descobertos
+  no Claude Code: usar um cria o registro dele), Skills e busca. Arrastar
   para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
   cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
   Agente selecionado. Enquanto a skill passa por cima de um nó Agente, ele fica realçado.
@@ -182,7 +183,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
   falhou) e Apagar nó. O Início não é apagado. O resumo mostra em Limites o teto por passo (quando
   há) e o tempo limite.
-- **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time; contador no botão,
+- **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time, mais o aviso de nó
+  Agente com agente de projeto do Claude Code (`projectAgentIssues`); contador no botão,
   lista no popover e clique leva ao nó. Erro impede rodar, aviso não.
 - **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta com
   "Escolher pasta", que abre o seletor do sistema por `workflow:pickDirectory` e só preenche o

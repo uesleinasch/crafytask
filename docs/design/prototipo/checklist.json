@@ -2357,6 +2357,16 @@
       "fase": "W",
       "titulo": "Tarefa com time conferida no app, claro e escuro: selo no cabeçalho (também estreito), destaque do bloco Time, blocos Time e Workflow e a Nova tarefa com time; nome do time e do workflow não vazam · W21 #1082",
       "check": { "tipo": "manual" }
+    },
+    {
+      "id": "W.50",
+      "fase": "W",
+      "titulo": "Membro e nó Agente escolhem agente descoberto no Claude Code (grupo \"Do Claude Code\" e paleta), com aviso de agente de projeto no painel e em Problemas · W33 #1094",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["claude\\.pending", "claudeAgentOptions\\(", "projectAgentIssues\\("]
+      }
     }
   ]
 }

@@ -5494,6 +5494,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const add = (level, text) => out.push({ level, node: n.id, text });
       if (n.type !== 'inicio' && !seen.has(n.id)) add('erro', 'O Início não chega até este nó.');
       if (n.type === 'agente' && !agentOf(n.agent)) add('erro', 'Escolha o agente deste passo.');
+      if (n.type === 'agente' && agentOf(n.agent) && agentOf(n.agent).project) add('aviso', agentOf(n.agent).name + ' é do projeto ' + agentOf(n.agent).project + ': só roda quando o passo usa a pasta desse projeto.');
       if (n.type === 'membro' && !wf.team) add('erro', 'Nó Membro só funciona em workflow de time. Escolha o time nas opções.');
       else if (n.type === 'membro' && !memberOf(n.member)) add('erro', 'Escolha o membro deste passo.');
       else if (n.type === 'membro' && memberOf(n.member).team !== wf.team) add('erro', 'Este membro é de outro time.');
@@ -7535,6 +7536,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (tops > 1) out.push({ level: 'aviso', node: null, text: 'O time tem ' + tops + ' líderes: a delegação de um não chega ao ramo do outro. Tornar líder junta os ramos.' });
     g.nodes.forEach(n => {
       if (!n.agent) out.push({ level: 'erro', node: n.id, text: 'Escolha o agente deste cargo.' });
+      else if (agentOf(n.agent) && agentOf(n.agent).project) out.push({ level: 'aviso', node: n.id, text: agentOf(n.agent).name + ' é do projeto ' + agentOf(n.agent).project + ': só roda quando o passo usa a pasta desse projeto.' });
       if (!(n.title || '').trim()) out.push({ level: 'erro', node: n.id, text: 'O cargo está vazio.' });
       if (n.canDelegate && !g.edges.some(e => e.from === n.id)) out.push({ level: 'aviso', node: n.id, text: 'Pode delegar, mas ninguém responde a ele.' });
     });
