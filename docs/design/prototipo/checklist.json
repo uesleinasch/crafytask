@@ -2419,7 +2419,9 @@
         "padroes": [
           "acceptsSkill=\\{[^\\n]*'membro'",
           "Solte a skill em cima de um nó Agente ou Membro",
-          "Selecione um nó Agente ou Membro"
+          "Selecione um nó Agente ou Membro",
+          "export function addSkill\\([\\s\\S]{0,400}'membro'",
+          "<SkillsField[\\s\\S]*<SkillsField"
         ]
       }
     }
