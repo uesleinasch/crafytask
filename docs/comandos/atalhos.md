@@ -42,6 +42,23 @@ O editor também aceita os atalhos comuns de formatação de texto (negrito, it�
 | ++arrow-up++ / ++arrow-down++ e ++enter++ | navegam e abrem um resultado da busca |
 | ++esc++ | fecha a busca |
 
+## Editor de workflow e organograma
+
+Valem a partir de 768 px e fora de campo de texto. O organograma do time aceita ++ctrl+s++,
+desfazer/refazer, ++delete++, ++shift+1++ e ++esc++.
+
+| Atalho | Ação |
+| --- | --- |
+| ++ctrl+s++ | salva na hora (o salvamento também é automático) |
+| ++ctrl+z++ / ++ctrl+shift+z++ (ou ++ctrl+y++) | desfaz / refaz |
+| ++ctrl+c++ / ++ctrl+v++ / ++ctrl+d++ | copia, cola e duplica os nós selecionados |
+| ++ctrl+a++ | seleciona todos os nós |
+| ++delete++ / ++backspace++ | apaga a seleção (o Início fica) |
+| ++ctrl+enter++ | roda o workflow |
+| ++shift+1++ | ajusta à tela |
+| ++tab++, ++enter++ e as setas | passam pelos nós, selecionam e movem o selecionado |
+| ++esc++ | limpa a seleção |
+
 ## Campos e listas
 
 | Atalho | Ação |

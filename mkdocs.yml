@@ -70,6 +70,8 @@ nav:
       - Notas e desenho: guias/notas-e-desenho.md
       - Cadernos: guias/cadernos.md
       - Terminal embutido: guias/terminal.md
+      - "Workflows e times: primeiros passos": guias/workflows-primeiros-passos.md
+      - Workflows e times: guias/workflows-e-times.md
       - Backup e restauração: guias/backup.md
   - Integrações:
       - integracoes/index.md

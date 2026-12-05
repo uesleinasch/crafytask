@@ -34,6 +34,8 @@ MCP são opcionais.
 - **Cadernos** — anotações livres em Caderno → Seção → Página, no estilo OneNote.
 - **Terminal embutido** — cada tarefa pode ter pasta de trabalho e comando inicial; abas, divisão
   lado a lado e timer que começa no primeiro comando.
+- **[Workflows e times](guias/workflows-e-times.md)** — passos do Claude Code num grafo, com agenda,
+  e times de agentes que recebem tarefas e delegam entre si.
 - **Integrações** — [Notion](integracoes/notion.md), [Google Calendar](integracoes/google-calendar.md),
   [Jira](integracoes/jira.md) e um [servidor MCP](integracoes/mcp.md) para Claude Code e outros
   clientes.
