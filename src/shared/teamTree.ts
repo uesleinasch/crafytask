@@ -1,3 +1,5 @@
+import type { TeamMember } from './types'
+
 export const TEAM_DEFAULT_LIMITS = {
   max_delegation_depth: 3,
   max_delegations_per_run: 10,
@@ -71,4 +73,51 @@ export function checkMemberRemoval(members: OrgMember[], id: number): string | n
     return 'O líder tem subordinados: promova outro membro a líder antes de apagar.'
   }
   return null
+}
+
+/** O organograma inteiro: um líder só, todo chefe no mesmo time e nenhum ciclo. */
+export function checkOrg(members: OrgMember[]): string | null {
+  if (members.length === 0) return null
+  const roots = members.filter((m) => m.reports_to_member_id === null)
+  if (roots.length === 0) return 'O time não tem líder: use Tornar líder em um membro.'
+  if (roots.length > 1) return 'Só um membro fica no topo: ligue os outros a um chefe.'
+  const ids = new Set(members.map((m) => m.id))
+  if (members.some((m) => m.reports_to_member_id !== null && !ids.has(m.reports_to_member_id)))
+    return 'Chefe não encontrado.'
+  const root = roots[0].id
+  for (const m of members) {
+    const chain = bossChain(members, m.id)
+    if (m.id !== root && chain[chain.length - 1] !== root)
+      return 'Ligação recusada: fecharia um ciclo no organograma.'
+  }
+  return null
+}
+
+type IdentityMember = Pick<TeamMember, 'id' | 'role' | 'responsibility'>
+
+export function memberIdentity(
+  ctx: {
+    member: IdentityMember
+    teamName: string
+    boss: IdentityMember | null
+    reports: IdentityMember[]
+  },
+  delegate: boolean
+): string {
+  const { member, teamName, boss, reports } = ctx
+  const lines = [`Você é ${member.role} do time ${teamName}.`]
+  if (member.responsibility.trim())
+    lines.push(`Sua responsabilidade: ${member.responsibility.trim()}`)
+  lines.push(boss ? `Você responde a ${boss.role}.` : 'Você é o líder do time.')
+  if (delegate) {
+    lines.push('Abaixo de você:')
+    for (const r of reports) {
+      const resp = r.responsibility.trim()
+      lines.push(`- ${r.role} (membro ${r.id})${resp ? `: ${resp}` : ''}`)
+    }
+    lines.push(
+      'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
+    )
+  }
+  return lines.join('\n')
 }

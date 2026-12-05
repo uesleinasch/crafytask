@@ -11,6 +11,8 @@ import type {
   ClaudeDiscovery,
   ClaudeStatus,
   Team,
+  TeamMember,
+  TeamOrgSaved,
   TeamSummary,
   TaskHistoryOrigin,
   Workflow,
@@ -18,7 +20,8 @@ import type {
   WorkflowRun,
   WorkflowRunDetail,
   WorkflowRunOrigin,
-  WorkflowRunSummary
+  WorkflowRunSummary,
+  WorkflowUsage
 } from '@shared/types'
 import { discoverClaude } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
@@ -36,6 +39,7 @@ import {
   RESUME_ACTION,
   RUN_FILTERS,
   RUN_INPUT,
+  TEAM_ORG,
   UPDATE_AGENT,
   UPDATE_SKILL,
   UPDATE_TEAM,
@@ -143,6 +147,18 @@ export function deleteTeam(id: unknown): void {
   tq.deleteTeam(workflowDb(), getTeam(id).id)
   refreshWorkflows()
 }
+
+export const listMembers = (teamId: unknown): TeamMember[] =>
+  tq.listMembers(workflowDb(), getTeam(teamId).id)
+
+export function saveTeamOrg(teamId: unknown, input: unknown): TeamOrgSaved {
+  const saved = tq.saveOrg(workflowDb(), getTeam(teamId).id, parseInput(TEAM_ORG, input))
+  refreshWorkflows()
+  return saved
+}
+
+export const memberUsage = (id: unknown): WorkflowUsage[] =>
+  tq.memberUsage(workflowDb(), parseInput(ID, id))
 
 export function workflowEditorContext(): WorkflowEditorContext {
   const db = workflowDb()

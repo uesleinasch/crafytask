@@ -127,6 +127,25 @@ export const CREATE_TEAM = z.object({
 
 export const UPDATE_TEAM = CREATE_TEAM.partial()
 
+export const TEAM_ORG = z
+  .array(
+    z.object({
+      id: z
+        .number()
+        .int()
+        .refine((v) => v !== 0),
+      role: z.string().max(200),
+      responsibility: z.string().max(4000),
+      agent_id: id.nullable(),
+      reports_to_member_id: z.number().int().nullable(),
+      can_delegate: z.boolean(),
+      pos_x: z.number().finite(),
+      pos_y: z.number().finite(),
+      workflow_ids: z.array(id).max(200)
+    })
+  )
+  .max(200)
+
 export const RUN_INPUT = z.object({
   workflow_id: id,
   task_id: id.nullable().optional(),

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { WorkflowGraph } from '@shared/types'
+import type { TeamOrgMemberInput, WorkflowGraph } from '@shared/types'
 import {
   TEAM_DEFAULT_LIMITS,
   createMember,
@@ -14,6 +14,7 @@ import {
   listEntryWorkflows,
   listMembers,
   memberUsage,
+  saveOrg,
   setEntryWorkflows,
   setTeamLeader,
   updateMember,
@@ -234,6 +235,78 @@ describe('membros', () => {
     deleteMember(db, member.id)
     deleteAgent(db, agent.id)
     expect(getAgent(db, agent.id)).toBeUndefined()
+  })
+})
+
+describe('organograma inteiro', () => {
+  const draft = (
+    id: number,
+    role: string,
+    boss: number | null,
+    extra: Partial<TeamOrgMemberInput> = {}
+  ): TeamOrgMemberInput => ({
+    id,
+    role,
+    responsibility: '',
+    agent_id: null,
+    reports_to_member_id: boss,
+    can_delegate: false,
+    pos_x: 0,
+    pos_y: 0,
+    workflow_ids: [],
+    ...extra
+  })
+
+  it('cria, troca o líder, apaga e devolve os ids novos', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    const wf = createWorkflow(db, { name: 'A' })
+
+    const saved = saveOrg(db, team.id, [
+      draft(dev.id, 'Dev', null, { pos_x: 32 }),
+      draft(ceo.id, 'CEO', dev.id),
+      draft(-1, ' QA ', -2, { workflow_ids: [wf.id] }),
+      draft(-2, 'Arquiteto', dev.id, { can_delegate: true })
+    ])
+    const ids = new Map(saved)
+    expect(orgOfTeam(team.id)).toEqual({
+      CEO: dev.id,
+      Dev: null,
+      QA: ids.get(-2),
+      Arquiteto: dev.id
+    })
+    expect(getMember(db, ids.get(-1) as number)).toMatchObject({ workflow_ids: [wf.id] })
+    expect(getMember(db, dev.id)).toMatchObject({ pos_x: 32 })
+
+    saveOrg(db, team.id, [draft(dev.id, 'Dev', null)])
+    expect(orgOfTeam(team.id)).toEqual({ Dev: null })
+  })
+
+  it('devolve com o mesmo id o membro apagado que voltou', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    saveOrg(db, team.id, [draft(ceo.id, 'CEO', null)])
+    expect(
+      saveOrg(db, team.id, [draft(ceo.id, 'CEO', null), draft(dev.id, 'Dev', ceo.id)])
+    ).toEqual([])
+    expect(getMember(db, dev.id)?.role).toBe('Dev')
+  })
+
+  it('recusa organograma inválido, cargo vazio e membro usado em nó sem gravar nada', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, { team_id: team.id, role: 'Dev' })
+    expect(() =>
+      saveOrg(db, team.id, [draft(ceo.id, 'CEO', null), draft(dev.id, 'Dev', null)])
+    ).toThrow(/topo/)
+    expect(() =>
+      saveOrg(db, team.id, [draft(ceo.id, 'CEO', null), draft(dev.id, ' ', ceo.id)])
+    ).toThrow(/cargo/)
+    createWorkflow(db, { name: 'Entrega', graph: memberGraph(dev.id) })
+    expect(() => saveOrg(db, team.id, [draft(ceo.id, 'CEO', null)])).toThrow(/Entrega/)
+    expect(orgOfTeam(team.id)).toEqual({ CEO: null, Dev: ceo.id })
   })
 })
 
