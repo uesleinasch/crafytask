@@ -15,6 +15,7 @@ import {
   receivedSummary,
   resendIntake,
   runEndSummary,
+  taskTeamBadges,
   taskTeamState,
   teamAssignmentRefusal,
   teamQueue,
@@ -323,5 +324,35 @@ describe('textos do histórico', () => {
     expect(text).toBe(
       'Time Jacto, workflow "W2" (2/3): falhou — Sem saída · US$ 0.13 · /workflows/runs/9. Cadeia interrompida: 1 execução cancelada.'
     )
+  })
+})
+
+describe('selo do time na listagem', () => {
+  it('traz o time e as runs do recebimento mais recente, e nada para task sem time', () => {
+    const team = teamWith('Jacto', [{ name: 'Planejar' }, { name: 'Revisar' }])
+    const first = assignTeam(db, taskId, null, team).runs
+    updateRun(db, first[0].id, { status: 'rodando' })
+    updateRun(db, first[0].id, { status: 'ok' })
+    updateRun(db, first[1].id, { status: 'rodando' })
+
+    const badges = taskTeamBadges(db, [taskId, 2])
+
+    expect(badges.get(taskId)).toEqual({
+      name: 'Jacto',
+      color: null,
+      intake: [
+        { status: 'ok', intake_position: 1, workflow_name: 'Planejar' },
+        { status: 'rodando', intake_position: 2, workflow_name: 'Revisar' }
+      ]
+    })
+    expect(badges.has(2)).toBe(false)
+  })
+
+  it('time sem entrada dá selo sem runs', () => {
+    const team = teamWith('Vazio', [])
+    assignTeam(db, taskId, null, team)
+
+    expect(taskTeamBadges(db, [taskId]).get(taskId)).toMatchObject({ name: 'Vazio', intake: [] })
+    expect(taskTeamBadges(db, []).size).toBe(0)
   })
 })
