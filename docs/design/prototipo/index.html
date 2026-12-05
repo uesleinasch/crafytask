@@ -6137,7 +6137,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     }
     return html`${head(t.icon, t.label + (n.type === 'inicio' ? '' : ' · ' + n.title))}
       <div className="ct-wf-panel-body">
-        ${probs.map((p, i) => html`<${Alert} key=${i} type=${p.level === 'erro' ? 'error' : 'warning'} showIcon style=${{ marginBottom: 8 }} message=${p.text} />`)}
+        ${probs.map((p, i) => html`<${Alert} key=${i} type=${p.level === 'erro' ? 'error' : 'warning'} showIcon style=${{ marginBottom: 8, overflowWrap: 'anywhere' }} message=${p.text} />`)}
         ${probs.length ? html`<div style=${{ height: 6 }}></div>` : null}
         ${body}
         ${n.type !== 'inicio' ? html`<${Divider} style=${{ margin: '8px 0 12px' }} />
@@ -7638,7 +7638,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const ident = 'Você é ' + (n.title || '<cargo>') + ' do time ' + team.name + '. ' + (chief ? 'Responde a ' + chief.title + '. ' : 'Você lidera o time. ') + (subs.length && n.canDelegate ? 'Abaixo de você: ' + subs.map(s => s.title + ' (' + (s.resp || 'sem responsabilidade escrita') + ')').join('; ') + '. Para passar trabalho a um deles use delegate_to_member. Se não precisar, entregue a resposta.' : 'Entregue a resposta ao terminar.');
     return html`${head(isLeader ? 'Crown' : 'UserRound', (isLeader ? 'Líder · ' : 'Membro · ') + (n.title || 'sem cargo'))}
       <div className="ct-wf-panel-body">
-        ${probs.map((p, i) => html`<${Alert} key=${i} type=${p.level === 'erro' ? 'error' : 'warning'} showIcon style=${{ marginBottom: 8 }} message=${p.text} />`)}
+        ${probs.map((p, i) => html`<${Alert} key=${i} type=${p.level === 'erro' ? 'error' : 'warning'} showIcon style=${{ marginBottom: 8, overflowWrap: 'anywhere' }} message=${p.text} />`)}
         <${Form} layout="vertical" component="div">
           ${F('Cargo', html`<${Input} value=${n.title} status=${(n.title || '').trim() ? '' : 'error'} placeholder="Ex.: Engenheiro de backend" onChange=${e => update(n.id, { title: e.target.value })} />`)}
           ${F('Responsabilidade', html`<${Input.TextArea} autoSize=${{ minRows: 2, maxRows: 4 }} value=${n.resp} placeholder="Uma ou duas frases" onChange=${e => update(n.id, { resp: e.target.value })} />`, 'É o que o chefe lê para escolher a quem delegar.')}

@@ -118,7 +118,10 @@ descobertos no Claude Code, não só os já guardados.
   descoberta a cada uso, porque o arquivo pode mudar de lugar.
 - **Quando o registro nasce**: ao escolher o agente no seletor ou na paleta (organograma e editor
   de workflow). Antes disso ele aparece no grupo "Do Claude Code" sem registro; escolher cria o
-  registro ou reaproveita o que já tem o mesmo `external_name` (`useClaudeAgents`).
+  registro ou reaproveita o que já tem o mesmo `external_name`. A criação é idempotente no main:
+  `createAgent` com `source = 'claude'` procura, na mesma transação, o registro com esse
+  `external_name` e devolve ele em vez de inserir outro. Na tela, `useClaudeAgents` junta cliques
+  repetidos na mesma criação e trava o seletor enquanto ela corre.
 - **Na linha de comando**: `--agent <external_name>`, sem `--agents` (`claudeArgs`). Instruções,
   ferramentas e modelo ficam no arquivo do agente.
 - **Agente que não está disponível**: o Claude Code 2.1 avisa `--agent '<nome>' not found` e roda
@@ -130,6 +133,9 @@ descobertos no Claude Code, não só os já guardados.
 - **Aviso antes de rodar**: agente de projeto ganha aviso no painel e em Problemas, no organograma
   (`orgIssues`) e no nó Agente (`projectAgentIssues`, código `agente_de_projeto`). É aviso, não erro:
   a pasta só se sabe na hora da run.
+- **Limitação**: agente de plugin instalado com escopo de projeto é tratado como de plugin e vale
+  em qualquer pasta: a descoberta não guarda o `projectPath` dele. Fora daquela pasta, o Claude
+  Code não acha o agente, e o passo roda sem ele, sem aviso nem recusa.
 
 ## Pasta, teto por passo e modelo da Condição
 
