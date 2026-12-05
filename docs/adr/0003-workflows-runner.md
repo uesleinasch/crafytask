@@ -1,0 +1,106 @@
+# ADR 0003 — Workflows: como o runner chama o Claude Code
+
+- Status: aceito
+- Data: 2026-12-04
+
+## Contexto
+
+Cada passo de um workflow (e cada delegação entre membros de um time) roda o Claude Code headless
+já instalado na máquina. Antes de escrever o runner, este spike conferiu no binário real
+(Claude Code 2.1.337, modelo haiku, prompts mínimos) os pontos que o plano deixou em aberto. As
+saídas reais, anonimizadas, ficam em `src/main/__fixtures__/claude-stream/` para testar o parser.
+
+## Linha de comando base
+
+```text
+~/.local/bin/claude -p <prompt> --output-format stream-json --verbose
+  --model <modelo> --mcp-config <arquivo do passo> --strict-mcp-config
+  [--resume <id> [--fork-session]] [--system-prompt-snapshot off]
+  [--agents <json> --agent <nome>] [--plugin-dir <pasta>]
+  [--append-system-prompt <identidade>] [--allowedTools …] [--disallowedTools …]
+  [--max-budget-usd <valor>]
+```
+
+O processo nasce com `spawn` direto no binário (sem shell), **stdin fechado** (`stdio: ['ignore',
+'pipe', 'pipe']`) e `MCP_TOOL_TIMEOUT` no ambiente. Sem stdin fechado, o CLI espera 3 s por dados e
+escreve `Warning: no stdin data received in 3s` no stderr.
+
+## Os oito pontos
+
+| #   | Ponto                                                                                | Resultado                                                                                                                                                                                                                                                                                                                                                               | Decisão                                                                                                                                                                                                                      |
+| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Linhas que não são JSON na saída                                                     | Não reproduzido nesta versão em `stream-json` nem em `json`; o aviso de login já foi visto antes na saída padrão, no teste do plano.                                                                                                                                                                                                                                    | Parser lê linha a linha e descarta o que não for JSON válido (fixture `linha-nao-json.jsonl`, com a linha reconstituída).                                                                                                    |
+| 2   | `session_id`, custo e resultado no resume e no fork                                  | Funciona. Todo evento traz `session_id`; o `init` já traz o da sessão (no fork, o novo). O evento `result` traz `result`, `total_cost_usd`, `usage`, `modelUsage`, `num_turns`, `permission_denials`, `terminal_reason` e `credential_expires_at`. Resume mantém o id; fork gera outro e lembra o histórico.                                                            | Pegar o `session_id` do `init` (disponível antes do fim) e custo/resultado do `result`.                                                                                                                                      |
+| 3   | `--mcp-config` com o mesmo nome `crafytask` do registro do usuário                   | O arquivo do passo vence: o servidor aparece com `source: "dynamic"` e o registro do usuário some. Sem `--strict-mcp-config` continuam os MCP de plugins e os conectores do claude.ai.                                                                                                                                                                                  | Usar `--mcp-config` **com** `--strict-mcp-config`: o passo só enxerga o MCP do passo.                                                                                                                                        |
+| 4   | `--allowedTools` / `--disallowedTools` no `--resume`                                 | Funciona. Resume com `--disallowedTools` tirou uma tool liberada na chamada anterior; fork com `--allowedTools` liberou de novo.                                                                                                                                                                                                                                        | Passar as restrições em toda chamada, inclusive no resume.                                                                                                                                                                   |
+| 5   | `MCP_TOOL_TIMEOUT` segura tool MCP HTTP longa                                        | Só em parte. `MCP_TOOL_TIMEOUT=5000` corta em 5 s, mas há um segundo limite, de **ociosidade**: 300 s sem resposta nem progresso aborta a tool, com ou sem `MCP_TOOL_TIMEOUT=900000`.                                                                                                                                                                                   | `timeout` por servidor no arquivo do passo **e** progresso na `delegate_to_member` (seção abaixo). Delegação síncrona continua de pé; plano B assíncrono não é preciso.                                                      |
+| 6   | `--agents` + `--agent`, `--plugin-dir`, `--append-system-prompt`, `--max-budget-usd` | Todos funcionam. A skill do plugin aparece como `<plugin>:<skill>` (precisa de `.claude-plugin/plugin.json` com `name`). O `init` não diz qual agente está ativo. O teto de gasto é conferido **depois** do turno: o turno termina, passa do teto, e sai `subtype: "error_max_budget_usd"`, `is_error: true`, `terminal_reason: "budget_exhausted"`, código de saída 1. | Teto é aproximado: a soma de uma run pode passar do limite em até um turno. Para a delegação, repassar ao filho só o que sobra e tratar `error_max_budget_usd` como "parar com o que tem".                                   |
+| 7   | Achar o binário sem shell                                                            | `env -i which claude` não acha nada (o PATH de um app aberto pelo atalho não tem `~/.local/bin`). `~/.local/bin/claude` (link para `~/.local/share/claude/versions/<versão>`) roda com o ambiente mínimo, só `HOME`, e autentica.                                                                                                                                       | Ordem: caminho configurado pelo usuário → `~/.local/bin/claude` → busca no `PATH`. Não passar por shell.                                                                                                                     |
+| 8   | Erro de login expirado                                                               | Código de saída 1, evento `assistant` sintético (`model: "<synthetic>"`, `error: "authentication_failed"`) e `result` com `is_error: true` mas `subtype: "success"`, `terminal_reason: "api_error"`, custo 0. Texto: `Failed to authenticate: OAuth session expired and could not be refreshed` (vencido) ou `Not logged in · Please run /login` (sem login).           | Detectar por `assistant.error === "authentication_failed"` e mostrar erro de login no nó, não falha genérica. Validade: `credential_expires_at` no `result` e `claude auth status` (JSON com `loggedIn` e `loginExpiresAt`). |
+
+Nunca usar `subtype` sozinho para decidir sucesso: o erro de login vem com `subtype: "success"`.
+Sucesso é `is_error === false`.
+
+## Agente e identidade no resume
+
+O teste do plano mostrou que `--agent` diferente no `--resume` é ignorado. A causa é o
+`--system-prompt-snapshot`, ligado por padrão: o system prompt da primeira chamada (com agente e
+`--append-system-prompt`) é gravado e reenviado igual em todo resume. Com
+`--system-prompt-snapshot off` no resume, o agente novo **e** a identidade nova valem (teste com
+controle: `on` manteve agente e cargo antigos; `off` trocou os dois). A conversa continua lembrada.
+
+Decisão: quando o nó usa agente ou identidade diferente da sessão que ele continua, o runner passa
+`--system-prompt-snapshot off` naquela chamada. Isso substitui a ideia de injetar as instruções do
+agente no prompt do passo. Mesmo agente e mesma identidade: só `--resume`, que aproveita o cache.
+
+## MCP_TOOL_TIMEOUT e a delegação
+
+Teste com um servidor MCP HTTP igual ao embutido (stateless, `StreamableHTTPServerTransport`) e
+uma tool que espera 330 s:
+
+| Configuração                                        | Resultado                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `MCP_TOOL_TIMEOUT=5000`, tool de 15 s               | Corta em 5 s: `tool "espera" timed out after 5s`.                                      |
+| `MCP_TOOL_TIMEOUT=900000`, tool de 330 s            | Corta em 300 s: `sent no response or progress for 300s; aborting`.                     |
+| Sem variável, tool de 330 s                         | Igual: corta em 300 s por ociosidade.                                                  |
+| `"timeout": 400000` no servidor do `--mcp-config`   | Passa: a tool devolve depois de 330 s.                                                 |
+| Tool que manda `notifications/progress` a cada 60 s | Passa: o Claude Code envia `progressToken` em `_meta` e o progresso zera a ociosidade. |
+
+A mensagem do erro cita também `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT` (global; `0` desliga). Quando o
+cliente desiste, o servidor vê o `close` da resposta HTTP: dá para cancelar o subordinado em vez de
+deixá-lo rodando à toa.
+
+Decisão:
+
+- O arquivo `--mcp-config` do passo põe `"timeout"` no servidor `crafytask` (o tempo que ainda
+  resta da run, com um teto) e o runner passa `MCP_TOOL_TIMEOUT` com o mesmo valor.
+- `delegate_to_member` manda `notifications/progress` enquanto o subordinado trabalha (por exemplo,
+  a cada evento do stream dele ou a cada minuto), quando a chamada traz `progressToken`.
+- Se a resposta HTTP da tool fechar antes do fim, o servidor cancela o passo filho.
+
+## Configuração do usuário
+
+Sem `--setting-sources`, o passo carrega hooks, plugins, skills e o `CLAUDE.md` do usuário (o custo
+de um "OK" subiu de US$ 0,0017 para US$ 0,0078 no teste). `--setting-sources ""` tira tudo isso,
+inclusive os MCP de escopo do usuário. `--bare` não serve: só aceita `ANTHROPIC_API_KEY`, e o login
+do usuário é OAuth.
+
+Decisão: o runner herda a configuração do usuário por padrão (os agentes e skills instalados dele
+fazem parte do produto) e isola o MCP com `--strict-mcp-config`. Isolar o resto fica para quando
+houver pedido.
+
+## Fixtures
+
+`src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`
+(com `--disallowedTools`), `fork`, `resume-troca-agente` (`--system-prompt-snapshot off`),
+`erro-orcamento`, `erro-login` e `linha-nao-json`. Caminhos trocados por `/work/spike` e
+`/home/user`; no `init`, as listas de plugins, skills, agentes e MCP foram reduzidas ao que é
+embutido ou do teste.
+
+## Consequências
+
+- `claudeArgs` (W05) monta a linha acima; `claudeStream` lê o JSON linha a linha e decide sucesso
+  por `is_error`, login por `assistant.error`, orçamento por `subtype`.
+- O runner fecha stdin, não usa shell e acha o binário pela ordem do ponto 7.
+- A tela do nó não precisa mais do aviso "agente diferente na mesma sessão: instruções vão no
+  prompt".
