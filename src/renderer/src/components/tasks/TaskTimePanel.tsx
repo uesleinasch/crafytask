@@ -3,9 +3,10 @@ import {
   App,
   Button,
   Col,
+  Divider,
   Flex,
   Input,
-  List,
+  Listy,
   Popconfirm,
   Progress,
   Row,
@@ -19,6 +20,7 @@ import { History, Pencil, PencilLine, Trash2 } from 'lucide-react'
 import type { Task, TimeEntry } from '@shared/types'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
+import { smallListyProps } from '@renderer/components/shell/listy'
 import { formatDate, formatDateTime, formatTime, parseTimeInput } from '@renderer/lib/utils'
 import { formatShortDuration } from './taskTableFormat'
 import { sessionClock, sessionRange } from './sessionEdit'
@@ -171,22 +173,30 @@ export function TaskTimePanel({
       </Row>
 
       <Section icon={History} title="Sessões" extra={timeEntries.length}>
-        <List
-          size="small"
-          dataSource={sessions}
-          locale={{ emptyText: 'Nenhuma sessão registrada' }}
-          renderItem={(entry) =>
-            entry.end_time === null ? (
-              <List.Item key={entry.id}>
+        {sessions.length === 0 ? (
+          <div
+            style={{
+              padding: token.padding,
+              color: token.colorTextDisabled,
+              textAlign: 'center'
+            }}
+          >
+            Nenhuma sessão registrada
+          </div>
+        ) : (
+          <Listy
+            items={sessions}
+            rowKey="id"
+            {...smallListyProps(token)}
+            itemRender={(entry) =>
+              entry.end_time === null ? (
                 <Flex align="center" gap={8} style={{ width: '100%' }}>
                   <LiveDot label="Sessão em andamento" />
                   <span style={mono}>{formatDateTime(entry.start_time)} – agora</span>
                   <span style={{ flex: 1 }} />
                   <span style={mono}>+{formatTime(Math.max(0, displaySeconds - closedTotal))}</span>
                 </Flex>
-              </List.Item>
-            ) : editing === entry.id ? (
-              <List.Item key={entry.id}>
+              ) : editing === entry.id ? (
                 <Flex align="center" gap={6} wrap="wrap" style={{ width: '100%' }}>
                   <span style={mono}>{formatDate(entry.start_time)}</span>
                   <Input
@@ -217,57 +227,62 @@ export function TaskTimePanel({
                     Cancelar
                   </Button>
                 </Flex>
-              </List.Item>
-            ) : (
-              <List.Item
-                key={entry.id}
-                actions={[
-                  <Tooltip key="edit" title="Editar início e fim">
-                    <Button
-                      size="small"
-                      type="text"
-                      aria-label="Editar sessão"
-                      icon={<Pencil {...ICON} />}
-                      onClick={() => {
-                        setEditing(entry.id)
-                        setDraft({
-                          start: sessionClock(entry.start_time),
-                          end: sessionClock(entry.end_time as string)
-                        })
-                      }}
-                    />
-                  </Tooltip>,
-                  <Popconfirm
-                    key="delete"
-                    title="Excluir esta sessão?"
-                    description="O tempo dela sai do total. Se ela já foi enviada ao Jira e o worklog está ligado, o worklog também é apagado."
-                    okText="Excluir"
-                    okButtonProps={{ danger: true }}
-                    cancelText="Cancelar"
-                    onConfirm={() => deleteSession(entry.id)}
+              ) : (
+                <>
+                  <Flex align="center" gap={8} style={{ flex: 1, minWidth: 0 }}>
+                    <span style={mono}>
+                      {formatDateTime(entry.start_time)} –{' '}
+                      {endLabel(entry.start_time, entry.end_time as string)}
+                    </span>
+                    <span style={{ flex: 1 }} />
+                    <span style={mono}>+{formatTime(entry.duration_seconds ?? 0)}</span>
+                  </Flex>
+                  <Flex
+                    align="center"
+                    style={{
+                      flex: 'none',
+                      marginInlineStart: token.marginXXL,
+                      paddingInlineEnd: token.paddingXS
+                    }}
                   >
-                    <Button
-                      size="small"
-                      type="text"
-                      danger
-                      aria-label="Excluir sessão"
-                      icon={<Trash2 {...ICON} />}
-                    />
-                  </Popconfirm>
-                ]}
-              >
-                <Flex align="center" gap={8} style={{ width: '100%' }}>
-                  <span style={mono}>
-                    {formatDateTime(entry.start_time)} –{' '}
-                    {endLabel(entry.start_time, entry.end_time as string)}
-                  </span>
-                  <span style={{ flex: 1 }} />
-                  <span style={mono}>+{formatTime(entry.duration_seconds ?? 0)}</span>
-                </Flex>
-              </List.Item>
-            )
-          }
-        />
+                    <Tooltip title="Editar início e fim">
+                      <Button
+                        size="small"
+                        type="text"
+                        aria-label="Editar sessão"
+                        icon={<Pencil {...ICON} />}
+                        onClick={() => {
+                          setEditing(entry.id)
+                          setDraft({
+                            start: sessionClock(entry.start_time),
+                            end: sessionClock(entry.end_time as string)
+                          })
+                        }}
+                      />
+                    </Tooltip>
+                    <Divider vertical />
+                    <Popconfirm
+                      title="Excluir esta sessão?"
+                      description="O tempo dela sai do total. Se ela já foi enviada ao Jira e o worklog está ligado, o worklog também é apagado."
+                      okText="Excluir"
+                      okButtonProps={{ danger: true }}
+                      cancelText="Cancelar"
+                      onConfirm={() => deleteSession(entry.id)}
+                    >
+                      <Button
+                        size="small"
+                        type="text"
+                        danger
+                        aria-label="Excluir sessão"
+                        icon={<Trash2 {...ICON} />}
+                      />
+                    </Popconfirm>
+                  </Flex>
+                </>
+              )
+            }
+          />
+        )}
       </Section>
 
       <Section icon={PencilLine} title="Ajustes de tempo">

@@ -5,9 +5,10 @@ import {
   App,
   Button,
   Checkbox,
+  Empty,
   Flex,
   Input,
-  List,
+  Listy,
   Progress,
   Select,
   Space,
@@ -403,12 +404,15 @@ function JiraChildIssues({
               Não foi possível consultar o Jira ({result.remoteError}). Mostrando só as importadas.
             </Typography.Text>
           )}
-          <List
-            size="small"
-            split={false}
-            dataSource={result.children}
-            renderItem={(child) => (
-              <List.Item key={child.key} style={{ padding: '4px 0' }}>
+          {result.children.length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ) : (
+            <Listy
+              items={result.children}
+              rowKey="key"
+              rowHoverable={false}
+              styles={{ item: { padding: '4px 0', borderBottom: 'none' } }}
+              itemRender={(child) => (
                 <Flex gap={6} align="center" style={{ width: '100%', minWidth: 0 }}>
                   {child.issueType && (
                     <Tag variant="filled" style={{ margin: 0, flex: 'none' }}>
@@ -438,9 +442,9 @@ function JiraChildIssues({
                     </Typography.Text>
                   )}
                 </Flex>
-              </List.Item>
-            )}
-          />
+              )}
+            />
+          )}
         </>
       )}
     </Section>

@@ -58,6 +58,7 @@ o antd está no guia de design, §10.
 | `RunningTimersPill` | tempo do timer mais recente, contador e popover com todos | `ShellHeader` |
 | `StatusBar` | faixa de 28px com Notion, Google Calendar, Jira e MCP (regras em `integrationStatus.ts`) | `AppShell` |
 | `CommandPalette` | paleta `Ctrl+K`: ações, telas, tarefas, projetos e páginas (`paletteCommands.ts`) | `AppShell` |
+| `smallListyProps` (`listy.ts`) | props do `Listy` no lugar do antigo `List size="small"` (depreciado no antd 6.6): item 8/16px, linha entre itens e não depois do último, sem hover | sessões do painel de tempo, lista do Hoje |
 | `PageContainer` | margens e largura máxima (1480px) da página; `fullWidth` e `padBlock` | todas as telas da sidebar e os detalhes |
 | `RegionBoundary` | isola uma região: `Result` "Esta área falhou", Tentar de novo, Copiar detalhes | raiz, shell, rota, editores, terminal, dashboard, revisão, calendário, cadernos, Configurações |
 | `SectionHeader`, `Section`, `Field` | rótulo de seção 11/600 em maiúsculas com linha até o fim e número em mono; `Section` junta cabeçalho e conteúdo; `Field` é a grade rótulo (92px) + valor | inspetor da tarefa, dashboard, revisão, Campos do Jira, Arquivo, novo bloco |
