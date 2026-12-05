@@ -1795,14 +1795,54 @@ button.ct-health:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 12px 16px 16px;
+  padding: 16px 24px;
   min-height: 0;
+}
+
+.ct-wf-editor.narrow {
+  padding: 12px;
 }
 
 .ct-wf-head {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-bg-container);
+}
+
+.ct-wf-live {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ant-color-success);
+}
+
+.ct-wf-empty,
+.ct-wf-tip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  color: var(--ant-color-text-tertiary);
+}
+
+.ct-wf-empty {
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.ct-wf-tip {
+  top: 10px;
+  left: 12px;
+  font-size: 12px;
 }
 
 .ct-wf-team {
@@ -1844,8 +1884,12 @@ button.ct-health:focus-visible {
   min-height: 44px;
   padding: 0 14px;
   border-bottom: 1px solid var(--ant-color-border-secondary);
-  color: var(--ant-color-text-tertiary);
   font-weight: 600;
+}
+
+.ct-wf-panel-head > svg {
+  flex: none;
+  color: var(--ant-color-text-tertiary);
 }
 
 .ct-wf-panel-body {
@@ -1991,8 +2035,8 @@ button.ct-health:focus-visible {
   gap: 4px;
   height: 22px;
   padding: 0 8px;
-  border: 1px solid var(--ant-color-border-secondary);
-  border-radius: 11px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius-sm);
   background: var(--ant-color-bg-elevated);
   color: var(--ant-color-text-secondary);
   font: inherit;
@@ -2054,12 +2098,16 @@ button.ct-health:focus-visible {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   height: 28px;
-  padding: 0 12px;
-  border-top: 1px solid var(--ant-color-border-secondary);
+  padding: 0 16px 0 12px;
   color: var(--ant-color-text-secondary);
   font-size: 12px;
+}
+
+.ct-wf-out + .ct-wf-out {
+  margin-bottom: 6px;
 }
 
 .ct-wf-node-body {
@@ -2128,11 +2176,6 @@ button.ct-health:focus-visible {
 
 .ct-wf-tag-text {
   max-width: 180px;
-}
-
-.ct-wf-prompt.ant-typography {
-  color: var(--ant-color-text-secondary);
-  font-size: 12px;
 }
 
 .ct-wf-skill-tag {

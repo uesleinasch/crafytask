@@ -127,6 +127,7 @@ export function WfOptions({
   onChange: (patch: WorkflowPatch) => void
 }): React.JSX.Element {
   const { modal } = App.useApp()
+  const { token } = theme.useToken()
   const team = teams.find((t) => t.id === wf.team_id)
   const project = projects.find((p) => p.id === wf.project_id)
   const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
@@ -140,7 +141,13 @@ export function WfOptions({
     modal.confirm({
       title: 'Dar acesso total a este workflow?',
       icon: (
-        <ShieldAlert size={22} strokeWidth={1.75} aria-hidden style={{ marginInlineEnd: 12 }} />
+        <ShieldAlert
+          size={22}
+          strokeWidth={1.75}
+          aria-hidden
+          color={token.colorWarning}
+          style={{ marginInlineEnd: 12 }}
+        />
       ),
       content:
         'O Claude Code passa a rodar com --dangerously-skip-permissions: pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Cada execução ainda pede sua confirmação.',
@@ -253,7 +260,7 @@ export function WfOptions({
               <F label="Tempo limite por passo">
                 <InputNumber
                   min={1}
-                  max={1440}
+                  max={240}
                   value={Math.round(wf.step_timeout_seconds / 60)}
                   suffix="min"
                   style={{ width: 150 }}
@@ -335,6 +342,8 @@ export function ProblemsButton({
                   {...ICON}
                   color={token.colorError}
                   style={{ flex: 'none', marginTop: 3 }}
+                  aria-hidden={false}
+                  role="img"
                   aria-label="Erro"
                 />
               ) : (
@@ -342,6 +351,8 @@ export function ProblemsButton({
                   {...ICON}
                   color={token.colorWarning}
                   style={{ flex: 'none', marginTop: 3 }}
+                  aria-hidden={false}
+                  role="img"
                   aria-label="Aviso"
                 />
               )}

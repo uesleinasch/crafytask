@@ -65,7 +65,11 @@ export function WfPalette({
           item: { kind: 'member', id: m.id },
           icon: m.reports_to_member_id === null ? Crown : UserRound,
           title: m.role,
-          sub: agents.find((a) => a.id === m.agent_id)?.name ?? 'sem agente'
+          sub:
+            (agents.find((a) => a.id === m.agent_id)?.name ?? 'sem agente') +
+            (m.can_delegate && members.some((x) => x.reports_to_member_id === m.id)
+              ? ' · delega'
+              : '')
         }))
     ],
     [

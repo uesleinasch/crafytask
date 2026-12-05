@@ -16,6 +16,7 @@ import {
 } from 'antd'
 import {
   ArrowRight,
+  Bot,
   Braces,
   Check,
   CircleCheck,
@@ -53,7 +54,7 @@ import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { catalogRoute } from './catalog'
 import { NODE_ICONS } from './workflowIcons'
-import { workflowTriggers } from './workflowCentral'
+import { formatUsd, workflowTriggers } from './workflowCentral'
 import type { WfView } from './WfNode'
 import {
   CONDITION_RULES,
@@ -129,13 +130,13 @@ function Summary({
 }: Pick<WfPropsProps, 'view' | 'projects' | 'onOptions'>): React.JSX.Element {
   const { workflow: wf, team } = view
   const project = projects.find((p) => p.id === wf.project_id)
-  const dir = wf.working_dir
-    ? wf.working_dir
+  const [dir, from] = wf.working_dir
+    ? [wf.working_dir, '']
     : project?.working_dir
-      ? `${project.working_dir} · do projeto`
+      ? [project.working_dir, 'do projeto']
       : team?.working_dir
-        ? `${team.working_dir} · do time`
-        : '~ · padrão'
+        ? [team.working_dir, 'do time']
+        : ['~', 'padrão']
   const model =
     wf.default_model ??
     (team?.default_model ? `${team.default_model} · do time` : 'padrão do Claude Code')
@@ -146,16 +147,27 @@ function Summary({
       <div className="ct-wf-panel-body">
         <Flex vertical gap={18}>
           <Section icon={SlidersHorizontal} title="Resumo">
-            <Field label="Time">{team?.name ?? 'Global'}</Field>
+            <Field label="Time">
+              <Typography.Text ellipsis={{ tooltip: team?.name }}>
+                {team?.name ?? 'Global'}
+              </Typography.Text>
+            </Field>
             <Field label="Projeto">
               <Typography.Text ellipsis={{ tooltip: project?.name }}>
                 {project?.name ?? 'Sem projeto'}
               </Typography.Text>
             </Field>
             <Field label="Pasta">
-              <Typography.Text ellipsis={{ tooltip: dir }} className="ct-wf-mono">
-                {dir}
-              </Typography.Text>
+              <Flex gap={6} align="baseline" style={{ minWidth: 0 }}>
+                <Typography.Text ellipsis={{ tooltip: dir }} className="ct-wf-mono">
+                  {dir}
+                </Typography.Text>
+                {from && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12, flex: 'none' }}>
+                    {from}
+                  </Typography.Text>
+                )}
+              </Flex>
             </Field>
             <Field label="Modelo">
               <Typography.Text ellipsis={{ tooltip: model }} className="ct-wf-mono">
@@ -597,9 +609,21 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
         {member && (
           <div className="ct-wf-box">
             <Field label="Agente">
-              <Typography.Text ellipsis={{ tooltip: agent?.name }}>
-                {agent?.name ?? 'Sem agente'}
-              </Typography.Text>
+              {agent ? (
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<Bot {...ICON} />}
+                  style={{ paddingInline: 0, maxWidth: '100%' }}
+                  onClick={() => open(catalogRoute('agents', agent))}
+                >
+                  <Typography.Text ellipsis={{ tooltip: agent.name }} style={{ color: 'inherit' }}>
+                    {agent.name}
+                  </Typography.Text>
+                </Button>
+              ) : (
+                <Typography.Text type="secondary">Sem agente</Typography.Text>
+              )}
             </Field>
             <Field label="Reporta a">
               {chief ? (
@@ -619,6 +643,14 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
                 <Typography.Text type="secondary">Não delega</Typography.Text>
               )}
             </Field>
+            {member.can_delegate && below.length > 0 && team && (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Limites do time: até {team.max_delegation_depth} níveis,{' '}
+                {team.max_delegations_per_run} delegações e{' '}
+                {team.run_budget_usd > 0 ? formatUsd(team.run_budget_usd) : 'sem teto'} por
+                execução.
+              </Typography.Text>
+            )}
           </div>
         )}
         {title}
@@ -730,7 +762,12 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
                       style={{ paddingInline: 0 }}
                       onClick={() => select({ kind: 'node', id: to.id })}
                     >
-                      {nodeTitle(to)}
+                      <Typography.Text
+                        ellipsis={{ tooltip: nodeTitle(to) }}
+                        style={{ color: 'inherit', maxWidth: 180 }}
+                      >
+                        {nodeTitle(to)}
+                      </Typography.Text>
                     </Button>
                   ) : (
                     <Typography.Text type="danger" style={{ fontSize: 13 }}>

@@ -156,7 +156,7 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
         />
       )
   }
-  if (node.type === 'agente') {
+  if (node.type === 'agente' || node.type === 'membro') {
     const chips = [
       ...(agent?.skill_ids ?? []).map((id) => ({ id, extra: false })),
       ...(node.skill_ids ?? []).map((id) => ({ id, extra: true }))
@@ -186,8 +186,8 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
       'pr',
       <Typography.Paragraph
         ellipsis={{ rows: 2, tooltip: node.prompt }}
-        className="ct-wf-prompt"
-        style={{ margin: 0 }}
+        type="secondary"
+        style={{ margin: 0, fontSize: 12 }}
       >
         {node.prompt?.trim() || 'Sem prompt'}
       </Typography.Paragraph>

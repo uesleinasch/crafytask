@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import {
   Background,
   BackgroundVariant,
   BaseEdge,
+  ControlButton,
   Controls,
   EdgeLabelRenderer,
   MiniMap,
@@ -25,10 +27,12 @@ import {
   type EdgeProps,
   type Node,
   type NodeChangeset,
-  type NodeProps
+  type NodeProps,
+  type ReactFlowInstance
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Check, Repeat, X } from 'lucide-react'
+import { Tooltip } from 'antd'
+import { Check, Maximize, MousePointerClick, Repeat, X, ZoomIn, ZoomOut } from 'lucide-react'
 import type { WorkflowBranch, WorkflowGraph, WorkflowNode } from '@shared/types'
 import type { Connection } from '@shared/workflowGraph'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
@@ -135,6 +139,22 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
   )
 }
 
+const CONTROLS = [
+  {
+    key: 'in',
+    icon: ZoomIn,
+    tip: 'Aproximar (Ctrl + roda)',
+    run: (f: ReactFlowInstance) => f.zoomIn()
+  },
+  { key: 'out', icon: ZoomOut, tip: 'Afastar', run: (f: ReactFlowInstance) => f.zoomOut() },
+  {
+    key: 'fit',
+    icon: Maximize,
+    tip: 'Ajustar à tela',
+    run: (f: ReactFlowInstance) => f.fitView({ maxZoom: 1, padding: 0.15, duration: 200 })
+  }
+]
+
 const NODE_TYPES = { wf: WfFlowNode }
 const EDGE_TYPES = { wf: WfFlowEdge }
 
@@ -157,6 +177,7 @@ export interface WfCanvasProps {
   isValidConnection?: (connection: Connection) => boolean
   onDropItem?: (data: string, at: { x: number; y: number }, nodeId: string | null) => void
   apiRef?: RefObject<WfCanvasApi | null>
+  emptyHint?: string
 }
 
 export function WfCanvas(props: WfCanvasProps): React.JSX.Element {
@@ -179,11 +200,20 @@ function CanvasInner({
   onConnect,
   isValidConnection,
   onDropItem,
-  apiRef
+  apiRef,
+  emptyHint
 }: WfCanvasProps): React.JSX.Element {
   const { mode } = useThemeSettings()
   const flow = useReactFlow()
   const wrapper = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const el = wrapper.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   const [sizes, setSizes] = useState(new Map<string, { width: number; height: number }>())
 
   if (apiRef) {
@@ -331,9 +361,38 @@ function CanvasInner({
           proOptions={{ hideAttribution: true }}
         >
           <Background variant={BackgroundVariant.Dots} gap={GRID} size={1} />
-          <Controls position="bottom-left" showInteractive={!readOnly} />
-          <MiniMap position="bottom-right" pannable zoomable style={{ width: 168, height: 104 }} />
+          <Controls
+            position="bottom-left"
+            showZoom={false}
+            showFitView={false}
+            showInteractive={false}
+          >
+            {CONTROLS.map(({ key, icon: Icon, tip, run }) => (
+              <Tooltip key={key} title={tip} placement="right">
+                <ControlButton aria-label={tip} onClick={() => run(flow)}>
+                  <Icon size={14} strokeWidth={1.75} aria-hidden />
+                </ControlButton>
+              </Tooltip>
+            ))}
+          </Controls>
+          {width > 560 && (
+            <MiniMap
+              position="bottom-right"
+              pannable
+              zoomable
+              style={{ width: 168, height: 104 }}
+            />
+          )}
         </ReactFlow>
+        {!readOnly && emptyHint && graph.nodes.length <= 1 && (
+          <div className="ct-wf-empty">
+            <MousePointerClick size={16} strokeWidth={1.75} aria-hidden />
+            {emptyHint}
+          </div>
+        )}
+        {!readOnly && (
+          <div className="ct-wf-tip">Arraste o fundo para mover · roda do mouse para zoom</div>
+        )}
       </div>
     </CanvasContext.Provider>
   )

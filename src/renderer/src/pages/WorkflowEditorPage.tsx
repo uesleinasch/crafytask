@@ -174,6 +174,7 @@ function WorkflowEditor({
   const [active, setActive] = useState<WorkflowRunSummary | null>(null)
   const claude = useClaudeStatus()
   const canvas = useRef<WfCanvasApi | null>(null)
+  const editor = useRef<HTMLDivElement>(null)
   const latest = useRef(wf)
   const dirty = useRef(false)
   latest.current = wf
@@ -378,7 +379,7 @@ function WorkflowEditor({
       }
       const el = e.target as HTMLElement
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable
-      if (typing || el.closest('.ant-modal, .ant-drawer, .ant-popover')) return
+      if (typing || !(el === document.body || editor.current?.contains(el))) return
       if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection.current) {
         e.preventDefault()
         keys.current.remove()
@@ -399,24 +400,28 @@ function WorkflowEditor({
   const activeState = active ? RUN_STATES[active.status] : null
 
   const palette = (
-    <WfPalette
-      team={team}
-      agents={agents}
-      skills={skills}
-      members={members}
-      onAdd={(item) => addItem(item)}
-    />
+    <RegionBoundary region="paleta" resetKeys={[wf.id]}>
+      <WfPalette
+        team={team}
+        agents={agents}
+        skills={skills}
+        members={members}
+        onAdd={(item) => addItem(item)}
+      />
+    </RegionBoundary>
   )
   const properties = (
-    <WfProps
-      view={view}
-      projects={projects}
-      selection={selection}
-      onGraph={setGraph}
-      onSelect={setSelection}
-      onRemove={remove}
-      onOptions={() => setOptionsOpen(true)}
-    />
+    <RegionBoundary region="propriedades" resetKeys={[selection?.id]}>
+      <WfProps
+        view={view}
+        projects={projects}
+        selection={selection}
+        onGraph={setGraph}
+        onSelect={setSelection}
+        onRemove={remove}
+        onOptions={() => setOptionsOpen(true)}
+      />
+    </RegionBoundary>
   )
   const canvasRegion = (
     <RegionBoundary region="canvas do workflow" resetKeys={[wf.id]}>
@@ -432,12 +437,13 @@ function WorkflowEditor({
         isValidConnection={(c) => canConnect(wf.graph, c).ok}
         onDropItem={onDropItem}
         apiRef={canvas}
+        emptyHint="Arraste um nó da paleta para o canvas e ligue o Início a ele"
       />
     </RegionBoundary>
   )
 
   return (
-    <div className="ct-wf-editor h-full">
+    <div ref={editor} className={`ct-wf-editor h-full${screens.md ? '' : ' narrow'}`}>
       <div className="ct-wf-head">
         <Flex align="center" gap={4} style={{ minWidth: 0 }}>
           <Button
@@ -476,7 +482,7 @@ function WorkflowEditor({
               onChange={(e) => change({ name: e.target.value })}
               onPressEnter={(e) => e.currentTarget.blur()}
               style={inlineEditStyle({
-                fontSize: 20,
+                fontSize: 16,
                 fontWeight: 600,
                 flex: '0 1 420px',
                 minWidth: 120
@@ -500,7 +506,13 @@ function WorkflowEditor({
                 <Button
                   size="small"
                   shape="round"
-                  icon={<activeState.icon {...ICON} />}
+                  icon={
+                    active.status === 'rodando' ? (
+                      <span className="ct-wf-live ct-live" aria-hidden />
+                    ) : (
+                      <activeState.icon {...ICON} />
+                    )
+                  }
                   onClick={() => void navigate(`/workflows/runs/${active.id}`)}
                 >
                   <span className="ct-wf-mono">#{active.id}</span> {activeState.label.toLowerCase()}
