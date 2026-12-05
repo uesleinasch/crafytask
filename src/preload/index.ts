@@ -100,6 +100,11 @@ import type {
   TeamMember,
   TeamOrgMemberInput,
   TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamEntryWorkflowInput,
+  TeamQueueCount,
+  TeamQueueRun,
+  TaskTeamState,
   TeamSummary,
   WorkflowUsage,
   CreateTeamInput,
@@ -198,6 +203,20 @@ const api = {
   saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]): Promise<TeamOrgSaved> =>
     ipcRenderer.invoke('member:saveOrg', teamId, members),
   memberUsage: (id: number): Promise<WorkflowUsage[]> => ipcRenderer.invoke('member:usage', id),
+  listTeamEntry: (teamId: number): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('teamEntry:list', teamId),
+  setTeamEntry: (teamId: number, entries: TeamEntryWorkflowInput[]): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('teamEntry:set', teamId, entries),
+  teamIntakePreview: (teamId: number): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('team:intakePreview', teamId),
+  teamQueue: (teamId: number): Promise<TeamQueueRun[]> => ipcRenderer.invoke('team:queue', teamId),
+  teamQueueCounts: (): Promise<TeamQueueCount[]> => ipcRenderer.invoke('team:queueCounts'),
+  cancelTeamQueue: (teamId: number, taskId?: number): Promise<number> =>
+    ipcRenderer.invoke('team:cancelQueue', teamId, taskId),
+  taskTeamState: (taskId: number): Promise<TaskTeamState | null> =>
+    ipcRenderer.invoke('team:taskState', taskId),
+  resendToTeam: (taskId: number): Promise<TaskTeamState> =>
+    ipcRenderer.invoke('team:resend', taskId),
   listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
   getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
   getWorkflowEditorContext: (): Promise<WorkflowEditorContext> =>

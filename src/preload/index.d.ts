@@ -99,6 +99,11 @@ import type {
   TeamMember,
   TeamOrgMemberInput,
   TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamEntryWorkflowInput,
+  TeamQueueCount,
+  TeamQueueRun,
+  TaskTeamState,
   TeamSummary,
   WorkflowUsage,
   CreateTeamInput,
@@ -174,6 +179,14 @@ interface API {
   listMembers: (teamId: number) => Promise<TeamMember[]>
   saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]) => Promise<TeamOrgSaved>
   memberUsage: (id: number) => Promise<WorkflowUsage[]>
+  listTeamEntry: (teamId: number) => Promise<TeamEntryWorkflow[]>
+  setTeamEntry: (teamId: number, entries: TeamEntryWorkflowInput[]) => Promise<TeamEntryWorkflow[]>
+  teamIntakePreview: (teamId: number) => Promise<TeamEntryWorkflow[]>
+  teamQueue: (teamId: number) => Promise<TeamQueueRun[]>
+  teamQueueCounts: () => Promise<TeamQueueCount[]>
+  cancelTeamQueue: (teamId: number, taskId?: number) => Promise<number>
+  taskTeamState: (taskId: number) => Promise<TaskTeamState | null>
+  resendToTeam: (taskId: number) => Promise<TaskTeamState>
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
   getWorkflowEditorContext: () => Promise<WorkflowEditorContext>

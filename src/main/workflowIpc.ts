@@ -25,6 +25,18 @@ export function registerWorkflowIpc(): void {
     ws.saveTeamOrg(teamId, members)
   )
   ipcMain.handle('member:usage', (_, id: unknown) => ws.memberUsage(id))
+  ipcMain.handle('teamEntry:list', (_, teamId: unknown) => ws.listEntryWorkflows(teamId))
+  ipcMain.handle('teamEntry:set', (_, teamId: unknown, entries: unknown) =>
+    ws.setEntryWorkflows(teamId, entries)
+  )
+  ipcMain.handle('team:intakePreview', (_, teamId: unknown) => ws.intakePreview(teamId))
+  ipcMain.handle('team:queue', (_, teamId: unknown) => ws.teamQueue(teamId))
+  ipcMain.handle('team:queueCounts', () => ws.teamQueueCounts())
+  ipcMain.handle('team:cancelQueue', (_, teamId: unknown, taskId?: unknown) =>
+    ws.cancelTeamQueue(teamId, taskId)
+  )
+  ipcMain.handle('team:taskState', (_, taskId: unknown) => ws.taskTeamState(taskId))
+  ipcMain.handle('team:resend', (_, taskId: unknown) => ws.resendToTeam(taskId, 'app'))
 
   ipcMain.handle('workflow:list', () => ws.listWorkflows())
   ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))
