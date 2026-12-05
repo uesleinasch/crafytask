@@ -58,6 +58,7 @@ import {
   chainPrevious,
   closeInterruptedRuns,
   followIntake,
+  followQueueCancel,
   type IntakeEffects
 } from './teamIntake'
 import { getTeam, listMembers } from './teamQueries'
@@ -84,7 +85,9 @@ import {
   loginShellPathCommand,
   orphanStepGroups,
   runWorkingDir,
+  resumeRefusal,
   runsToStart,
+  skillPluginDir,
   skillPluginFiles
 } from './workflowRunPlan'
 import { readClaudeBinaryPref } from './workflowPrefsStore'
@@ -240,17 +243,13 @@ function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
   }
 }
 
-function writeSkillPlugin(teamId: number | null): string | null {
+function writeSkillPlugin(teamId: number | null, runId: number): string | null {
   const skills = wq
     .listSkills(workflowDb())
     .filter((s) => s.team_id === null || s.team_id === teamId)
   const files = skillPluginFiles(skills)
   if (files.length === 1) return null
-  const dir = join(
-    app.getPath('userData'),
-    'workflow-plugin',
-    teamId === null ? 'global' : String(teamId)
-  )
+  const dir = skillPluginDir(runsDir(), runId)
   rmSync(dir, { recursive: true, force: true })
   for (const file of files) {
     mkdirSync(dirname(join(dir, file.path)), { recursive: true })
@@ -320,7 +319,7 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
     members,
     binary,
     cwd,
-    pluginDir: writeSkillPlugin(team?.id ?? null),
+    pluginDir: writeSkillPlugin(team?.id ?? null, run.id),
     baseDepth: sub?.baseDepth ?? 0,
     budgetUsd: sub ? sub.budgetUsd : team && team.run_budget_usd > 0 ? team.run_budget_usd : null,
     sub: !!sub
@@ -1066,6 +1065,15 @@ export function enqueueRun(input: CreateWorkflowRunInput): WorkflowRun {
   return wq.getRun(workflowDb(), run.id) ?? run
 }
 
+/** Fila cancelada pelo serviço: o recebimento reage como ao fim de uma run. */
+export function queueCancelled(runIds: number[]): void {
+  try {
+    followQueueCancel(workflowDb(), runIds, intakeEffects())
+  } catch (err) {
+    console.error('[workflows] falha ao seguir o recebimento do time:', err)
+  }
+}
+
 /** Runs que o serviço pôs na fila ou cancelou direto no banco. */
 export function queueChanged(runIds: number[]): void {
   for (const id of runIds) {
@@ -1096,6 +1104,12 @@ export function stopRuns(cancelled: number[], running: number[]): void {
 export function resumeLoop(runId: number, action: ResumeAction): void {
   const entry = live.get(runId)
   if (!entry?.paused) throw new Error('A execução não está pausada.')
+  const refusal = resumeRefusal(
+    wq.listRuns(workflowDb(), { status: ['rodando', 'pausada'] }),
+    runId,
+    action
+  )
+  if (refusal) throw new Error(refusal)
   const { state, opts } = entry.paused
   entry.paused = null
   entry.controller = new AbortController()
@@ -1137,6 +1151,7 @@ function closeInterrupted(status: 'falhou' | 'cancelada'): void {
 /** O estado do motor de uma run pausada vive só na memória: depois de reiniciar, ela falha. */
 export function initWorkflowRunner(mcpSettled: Promise<void>): void {
   killOrphanSteps()
+  rmSync(join(app.getPath('userData'), 'workflow-plugin'), { recursive: true, force: true })
   closeInterrupted('falhou')
   prune()
   pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS)

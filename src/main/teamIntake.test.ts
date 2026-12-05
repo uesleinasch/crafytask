@@ -6,11 +6,14 @@ import {
   BLOCKED_FOR_TEAM,
   CHAIN_BROKEN,
   LEFT_TEAM,
+  QUEUE_CANCELLED,
   assignTeam,
   cancelQueuedRuns,
   chainBroken,
   chainPrevious,
   closeInterruptedRuns,
+  followIntake,
+  followQueueCancel,
   intakeReaction,
   intakeTaskStatus,
   queuedRunIds,
@@ -114,6 +117,23 @@ function run(
     error: null,
     cost_usd: 0
   }
+}
+
+type FakeTask = { id: number; name: string; status: TaskStatus; team_id: number }
+type Calls = { status: [number, TaskStatus][]; history: [number, string][]; notified: number }
+
+function effects(tasks: FakeTask[], notify = true): { fx: IntakeEffects; calls: Calls } {
+  const calls: Calls = { status: [], history: [], notified: 0 }
+  const fx: IntakeEffects = {
+    task: (id) => tasks.find((t) => t.id === id),
+    setStatus: (id, next) => {
+      calls.status.push([id, next])
+      tasks.find((t) => t.id === id)!.status = next
+    },
+    addHistory: (id, summary) => calls.history.push([id, summary]),
+    notify: notify ? () => calls.notified++ : undefined
+  }
+  return { fx, calls }
 }
 
 describe('assignTeam', () => {
@@ -268,23 +288,6 @@ describe('status automático da task', () => {
 })
 
 describe('saída e abertura do app', () => {
-  type FakeTask = { id: number; name: string; status: TaskStatus; team_id: number }
-  type Calls = { status: [number, TaskStatus][]; history: [number, string][]; notified: number }
-
-  function effects(tasks: FakeTask[], notify = true): { fx: IntakeEffects; calls: Calls } {
-    const calls: Calls = { status: [], history: [], notified: 0 }
-    const fx: IntakeEffects = {
-      task: (id) => tasks.find((t) => t.id === id),
-      setStatus: (id, next) => {
-        calls.status.push([id, next])
-        tasks.find((t) => t.id === id)!.status = next
-      },
-      addHistory: (id, summary) => calls.history.push([id, summary]),
-      notify: notify ? () => calls.notified++ : undefined
-    }
-    return { fx, calls }
-  }
-
   it('abertura: a run interrompida falha, a cadeia para e a tarefa vai para aguardando com histórico', () => {
     const team = teamWith('Dev', [
       { name: 'Spec', mode: 'cadeia' },
@@ -388,6 +391,51 @@ describe('fila do time', () => {
 
     expect(again[0].intake_id).not.toBe(first[0].intake_id)
     expect(taskTeamState(db, taskId)?.intake.map((r) => r.id)).toEqual([again[0].id])
+  })
+
+  it('cancelar a fila sem run em curso fecha o recebimento: tarefa em Próximas e aviso', () => {
+    const team = teamWith('Jacto', [
+      { name: 'A1', mode: 'isolado' },
+      { name: 'A2', mode: 'isolado' },
+      { name: 'A3', mode: 'isolado' }
+    ])
+    const runs = assignTeam(db, taskId, null, team).runs
+    updateRun(db, runs[0].id, { status: 'rodando' })
+    updateRun(db, runs[0].id, { status: 'ok' })
+    const { fx, calls } = effects([
+      { id: taskId, name: 'Revisar contrato', status: 'executando', team_id: team }
+    ])
+    followIntake(db, runs[0].id, fx)
+    expect(calls.status).toEqual([])
+
+    const ids = cancelQueuedRuns(
+      db,
+      queuedRunIds(db, { team_id: team, task_id: taskId }),
+      QUEUE_CANCELLED
+    )
+    followQueueCancel(db, ids, fx)
+
+    expect(ids).toEqual([runs[1].id, runs[2].id])
+    expect(calls.status).toEqual([[taskId, 'proximas']])
+    expect(calls.notified).toBe(1)
+    expect(calls.history).toHaveLength(2)
+  })
+
+  it('cancelar a fila com run em curso deixa a tarefa como está', () => {
+    const team = teamWith('Jacto', [
+      { name: 'A1', mode: 'isolado' },
+      { name: 'A2', mode: 'isolado' }
+    ])
+    const runs = assignTeam(db, taskId, null, team).runs
+    updateRun(db, runs[0].id, { status: 'rodando' })
+    const { fx, calls } = effects([
+      { id: taskId, name: 'Revisar contrato', status: 'executando', team_id: team }
+    ])
+
+    followQueueCancel(db, cancelQueuedRuns(db, [runs[1].id], QUEUE_CANCELLED), fx)
+
+    expect(calls.status).toEqual([])
+    expect(calls.notified).toBe(0)
   })
 })
 

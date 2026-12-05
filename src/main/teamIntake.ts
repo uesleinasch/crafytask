@@ -246,6 +246,16 @@ export function followIntake(db: SqliteLike, runId: number, fx: IntakeEffects): 
   return reaction.cancel
 }
 
+/** Depois de cancelar a fila: segue cada recebimento tocado uma vez, pela última run cancelada dele. */
+export function followQueueCancel(db: SqliteLike, runIds: number[], fx: IntakeEffects): number[] {
+  const last = new Map<number, number>()
+  for (const id of runIds) {
+    const intake = getRun(db, id)?.intake_id
+    if (intake != null) last.set(intake, Math.max(id, last.get(intake) ?? 0))
+  }
+  return [...last.values()].flatMap((id) => followIntake(db, id, fx) ?? [])
+}
+
 /**
  * Ao abrir (falhou) e ao sair (cancelada): fecha as runs rodando e pausadas e segue o recebimento de
  * cada uma. A fila sobrevive e volta a andar na próxima abertura. Devolve as runs fechadas.

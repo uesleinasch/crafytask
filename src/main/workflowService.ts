@@ -34,6 +34,7 @@ import { isMcpRunning, mcpAddress } from './mcp/transport'
 import {
   cancelRun,
   enqueueRun,
+  queueCancelled,
   queueChanged,
   resolveClaudeBinary,
   resumeLoop,
@@ -43,7 +44,7 @@ import {
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
 import { readStepLogTail } from './stepLog'
-import { isClaudeVersionOutput } from './workflowRunPlan'
+import { isClaudeVersionOutput, pausedInLane } from './workflowRunPlan'
 import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
 import * as tq from './teamQueries'
@@ -314,15 +315,26 @@ export function runWorkflow(
 const SCHEDULE_CHECK_MS = 60_000
 let scheduleTimer: NodeJS.Timeout | null = null
 
+const pauseNotified = new Set<string>()
+
 function checkSchedules(notify: (title: string, body: string) => void): void {
   const db = workflowDb()
   const now = new Date()
   const workflows = wq.listWorkflows(db)
-  const busy = new Set(
-    wq.listRuns(db, { status: wq.ACTIVE_RUN_STATUSES }).map((r) => r.workflow_id)
-  )
+  const active = wq.listRuns(db, { status: wq.ACTIVE_RUN_STATUSES })
+  const busy = new Set(active.map((r) => r.workflow_id))
   const tick = scheduleTick(workflows, now, busy)
   for (const id of tick.stamp) wq.updateWorkflow(db, id, { last_scheduled_at: now.toISOString() })
+  for (const id of tick.skipped) {
+    const workflow = workflows.find((w) => w.id === id) as Workflow
+    const paused = pausedInLane({ workflow_id: id, team_id: workflow.team_id }, active)
+    if (!paused || pauseNotified.has(`${id}:${paused.id}`)) continue
+    pauseNotified.add(`${id}:${paused.id}`)
+    notify(
+      `Workflow "${workflow.name}" não rodou na agenda`,
+      `Vez pulada: a execução #${paused.id} está pausada esperando você. As próximas vezes também são puladas até ela seguir.`
+    )
+  }
   for (const id of tick.run) {
     const workflow = workflows.find((w) => w.id === id) as Workflow
     const error = workflowGraphError(workflow.graph, workflow.team_id)
@@ -482,6 +494,7 @@ export function cancelTeamQueue(teamId: unknown, taskId?: unknown): number {
     task_id: taskId == null ? undefined : parseInput(ID, taskId)
   })
   it.cancelQueuedRuns(db, ids, it.QUEUE_CANCELLED)
+  queueCancelled(ids)
   afterQueueChange(ids)
   return ids.length
 }

@@ -44,7 +44,8 @@ export interface QueuedRun {
   parent_step_id?: number | null
 }
 
-const lane = (r: QueuedRun): string => (r.team_id != null ? `t${r.team_id}` : `w${r.workflow_id}`)
+const lane = (r: Pick<QueuedRun, 'workflow_id' | 'team_id'>): string =>
+  r.team_id != null ? `t${r.team_id}` : `w${r.workflow_id}`
 
 /**
  * Runs da fila que podem começar agora, na ordem de chegada: uma por time, uma por workflow fora
@@ -67,6 +68,34 @@ export function runsToStart(all: QueuedRun[], max = MAX_CONCURRENT_RUNS): number
   }
   return start
 }
+
+/** Retomar ocupa vaga no app; encerrar não. Sub-run não conta, como em runsToStart. */
+export function resumeRefusal(
+  all: QueuedRun[],
+  runId: number,
+  action: { type: string },
+  max = MAX_CONCURRENT_RUNS
+): string | null {
+  const runs = all.filter((r) => r.parent_step_id == null)
+  if (action.type === 'encerrar' || !runs.some((r) => r.id === runId)) return null
+  return runs.filter((r) => r.status === 'rodando').length >= max
+    ? `Já há ${max} execuções rodando: retome quando uma terminar.`
+    : null
+}
+
+/** Run pausada que segura a vez da faixa (time ou workflow) de quem quer rodar. */
+export function pausedInLane(
+  target: Pick<QueuedRun, 'workflow_id' | 'team_id'>,
+  all: QueuedRun[]
+): QueuedRun | undefined {
+  return all.find(
+    (r) => r.parent_step_id == null && r.status === 'pausada' && lane(r) === lane(target)
+  )
+}
+
+/** Uma pasta por execução, apagada com ela na poda: o plugin não é regravado sob outro passo. */
+export const skillPluginDir = (runsDir: string, runId: number): string =>
+  join(runsDir, String(runId), 'plugin')
 
 /**
  * Grupos de processo de passos que ficaram vivos depois de um crash. O PID pode ter sido reusado:
