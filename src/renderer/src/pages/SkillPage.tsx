@@ -10,10 +10,11 @@ import {
   SlidersHorizontal,
   Trash2
 } from 'lucide-react'
+import { TeamSelect } from '@renderer/components/teams/TeamSelect'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Agent, AgentSkill, ClaudeItem } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
-import { Section } from '@renderer/components/shell/SectionHeader'
+import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
@@ -43,18 +44,26 @@ const getSkill = (id: number): Promise<AgentSkill> => window.api.getSkill(id)
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-type SkillDraft = Pick<AgentSkill, 'name' | 'description' | 'body' | 'source'> & {
+type SkillDraft = Pick<AgentSkill, 'name' | 'description' | 'body' | 'source' | 'team_id'> & {
   id: number | null
 }
 
-const NEW_DRAFT: SkillDraft = { id: null, name: '', description: '', body: '', source: 'local' }
+const NEW_DRAFT: SkillDraft = {
+  id: null,
+  name: '',
+  description: '',
+  body: '',
+  source: 'local',
+  team_id: null
+}
 
 const draftFromClaude = (item: ClaudeItem): SkillDraft => ({
   id: null,
   name: item.name,
   description: item.description,
   body: '',
-  source: 'claude'
+  source: 'claude',
+  team_id: null
 })
 
 export function SkillPage(): React.JSX.Element {
@@ -129,9 +138,12 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
   const [description, setDescription] = useState(skill.description)
   const editorRef = useRef<TaskNotesEditorHandle>(null)
   const body = useRef(skill.body)
+  const [teamId, setTeamId] = useState(skill.team_id)
   const [creating, setCreating] = useState(false)
 
-  const persist = (patch: Partial<Pick<AgentSkill, 'name' | 'description' | 'body'>>): void => {
+  const persist = (
+    patch: Partial<Pick<AgentSkill, 'name' | 'description' | 'body' | 'team_id'>>
+  ): void => {
     if (isNew || skill.id === null || readOnly) return
     void save.track(window.api.updateSkill(skill.id, patch))
   }
@@ -140,7 +152,12 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
     setCreating(true)
     try {
       await editorRef.current?.flushSave()
-      await window.api.createSkill({ name: name.trim(), description, body: body.current })
+      await window.api.createSkill({
+        name: name.trim(),
+        description,
+        body: body.current,
+        team_id: teamId
+      })
       message.success(`Skill criada: ${name.trim()}`)
       void navigate(catalogTabRoute('skills'))
     } catch (error) {
@@ -184,6 +201,16 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
   const inspector = (
     <Flex vertical gap={20}>
       <Section icon={SlidersHorizontal} title="Configuração">
+        <Field label="Time">
+          <TeamSelect
+            value={teamId}
+            disabled={readOnly}
+            onChange={(next) => {
+              setTeamId(next)
+              persist({ team_id: next })
+            }}
+          />
+        </Field>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           A skill vale para os agentes vinculados e, como etiqueta, só num passo do workflow.
         </Typography.Text>

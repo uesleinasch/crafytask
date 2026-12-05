@@ -1,6 +1,7 @@
 import { Button, Dropdown, Flex, Grid, Table, Tag, Tooltip, Typography, theme } from 'antd'
 import { Bot, Ellipsis, Eye, Lock, Pencil, Puzzle, Trash2, type LucideIcon } from 'lucide-react'
-import type { Agent, AgentSkill, AgentSource, AgentUsage } from '@shared/types'
+import type { Agent, AgentSkill, AgentSource, AgentUsage, Team } from '@shared/types'
+import { TeamLabel } from '@renderer/components/teams/TeamLabel'
 import {
   catalogRoute,
   skillUsers,
@@ -146,8 +147,25 @@ function RowMenu({
 
 const muted = <Typography.Text type="secondary">—</Typography.Text>
 
+function TeamCell({
+  teamId,
+  teams
+}: {
+  teamId: number | null
+  teams: Pick<Team, 'id' | 'name' | 'color'>[]
+}): React.JSX.Element | null {
+  const team = teams.find((t) => t.id === teamId)
+  if (teamId !== null && !team) return null
+  return (
+    <div style={{ maxWidth: 124, display: 'flex' }}>
+      <TeamLabel team={team ?? null} />
+    </div>
+  )
+}
+
 export interface AgentTableProps {
   rows: CatalogRow[]
+  teams: Pick<Team, 'id' | 'name' | 'color'>[]
   agents: Agent[]
   skills: AgentSkill[]
   usage: Map<number, AgentUsage>
@@ -157,6 +175,7 @@ export interface AgentTableProps {
 
 export function AgentTable({
   rows,
+  teams,
   agents,
   skills,
   usage,
@@ -188,6 +207,16 @@ export function AgentTable({
       width: 128,
       render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
     },
+    ...(screens.xl
+      ? [
+          {
+            title: 'Time',
+            key: 'team',
+            width: 140,
+            render: (_: unknown, r: CatalogRow) => <TeamCell teamId={r.team_id} teams={teams} />
+          }
+        ]
+      : []),
     {
       title: 'Modelo',
       key: 'model',
@@ -304,6 +333,7 @@ export function AgentTable({
 
 export interface SkillTableProps {
   rows: CatalogRow[]
+  teams: Pick<Team, 'id' | 'name' | 'color'>[]
   skills: AgentSkill[]
   agents: Agent[]
   onOpen: (route: string) => void
@@ -312,6 +342,7 @@ export interface SkillTableProps {
 
 export function SkillTable({
   rows,
+  teams,
   skills,
   agents,
   onOpen,
@@ -340,6 +371,16 @@ export function SkillTable({
       width: 128,
       render: (_: unknown, r: CatalogRow) => <SourceTag source={r.source} />
     },
+    ...(screens.xl
+      ? [
+          {
+            title: 'Time',
+            key: 'team',
+            width: 140,
+            render: (_: unknown, r: CatalogRow) => <TeamCell teamId={r.team_id} teams={teams} />
+          }
+        ]
+      : []),
     ...(screens.md
       ? [
           {
