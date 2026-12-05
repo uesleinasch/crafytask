@@ -211,7 +211,7 @@ describe('confirmação entre requisições', () => {
     createMcpServer.mockClear()
     await startMcpServer(buildConfig(PORT))
 
-    const initialize = () =>
+    const initialize = (): Promise<Response> =>
       fetch(`http://127.0.0.1:${PORT}/mcp`, {
         method: 'POST',
         headers: {
