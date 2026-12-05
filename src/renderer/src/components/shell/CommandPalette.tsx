@@ -9,6 +9,7 @@ import {
   Play,
   Rows3,
   Search,
+  ListFilter,
   ListOrdered,
   ListTodo,
   Network,
@@ -274,6 +275,16 @@ export function CommandPalette(): React.JSX.Element {
           run: go(`/teams/${team.id}${view.query}`)
         })
       }
+      const label = `Tarefas do time ${team.name}`
+      if (matchesQuery(`${label} lista times`, term))
+        list.push({
+          id: `team-${team.id}-list`,
+          group: 'Times',
+          label,
+          hint: 'Na lista',
+          icon: ListFilter,
+          run: go(`/?status=all&time=${team.id}`)
+        })
     }
 
     for (const run of runs) {
