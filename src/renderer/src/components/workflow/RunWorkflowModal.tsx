@@ -58,6 +58,7 @@ export function RunWorkflowModal({
   const [tasks, setTasks] = useState<TaskListItem[]>([])
   const [taskDir, setTaskDir] = useState<string | null>(null)
   const [team, setTeam] = useState<Team | null | undefined>()
+  const [teamFailed, setTeamFailed] = useState(false)
   const [project, setProject] = useState<string | null | undefined>()
   const withTask = !!workflow && (workflow.by_task || presetTaskId != null)
 
@@ -74,6 +75,7 @@ export function RunWorkflowModal({
 
   useEffect(() => {
     setTeam(undefined)
+    setTeamFailed(false)
     if (!workflow || workflow.team_id == null) return
     let alive = true
     window.api
@@ -81,7 +83,10 @@ export function RunWorkflowModal({
       .then((loaded) => {
         if (alive) setTeam(loaded ?? null)
       })
-      .catch((error) => console.error('Falha ao carregar o time:', error))
+      .catch((error) => {
+        console.error('Falha ao carregar o time:', error)
+        if (alive) setTeamFailed(true)
+      })
     return () => {
       alive = false
     }
@@ -277,6 +282,15 @@ export function RunWorkflowModal({
             />
           )}
           {blocked && <Alert type="warning" showIcon style={{ marginTop: 12 }} title={blocked} />}
+          {teamFailed && (
+            <Alert
+              type="error"
+              showIcon
+              style={{ marginTop: 12 }}
+              title="Não foi possível carregar o time deste workflow"
+              description="Sem ele não dá para saber a permissão herdada. Feche e abra de novo."
+            />
+          )}
           {total && (
             <Alert
               type="warning"
