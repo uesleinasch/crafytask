@@ -10,7 +10,12 @@ import type {
   WorkflowGraph
 } from '@shared/types'
 import { projectAgentIssues, projectAgentNotice } from '@shared/claudeAgents'
-import { hasBlockingIssues, validateWorkflowGraph, type WorkflowIssue } from '@shared/workflowGraph'
+import {
+  hasBlockingIssues,
+  validateWorkflowGraph,
+  visibleAgentIds,
+  type WorkflowIssue
+} from '@shared/workflowGraph'
 import { FULL_ACCESS } from '../../claudeArgs'
 import { emptyWorkflowGraph } from '../../workflowQueries'
 import { CREATE_WORKFLOW } from '../../workflowSchemas'
@@ -60,7 +65,7 @@ function graphIssues(
   return [
     ...validateWorkflowGraph(graph, {
       teamId,
-      agentIds: agents.map((a) => a.id),
+      agentIds: visibleAgentIds(agents, teamId),
       memberIds: teamId == null ? [] : svc.listMembers(teamId).map((m) => m.id)
     }),
     ...projectAgentIssues(graph, agents, found.agents)
