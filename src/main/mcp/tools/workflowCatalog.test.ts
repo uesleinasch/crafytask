@@ -6,6 +6,7 @@ import type { McpCaller } from '../auth'
 import { createConfirmStore } from '../confirmGuard'
 import type { ToolContext } from '../toolContext'
 import * as service from '../../workflowService'
+import { emptyWorkflowGraph } from '../../workflowQueries'
 import { registerWorkflowCatalogTools } from './workflowCatalog'
 
 vi.mock('../../database', () => ({ workflowDb: () => ({}) }))
@@ -31,6 +32,7 @@ vi.mock('../../workflowService', () => ({
   deleteAgent: vi.fn(),
   createSkill: vi.fn(),
   createTeam: vi.fn(),
+  updateTeam: vi.fn(),
   deleteTeam: vi.fn(),
   createMember: vi.fn(),
   updateMember: vi.fn(),
@@ -212,6 +214,51 @@ describe('write_workflow', () => {
     await tools().get('write_workflow')!({ workflow_id: 3, schedule, schedule_enabled: true })
     expect(service.updateWorkflow).toHaveBeenCalledWith(3, { schedule, schedule_enabled: true })
   })
+
+  it('permissão total pede confirmação antes de gravar', async () => {
+    vi.mocked(service.createWorkflow).mockReturnValue(workflow())
+    const write = tools().get('write_workflow')!
+    const input = { name: 'Livre', permission_mode: 'total' as const, working_dir: '/' }
+    const first = await write(input)
+    expect(body(first).code).toBe('needs_confirmation')
+    expect(service.createWorkflow).not.toHaveBeenCalled()
+    const token = body(first).confirm_token
+    expect(body(await write({ ...input, working_dir: '/etc', confirm_token: token })).code).toBe(
+      'invalid_token'
+    )
+    const again = body(await write(input)).confirm_token
+    expect((await write({ ...input, confirm_token: again })).isError).toBeUndefined()
+    expect(service.createWorkflow).toHaveBeenCalledWith(input)
+  })
+
+  it('mudar a pasta ou herdar a permissão total do time pede confirmação', async () => {
+    vi.mocked(service.getWorkflow).mockReturnValue(
+      workflow({ team_id: null, graph: emptyWorkflowGraph() })
+    )
+    vi.mocked(service.getTeam).mockImplementation(
+      (id) => ({ id, name: 'Dev', permission_mode: 'total' }) as ReturnType<typeof service.getTeam>
+    )
+    const write = tools().get('write_workflow')!
+    expect(body(await write({ workflow_id: 3, working_dir: '/tmp' })).code).toBe(
+      'needs_confirmation'
+    )
+    expect(body(await write({ workflow_id: 3, team_id: 2 })).code).toBe('needs_confirmation')
+    expect(service.updateWorkflow).not.toHaveBeenCalled()
+  })
+
+  it('mantém sem confirmação o que já era total e a mesma pasta', async () => {
+    vi.mocked(service.getWorkflow).mockReturnValue(
+      workflow({ permission_mode: 'total', working_dir: '/w' })
+    )
+    vi.mocked(service.updateWorkflow).mockReturnValue(workflow())
+    const result = await tools().get('write_workflow')!({
+      workflow_id: 3,
+      permission_mode: 'total',
+      working_dir: '/w'
+    })
+    expect(result.isError).toBeUndefined()
+    expect(service.updateWorkflow).toHaveBeenCalled()
+  })
 })
 
 describe('manage_agents', () => {
@@ -268,6 +315,23 @@ describe('manage_agents', () => {
 })
 
 describe('manage_teams', () => {
+  it('time com permissão total ou pasta nova pede confirmação', async () => {
+    const manage = tools().get('manage_teams')!
+    const create = {
+      entity: 'team',
+      action: 'create',
+      fields: { name: 'X', permission_mode: 'total' }
+    }
+    expect(body(await manage(create)).code).toBe('needs_confirmation')
+    expect(service.createTeam).not.toHaveBeenCalled()
+    const update = { entity: 'team', action: 'update', id: 2, fields: { working_dir: '/' } }
+    const first = body(await manage(update))
+    expect(first.code).toBe('needs_confirmation')
+    expect(service.updateTeam).not.toHaveBeenCalled()
+    await manage({ ...update, confirm_token: first.confirm_token })
+    expect(service.updateTeam).toHaveBeenCalledWith(2, { working_dir: '/' })
+  })
+
   it('cria membro com agente do Claude Code', async () => {
     vi.mocked(service.createAgent).mockReturnValue(agent(4))
     vi.mocked(service.createMember).mockReturnValue(member(7, 5))
