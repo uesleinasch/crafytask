@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { WorkflowGraph } from '@shared/types'
 import {
   agentUsage,
+  closeRuns,
   createAgent,
   createRun,
   createRunStep,
@@ -266,6 +267,30 @@ describe('runs', () => {
     deleteRuns(db, result.run_ids)
     expect(listRuns(db).map((r) => r.id)).toEqual([running.id, recent.id])
     expect(listRunSteps(db, old.id)).toEqual([])
+  })
+  it('encerra de uma vez as runs nos estados pedidos e os passos rodando delas', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const running = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, running.id, { status: 'rodando' })
+    const done = createRunStep(db, { run_id: running.id, node_id: 'n1', node_type: 'agente' })
+    updateRunStep(db, done.id, { status: 'ok' })
+    const live = createRunStep(db, { run_id: running.id, node_id: 'n2', node_type: 'agente' })
+    const paused = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, paused.id, { status: 'rodando' })
+    updateRun(db, paused.id, { status: 'pausada', pause_reason: 'laço' })
+    const queued = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+
+    expect(closeRuns(db, ['rodando', 'pausada'], 'falhou', 'O app fechou.')).toEqual([
+      running.id,
+      paused.id
+    ])
+    expect(getRun(db, running.id)).toMatchObject({ status: 'falhou', error: 'O app fechou.' })
+    expect(getRun(db, paused.id)).toMatchObject({ status: 'falhou', pause_reason: null })
+    expect(getRun(db, queued.id)?.status).toBe('fila')
+    expect(getRunStep(db, done.id)?.status).toBe('ok')
+    expect(getRunStep(db, live.id)).toMatchObject({ status: 'falhou' })
+    expect(getRunStep(db, live.id)?.ended_at).not.toBeNull()
+    expect(closeRuns(db, ['rodando'], 'cancelada', null)).toEqual([])
   })
 })
 
