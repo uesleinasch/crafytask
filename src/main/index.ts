@@ -39,6 +39,7 @@ import {
   shutdownHandy
 } from './handy'
 import { isAutostartEnabled, setAutostartEnabled } from './autostart'
+import { initWorkflowRunner, shutdownWorkflowRunner } from './workflowRunner'
 import { isSafeHttpUrl } from '@shared/externalUrl'
 import { isThemePreference } from '@shared/themePreference'
 import type { RendererErrorReport } from '@shared/rendererError'
@@ -1772,6 +1773,7 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   startNotificationScheduler()
   startAutoBackupScheduler()
+  initWorkflowRunner()
   startJiraScheduler(() => {
     runJiraImport().catch(() => undefined)
   })
@@ -1831,6 +1833,7 @@ app.on('before-quit', () => {
   destroyTray()
   killAllTerminals()
   shutdownHandy()
+  shutdownWorkflowRunner()
   if (notificationInterval) clearInterval(notificationInterval)
   stopAutoBackupScheduler()
   void stopMcpServer()
