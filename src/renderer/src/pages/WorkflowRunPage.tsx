@@ -477,6 +477,13 @@ function RunScreen({
         icon={<Gauge {...ICON} />}
         message={`Gasto perto do teto do time: ${formatUsd(cost)} de ${formatUsd(budget)}.`}
         description={`O próximo passo recebe só ${formatUsd(Math.max(0, budget - cost))} em --max-budget-usd. Suba o teto na configuração do time se precisar.`}
+        action={
+          team && (
+            <Button size="small" onClick={() => void navigate(`/teams/${team.id}?tab=config`)}>
+              Configurar
+            </Button>
+          )
+        }
       />
     )
   if (atDelegationLimit && team)
@@ -524,7 +531,7 @@ function RunScreen({
             ellipsis={{ tooltip: team.name }}
             style={{ maxWidth: 180 }}
           >
-            Time {team.name}
+            Time <RouteLink to={`/teams/${team.id}?tab=fila`}>{team.name}</RouteLink>
           </Typography.Text>
         ) : run.origin === 'task' && run.task_id !== null ? null : (
           origin.label

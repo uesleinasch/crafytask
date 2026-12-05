@@ -14,6 +14,7 @@ import {
   Settings,
   SquareTerminal,
   Tags,
+  UsersRound,
   Waypoints,
   type LucideIcon
 } from 'lucide-react'
@@ -35,6 +36,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   labels: Tags,
   notebooks: NotebookTabs,
   dashboard: BarChart3,
+  teams: UsersRound,
   workflows: Waypoints,
   archived: Archive,
   settings: Settings

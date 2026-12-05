@@ -110,6 +110,23 @@ export const CREATE_SKILL = z.object({
 
 export const UPDATE_SKILL = CREATE_SKILL.partial()
 
+export const CREATE_TEAM = z.object({
+  name,
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .nullable()
+    .optional(),
+  working_dir: workingDir.optional(),
+  default_model: model.optional(),
+  permission_mode: PERMISSION_MODE.optional(),
+  max_delegation_depth: z.number().int().min(1).max(5).optional(),
+  max_delegations_per_run: z.number().int().min(1).max(50).optional(),
+  run_budget_usd: z.number().min(0.5).max(100).optional()
+})
+
+export const UPDATE_TEAM = CREATE_TEAM.partial()
+
 export const RUN_INPUT = z.object({
   workflow_id: id,
   task_id: id.nullable().optional(),

@@ -11,6 +11,7 @@ import type {
 import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
 import { useWorkflowRuns } from '@renderer/hooks/useWorkflows'
 import { useNow } from '@renderer/hooks/useNow'
+import { TeamLabel } from '@renderer/components/teams/TeamLabel'
 import { RunStateChip } from './RunStateChip'
 import { RUN_ORIGINS, RUN_STATES } from './runStateMeta'
 import { elapsedSeconds, formatSeconds } from './runView'
@@ -225,7 +226,12 @@ export function RunsTab({
             placeholder="Recebidas por time"
             aria-label="Filtrar por time"
             style={{ width: 180 }}
-            options={teams.map((t) => ({ value: t.id, label: t.name }))}
+            optionFilterProp="title"
+            options={teams.map((t) => ({
+              value: t.id,
+              title: t.name,
+              label: <TeamLabel team={t} />
+            }))}
           />
         )}
         {taskIds.length > 0 && (

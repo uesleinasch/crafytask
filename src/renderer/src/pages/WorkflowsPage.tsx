@@ -44,6 +44,8 @@ import { usePersistedState } from '@renderer/hooks/usePersistedState'
 import { useProjects } from '@renderer/hooks/useProjects'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
+import { useTeams } from '@renderer/hooks/useTeams'
+import { TeamLabel } from '@renderer/components/teams/TeamLabel'
 import { useClaudeDiscovery, useClaudeStatus, useWorkflows } from '@renderer/hooks/useWorkflows'
 import { AgentTable, SkillTable } from '@renderer/components/workflow/CatalogTables'
 import {
@@ -108,7 +110,11 @@ export function WorkflowsPage(): React.JSX.Element {
   const claude = useClaudeStatus()
   const [storedView, setView] = usePersistedState<WorkflowsView>('ticktask:workflows-view', 'table')
   const view: WorkflowsView = narrow ? 'cards' : storedView
-  const [team, setTeam] = useState<TeamFilter>('all')
+  const teams = useTeams(true) ?? []
+  const [team, setTeam] = useState<TeamFilter>(() => {
+    const fromParam = Number(params.get('team'))
+    return Number.isInteger(fromParam) && fromParam > 0 ? fromParam : 'all'
+  })
   const [projectId, setProjectId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [runTarget, setRunTarget] = useState<Workflow | null>(null)
@@ -272,6 +278,7 @@ export function WorkflowsPage(): React.JSX.Element {
 
   const listProps = {
     workflows: rows,
+    teams,
     stats,
     blocked,
     menuFor,
@@ -416,6 +423,7 @@ export function WorkflowsPage(): React.JSX.Element {
         {shown.length ? (
           <AgentTable
             rows={shown}
+            teams={teams}
             agents={agentList}
             skills={skillList}
             usage={usage}
@@ -438,6 +446,7 @@ export function WorkflowsPage(): React.JSX.Element {
         {shown.length ? (
           <SkillTable
             rows={shown}
+            teams={teams}
             skills={skillList}
             agents={agentList}
             onOpen={(route) => void navigate(route)}
@@ -517,9 +526,19 @@ export function WorkflowsPage(): React.JSX.Element {
             aria-label="Time"
             options={[
               { value: 'all', label: 'Todos os times' },
-              { value: 'global', label: 'Global' }
+              { value: 'global', label: <TeamLabel team={null} /> },
+              ...teams.map((t) => ({ value: t.id, label: <TeamLabel team={t} /> }))
             ]}
           />
+          <Tooltip title="Criar e configurar times: organograma, entrada, fila e limites">
+            <Button
+              icon={<UsersRound {...ICON} />}
+              aria-label="Times"
+              onClick={() => void navigate('/teams')}
+            >
+              {screens.sm ? 'Times' : null}
+            </Button>
+          </Tooltip>
           {usedProjects.length > 0 && (
             <Select<number>
               allowClear

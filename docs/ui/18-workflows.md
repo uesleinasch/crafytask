@@ -5,8 +5,10 @@ Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, comp
 
 ## Topo
 
-- **Time** (`Select`, ícone `UsersRound`): "Todos os times" ou "Global" (workflows sem time). Com um
-  time escolhido, a lista mostra os dele e os globais (`filterWorkflows` em `workflowCentral.ts`).
+- **Time** (`Select`, ícone `UsersRound`): "Todos os times", "Global" (workflows sem time) e cada
+  time, com o ponto de cor (`TeamLabel`). Com um time escolhido, a lista mostra os dele e os globais
+  (`filterWorkflows` em `workflowCentral.ts`). `?team=<id>` na URL abre a central já filtrada ("Ver
+  workflows do time" na tela de Times). Ao lado, o botão **Times** abre `/teams`.
 - **Projeto**: aparece só quando algum workflow tem projeto (`workflows.project_id`).
 - **Claude Code** (`ClaudeStatusButton`): ponto de estado + versão e validade do login. O clique abre
   um popover com binário, versão, login e MCP, e "Verificar de novo" (relê `claude:status`). O estado
@@ -29,10 +31,14 @@ há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhi
 
 - Busca por nome e descrição, Cards/Tabela (`ticktask:workflows-view`, padrão Tabela; abaixo de `md`
   só cards) e "Novo workflow", que cria um workflow vazio e abre `/workflows/:id`.
-- Tabela: Workflow (nome e descrição com reticências e dica), Gatilho (a partir de `lg`), Última
+- Selo **Entrada do time** (`ArrowDownToLine`) ao lado do nome, na tabela e no card, quando o
+  workflow está ligado na entrada de um time; a dica diz a posição, o time e o modo.
+- Card: Gatilho, Time (`TeamLabel`) e Última execução, com 7 dias e Rodar no rodapé.
+- Tabela: Workflow (nome e descrição com reticências e dica), Gatilho (a partir de `lg`), Time
+  (`TeamLabel`, a partir de `xl`), Última
   execução (chip de estado, `#id` e hora; o chip abre `/workflows/runs/:id`), 7 dias (execuções e
   custo, a partir de `xl`), "Rodar" e `⋯`.
-- Gatilho: agenda (`CalendarClock`, "· pausada" quando desligada), "Pela task" (`ListTodo`, quando
+- Gatilho: "Tarefa recebida" (`ArrowDownToLine`, quando está na entrada de um time), agenda (`CalendarClock`, "· pausada" quando desligada), "Pela task" (`ListTodo`, quando
   algum prompt usa `{{task.*}}`) ou "Manual". Mais de um gatilho mostra `+N` e todos na dica.
 - `⋯` (e clique direito no card): Abrir, Rodar…, Duplicar (a cópia nasce com a agenda desligada),
   Pausar/Retomar agenda (só com agenda), Excluir… (confirma; o histórico de execuções sai junto).
@@ -63,7 +69,7 @@ Tabelas em `components/workflow/CatalogTables.tsx`; dados de `useAgents`, `useSk
 ## Aba Execuções (`components/workflow/RunsTab.tsx`)
 
 - Filtros: workflow (os do time escolhido no topo), estado, "Recebidas por time" (só aparece quando
-  existe time) e task (as tasks que aparecem nas execuções). Vão ao main em `listWorkflowRuns`
+  existe time; cada opção com o ponto de cor do time) e task (as tasks que aparecem nas execuções). Vão ao main em `listWorkflowRuns`
   (`workflow_id`, `status`, `team_id`, `task_id`), não são aplicados no renderer; só o time do topo
   recorta a lista pelos workflows dele. À direita, "Execuções e transcrições ficam 7 dias".
 - Tabela, da mais nova para a mais antiga: `#id` e Workflow (abrem `/workflows/runs/:id`; o nome
@@ -99,7 +105,9 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   hora de rodar.
 - Abaixo de `lg`, a lateral desce para baixo do editor.
 
-O campo Time do protótipo ainda não aparece: entra com a tela de Times.
+Na Configuração, o campo **Time** (`TeamSelect`: Global ou um time, com o ponto de cor) grava
+`team_id` na hora; só leitura nos do Claude Code. As tabelas de Agentes e Skills têm a coluna Time a
+partir de `xl`.
 
 ## Modal Rodar (`RunWorkflowModal`)
 
@@ -225,12 +233,14 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   roda `cd <pasta do workflow> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
 
-Ainda não: o botão Configurar no aviso de teto e o nome do time como link para a tela do time
-(chegam com a tela de Times, W17). "Copiar comando" no aviso de falha só aparece quando o erro é de login.
+O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
+e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha só aparece
+quando o erro é de login.
 
 ## Sidebar
 
-Item Workflows (`Waypoints`) no grupo Automação, com o número de execuções pausadas esperando você.
+Item Workflows (`Waypoints`) no grupo Automação, abaixo de Times, com o número de execuções pausadas
+esperando você.
 
 ## Barra de status e paleta
 

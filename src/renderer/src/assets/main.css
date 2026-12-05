@@ -1813,6 +1813,29 @@ button.ct-health:focus-visible {
   background: var(--ant-color-bg-container);
 }
 
+.ct-autow {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 0 1 auto;
+  min-width: 48px;
+  max-width: 420px;
+}
+
+.ct-autow::after {
+  content: attr(data-value) ' ';
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+  height: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ct-autow > input {
+  grid-area: 1 / 1;
+}
+
 .ct-wf-live {
   display: inline-block;
   width: 6px;

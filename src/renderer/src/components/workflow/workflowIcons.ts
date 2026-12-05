@@ -1,4 +1,5 @@
 import {
+  ArrowDownToLine,
   Bot,
   CalendarClock,
   CornerDownRight,
@@ -26,6 +27,7 @@ export const NODE_ICONS: Record<WorkflowNodeType, LucideIcon> = {
 }
 
 export const TRIGGER_ICONS: Record<TriggerKind, LucideIcon> = {
+  entrada: ArrowDownToLine,
   agenda: CalendarClock,
   task: ListTodo,
   manual: MousePointerClick

@@ -95,6 +95,10 @@ import type {
   WorkflowRunDetail,
   WorkflowRunEvent,
   WorkflowEditorContext,
+  Team,
+  TeamSummary,
+  CreateTeamInput,
+  UpdateTeamInput,
   ClaudeStatus,
   ClaudeDiscovery
 } from '../shared/types'
@@ -158,6 +162,11 @@ interface API {
   createSkill: (input: CreateAgentSkillInput) => Promise<AgentSkill>
   updateSkill: (id: number, input: UpdateAgentSkillInput) => Promise<AgentSkill>
   deleteSkill: (id: number) => Promise<void>
+  listTeams: () => Promise<TeamSummary[]>
+  getTeam: (id: number) => Promise<Team>
+  createTeam: (input: CreateTeamInput) => Promise<Team>
+  updateTeam: (id: number, input: UpdateTeamInput) => Promise<Team>
+  deleteTeam: (id: number) => Promise<void>
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
   getWorkflowEditorContext: () => Promise<WorkflowEditorContext>

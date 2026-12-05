@@ -15,12 +15,18 @@ export function registerWorkflowIpc(): void {
   ipcMain.handle('skill:update', (_, id: unknown, input: unknown) => ws.updateSkill(id, input))
   ipcMain.handle('skill:delete', (_, id: unknown) => ws.deleteSkill(id))
 
+  ipcMain.handle('team:list', () => ws.listTeams())
+  ipcMain.handle('team:get', (_, id: unknown) => ws.getTeam(id))
+  ipcMain.handle('team:create', (_, input: unknown) => ws.createTeam(input))
+  ipcMain.handle('team:update', (_, id: unknown, input: unknown) => ws.updateTeam(id, input))
+  ipcMain.handle('team:delete', (_, id: unknown) => ws.deleteTeam(id))
+
   ipcMain.handle('workflow:list', () => ws.listWorkflows())
   ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))
   ipcMain.handle('workflow:editorContext', () => ws.workflowEditorContext())
   ipcMain.handle('workflow:pickDirectory', async (event, current: unknown) => {
     const options: Electron.OpenDialogOptions = {
-      title: 'Pasta de trabalho do workflow',
+      title: 'Pasta de trabalho',
       defaultPath: typeof current === 'string' && current ? current : undefined,
       properties: ['openDirectory']
     }

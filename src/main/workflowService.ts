@@ -10,6 +10,8 @@ import type {
   AgentSkill,
   ClaudeDiscovery,
   ClaudeStatus,
+  Team,
+  TeamSummary,
   TaskHistoryOrigin,
   Workflow,
   WorkflowEditorContext,
@@ -23,10 +25,11 @@ import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning } from './mcp/transport'
 import { claudeBinary, cancelRun, enqueueRun, resumeLoop, runsDir } from './workflowRunner'
 import * as wq from './workflowQueries'
-import { listMembers, listTeams } from './teamQueries'
+import * as tq from './teamQueries'
 import {
   CREATE_AGENT,
   CREATE_SKILL,
+  CREATE_TEAM,
   CREATE_WORKFLOW,
   ID,
   parseInput,
@@ -35,6 +38,7 @@ import {
   RUN_INPUT,
   UPDATE_AGENT,
   UPDATE_SKILL,
+  UPDATE_TEAM,
   UPDATE_WORKFLOW
 } from './workflowSchemas'
 
@@ -115,10 +119,35 @@ export const listWorkflows = (): Workflow[] => wq.listWorkflows(workflowDb())
 export const getWorkflow = (id: unknown): Workflow =>
   required(wq.getWorkflow(workflowDb(), parseInput(ID, id)), 'Workflow')
 
+// ===================== TIMES =====================
+
+export const listTeams = (): TeamSummary[] => tq.listTeamSummaries(workflowDb())
+
+export const getTeam = (id: unknown): Team =>
+  required(tq.getTeam(workflowDb(), parseInput(ID, id)), 'Time')
+
+export function createTeam(input: unknown): Team {
+  const team = tq.createTeam(workflowDb(), parseInput(CREATE_TEAM, input))
+  refreshWorkflows()
+  return team
+}
+
+export function updateTeam(id: unknown, input: unknown): Team {
+  const team = getTeam(id)
+  tq.updateTeam(workflowDb(), team.id, parseInput(UPDATE_TEAM, input))
+  refreshWorkflows()
+  return getTeam(team.id)
+}
+
+export function deleteTeam(id: unknown): void {
+  tq.deleteTeam(workflowDb(), getTeam(id).id)
+  refreshWorkflows()
+}
+
 export function workflowEditorContext(): WorkflowEditorContext {
   const db = workflowDb()
-  const teams = listTeams(db)
-  return { teams, members: teams.flatMap((t) => listMembers(db, t.id)) }
+  const teams = tq.listTeams(db)
+  return { teams, members: teams.flatMap((t) => tq.listMembers(db, t.id)) }
 }
 
 export function createWorkflow(input: unknown): Workflow {

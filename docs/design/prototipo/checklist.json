@@ -2072,7 +2072,7 @@
     {
       "id": "W.26",
       "fase": "W",
-      "titulo": "Tela do time: nome editável, Desfazer, Refazer e Salvar, abas Organograma, Tarefas, Entrada, Fila e Configuração · W17 #1078",
+      "titulo": "Tela do time: nome editável e Salvar, abas Organograma, Tarefas, Entrada, Fila e Configuração · W17 #1078",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
@@ -2096,7 +2096,7 @@
     {
       "id": "W.28",
       "fase": "W",
-      "titulo": "Organograma no canvas de cima para baixo: cartão do membro com cargo, agente e coroa do líder; paleta de agentes; Organizar em árvore · W18 #1079",
+      "titulo": "Organograma no canvas de cima para baixo: cartão do membro com cargo, agente e coroa do líder; paleta de agentes; Organizar em árvore; Desfazer e Refazer · W18 #1079",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",

@@ -115,6 +115,9 @@ describe('gatilho', () => {
 
   it('lista agenda pausada e cai em Manual sem nada', () => {
     expect(workflowTriggers(workflow())).toEqual([{ kind: 'manual', text: 'Manual', off: true }])
+    expect(workflowTriggers(workflow(), true)).toEqual([
+      { kind: 'entrada', text: 'Tarefa recebida', off: false }
+    ])
     expect(workflowTriggers(workflow({ schedule: { type: 'diario', time: '07:00' } }))[0]).toEqual({
       kind: 'agenda',
       text: 'Diário 07:00 · pausada',

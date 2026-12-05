@@ -15,6 +15,7 @@ import {
   Waypoints,
   X
 } from 'lucide-react'
+import { TeamSelect } from '@renderer/components/teams/TeamSelect'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Agent, AgentSkill, AgentUsage, ClaudeItem } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
@@ -67,7 +68,14 @@ const CLAUDE_SKILL = 'claude:'
 
 type AgentDraft = Pick<
   Agent,
-  'name' | 'description' | 'instructions' | 'model' | 'allowed_tools' | 'source' | 'skill_ids'
+  | 'name'
+  | 'description'
+  | 'instructions'
+  | 'model'
+  | 'allowed_tools'
+  | 'source'
+  | 'skill_ids'
+  | 'team_id'
 > & { id: number | null }
 
 const draftFromClaude = (item: ClaudeItem): AgentDraft => ({
@@ -78,7 +86,8 @@ const draftFromClaude = (item: ClaudeItem): AgentDraft => ({
   model: item.model,
   allowed_tools: [],
   source: 'claude',
-  skill_ids: []
+  skill_ids: [],
+  team_id: null
 })
 
 const NEW_DRAFT: AgentDraft = {
@@ -89,7 +98,8 @@ const NEW_DRAFT: AgentDraft = {
   model: null,
   allowed_tools: NEW_AGENT_TOOLS,
   source: 'local',
-  skill_ids: []
+  skill_ids: [],
+  team_id: null
 }
 
 export function AgentPage(): React.JSX.Element {
@@ -176,6 +186,7 @@ function AgentEditor({
   const [model, setModel] = useState(agent.model ?? '')
   const [tools, setTools] = useState(agent.allowed_tools)
   const [skillIds, setSkillIds] = useState(agent.skill_ids)
+  const [teamId, setTeamId] = useState(agent.team_id)
   const editorRef = useRef<TaskNotesEditorHandle>(null)
   const instructions = useRef(agent.instructions)
   const [creating, setCreating] = useState(false)
@@ -232,6 +243,7 @@ function AgentEditor({
         model: model.trim() || null,
         allowed_tools: tools,
         skill_ids: skillIds,
+        team_id: teamId,
         instructions: instructions.current
       })
       message.success(`Agente criado: ${name.trim()}`)
@@ -319,6 +331,16 @@ function AgentEditor({
   const inspector = (
     <Flex vertical gap={20}>
       <Section icon={SlidersHorizontal} title="Configuração">
+        <Field label="Time">
+          <TeamSelect
+            value={teamId}
+            disabled={readOnly}
+            onChange={(next) => {
+              setTeamId(next)
+              persist({ team_id: next })
+            }}
+          />
+        </Field>
         <Field label="Modelo">
           <AutoComplete
             value={model}

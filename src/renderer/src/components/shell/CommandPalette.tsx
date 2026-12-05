@@ -9,11 +9,20 @@ import {
   Play,
   Rows3,
   Search,
+  ListOrdered,
+  ListTodo,
+  Network,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { PageSearchResult, Project, Task, WorkflowRunSummary } from '@shared/types'
+import type {
+  PageSearchResult,
+  Project,
+  Task,
+  TeamSummary,
+  WorkflowRunSummary
+} from '@shared/types'
 import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { ACTIVE_RUN } from '@renderer/components/workflow/runView'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
@@ -27,6 +36,12 @@ import {
   simulateCrash
 } from './paletteCommands'
 import { THEME_OPTIONS } from './themeOptions'
+
+const TEAM_VIEWS: { label: string; icon: LucideIcon; query: string }[] = [
+  { label: 'organograma', icon: Network, query: '' },
+  { label: 'tarefas', icon: ListTodo, query: '?tab=tarefas' },
+  { label: 'fila', icon: ListOrdered, query: '?tab=fila' }
+]
 
 const SHORTCUT_CODE = 'KeyK'
 const SEARCH_DEBOUNCE_MS = 150
@@ -58,6 +73,7 @@ export function CommandPalette(): React.JSX.Element {
   const [pages, setPages] = useState<PageSearchResult[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [runs, setRuns] = useState<WorkflowRunSummary[]>([])
+  const [teams, setTeams] = useState<TeamSummary[]>([])
   const activeRef = useRef<HTMLDivElement | null>(null)
 
   const show = useCallback(() => {
@@ -70,6 +86,10 @@ export function CommandPalette(): React.JSX.Element {
       .listProjects()
       .then(setProjects)
       .catch((error) => console.error('Falha ao carregar projetos da paleta:', error))
+    window.api
+      .listTeams()
+      .then(setTeams)
+      .catch((error) => console.error('Falha ao carregar times da paleta:', error))
     Promise.all([
       window.api.listWorkflowRuns({ status: ACTIVE_RUN }),
       window.api.listWorkflowRuns({ limit: RUN_LIMIT })
@@ -242,6 +262,20 @@ export function CommandPalette(): React.JSX.Element {
       }
     }
 
+    for (const team of teams) {
+      for (const view of TEAM_VIEWS) {
+        const label = `Time ${team.name} · ${view.label}`
+        if (!matchesQuery(`${label} times`, term)) continue
+        list.push({
+          id: `team-${team.id}-${view.label}`,
+          group: 'Times',
+          label,
+          icon: view.icon,
+          run: go(`/teams/${team.id}${view.query}`)
+        })
+      }
+    }
+
     for (const run of runs) {
       const state = RUN_STATES[run.status]
       const label = `Execução #${run.id} · ${run.workflow_name}`
@@ -272,6 +306,7 @@ export function CommandPalette(): React.JSX.Element {
     query,
     tasks,
     projects,
+    teams,
     runs,
     pages,
     preference,

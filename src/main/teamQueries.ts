@@ -5,20 +5,23 @@ import type {
   TeamEntryWorkflow,
   TeamEntryWorkflowInput,
   TeamMember,
+  TeamSummary,
   UpdateTeamInput,
   UpdateTeamMemberInput,
   WorkflowUsage
 } from '@shared/types'
-import { checkMemberRemoval, checkReportsTo, teamLeader, type OrgMember } from '@shared/teamTree'
+import {
+  TEAM_DEFAULT_LIMITS,
+  checkMemberRemoval,
+  checkReportsTo,
+  teamLeader,
+  type OrgMember
+} from '@shared/teamTree'
 import type { SqliteLike } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 import { ACTIVE_RUN_STATUSES, placeholders, usageNames } from './workflowQueries'
 
-export const TEAM_DEFAULT_LIMITS = {
-  max_delegation_depth: 3,
-  max_delegations_per_run: 10,
-  run_budget_usd: 5
-}
+export { TEAM_DEFAULT_LIMITS }
 
 // Os triggers limpam as colunas de time e membro que workflowQueries criou sem FOREIGN KEY.
 const SCHEMA = [
@@ -175,6 +178,44 @@ export function updateTeam(db: SqliteLike, id: number, input: UpdateTeamInput): 
     max_delegations_per_run: input.max_delegations_per_run,
     run_budget_usd: input.run_budget_usd
   })
+}
+
+/** Resumo da lista de times; custo só das execuções de topo, que já somam as sub-execuções. */
+export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
+  const rows = db
+    .prepare(
+      `SELECT t.*,
+         (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id) AS member_count,
+         l.role AS leader_role, a.name AS leader_agent,
+         (SELECT COUNT(*) FROM tasks k WHERE k.team_id = t.id) AS task_count,
+         (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
+            AND r.parent_step_id IS NULL AND r.status IN ('fila', 'rodando')) AS running_runs,
+         (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
+            AND r.parent_step_id IS NULL AND r.status = 'pausada') AS paused_runs,
+         (SELECT r.task_id FROM workflow_runs r WHERE r.team_id = t.id
+            AND r.parent_step_id IS NULL AND r.status = 'rodando' AND r.task_id IS NOT NULL
+            ORDER BY r.id LIMIT 1) AS running_task_id,
+         (SELECT COALESCE(SUM(r.cost_usd), 0) FROM workflow_runs r WHERE r.team_id = t.id
+            AND r.parent_step_id IS NULL
+            AND r.created_at >= datetime('now', '-7 days')) AS cost_7d
+       FROM agent_teams t
+       LEFT JOIN team_members l ON l.id = (
+         SELECT id FROM team_members WHERE team_id = t.id AND reports_to_member_id IS NULL
+         ORDER BY id LIMIT 1)
+       LEFT JOIN agents a ON a.id = l.agent_id
+       ORDER BY t.name, t.id`
+    )
+    .all() as (TeamRow & Omit<TeamSummary, keyof Team | 'entry'>)[]
+  return rows.map((row) => ({
+    ...row,
+    ...toTeam(row),
+    entry: listEntryWorkflows(db, row.id).map(({ workflow_id, workflow_name, mode, enabled }) => ({
+      workflow_id,
+      workflow_name,
+      mode,
+      enabled
+    }))
+  }))
 }
 
 /** Recusa time com tarefas, workflows (do time ou com nó de membro dele) ou execução ativa. */
