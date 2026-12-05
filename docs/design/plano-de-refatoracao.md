@@ -217,7 +217,7 @@ em lote depois da W16, da W20 e da W22.
 | W13 Editor: canvas e nós (#1074)                     | `WfCanvas`, cartão de nó, paleta, propriedades, opções, Problemas, salvar, janela estreita          | W.10–W.14 |
 | W14 Editor: desfazer, copiar, organizar (#1075)      | Pilha de desfazer, copiar/colar/duplicar, menu do botão direito, Organizar, travar                  | W.15–W.16 |
 | W15 Execução ao vivo (#1076)                         | Tela da execução, estados, pausa no laço, delegação                                                 | W.17–W.20 |
-| W16 Aba Execuções e StatusBar (#1077)                | Tabela de execuções com filtros, StatusBar, contador na sidebar; conferir Workflows                 | W.21–W.23 |
+| W16 Aba Execuções e StatusBar (#1077)                | Tabela de execuções com filtros, StatusBar, paleta, contador na sidebar; conferir Workflows         | W.21–W.23 |
 | W17 Times e configuração (#1078)                     | Item Times, lista, tela do time com abas, aba Configuração                                          | W.24–W.27 |
 | W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro                                                         | W.28–W.29 |
 | W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |

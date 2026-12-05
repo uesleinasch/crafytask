@@ -338,7 +338,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   troca de densidade (confortável ou compacta). O ícone do botão segue o tema escolhido. As mesmas
   opções ficam em Configurações → Aparência.
 - **Paleta de comandos (`Ctrl+K`):** navegar, buscar tasks, projetos (abre o projeto) e páginas,
-  iniciar timer, mudar tema e densidade.
+  abrir as execuções de workflow ativas e recentes, iniciar timer, mudar tema e densidade.
   Componente próprio sobre `Modal` + `Input` + `List` (o antd não tem um).
 - **Barra de status (28px):** indicadores passivos de integração. Substitui o banner
   `SyncNotification`. Erro de sync vira ponto vermelho com tooltip e ação, não toast.

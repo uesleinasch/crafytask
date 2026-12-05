@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useErrorBoundary } from 'react-error-boundary'
-import type { ClaudeDiscovery, ClaudeStatus, Workflow, WorkflowRunSummary } from '@shared/types'
+import type {
+  ClaudeDiscovery,
+  ClaudeStatus,
+  Workflow,
+  WorkflowRunFilters,
+  WorkflowRunSummary
+} from '@shared/types'
 
 export interface UseWorkflowsReturn {
   workflows: Workflow[] | null
@@ -35,6 +41,35 @@ export function useWorkflows(): UseWorkflowsReturn {
   }, [load, showBoundary])
 
   return { workflows, runs }
+}
+
+export function useWorkflowRuns(filters: WorkflowRunFilters): WorkflowRunSummary[] | null {
+  const { showBoundary } = useErrorBoundary()
+  const [runs, setRuns] = useState<WorkflowRunSummary[] | null>(null)
+  const key = JSON.stringify(filters)
+
+  useEffect(() => {
+    let stale = false
+    const reload = (): void =>
+      void window.api
+        .listWorkflowRuns(JSON.parse(key) as WorkflowRunFilters)
+        .then((found) => {
+          if (!stale) setRuns(found)
+        })
+        .catch(showBoundary)
+    reload()
+    const offRefresh = window.api.onWorkflowsRefresh(reload)
+    const offRun = window.api.onWorkflowRunEvent((event) => {
+      if (event.text === undefined) reload()
+    })
+    return () => {
+      stale = true
+      offRefresh()
+      offRun()
+    }
+  }, [key, showBoundary])
+
+  return runs
 }
 
 export interface UseClaudeStatusReturn {
