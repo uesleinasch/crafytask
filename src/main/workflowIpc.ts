@@ -1,3 +1,4 @@
+import { homedir } from 'node:os'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import * as ws from './workflowService'
 
@@ -75,6 +76,19 @@ export function registerWorkflowIpc(): void {
   )
 
   ipcMain.handle('claude:status', () => ws.claudeStatus())
+  ipcMain.handle('claude:pickBinary', async (event) => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Procurar o binário do Claude Code',
+      defaultPath: homedir(),
+      properties: ['openFile', 'showHiddenFiles']
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = win
+      ? await dialog.showOpenDialog(win, options)
+      : await dialog.showOpenDialog(options)
+    const path = result.canceled ? null : result.filePaths[0]
+    return path ? ws.chooseClaudeBinary(path) : null
+  })
   ipcMain.handle('claude:discover', (_, projectDir: unknown) => ws.discoverClaudeItems(projectDir))
   ipcMain.handle('claude:readItem', (_, path: unknown) => ws.readClaudeItem(path))
   ipcMain.handle('claude:showItem', (_, path: unknown) =>

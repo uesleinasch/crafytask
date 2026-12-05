@@ -559,7 +559,12 @@ export function WorkflowsPage(): React.JSX.Element {
             onRecheck={claude.recheck}
           />
         </Flex>
-        <ClaudeStatusAlert status={claude.status} />
+        <ClaudeStatusAlert
+          status={claude.status}
+          checking={claude.checking}
+          onRecheck={claude.recheck}
+          onPickBinary={claude.pickBinary}
+        />
         {narrow ? (
           <Select<WorkflowsTab>
             value={tab}

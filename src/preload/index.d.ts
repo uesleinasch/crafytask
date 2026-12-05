@@ -202,6 +202,7 @@ interface API {
   cancelWorkflowRun: (id: number) => Promise<void>
   resumeWorkflowRunLoop: (id: number, action: ResumeAction) => Promise<void>
   getClaudeStatus: () => Promise<ClaudeStatus>
+  pickClaudeBinary: () => Promise<ClaudeStatus | null>
   discoverClaude: (projectDir?: string) => Promise<ClaudeDiscovery>
   readClaudeItem: (path: string) => Promise<string>
   showClaudeItem: (path: string) => Promise<void>
