@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest'
+import type { ClaudeStatus, Workflow, WorkflowNode, WorkflowRunSummary } from '@shared/types'
+import {
+  acceptsTask,
+  claudeState,
+  filterWorkflows,
+  formatUsd,
+  runBlockedReason,
+  runStatsByWorkflow,
+  runTimeLabel,
+  scheduleLabel,
+  workflowTriggers
+} from './workflowCentral'
+
+const workflow = (over: Partial<Workflow> = {}): Workflow => ({
+  id: 1,
+  team_id: null,
+  project_id: null,
+  name: 'Revisar PR',
+  description: 'Lê o diff',
+  graph: { nodes: [], edges: [] },
+  default_model: null,
+  session_mode: 'unica',
+  working_dir: null,
+  permission_mode: null,
+  step_timeout_seconds: 600,
+  schedule: null,
+  schedule_enabled: false,
+  last_scheduled_at: null,
+  created_at: '2026-12-01 10:00:00',
+  updated_at: '2026-12-01 10:00:00',
+  ...over
+})
+
+const run = (over: Partial<WorkflowRunSummary>): WorkflowRunSummary => ({
+  id: 1,
+  workflow_id: 1,
+  workflow_name: 'Revisar PR',
+  origin: 'manual',
+  task_id: null,
+  team_id: null,
+  intake_id: null,
+  intake_position: null,
+  intake_mode: null,
+  parent_step_id: null,
+  input: null,
+  output: null,
+  status: 'ok',
+  pause_reason: null,
+  created_at: '2026-12-04 10:00:00',
+  started_at: null,
+  ended_at: null,
+  error: null,
+  cost_usd: 0,
+  ...over
+})
+
+const status = (over: Partial<ClaudeStatus> = {}): ClaudeStatus => ({
+  binary: '/home/u/.local/bin/claude',
+  version: '2.1.0',
+  logged_in: true,
+  login_expires_at: null,
+  mcp_running: true,
+  error: null,
+  ...over
+})
+
+const now = new Date('2026-12-05T12:00:00Z')
+
+describe('estatísticas das execuções por workflow', () => {
+  it('pega a última, a ativa mais recente e soma só os últimos 7 dias', () => {
+    const stats = runStatsByWorkflow(
+      [
+        run({ id: 4, status: 'ok', cost_usd: 0.5 }),
+        run({ id: 3, status: 'pausada', cost_usd: 0.25 }),
+        run({ id: 2, status: 'rodando', created_at: '2026-11-20 10:00:00', cost_usd: 9 }),
+        run({ id: 9, workflow_id: 2, status: 'falhou' })
+      ],
+      now
+    )
+    expect(stats.get(1)).toMatchObject({ runs7: 2, cost7: 0.75 })
+    expect(stats.get(1)?.last?.id).toBe(4)
+    expect(stats.get(1)?.active?.id).toBe(3)
+    expect(stats.get(2)?.active).toBeNull()
+    expect(stats.has(3)).toBe(false)
+  })
+})
+
+describe('gatilho', () => {
+  it('descreve a agenda', () => {
+    expect(scheduleLabel({ type: 'diario', time: '09:00' })).toBe('Diário 09:00')
+    expect(scheduleLabel({ type: 'semanal', days: [5, 1, 2, 3, 4], time: '08:30' })).toBe(
+      'Seg a sex 08:30'
+    )
+    expect(scheduleLabel({ type: 'semanal', days: [0, 3], time: '18:00' })).toBe('Dom, Qua 18:00')
+    expect(scheduleLabel({ type: 'intervalo', minutes: 120 })).toBe('A cada 2 h')
+    expect(scheduleLabel({ type: 'intervalo', minutes: 45 })).toBe('A cada 45 min')
+  })
+
+  it('aceita task quando algum prompt usa {{task.*}}', () => {
+    const node = (prompt: string): WorkflowNode => ({
+      id: 'a',
+      type: 'agente',
+      position: { x: 0, y: 0 },
+      prompt
+    })
+    expect(acceptsTask({ nodes: [node('Revise {{ task.nome }}')], edges: [] })).toBe(true)
+    expect(acceptsTask({ nodes: [node('Revise {{entrada}}')], edges: [] })).toBe(false)
+  })
+
+  it('lista agenda pausada e cai em Manual sem nada', () => {
+    expect(workflowTriggers(workflow())).toEqual([{ kind: 'manual', text: 'Manual', off: true }])
+    expect(workflowTriggers(workflow({ schedule: { type: 'diario', time: '07:00' } }))[0]).toEqual({
+      kind: 'agenda',
+      text: 'Diário 07:00 · pausada',
+      off: true
+    })
+  })
+})
+
+describe('filtro da lista', () => {
+  const list = [
+    workflow({ id: 1, name: 'Global' }),
+    workflow({ id: 2, name: 'Do time', team_id: 7, project_id: 3 }),
+    workflow({ id: 3, name: 'Outro time', team_id: 8, description: 'deploy' })
+  ]
+  const ids = (f: Parameters<typeof filterWorkflows>[1]): number[] =>
+    filterWorkflows(list, f).map((w) => w.id)
+
+  it('filtra por time, projeto e busca', () => {
+    expect(ids({ team: 'all', projectId: null, search: '' })).toEqual([1, 2, 3])
+    expect(ids({ team: 'global', projectId: null, search: '' })).toEqual([1])
+    expect(ids({ team: 7, projectId: null, search: '' })).toEqual([1, 2])
+    expect(ids({ team: 'all', projectId: 3, search: '' })).toEqual([2])
+    expect(ids({ team: 'all', projectId: null, search: ' DEPLOY ' })).toEqual([3])
+  })
+})
+
+describe('estado do Claude Code', () => {
+  it('classifica do mais grave ao pronto', () => {
+    expect(claudeState(status({ binary: null }), now)).toBe('missing')
+    expect(claudeState(status({ logged_in: false }), now)).toBe('logged-out')
+    expect(claudeState(status({ login_expires_at: '2026-12-07T12:00:00Z' }), now)).toBe('expiring')
+    expect(claudeState(status({ login_expires_at: '2027-01-07T12:00:00Z' }), now)).toBe('ok')
+    expect(claudeState(status({ mcp_running: false }), now)).toBe('mcp-off')
+    expect(claudeState(status({ login_expires_at: 'lixo' }), now)).toBe('ok')
+  })
+
+  it('só bloqueia rodar sem binário ou sem login', () => {
+    expect(runBlockedReason('missing')).toMatch(/não encontrado/)
+    expect(runBlockedReason('logged-out')).toMatch(/sem login/)
+    expect(runBlockedReason('expiring')).toBeNull()
+    expect(runBlockedReason(null)).toBeNull()
+  })
+})
+
+it('mostra só a hora da execução de hoje e a data nas outras', () => {
+  const local = new Date(2026, 11, 5, 15, 0)
+  const sql = (d: Date): string => d.toISOString().slice(0, 19).replace('T', ' ')
+  expect(runTimeLabel(run({ created_at: sql(new Date(2026, 11, 5, 9, 7)) }), local)).toBe('09:07')
+  expect(
+    runTimeLabel(
+      run({
+        created_at: sql(new Date(2026, 11, 1, 8, 0)),
+        started_at: sql(new Date(2026, 11, 2, 8, 30))
+      }),
+      local
+    )
+  ).toBe('02/12 08:30')
+})
+
+it('formata dólar com vírgula', () => {
+  expect(formatUsd(1.5)).toBe('US$ 1,50')
+})

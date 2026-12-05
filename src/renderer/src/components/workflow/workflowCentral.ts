@@ -1,0 +1,141 @@
+import type {
+  ClaudeStatus,
+  Workflow,
+  WorkflowGraph,
+  WorkflowRunStatus,
+  WorkflowRunSummary,
+  WorkflowSchedule
+} from '@shared/types'
+import { parseSqlTime } from '@shared/healthLimits'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+
+export interface WorkflowRunStats {
+  last: WorkflowRunSummary | null
+  active: WorkflowRunSummary | null
+  runs7: number
+  cost7: number
+}
+
+export const NO_RUNS: WorkflowRunStats = { last: null, active: null, runs7: 0, cost7: 0 }
+
+export const isActiveRun = (run: WorkflowRunSummary): boolean => ACTIVE.includes(run.status)
+
+export const ranInLastWeek = (run: WorkflowRunSummary, now: Date): boolean =>
+  now.getTime() - parseSqlTime(run.created_at).getTime() <= 7 * DAY_MS
+
+/** `runs` vem do mais novo para o mais antigo, como `workflowRun:list` devolve. */
+export function runStatsByWorkflow(
+  runs: readonly WorkflowRunSummary[],
+  now: Date
+): Map<number, WorkflowRunStats> {
+  const stats = new Map<number, WorkflowRunStats>()
+  for (const run of runs) {
+    const current = stats.get(run.workflow_id) ?? { ...NO_RUNS, last: run }
+    if (!current.active && isActiveRun(run)) current.active = run
+    if (ranInLastWeek(run, now)) {
+      current.runs7 += 1
+      current.cost7 += run.cost_usd
+    }
+    stats.set(run.workflow_id, current)
+  }
+  return stats
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0')
+
+export function runTimeLabel(run: WorkflowRunSummary, now: Date): string {
+  const at = parseSqlTime(run.started_at ?? run.created_at)
+  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`
+  return at.toDateString() === now.toDateString()
+    ? time
+    : `${pad(at.getDate())}/${pad(at.getMonth() + 1)} ${time}`
+}
+
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+export function scheduleLabel(schedule: WorkflowSchedule): string {
+  if (schedule.type === 'diario') return `Diário ${schedule.time}`
+  if (schedule.type === 'intervalo')
+    return schedule.minutes % 60 === 0
+      ? `A cada ${schedule.minutes / 60} h`
+      : `A cada ${schedule.minutes} min`
+  const days = [...schedule.days].sort((a, b) => a - b)
+  const label =
+    days.join() === '1,2,3,4,5' ? 'Seg a sex' : days.map((day) => WEEKDAYS[day]).join(', ')
+  return `${label} ${schedule.time}`
+}
+
+export const acceptsTask = (graph: WorkflowGraph): boolean =>
+  graph.nodes.some((node) => /\{\{\s*task\./.test(node.prompt ?? ''))
+
+export type TriggerKind = 'agenda' | 'task' | 'manual'
+
+export interface WorkflowTrigger {
+  kind: TriggerKind
+  text: string
+  off: boolean
+}
+
+export function workflowTriggers(workflow: Workflow): WorkflowTrigger[] {
+  const triggers: WorkflowTrigger[] = []
+  if (workflow.schedule)
+    triggers.push({
+      kind: 'agenda',
+      text: scheduleLabel(workflow.schedule) + (workflow.schedule_enabled ? '' : ' · pausada'),
+      off: !workflow.schedule_enabled
+    })
+  if (acceptsTask(workflow.graph)) triggers.push({ kind: 'task', text: 'Pela task', off: false })
+  return triggers.length ? triggers : [{ kind: 'manual', text: 'Manual', off: true }]
+}
+
+export type TeamFilter = 'all' | 'global' | number
+
+export interface WorkflowListFilter {
+  team: TeamFilter
+  projectId: number | null
+  search: string
+}
+
+export function filterWorkflows(
+  workflows: readonly Workflow[],
+  { team, projectId, search }: WorkflowListFilter
+): Workflow[] {
+  const needle = search.trim().toLowerCase()
+  return workflows.filter(
+    (w) =>
+      (team === 'all' ||
+        (team === 'global' ? w.team_id === null : w.team_id === team || w.team_id === null)) &&
+      (projectId === null || w.project_id === projectId) &&
+      (!needle || `${w.name} ${w.description}`.toLowerCase().includes(needle))
+  )
+}
+
+export const formatUsd = (value: number): string => `US$ ${value.toFixed(2).replace('.', ',')}`
+
+export type ClaudeState = 'missing' | 'logged-out' | 'expiring' | 'mcp-off' | 'ok'
+
+export const LOGIN_WARNING_DAYS = 3
+
+export function loginDaysLeft(status: ClaudeStatus, now: Date): number | null {
+  if (!status.login_expires_at) return null
+  const expires = new Date(status.login_expires_at).getTime()
+  if (Number.isNaN(expires)) return null
+  return Math.max(0, Math.ceil((expires - now.getTime()) / DAY_MS))
+}
+
+export function claudeState(status: ClaudeStatus, now: Date): ClaudeState {
+  if (!status.binary) return 'missing'
+  if (!status.logged_in) return 'logged-out'
+  const days = loginDaysLeft(status, now)
+  if (days !== null && days <= LOGIN_WARNING_DAYS) return 'expiring'
+  if (!status.mcp_running) return 'mcp-off'
+  return 'ok'
+}
+
+export function runBlockedReason(state: ClaudeState | null): string | null {
+  if (state === 'missing') return 'Claude Code não encontrado: instale e faça login para rodar.'
+  if (state === 'logged-out') return 'Claude Code sem login: faça login para rodar.'
+  return null
+}
