@@ -8,6 +8,7 @@ import {
   NODE_HINTS,
   NODE_LABELS,
   PALETTE_DRAG_TYPE,
+  SKILL_DRAG_TYPE,
   visibleTo,
   type AddableNodeType,
   type PaletteItem
@@ -119,6 +120,7 @@ export function WfPalette({
       }
       onDragStart={(ev) => {
         ev.dataTransfer.setData(PALETTE_DRAG_TYPE, JSON.stringify(e.item))
+        if (e.item.kind === 'skill') ev.dataTransfer.setData(SKILL_DRAG_TYPE, '')
         ev.dataTransfer.effectAllowed = 'copy'
       }}
       onDoubleClick={() => onAdd(e.item)}

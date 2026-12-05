@@ -2068,6 +2068,22 @@ button.ct-health:focus-visible {
   border-color: var(--ant-color-error);
 }
 
+.ct-wf-drop .ct-wf-node {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+.ct-wf-canvas .react-flow__controls-button.ct-wf-locked {
+  color: var(--ant-color-primary);
+}
+
+.ct-wf-menu-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
 .ct-wf-node-head {
   display: flex;
   align-items: center;

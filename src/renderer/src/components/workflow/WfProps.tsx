@@ -21,6 +21,7 @@ import {
   Check,
   CircleCheck,
   CircleX,
+  CopyPlus,
   Crown,
   ExternalLink,
   Info,
@@ -34,6 +35,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  SquareDashedMousePointer,
   Spline,
   Trash2,
   UserRound,
@@ -71,8 +73,15 @@ const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const MODELS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
 const SHORTCUTS: [string, string][] = [
   ['Delete', 'Apaga a seleção'],
+  ['Ctrl+Z', 'Desfaz'],
+  ['Ctrl+Shift+Z', 'Refaz'],
+  ['Ctrl+C', 'Copia'],
+  ['Ctrl+V', 'Cola'],
+  ['Ctrl+D', 'Duplica'],
+  ['Ctrl+A', 'Seleciona tudo'],
   ['Ctrl+S', 'Salva agora'],
   ['Ctrl+Enter', 'Roda'],
+  ['Shift+1', 'Ajusta à tela'],
   ['Esc', 'Limpa a seleção']
 ]
 
@@ -83,6 +92,7 @@ export interface WfPropsProps {
   onGraph: (update: (graph: WorkflowGraph) => WorkflowGraph) => void
   onSelect: (selection: Selection) => void
   onRemove: () => void
+  onDuplicate: () => void
   onOptions: () => void
 }
 
@@ -215,10 +225,36 @@ function Summary({
 }
 
 export function WfProps(props: WfPropsProps): React.JSX.Element | null {
-  const { view, selection, onGraph, onSelect, onRemove } = props
+  const { view, selection, onGraph, onSelect, onRemove, onDuplicate } = props
   const navigate = useNavigate()
   const graph = view.workflow.graph
   if (!selection) return <Summary {...props} />
+
+  if (selection.kind === 'nodes')
+    return (
+      <>
+        <Head icon={SquareDashedMousePointer} title={`${selection.ids.length} nós selecionados`} />
+        <div className="ct-wf-panel-body">
+          <Flex vertical gap={12}>
+            <Typography.Text type="secondary">
+              O Início fica de fora ao apagar ou copiar.
+            </Typography.Text>
+            <Flex gap={8} wrap="wrap">
+              <Tooltip title="Ctrl+D">
+                <Button icon={<CopyPlus {...ICON} />} onClick={onDuplicate}>
+                  Duplicar
+                </Button>
+              </Tooltip>
+              <Tooltip title="Delete">
+                <Button danger icon={<Trash2 {...ICON} />} onClick={onRemove}>
+                  Apagar os passos
+                </Button>
+              </Tooltip>
+            </Flex>
+          </Flex>
+        </div>
+      </>
+    )
 
   if (selection.kind === 'edge') {
     const edge = graph.edges.find((e) => e.id === selection.id)
@@ -308,11 +344,18 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
         {node.type !== 'inicio' && (
           <>
             <Divider style={{ margin: '8px 0 12px' }} />
-            <Tooltip title="Delete">
-              <Button danger icon={<Trash2 {...ICON} />} onClick={onRemove}>
-                Apagar nó
-              </Button>
-            </Tooltip>
+            <Flex gap={8} wrap="wrap">
+              <Tooltip title="Ctrl+D">
+                <Button icon={<CopyPlus {...ICON} />} onClick={onDuplicate}>
+                  Duplicar
+                </Button>
+              </Tooltip>
+              <Tooltip title="Delete">
+                <Button danger icon={<Trash2 {...ICON} />} onClick={onRemove}>
+                  Apagar nó
+                </Button>
+              </Tooltip>
+            </Flex>
           </>
         )}
       </div>

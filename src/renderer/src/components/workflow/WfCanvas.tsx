@@ -31,22 +31,49 @@ import {
   type ReactFlowInstance
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Tooltip } from 'antd'
-import { Check, Maximize, MousePointerClick, Repeat, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Dropdown, Tooltip, type MenuProps } from 'antd'
+import {
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
+  Check,
+  Lock,
+  LockOpen,
+  Maximize,
+  MousePointerClick,
+  Repeat,
+  X,
+  ZoomIn,
+  ZoomOut
+} from 'lucide-react'
 import type { WorkflowBranch, WorkflowGraph, WorkflowNode } from '@shared/types'
 import type { Connection } from '@shared/workflowGraph'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
-import { GRID, PALETTE_DRAG_TYPE, type Selection } from './workflowEditor'
+import {
+  GRID,
+  PALETTE_DRAG_TYPE,
+  SKILL_DRAG_TYPE,
+  arrangeGraph,
+  selectedNodeIds,
+  type Selection
+} from './workflowEditor'
 
 export type Orientation = 'horizontal' | 'vertical'
 
 export interface WfCanvasApi {
   center: () => { x: number; y: number }
   focus: (id: string) => void
+  fit: () => void
+  arrange: () => void
 }
 
+export type CanvasTarget = { kind: 'node' | 'edge'; id: string } | { kind: 'pane' }
+export type GraphChangeReason = 'move' | 'arrange'
+
 const NODE_WIDTH = 232
+const NODE_HEIGHT = 120
+const FIT = { maxZoom: 1, padding: 0.15 }
 const ICON = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const
+const CONTROL_ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 const ARIA_LABELS = {
   'controls.ariaLabel': 'Controles do canvas',
@@ -150,10 +177,18 @@ const CONTROLS = [
   {
     key: 'fit',
     icon: Maximize,
-    tip: 'Ajustar à tela',
-    run: (f: ReactFlowInstance) => f.fitView({ maxZoom: 1, padding: 0.15, duration: 200 })
+    tip: 'Ajustar à tela (Shift+1)',
+    run: (f: ReactFlowInstance) => f.fitView({ ...FIT, duration: 200 })
   }
 ]
+
+const ARRANGE = {
+  horizontal: {
+    icon: AlignHorizontalDistributeCenter,
+    tip: 'Organizar da esquerda para a direita'
+  },
+  vertical: { icon: AlignVerticalDistributeCenter, tip: 'Organizar em árvore, de cima para baixo' }
+}
 
 const NODE_TYPES = { wf: WfFlowNode }
 const EDGE_TYPES = { wf: WfFlowEdge }
@@ -172,10 +207,12 @@ export interface WfCanvasProps {
   label: string
   readOnly?: boolean
   orientation?: Orientation
-  onGraph?: (graph: WorkflowGraph) => void
+  onGraph?: (graph: WorkflowGraph, reason: GraphChangeReason) => void
   onConnect?: (connection: Connection) => void
   isValidConnection?: (connection: Connection) => boolean
   onDropItem?: (data: string, at: { x: number; y: number }, nodeId: string | null) => void
+  acceptsSkill?: (node: WorkflowNode) => boolean
+  menu?: (target: CanvasTarget) => MenuProps | null
   apiRef?: RefObject<WfCanvasApi | null>
   emptyHint?: string
 }
@@ -200,6 +237,8 @@ function CanvasInner({
   onConnect,
   isValidConnection,
   onDropItem,
+  acceptsSkill,
+  menu,
   apiRef,
   emptyHint
 }: WfCanvasProps): React.JSX.Element {
@@ -215,6 +254,30 @@ function CanvasInner({
     return () => observer.disconnect()
   }, [])
   const [sizes, setSizes] = useState(new Map<string, { width: number; height: number }>())
+  const [locked, setLocked] = useState(false)
+  const [dropOn, setDropOn] = useState<string | null>(null)
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number; target: CanvasTarget } | null>(null)
+  const editable = !readOnly && !locked
+
+  const fitNext = useRef(false)
+  useEffect(() => {
+    if (!fitNext.current) return
+    fitNext.current = false
+    void flow.fitView({ ...FIT, duration: 200 })
+  }, [graph.nodes, flow])
+
+  const arrange = (): void => {
+    if (!onGraph || !editable) return
+    fitNext.current = true
+    onGraph(
+      arrangeGraph(
+        graph,
+        orientation,
+        (id) => sizes.get(id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT }
+      ),
+      'arrange'
+    )
+  }
 
   if (apiRef) {
     apiRef.current = {
@@ -233,23 +296,25 @@ function CanvasInner({
             zoom: flow.getZoom(),
             duration: 200
           })
-      }
+      },
+      fit: () => void flow.fitView({ ...FIT, duration: 200 }),
+      arrange
     }
   }
 
-  const nodes = useMemo<FlowNode[]>(
-    () =>
-      graph.nodes.map((n) => ({
-        id: n.id,
-        type: 'wf',
-        position: n.position,
-        data: { node: n },
-        measured: sizes.get(n.id),
-        selected: selection?.kind === 'node' && selection.id === n.id,
-        deletable: false
-      })),
-    [graph.nodes, selection, sizes]
-  )
+  const nodes = useMemo<FlowNode[]>(() => {
+    const picked = new Set(selectedNodeIds(selection))
+    return graph.nodes.map((n) => ({
+      id: n.id,
+      type: 'wf',
+      position: n.position,
+      data: { node: n },
+      measured: sizes.get(n.id),
+      selected: picked.has(n.id),
+      deletable: false,
+      ...(dropOn === n.id ? { className: 'ct-wf-drop' } : {})
+    }))
+  }, [graph.nodes, selection, sizes, dropOn])
 
   const edges = useMemo<FlowEdge[]>(
     () =>
@@ -273,20 +338,25 @@ function CanvasInner({
         c.type === 'dimensions' && c.dimensions ? [[c.id, c.dimensions] as const] : []
       )
       if (resized.length > 0) setSizes((prev) => new Map([...prev, ...resized]))
+      const picked = changes.findLast((c) => c.type === 'select' && c.selected)
+      if (picked) onSelect({ kind: 'node', id: picked.id })
       const moved = new Map<string, { x: number; y: number }>()
       for (const c of changes) {
         if (c.type === 'position' && c.position) moved.set(c.id, c.position)
       }
       if (moved.size > 0 && onGraph)
-        onGraph({
-          ...graph,
-          nodes: graph.nodes.map((n) => {
-            const p = moved.get(n.id)
-            return p ? { ...n, position: p } : n
-          })
-        })
+        onGraph(
+          {
+            ...graph,
+            nodes: graph.nodes.map((n) => {
+              const p = moved.get(n.id)
+              return p ? { ...n, position: p } : n
+            })
+          },
+          'move'
+        )
     },
-    [graph, onGraph]
+    [graph, onGraph, onSelect]
   )
 
   const ctx = useMemo<CanvasContextValue>(
@@ -298,17 +368,36 @@ function CanvasInner({
     [orientation, renderNode, onSelect]
   )
 
-  const onDrop = (e: React.DragEvent): void => {
-    const data = e.dataTransfer.getData(PALETTE_DRAG_TYPE)
-    if (!data || readOnly || !onDropItem) return
+  const nodeUnder = (e: React.DragEvent): string | null =>
+    (e.target as HTMLElement).closest('.react-flow__node')?.getAttribute('data-id') ?? null
+
+  const onDragOver = (e: React.DragEvent): void => {
+    if (!editable || !e.dataTransfer.types.includes(PALETTE_DRAG_TYPE)) return
     e.preventDefault()
-    const target = (e.target as HTMLElement).closest('.react-flow__node')
-    onDropItem(
-      data,
-      flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }),
-      target?.getAttribute('data-id') ?? null
-    )
+    e.dataTransfer.dropEffect = 'copy'
+    if (!e.dataTransfer.types.includes(SKILL_DRAG_TYPE)) return
+    const id = nodeUnder(e)
+    const node = id ? graph.nodes.find((n) => n.id === id) : undefined
+    setDropOn(node && acceptsSkill?.(node) ? node.id : null)
   }
+
+  const onDrop = (e: React.DragEvent): void => {
+    setDropOn(null)
+    const data = e.dataTransfer.getData(PALETTE_DRAG_TYPE)
+    if (!data || !editable || !onDropItem) return
+    e.preventDefault()
+    onDropItem(data, flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }), nodeUnder(e))
+  }
+
+  const openMenu = (e: React.MouseEvent | MouseEvent, target: CanvasTarget): void => {
+    if (!menu || readOnly) return
+    e.preventDefault()
+    if (target.kind !== 'pane') onSelect(target)
+    const r = wrapper.current?.getBoundingClientRect()
+    setMenuAt({ x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0), target })
+  }
+  const menuProps = menuAt && menu ? menu(menuAt.target) : null
+  const ArrangeIcon = ARRANGE[orientation].icon
 
   return (
     <CanvasContext.Provider value={ctx}>
@@ -317,11 +406,9 @@ function CanvasInner({
         className="ct-wf-canvas"
         role="application"
         aria-label={label}
-        onDragOver={(e) => {
-          if (!readOnly && e.dataTransfer.types.includes(PALETTE_DRAG_TYPE)) {
-            e.preventDefault()
-            e.dataTransfer.dropEffect = 'copy'
-          }
+        onDragOver={onDragOver}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) setDropOn(null)
         }}
         onDrop={onDrop}
       >
@@ -335,6 +422,9 @@ function CanvasInner({
           onNodeDragStart={(_, n) => onSelect({ kind: 'node', id: n.id })}
           onEdgeClick={(_, e) => onSelect({ kind: 'edge', id: e.id })}
           onPaneClick={() => onSelect(null)}
+          onNodeContextMenu={(e, n) => openMenu(e, { kind: 'node', id: n.id })}
+          onEdgeContextMenu={(e, edge) => openMenu(e, { kind: 'edge', id: edge.id })}
+          onPaneContextMenu={(e) => openMenu(e, { kind: 'pane' })}
           onConnect={(c) => onConnect?.(toConnection(c))}
           onConnectEnd={(_, state) => {
             if (state.isValid === false && state.fromNode && state.toNode)
@@ -345,8 +435,8 @@ function CanvasInner({
               })
           }}
           isValidConnection={(c) => isValidConnection?.(toConnection(c)) ?? false}
-          nodesDraggable={!readOnly}
-          nodesConnectable={!readOnly && !!onConnect}
+          nodesDraggable={editable}
+          nodesConnectable={editable && !!onConnect}
           deleteKeyCode={null}
           selectionKeyCode={null}
           multiSelectionKeyCode={null}
@@ -355,7 +445,7 @@ function CanvasInner({
           minZoom={0.4}
           maxZoom={1.6}
           fitView
-          fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
+          fitViewOptions={FIT}
           forceColorMode={mode}
           ariaLabelConfig={ARIA_LABELS}
           proOptions={{ hideAttribution: true }}
@@ -370,16 +460,42 @@ function CanvasInner({
             {CONTROLS.map(({ key, icon: Icon, tip, run }) => (
               <Tooltip key={key} title={tip} placement="right">
                 <ControlButton aria-label={tip} onClick={() => run(flow)}>
-                  <Icon size={14} strokeWidth={1.75} aria-hidden />
+                  <Icon {...CONTROL_ICON} />
                 </ControlButton>
               </Tooltip>
             ))}
+            {!readOnly && onGraph && (
+              <Tooltip title={ARRANGE[orientation].tip} placement="right">
+                <ControlButton
+                  aria-label={ARRANGE[orientation].tip}
+                  disabled={locked}
+                  onClick={arrange}
+                >
+                  <ArrangeIcon {...CONTROL_ICON} />
+                </ControlButton>
+              </Tooltip>
+            )}
+            {!readOnly && (
+              <Tooltip title={locked ? 'Destravar edição' : 'Travar edição'} placement="right">
+                <ControlButton
+                  aria-label={locked ? 'Destravar edição' : 'Travar edição'}
+                  aria-pressed={locked}
+                  className={locked ? 'ct-wf-locked' : undefined}
+                  onClick={() => setLocked((v) => !v)}
+                >
+                  {locked ? <Lock {...CONTROL_ICON} /> : <LockOpen {...CONTROL_ICON} />}
+                </ControlButton>
+              </Tooltip>
+            )}
           </Controls>
           {width > 560 && (
             <MiniMap
               position="bottom-right"
               pannable
               zoomable
+              nodeColor={(n) =>
+                n.selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)'
+              }
               style={{ width: 168, height: 104 }}
             />
           )}
@@ -391,7 +507,25 @@ function CanvasInner({
           </div>
         )}
         {!readOnly && (
-          <div className="ct-wf-tip">Arraste o fundo para mover · roda do mouse para zoom</div>
+          <div className="ct-wf-tip">
+            {locked ? 'Edição travada' : 'Arraste o fundo para mover · roda do mouse para zoom'}
+          </div>
+        )}
+        {menuAt && menuProps && (
+          <Dropdown
+            open
+            trigger={['contextMenu']}
+            onOpenChange={(open) => !open && setMenuAt(null)}
+            menu={{
+              ...menuProps,
+              onClick: (info) => {
+                setMenuAt(null)
+                menuProps.onClick?.(info)
+              }
+            }}
+          >
+            <span className="ct-wf-menu-anchor" style={{ left: menuAt.x, top: menuAt.y }} />
+          </Dropdown>
         )}
       </div>
     </CanvasContext.Provider>

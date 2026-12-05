@@ -8,18 +8,30 @@ import {
   Flex,
   Grid,
   Input,
+  Space,
   Spin,
   Tooltip,
-  Typography
+  Typography,
+  type MenuProps
 } from 'antd'
 import {
+  AlignHorizontalDistributeCenter,
   ArrowLeft,
+  Bot,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
+  Maximize,
   PanelRightOpen,
   Play,
   Plus,
+  Redo2,
   Save,
   Settings2,
   ShieldAlert,
+  SquareDashedMousePointer,
+  Trash2,
+  Undo2,
   UsersRound
 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -48,9 +60,12 @@ import { RUN_STATES } from '@renderer/components/workflow/runStateMeta'
 import { claudeState, runBlockedReason } from '@renderer/components/workflow/workflowCentral'
 import {
   WfCanvas,
+  type CanvasTarget,
   type HandleSides,
   type WfCanvasApi
 } from '@renderer/components/workflow/WfCanvas'
+import { useEditHistory } from '@renderer/components/workflow/useEditHistory'
+import { catalogRoute } from '@renderer/components/workflow/catalog'
 import { WfNodeCard, type WfView } from '@renderer/components/workflow/WfNode'
 import { WfPalette } from '@renderer/components/workflow/WfPalette'
 import { WfProps } from '@renderer/components/workflow/WfProps'
@@ -60,13 +75,20 @@ import {
   type WorkflowPatch
 } from '@renderer/components/workflow/WfOptions'
 import {
+  DUPLICATE_OFFSET,
+  PASTE_OFFSET,
   addSkill,
   connect,
+  copySelection,
   createNode,
   graphContext,
+  pasteClip,
   removeSelection,
+  selectNodes,
+  selectedNodeIds,
   stepSessions,
   teamOf,
+  type Clip,
   type PaletteItem,
   type Selection
 } from '@renderer/components/workflow/workflowEditor'
@@ -75,6 +97,16 @@ import { errorMessage } from '@renderer/components/settings/settingsStatus'
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const AUTOSAVE_MS = 1500
 const NO_CONTEXT: WorkflowEditorContext = { teams: [], members: [] }
+
+let clipboard: Clip | null = null
+
+function keepExisting(selection: Selection, graph: WorkflowGraph): Selection {
+  if (selection?.kind === 'edge')
+    return graph.edges.some((e) => e.id === selection.id) ? selection : null
+  return selectNodes(
+    selectedNodeIds(selection).filter((id) => graph.nodes.some((n) => n.id === id))
+  )
+}
 
 const toInput = (w: Workflow): WorkflowPatch & { graph: WorkflowGraph } => ({
   name: w.name.trim() || 'Workflow sem nome',
@@ -178,6 +210,13 @@ function WorkflowEditor({
   const latest = useRef(wf)
   const dirty = useRef(false)
   latest.current = wf
+  const {
+    record: recordHistory,
+    undo: undoHistory,
+    redo: redoHistory,
+    canUndo,
+    canRedo
+  } = useEditHistory<WorkflowGraph>()
 
   const { track, markDirty } = save
   const persist = useCallback(async () => {
@@ -233,14 +272,33 @@ function WorkflowEditor({
     },
     [markDirty]
   )
-  const setGraph = useCallback(
-    (update: (graph: WorkflowGraph) => WorkflowGraph) => {
+  const putGraph = useCallback(
+    (graph: WorkflowGraph) => {
+      latest.current = { ...latest.current, graph }
       dirty.current = true
       markDirty()
-      setWf((w) => ({ ...w, graph: update(w.graph) }))
+      setWf((w) => ({ ...w, graph }))
     },
     [markDirty]
   )
+  const setGraph = useCallback(
+    (update: (graph: WorkflowGraph) => WorkflowGraph, key?: string) => {
+      const previous = latest.current.graph
+      const next = update(previous)
+      if (next === previous) return
+      recordHistory(previous, key)
+      putGraph(next)
+    },
+    [putGraph, recordHistory]
+  )
+  const travel = (step: (graph: WorkflowGraph) => WorkflowGraph | null): void => {
+    const graph = step(latest.current.graph)
+    if (!graph) return
+    putGraph(graph)
+    setSelection((s) => keepExisting(s, graph))
+  }
+  const undo = (): void => travel(undoHistory)
+  const redo = (): void => travel(redoHistory)
 
   const team = teamOf(context.teams, wf.team_id)
   const members = context.members
@@ -323,12 +381,110 @@ function WorkflowEditor({
       )
   }
 
-  const remove = (): void => {
-    const node = selection?.kind === 'node' && wf.graph.nodes.find((n) => n.id === selection.id)
+  const remove = (target: Selection = selection): void => {
+    const node = target?.kind === 'node' && wf.graph.nodes.find((n) => n.id === target.id)
     if (node && node.type === 'inicio')
       return void message.info('O Início nasce com o workflow e não pode ser apagado.')
-    setGraph((g) => removeSelection(g, selection))
+    setGraph((g) => removeSelection(g, target))
     setSelection(null)
+  }
+
+  const copy = (target: Selection = selection): void => {
+    const clip = copySelection(latest.current.graph, target)
+    if (!clip) return
+    clipboard = clip
+    message.success(clip.nodes.length === 1 ? 'Nó copiado' : `${clip.nodes.length} nós copiados`)
+  }
+
+  const paste = (clip: Clip | null, offset: number): void => {
+    if (!clip) return
+    const result = pasteClip(latest.current.graph, clip, offset)
+    setGraph(() => result.graph)
+    setSelection(selectNodes(result.ids))
+  }
+
+  const duplicate = (target: Selection = selection): void =>
+    paste(copySelection(latest.current.graph, target), DUPLICATE_OFFSET)
+
+  const selectAll = (): void => setSelection(selectNodes(wf.graph.nodes.map((n) => n.id)))
+
+  const menuFor = (target: CanvasTarget): MenuProps => {
+    if (target.kind === 'pane')
+      return {
+        items: [
+          {
+            key: 'paste',
+            icon: <ClipboardPaste {...ICON} />,
+            label: 'Colar',
+            extra: 'Ctrl+V',
+            disabled: !clipboard
+          },
+          {
+            key: 'all',
+            icon: <SquareDashedMousePointer {...ICON} />,
+            label: 'Selecionar tudo',
+            extra: 'Ctrl+A'
+          },
+          {
+            key: 'arrange',
+            icon: <AlignHorizontalDistributeCenter {...ICON} />,
+            label: 'Organizar'
+          },
+          { key: 'fit', icon: <Maximize {...ICON} />, label: 'Ajustar à tela', extra: 'Shift+1' }
+        ],
+        onClick: ({ key }) => {
+          if (key === 'paste') paste(clipboard, PASTE_OFFSET)
+          else if (key === 'all') selectAll()
+          else if (key === 'arrange') canvas.current?.arrange()
+          else canvas.current?.fit()
+        }
+      }
+    if (target.kind === 'edge')
+      return {
+        items: [
+          { key: 'del', icon: <Trash2 {...ICON} />, label: 'Apagar', extra: 'Delete', danger: true }
+        ],
+        onClick: () => remove(target)
+      }
+    const node = wf.graph.nodes.find((n) => n.id === target.id)
+    const start = !node || node.type === 'inicio'
+    const agent = node?.type === 'agente' ? agents.find((a) => a.id === node.agent_id) : undefined
+    return {
+      items: [
+        {
+          key: 'dup',
+          icon: <CopyPlus {...ICON} />,
+          label: 'Duplicar',
+          extra: 'Ctrl+D',
+          disabled: start
+        },
+        {
+          key: 'copy',
+          icon: <Copy {...ICON} />,
+          label: 'Copiar',
+          extra: 'Ctrl+C',
+          disabled: start
+        },
+        ...(node?.type === 'agente'
+          ? [{ key: 'agent', icon: <Bot {...ICON} />, label: 'Abrir agente', disabled: !agent }]
+          : []),
+        { type: 'divider' as const },
+        {
+          key: 'del',
+          icon: <Trash2 {...ICON} />,
+          label: 'Apagar',
+          extra: 'Delete',
+          danger: true,
+          disabled: start
+        }
+      ],
+      onClick: ({ key }) => {
+        if (key === 'dup') duplicate(target)
+        else if (key === 'copy') copy(target)
+        else if (key === 'del') remove(target)
+        else if (key === 'agent' && agent) void navigate(catalogRoute('agents', agent))
+      }
+    }
   }
 
   const pick = (issue: (typeof issues)[number]): void => {
@@ -360,30 +516,58 @@ function WorkflowEditor({
     }
   }
 
-  const keys = useRef({ persist, tryRun, remove })
-  keys.current = { persist, tryRun, remove }
+  const keys = useRef({
+    persist,
+    tryRun,
+    remove,
+    undo,
+    redo,
+    copy,
+    duplicate,
+    paste,
+    selectAll,
+    canEdit
+  })
+  keys.current = { persist, tryRun, remove, undo, redo, copy, duplicate, paste, selectAll, canEdit }
   const hasSelection = useRef(selection)
   hasSelection.current = selection
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      const k = keys.current
       const mod = e.ctrlKey || e.metaKey
-      if (mod && e.key.toLowerCase() === 's') {
+      const key = e.key.toLowerCase()
+      if (mod && key === 's') {
         e.preventDefault()
-        void keys.current.persist()
+        void k.persist()
         return
       }
       if (mod && e.key === 'Enter') {
         e.preventDefault()
-        void keys.current.tryRun()
+        void k.tryRun()
         return
       }
       const el = e.target as HTMLElement
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable
       if (typing || !(el === document.body || editor.current?.contains(el))) return
-      if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection.current) {
+      const edit = (run: () => void): void => {
         e.preventDefault()
-        keys.current.remove()
-      } else if (e.key === 'Escape') setSelection(null)
+        if (k.canEdit) run()
+      }
+      if (mod && key === 'z') edit(e.shiftKey ? k.redo : k.undo)
+      else if (mod && key === 'y') edit(k.redo)
+      else if (mod && key === 'd') edit(() => k.duplicate())
+      else if (mod && key === 'v') edit(() => k.paste(clipboard, PASTE_OFFSET))
+      else if (mod && key === 'a') {
+        e.preventDefault()
+        k.selectAll()
+      } else if (mod && key === 'c') {
+        if (!window.getSelection()?.toString()) k.copy()
+      } else if (e.shiftKey && e.code === 'Digit1') {
+        e.preventDefault()
+        canvas.current?.fit()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && hasSelection.current)
+        edit(() => k.remove())
+      else if (e.key === 'Escape') setSelection(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -411,14 +595,20 @@ function WorkflowEditor({
     </RegionBoundary>
   )
   const properties = (
-    <RegionBoundary region="propriedades" resetKeys={[selection?.id]}>
+    <RegionBoundary
+      region="propriedades"
+      resetKeys={[selection?.kind === 'nodes' ? 'nodes' : selection?.id]}
+    >
       <WfProps
         view={view}
         projects={projects}
         selection={selection}
-        onGraph={setGraph}
         onSelect={setSelection}
-        onRemove={remove}
+        onGraph={(update) =>
+          setGraph(update, `props:${selection?.kind === 'nodes' ? '' : selection?.id}`)
+        }
+        onRemove={() => remove()}
+        onDuplicate={() => duplicate()}
         onOptions={() => setOptionsOpen(true)}
       />
     </RegionBoundary>
@@ -432,10 +622,12 @@ function WorkflowEditor({
         onSelect={setSelection}
         readOnly={!canEdit}
         label={canEdit ? 'Canvas do workflow' : 'Canvas do workflow, só leitura'}
-        onGraph={(g) => setGraph(() => g)}
+        onGraph={(g, reason) => setGraph(() => g, reason === 'move' ? 'move' : undefined)}
         onConnect={onConnect}
         isValidConnection={(c) => canConnect(wf.graph, c).ok}
         onDropItem={onDropItem}
+        acceptsSkill={(n) => n.type === 'agente'}
+        menu={canEdit ? menuFor : undefined}
         apiRef={canvas}
         emptyHint="Arraste um nó da paleta para o canvas e ligue o Início a ele"
       />
@@ -522,6 +714,26 @@ function WorkflowEditor({
           </Flex>
           <Flex align="center" gap={8} wrap="wrap" justify="end">
             <SaveIndicator state={save.state} />
+            {canEdit && (
+              <Space.Compact>
+                <Tooltip title="Desfazer (Ctrl+Z)">
+                  <Button
+                    aria-label="Desfazer"
+                    icon={<Undo2 {...ICON} />}
+                    disabled={!canUndo}
+                    onClick={undo}
+                  />
+                </Tooltip>
+                <Tooltip title="Refazer (Ctrl+Shift+Z)">
+                  <Button
+                    aria-label="Refazer"
+                    icon={<Redo2 {...ICON} />}
+                    disabled={!canRedo}
+                    onClick={redo}
+                  />
+                </Tooltip>
+              </Space.Compact>
+            )}
             <ProblemsButton issues={issues} graph={wf.graph} compact={!wide} onPick={pick} />
             <Tooltip title={wide ? '' : 'Opções do workflow'}>
               <Button
