@@ -11,6 +11,7 @@ import {
   orgLevels,
   orgPayload,
   removeMember,
+  unlinkMember,
   type OrgDraft
 } from './orgChart'
 
@@ -68,6 +69,26 @@ describe('linkMember', () => {
     })
     expect(linkMember(org, 1, 2)).toBeNull()
   })
+
+  it('com dois líderes, um deles pode voltar para baixo de alguém do outro ramo', () => {
+    const split = [...org.filter((x) => x.id !== 2), m(2, 'Backend', null)]
+    const result = linkMember(split, 4, 2)
+    expect(result && 'members' in result && bossOf(result.members, 2)).toBe(4)
+    expect(linkMember(split, 3, 2)).toMatchObject({ error: expect.stringMatching(/ciclo/) })
+  })
+})
+
+describe('unlinkMember', () => {
+  it('desliga do chefe: vira líder do ramo e os subordinados continuam com ele', () => {
+    const result = unlinkMember(org, 2)
+    if (!result || 'error' in result) throw new Error('esperava mudança')
+    expect(bossOf(result.members, 2)).toBeNull()
+    expect(bossOf(result.members, 3)).toBe(2)
+    expect(bossOf(result.members, 1)).toBeNull()
+    expect(result.message).toMatch(/saiu de baixo de Tech Lead.*1 membro abaixo/)
+    expect(canSave(result.members)).toBe(true)
+    expect(unlinkMember(org, 1)).toBeNull()
+  })
 })
 
 describe('makeLeader e removeMember', () => {
@@ -77,6 +98,17 @@ describe('makeLeader e removeMember', () => {
     expect(bossOf(result.members, 2)).toBeNull()
     expect(bossOf(result.members, 1)).toBe(2)
     expect(makeLeader(org, 1)).toBeNull()
+  })
+
+  it('com dois líderes, Tornar líder junta os ramos sob o escolhido', () => {
+    const split = [...org.filter((x) => x.id !== 2), m(2, 'Backend', null)]
+    const fromRoot = makeLeader(split, 2)
+    if (!fromRoot || 'error' in fromRoot) throw new Error('esperava mudança')
+    expect(bossOf(fromRoot.members, 1)).toBe(2)
+    const fromLeaf = makeLeader(split, 3)
+    if (!fromLeaf || 'error' in fromLeaf) throw new Error('esperava mudança')
+    expect([1, 2, 3].map((id) => bossOf(fromLeaf.members, id))).toEqual([3, 3, null])
+    expect(fromLeaf.message).toMatch(/Tech Lead, Backend passam a responder/)
   })
 
   it('apagar passa os subordinados ao chefe e recusa o líder com subordinados', () => {
@@ -105,13 +137,14 @@ describe('addMember, problemas e gravação', () => {
     expect(canSave(org)).toBe(true)
   })
 
-  it('aponta time sem líder, membro sem chefe e quem delega sem ninguém abaixo', () => {
+  it('aponta time sem líder, ramos separados e quem delega sem ninguém abaixo', () => {
     expect(orgIssues([m(1, 'A', 2), m(2, 'B', 1)], agents)[0].message).toMatch(/não tem líder/)
-    const orphan = orgIssues([m(1, 'A', null), m(2, 'B', null, { can_delegate: true })], agents)
-    expect(orphan).toEqual([
-      expect.objectContaining({ node_id: '2', message: expect.stringMatching(/Sem chefe/) }),
+    const split = [m(1, 'A', null), m(2, 'B', null, { can_delegate: true })]
+    expect(orgIssues(split, agents)).toEqual([
+      { level: 'aviso', message: expect.stringMatching(/2 líderes/) },
       expect.objectContaining({ level: 'aviso', node_id: '2' })
     ])
+    expect(canSave(split)).toBe(true)
   })
 
   it('traduz os ids novos já gravados', () => {
