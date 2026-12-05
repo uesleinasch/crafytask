@@ -71,6 +71,7 @@ import {
   type ContextUsageRow
 } from './contextQueries'
 import { ensureNotebookSchema } from './notebookQueries'
+import { ensureWorkflowSchema } from './workflowQueries'
 import {
   ensurePrefsSchema,
   readAppPrefs,
@@ -517,6 +518,7 @@ export function initDatabase(): void {
   ensureReviewSchema(tagDb())
   ensurePrefsSchema(tagDb())
   ensureMilestoneSchema(tagDb())
+  ensureWorkflowSchema(tagDb())
 }
 
 // ===================== MIGRAÇÃO: someday status =====================

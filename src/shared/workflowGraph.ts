@@ -5,7 +5,8 @@ import type {
   WorkflowGraph,
   WorkflowNode,
   WorkflowNodeType,
-  WorkflowSessionMode
+  WorkflowSessionMode,
+  WorkflowStepSessionMode
 } from './types'
 
 export const DEFAULT_MAX_LOOPS = 3
@@ -386,7 +387,7 @@ export function resolveModel(levels: {
   return null
 }
 
-export type ResolvedSession = 'continuar' | 'nova' | 'bifurcar'
+export type ResolvedSession = WorkflowStepSessionMode
 
 export function resolveSessionMode(
   node: WorkflowNode,

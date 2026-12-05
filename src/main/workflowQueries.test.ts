@@ -1,0 +1,304 @@
+import { DatabaseSync } from 'node:sqlite'
+import { join } from 'node:path'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { WorkflowGraph } from '@shared/types'
+import {
+  agentUsage,
+  createAgent,
+  createRun,
+  createRunStep,
+  createSkill,
+  createWorkflow,
+  deleteAgent,
+  deleteRuns,
+  deleteSkill,
+  deleteWorkflow,
+  emptyWorkflowGraph,
+  ensureWorkflowSchema,
+  getAgent,
+  getRun,
+  getRunStep,
+  getWorkflow,
+  listAgents,
+  listRuns,
+  listRunSteps,
+  prunableRuns,
+  updateAgent,
+  updateRun,
+  updateRunStep,
+  updateWorkflow
+} from './workflowQueries'
+import type { SqliteLike } from './tagQueries'
+
+function adapt(raw: DatabaseSync): SqliteLike {
+  return {
+    prepare: (sql) => raw.prepare(sql),
+    transaction: (fn) => () => {
+      raw.exec('BEGIN')
+      try {
+        fn()
+        raw.exec('COMMIT')
+      } catch (error) {
+        raw.exec('ROLLBACK')
+        throw error
+      }
+    }
+  }
+}
+
+let raw: DatabaseSync
+let db: SqliteLike
+
+beforeEach(() => {
+  raw = new DatabaseSync(':memory:')
+  raw.exec(`
+    CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+    CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+  `)
+  db = adapt(raw)
+  ensureWorkflowSchema(db)
+})
+
+function graphWith(agentId: number, skillIds: number[] = []): WorkflowGraph {
+  return {
+    nodes: [
+      { id: 'inicio', type: 'inicio', position: { x: 0, y: 0 } },
+      { id: 'n1', type: 'agente', position: { x: 1, y: 0 }, agent_id: agentId, skill_ids: skillIds }
+    ],
+    edges: [{ id: 'e1', source: 'inicio', target: 'n1' }]
+  }
+}
+
+function setEndedAt(runId: number, endedAt: string): void {
+  raw.prepare('UPDATE workflow_runs SET ended_at = ? WHERE id = ?').run(endedAt, runId)
+}
+
+describe('ensureWorkflowSchema', () => {
+  it('roda duas vezes sem erro e adiciona tasks.workflow_id uma vez', () => {
+    ensureWorkflowSchema(db)
+    const columns = raw.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
+    expect(columns.filter((c) => c.name === 'workflow_id')).toHaveLength(1)
+  })
+
+  it('apagar o workflow limpa tasks.workflow_id', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    raw.prepare("INSERT INTO tasks (name, workflow_id) VALUES ('t', ?)").run(wf.id)
+    deleteWorkflow(db, wf.id)
+    expect(raw.prepare('SELECT workflow_id FROM tasks').get()).toEqual({ workflow_id: null })
+  })
+})
+
+describe('agentes e skills', () => {
+  it('cria com skills, lista e troca as skills', () => {
+    const s1 = createSkill(db, { name: 'Revisar' })
+    const s2 = createSkill(db, { name: 'Testar' })
+    const agent = createAgent(db, {
+      name: '  Dev  ',
+      allowed_tools: ['Read'],
+      skill_ids: [s2.id, s1.id]
+    })
+    expect(agent).toMatchObject({
+      name: 'Dev',
+      allowed_tools: ['Read'],
+      skill_ids: [s1.id, s2.id],
+      source: 'local',
+      team_id: null
+    })
+
+    updateAgent(db, agent.id, { skill_ids: [s2.id], model: 'opus' })
+    expect(getAgent(db, agent.id)).toMatchObject({ skill_ids: [s2.id], model: 'opus' })
+    expect(listAgents(db).map((a) => a.name)).toEqual(['Dev'])
+  })
+
+  it('recusa nome vazio', () => {
+    expect(() => createAgent(db, { name: '  ' })).toThrow(/vazio/)
+  })
+
+  it('recusa apagar agente usado em nó e apaga depois de sair do grafo', () => {
+    const agent = createAgent(db, { name: 'Dev' })
+    const wf = createWorkflow(db, { name: 'Deploy', graph: graphWith(agent.id) })
+    expect(agentUsage(db, agent.id)).toEqual([
+      { workflow_id: wf.id, workflow_name: 'Deploy', node_id: 'n1' }
+    ])
+    expect(() => deleteAgent(db, agent.id)).toThrow(/Deploy/)
+
+    updateWorkflow(db, wf.id, { graph: emptyWorkflowGraph() })
+    deleteAgent(db, agent.id)
+    expect(getAgent(db, agent.id)).toBeUndefined()
+  })
+
+  it('recusa apagar skill usada em nó; vínculo com agente não impede', () => {
+    const used = createSkill(db, { name: 'A' })
+    const linked = createSkill(db, { name: 'B' })
+    const agent = createAgent(db, { name: 'Dev', skill_ids: [linked.id] })
+    createWorkflow(db, { name: 'W', graph: graphWith(agent.id, [used.id]) })
+
+    expect(() => deleteSkill(db, used.id)).toThrow(/W/)
+    deleteSkill(db, linked.id)
+    expect(getAgent(db, agent.id)?.skill_ids).toEqual([])
+  })
+})
+
+describe('workflows', () => {
+  it('cria com o grafo inicial e converte JSON e booleano', () => {
+    const wf = createWorkflow(db, {
+      name: 'W',
+      schedule: { type: 'diario', time: '06:00' },
+      schedule_enabled: true
+    })
+    expect(wf).toMatchObject({
+      graph: emptyWorkflowGraph(),
+      session_mode: 'unica',
+      step_timeout_seconds: 1800,
+      schedule: { type: 'diario', time: '06:00' },
+      schedule_enabled: true
+    })
+    updateWorkflow(db, wf.id, { schedule: null, schedule_enabled: false })
+    expect(getWorkflow(db, wf.id)).toMatchObject({ schedule: null, schedule_enabled: false })
+  })
+
+  it('recusa apagar com run ativa e devolve as runs apagadas', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    expect(() => deleteWorkflow(db, wf.id)).toThrow(/fila/)
+    updateRun(db, run.id, { status: 'cancelada' })
+    expect(deleteWorkflow(db, wf.id)).toEqual([run.id])
+    expect(getRun(db, run.id)).toBeUndefined()
+  })
+})
+
+describe('runs', () => {
+  it('copia o grafo e herda o time do workflow', () => {
+    const agent = createAgent(db, { name: 'Dev' })
+    const wf = createWorkflow(db, { name: 'W', team_id: 7, graph: graphWith(agent.id) })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual', input: 'oi' })
+    updateWorkflow(db, wf.id, { graph: emptyWorkflowGraph() })
+
+    expect(getRun(db, run.id)).toMatchObject({
+      status: 'fila',
+      team_id: 7,
+      workflow_name: 'W',
+      input: 'oi',
+      graph_snapshot: graphWith(agent.id),
+      started_at: null
+    })
+  })
+
+  it('recusa workflow inexistente', () => {
+    expect(() => createRun(db, { workflow_id: 99, origin: 'manual' })).toThrow(/não encontrado/)
+  })
+
+  it('muda de estado com início, pausa e fim', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+
+    updateRun(db, run.id, { status: 'rodando' })
+    const started = getRun(db, run.id)?.started_at
+    expect(started).not.toBeNull()
+
+    updateRun(db, run.id, { status: 'pausada', pause_reason: 'e1' })
+    expect(getRun(db, run.id)?.pause_reason).toBe('e1')
+
+    updateRun(db, run.id, { status: 'rodando', cost_usd: 0.5 })
+    updateRun(db, run.id, { status: 'ok', output: 'pronto' })
+    expect(getRun(db, run.id)).toMatchObject({
+      status: 'ok',
+      pause_reason: null,
+      cost_usd: 0.5,
+      output: 'pronto',
+      started_at: started
+    })
+    expect(getRun(db, run.id)?.ended_at).not.toBeNull()
+    expect(() => updateRun(db, run.id, { status: 'rodando' })).toThrow(/ok para rodando/)
+  })
+
+  it('lista com filtros por workflow, time, task e estado', () => {
+    const a = createWorkflow(db, { name: 'A', team_id: 1 })
+    const b = createWorkflow(db, { name: 'B' })
+    raw.exec("INSERT INTO tasks (name) VALUES ('t')")
+    const r1 = createRun(db, { workflow_id: a.id, origin: 'time', task_id: 1 })
+    const r2 = createRun(db, { workflow_id: b.id, origin: 'manual' })
+    const r3 = createRun(db, { workflow_id: b.id, origin: 'agenda' })
+    updateRun(db, r3.id, { status: 'cancelada' })
+
+    const ids = (filters: Parameters<typeof listRuns>[1]): number[] =>
+      listRuns(db, filters).map((r) => r.id)
+    expect(ids({})).toEqual([r3.id, r2.id, r1.id])
+    expect(ids({ workflow_id: b.id })).toEqual([r3.id, r2.id])
+    expect(ids({ team_id: 1 })).toEqual([r1.id])
+    expect(ids({ task_id: 1 })).toEqual([r1.id])
+    expect(ids({ status: ['fila'] })).toEqual([r2.id, r1.id])
+    expect(ids({ limit: 1, offset: 1 })).toEqual([r2.id])
+    expect(listRuns(db)[0]).not.toHaveProperty('graph_snapshot')
+  })
+
+  it('poda só runs encerradas há mais de 7 dias, com os logs dos passos', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const old = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const s1 = createRunStep(db, { run_id: old.id, node_id: 'n1', node_type: 'agente' })
+    const s2 = createRunStep(db, { run_id: old.id, node_id: 'n2', node_type: 'agente' })
+    updateRun(db, old.id, { status: 'falhou' })
+    setEndedAt(old.id, '2026-11-26 09:59:59')
+
+    const recent = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, recent.id, { status: 'rodando' })
+    updateRun(db, recent.id, { status: 'ok' })
+    setEndedAt(recent.id, '2026-11-27 10:00:01')
+
+    const empty = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, empty.id, { status: 'cancelada' })
+    setEndedAt(empty.id, '2026-10-01 00:00:00')
+
+    const running = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, running.id, { status: 'rodando' })
+
+    const result = prunableRuns(db, '/runs', new Date('2026-12-04T10:00:00Z'))
+    expect(result).toEqual({
+      run_ids: [old.id, empty.id],
+      log_paths: [
+        join('/runs', String(old.id), `${s1.id}.jsonl`),
+        join('/runs', String(old.id), `${s2.id}.jsonl`)
+      ]
+    })
+
+    deleteRuns(db, result.run_ids)
+    expect(listRuns(db).map((r) => r.id)).toEqual([running.id, recent.id])
+    expect(listRunSteps(db, old.id)).toEqual([])
+  })
+})
+
+describe('passos', () => {
+  it('registra a árvore de delegação e encerra uma vez', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const root = createRunStep(db, {
+      run_id: run.id,
+      node_id: 'm1',
+      node_type: 'membro',
+      member_id: 1,
+      session_mode: 'nova'
+    })
+    const child = createRunStep(db, {
+      run_id: run.id,
+      node_type: 'delegacao',
+      member_id: 2,
+      parent_step_id: root.id,
+      delegated_by_member_id: 1,
+      depth: 1,
+      instruction: 'faça X'
+    })
+    expect(child).toMatchObject({ status: 'rodando', node_id: null, depth: 1, iteration: 0 })
+
+    updateRunStep(db, child.id, { claude_session_id: 'abc' })
+    updateRunStep(db, child.id, { status: 'ok', output: 'feito', cost_usd: 0.2 })
+    expect(getRunStep(db, child.id)).toMatchObject({
+      status: 'ok',
+      claude_session_id: 'abc',
+      output: 'feito',
+      cost_usd: 0.2
+    })
+    expect(getRunStep(db, child.id)?.ended_at).not.toBeNull()
+    expect(() => updateRunStep(db, child.id, { status: 'falhou' })).toThrow(/ok para falhou/)
+    expect(listRunSteps(db, run.id).map((s) => s.id)).toEqual([root.id, child.id])
+  })
+})
