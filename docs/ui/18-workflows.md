@@ -1,4 +1,4 @@
-# Workflows — rota `/workflows`, `/workflows/:id`, `/workflows/agents/:id` e `/workflows/skills/:id`
+# Workflows — rotas `/workflows`, `/workflows/:id`, `/workflows/agents/:id`, `/workflows/skills/:id` e `/workflows/runs/:id`
 
 Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, componentes em
 `components/workflow/`). Regras de desenho no guia §8 "Workflows e Times"; protótipo `#workflows`.
@@ -122,7 +122,7 @@ partir de `xl`.
 
 ## Modal Rodar (`RunWorkflowModal`)
 
-Entrada (`{{entrada}}`), Task (só quando o workflow usa `{{task.*}}`; tasks ativas), e o resumo de
+Entrada (`{{entrada}}`), Task (só com o gatilho "Pela task" ligado ou quando o modal abre a partir de uma tarefa, que já vem escolhida; tasks ativas), e o resumo de
 pasta (com o caminho herdado do projeto ou do time quando o workflow não tem pasta própria), modelo,
 permissão e limite por passo. Com uma execução do workflow em andamento, avisa e o
 botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
