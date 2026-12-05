@@ -42,7 +42,6 @@ const SCHEMA = [
     working_dir TEXT,
     default_model TEXT,
     permission_mode TEXT,
-    allowed_tools TEXT NOT NULL DEFAULT '[]',
     max_delegation_depth INTEGER NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.max_delegation_depth},
     max_delegations_per_run INTEGER NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.max_delegations_per_run},
     run_budget_usd REAL NOT NULL DEFAULT ${TEAM_DEFAULT_LIMITS.run_budget_usd},
@@ -97,6 +96,10 @@ const SCHEMA = [
 /** Roda depois de ensureWorkflowSchema: as tabelas daqui apontam para agents e workflows. */
 export function ensureTeamSchema(db: SqliteLike): void {
   for (const sql of SCHEMA) db.prepare(sql).run()
+  const teamColumns = db.prepare("PRAGMA table_info('agent_teams')").all() as { name: string }[]
+  if (teamColumns.some((c) => c.name === 'allowed_tools')) {
+    db.prepare('ALTER TABLE agent_teams DROP COLUMN allowed_tools').run()
+  }
   const columns = db.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
   if (!columns.some((c) => c.name === 'team_id')) {
     db.prepare('ALTER TABLE tasks ADD COLUMN team_id INTEGER REFERENCES agent_teams(id)').run()
@@ -129,19 +132,12 @@ function checkLimits(input: UpdateTeamInput): void {
 
 // ===================== TIMES =====================
 
-type TeamRow = Omit<Team, 'allowed_tools'> & { allowed_tools: string }
-
-function toTeam(row: TeamRow): Team {
-  return { ...row, allowed_tools: JSON.parse(row.allowed_tools) }
-}
-
 export function listTeams(db: SqliteLike): Team[] {
-  return (db.prepare('SELECT * FROM agent_teams ORDER BY name, id').all() as TeamRow[]).map(toTeam)
+  return db.prepare('SELECT * FROM agent_teams ORDER BY name, id').all() as Team[]
 }
 
 export function getTeam(db: SqliteLike, id: number): Team | undefined {
-  const row = db.prepare('SELECT * FROM agent_teams WHERE id = ?').get(id) as TeamRow | undefined
-  return row && toTeam(row)
+  return db.prepare('SELECT * FROM agent_teams WHERE id = ?').get(id) as Team | undefined
 }
 
 export function createTeam(db: SqliteLike, input: CreateTeamInput): Team {
@@ -150,8 +146,8 @@ export function createTeam(db: SqliteLike, input: CreateTeamInput): Team {
     db
       .prepare(
         `INSERT INTO agent_teams (name, color, working_dir, default_model, permission_mode,
-           allowed_tools, max_delegation_depth, max_delegations_per_run, run_budget_usd)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           max_delegation_depth, max_delegations_per_run, run_budget_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         requireText(input.name, 'O nome do time não pode ficar vazio.'),
@@ -159,7 +155,6 @@ export function createTeam(db: SqliteLike, input: CreateTeamInput): Team {
         input.working_dir ?? null,
         input.default_model ?? null,
         input.permission_mode ?? null,
-        JSON.stringify(input.allowed_tools ?? []),
         input.max_delegation_depth ?? TEAM_DEFAULT_LIMITS.max_delegation_depth,
         input.max_delegations_per_run ?? TEAM_DEFAULT_LIMITS.max_delegations_per_run,
         input.run_budget_usd ?? TEAM_DEFAULT_LIMITS.run_budget_usd
@@ -179,8 +174,6 @@ export function updateTeam(db: SqliteLike, id: number, input: UpdateTeamInput): 
     working_dir: input.working_dir,
     default_model: input.default_model,
     permission_mode: input.permission_mode,
-    allowed_tools:
-      input.allowed_tools === undefined ? undefined : JSON.stringify(input.allowed_tools),
     max_delegation_depth: input.max_delegation_depth,
     max_delegations_per_run: input.max_delegations_per_run,
     run_budget_usd: input.run_budget_usd
@@ -215,13 +208,12 @@ export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
        LEFT JOIN agents a ON a.id = l.agent_id
        ORDER BY t.name, t.id`
     )
-    .all() as (TeamRow &
+    .all() as (Team &
     Omit<TeamSummary, keyof Team | 'entry' | 'other_leaders'> & {
       other_leaders: string
     })[]
   return rows.map((row) => ({
     ...row,
-    ...toTeam(row),
     other_leaders: JSON.parse(row.other_leaders) as string[],
     entry: listEntryWorkflows(db, row.id).map(({ workflow_id, workflow_name, mode, enabled }) => ({
       workflow_id,
