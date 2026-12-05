@@ -6941,8 +6941,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const claudeAlert = claude === 'missing'
       ? html`<${Alert} type="warning" showIcon style=${{ marginBottom: 12 }} message="Claude Code não encontrado"
-          description="O CrafyTask procura o binário em ~/.local/bin/claude e no PATH, sem passar pelo shell. Instale o Claude Code e faça login: até lá, nada roda (botão, agenda e MCP)."
-          action=${html`<${Flex} vertical gap=${6}><${Button} size="small" icon=${lu('ExternalLink')}>Como instalar<//><${Button} size="small" icon=${lu('FolderOpen')}>Escolher o binário…<//><//>`} />`
+          description=${html`<${Flex} vertical gap=${6}><span>Instale o Claude Code e faça login: até lá, nada roda (botão, agenda e MCP).</span><${Text} copyable=${{ tooltips: ['Copiar comando', 'Copiado'] }} style=${{ fontFamily: 'var(--ct-mono)', fontSize: 12, overflowWrap: 'anywhere' }}>curl -fsSL https://claude.ai/install.sh | bash<//><//>`}
+          action=${html`<${Flex} vertical gap=${6}><${Button} size="small" icon=${lu('ExternalLink')}>Como instalar<//><${Button} size="small" icon=${lu('FolderOpen')} onClick=${() => message.success('Claude Code 2.1.337 encontrado.')}>Procurar o binário…<//><${Button} size="small" icon=${lu('RefreshCw')} onClick=${() => message.warning('Claude Code ainda não encontrado.')}>Procurar de novo<//><//>`} />`
       : claude === 'expiring'
         ? html`<${Alert} type="warning" showIcon style=${{ marginBottom: 12 }} message="O login do Claude Code acaba em 2 dias (19/11)"
             description="Quando acabar, as execuções falham no primeiro passo, inclusive as da agenda. Para rotinas, gere um token de longa duração com claude setup-token."
@@ -8073,7 +8073,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Execução', 'Duração', 'Timer'], ['Execução', 'Custo', 'Coins'], ['Execução', 'Sessões', 'MessagesSquare'], ['Execução', 'Copiar comando', 'Copy'], ['Execução', 'Delegação (passo filho)', 'Forward'], ['Execução', 'Delegação recusada', 'CircleSlash'], ['Execução', 'Nível de delegação', 'Network'], ['Execução', 'Gasto perto do teto', 'Gauge'], ['Execução', 'Origem: time', 'UsersRound'], ['Execução', 'Próxima do recebimento', 'ArrowRight'],
     ['Agente e skill', 'Instruções / corpo', 'FileText'], ['Agente e skill', 'Configuração', 'SlidersHorizontal'], ['Agente e skill', 'Skills vinculadas', 'Puzzle'], ['Agente e skill', 'Desvincular', 'X'],
     ['Agente e skill', 'Usado em', 'Waypoints'], ['Agente e skill', 'Agentes que usam', 'Bot'], ['Agente e skill', 'Arquivo do Claude Code', 'FolderOpen'],
-    ['Claude Code', 'Verificar de novo', 'RefreshCw'], ['Claude Code', 'Como instalar', 'ExternalLink'], ['Claude Code', 'Escolher o binário', 'FolderOpen'],
+    ['Claude Code', 'Verificar de novo', 'RefreshCw'], ['Claude Code', 'Como instalar', 'ExternalLink'], ['Claude Code', 'Procurar o binário', 'FolderOpen'], ['Claude Code', 'Procurar de novo', 'RefreshCw'],
     ['Tarefa', 'Seção Workflow', 'Waypoints'], ['Tarefa', 'Rodar workflow (cabeçalho e seção)', 'Play'], ['Tarefa', 'Escolher o workflow (cabeçalho)', 'ChevronDown'], ['Tarefa', 'Selo do time / Sem time', 'UsersRound'],
     ['Tarefas', 'Enviar ao time… (lote e menu da linha)', 'SendHorizontal'], ['Tarefas', 'Filtro e coluna Time', 'UsersRound'], ['Times', 'Aba Tarefas', 'ListTodo'], ['Times', 'Tirar do time', 'UserMinus'],
     ['Selo do time', 'Trabalhando', 'CirclePlay'], ['Selo do time', 'Na fila', 'Clock'], ['Selo do time', 'Fila parada', 'CirclePause'], ['Selo do time', 'Concluída', 'CircleCheck'], ['Selo do time', 'Só marcada', 'CircleDashed'], ['Tarefa', 'Bloco Time', 'UsersRound'], ['Tarefa', 'Enviar de novo ao time', 'SendHorizontal'], ['Tarefa', 'Cancelar fila', 'CircleStop'], ['Tarefa', 'Status muda sozinho', 'Info']

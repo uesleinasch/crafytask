@@ -975,7 +975,8 @@ Concluída e Só marcada.
   Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
   skills do Claude Code aparecem sozinhos, só para leitura (`Lock`). O estado do Claude Code fica
   num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
-  encontrado (Como instalar, Escolher o binário…), login acabando (Copiar comando) e MCP desligado
+  encontrado (comando de instalação para copiar, Como instalar, Procurar o binário…, Procurar de
+  novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
   (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
 - **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
   permissão e limites, `Kbd` Ctrl+Enter. Com
