@@ -365,6 +365,63 @@ snapshot quando a pasta não tem nenhum de hoje. Os nomes dos automáticos ficam
 apagado. `createBackup` não roda duas vezes ao mesmo tempo, e `backup:restore` recusa enquanto um
 backup está em andamento.
 
+## Workflows e Times
+
+Workflows são grafos de passos que rodam o Claude Code headless já instalado; Times são
+organogramas de membros (agente + cargo) que recebem tarefas e delegam entre si. Decisões do
+runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md` e
+`docs/ui/19-times.md`; guia §8 "Workflows e Times".
+
+- **Módulos.** Puros e testados: `shared/workflowGraph.ts` (validação, `nextStep`, variáveis,
+  `RUN_RETENTION_DAYS`, `MAX_CONCURRENT_RUNS`), `shared/teamTree.ts` (líder, subordinados,
+  profundidade, `TEAM_DEFAULT_LIMITS`), `shared/claudeStream.ts`, `shared/claudeAgents.ts`,
+  `main/workflowQueries.ts` e `teamQueries.ts` (schema em `ensureWorkflowSchema`/`ensureTeamSchema`,
+  no fim de `initDatabase()`), `workflowEngine.ts` (anda o grafo; `runStep` injetado),
+  `workflowRunPlan.ts` (fila, binário, pasta da execução), `claudeArgs.ts`, `delegationRules.ts`,
+  `teamIntake.ts` (recebimento pelo time), `workflowSchedule.ts`. Lado Electron: `workflowRunner.ts`
+  (processos, logs, token do passo, eventos `workflow:runEvent`) e `workflowService.ts` (o que IPC
+  e MCP compartilham; emite `workflows:refresh`). IPC em `workflowIpc.ts` (`agent:`, `skill:`,
+  `workflow:`, `workflowRun:`, `team:`, `member:`, `teamEntry:`, `claude:`), validado por
+  `workflowSchemas.ts` (zod). Renderer: `components/workflow/`, `components/teams/`, hooks
+  `useWorkflows`, `useWorkflowRun`, `useTeams`, `useClaudeAgents`.
+- **Filas.** No máximo 2 execuções rodando no app (`MAX_CONCURRENT_RUNS`), uma por time e uma por
+  workflow fora de time (`runsToStart`); execução pausada segura a vez do time, não a vaga. Sub-execução
+  (disparada por um passo) não passa pela fila. Tarefa entregue ao time (`assignTeam`, único caminho
+  de `tasks.team_id`; tarefa bloqueada é recusada com `BLOCKED_FOR_TEAM`) põe os workflows de entrada
+  na fila, em cadeia (`{{entrada}}` = saída da anterior) ou cada um sozinho, e move a tarefa por
+  `changeTaskStatus`. Ao abrir o app, execuções `rodando`/`pausada` viram `falhou` (o estado da
+  pausa vive só na memória); `before-quit` cancela as ativas.
+- **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
+  em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
+  Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita
+  `run_workflow` aos workflows do membro e esconde as tools de escrita do catálogo.
+- **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
+  há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`).
+  Esses logs não entram no backup.
+- **Colunas locais.** `tasks.team_id`, `tasks.workflow_id` e tudo das tabelas de workflow/time não
+  vão ao Notion nem ao Jira.
+- **Exclusão.** Workflow com execução ativa é recusado (apagar leva as execuções e os logs); time
+  com tarefas, workflows ou execução ativa é recusado; membro usado em nó é recusado e apagar membro
+  passa os subordinados ao chefe; agente usado por membro ou nó e skill em uso são recusados.
+  Apagar tarefa deixa as execuções dela sem tarefa (`ON DELETE SET NULL`); tirar a tarefa do time
+  cancela a fila do time antigo (a execução em curso termina).
+- **Agenda.** `workflowSchedule.ts` + varredura por minuto (`startWorkflowScheduler`), só com o app
+  aberto (a bandeja conta): perdidos rodam uma vez ao abrir; ligar, retomar ou mudar zera atrasos;
+  execução ativa ou grafo com erro pula a vez. `workflows.by_task` ("Pela task") decide se o
+  workflow aparece no campo Workflow da tarefa e no Rodar a partir dela.
+- **Binário do Claude Code.** `resolveClaudeBinary()`/`claudeBinary()` (workflowRunner) para toda
+  chamada: o escolhido pelo usuário (`readClaudeBinaryPref`, em `app_prefs`) → locais comuns
+  (`~/.local/bin`, `~/.claude/local`, npm/bun/volta/nvm) → `PATH` → `PATH` do shell de login. O
+  processo roda sem shell e com stdin fechado.
+- **Pasta real da execução.** `runWorkingDir` (task/projeto da task → workflow → projeto do
+  workflow → time → home) é gravada em `workflow_runs.working_dir` quando a execução começa;
+  `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal".
+- **Agentes do Claude Code no membro.** O membro aponta para `agents` com `source = 'claude'` e
+  `external_name`, criado ou reaproveitado ao escolher na descoberta (`claudeDiscovery.ts`:
+  `~/.claude`, plugins e `<pasta>/.claude` dos projetos ativos). O Claude Code roda sem o agente
+  quando não o acha (código 0), então `claudeAgentRefusal` falha o passo antes, se o agente sumiu ou
+  é de um projeto fora da pasta da execução.
+
 ## MCP server
 
 Lives in `src/main/mcp/`, embedded in the main process. It speaks MCP over HTTP on loopback

@@ -60,8 +60,8 @@ na aba Desenho) e cresce com o conteúdo.
   muda o status para Finalizada).
 - **Rodar workflow:** `Space.Compact` com o botão `Play` (texto a partir de `lg`) e a seta
   "Escolher o workflow". Com workflow na tarefa, o botão abre o `RunWorkflowModal` com ele e a
-  tarefa já escolhida; sem, abre o menu "Rodar com esta tarefa" (workflows cujo prompt usa
-  `{{task.*}}`, o da tarefa marcado "· da tarefa"). Desabilitado na tarefa arquivada.
+  tarefa já escolhida; sem, abre o menu "Rodar com esta tarefa" (workflows com o gatilho "Pela
+  task" ligado, `taskWorkflows`; o da tarefa marcado "· da tarefa"). Desabilitado na tarefa arquivada.
 - **Ações:** **Terminal** (`TerminalTaskButton`: sem diretório de trabalho, próprio ou herdado do
   projeto, abre o seletor de pasta e depois o terminal; com diretório, alterna o painel de terminal
   na sessão desta task; fica primário quando o painel mostra esta task; ver

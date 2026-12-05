@@ -201,6 +201,8 @@ atalho é do shell. Um `Modal` com campo de busca e lista navegável por setas e
   rodando.
 - **Projetos:** `listProjects` ao abrir a paleta, filtrado pelo nome (sem acento e caixa), até 5,
   abrindo `/project/<id>`; arquivado leva a dica "Arquivado".
+- **Times:** para cada time, "Time <nome> · organograma", "· tarefas" e "· fila" (abrem
+  `/teams/<id>` na aba) e "Tarefas do time <nome>" (abre a lista com `?status=all&time=<id>`).
 - **Execuções:** ao abrir a paleta, as execuções ativas e, até completar 5, as mais recentes
   (`listWorkflowRuns`), "Execução #id · workflow" com o estado na dica, abrindo
   `/workflows/runs/<id>`.
@@ -218,7 +220,11 @@ acento e caixa (`paletteCommands.ts`, testado).
 | `/today` | Plano do dia | [03](03-plano-do-dia.md) | sim |
 | `/calendar` | Calendário | [04](04-calendario.md) | sim |
 | `/notebooks` | Cadernos | [17](17-cadernos.md) | sim |
-| `/workflows` | Central de Workflows | [18](18-workflows.md) | sim |
+| `/workflows` | Central de Workflows (`?tab=` workflows, agents, skills ou runs) | [18](18-workflows.md) | sim |
+| `/workflows/:id` | Editor do workflow | [18](18-workflows.md) | sim |
+| `/workflows/agents/:id` | Agente | [18](18-workflows.md) | sim |
+| `/workflows/skills/:id` | Skill | [18](18-workflows.md) | sim |
+| `/workflows/runs/:id` | Execução | [18](18-workflows.md) | sim |
 | `/teams` | Times | [19](19-times.md) | sim |
 | `/teams/:id` | Tela do time | [19](19-times.md) | sim |
 | `/projects` | Projetos | [05](05-projetos.md) | sim |

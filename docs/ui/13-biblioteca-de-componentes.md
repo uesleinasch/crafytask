@@ -81,6 +81,41 @@ o antd está no guia de design, §10.
 | `TaskHeader`, `TaskInspector`, `TaskDetailsPanel`, `TaskTimePanel`, `TaskRelationsPanel` | detalhe da tarefa | ver [02](02-detalhe-da-tarefa.md) |
 | `TaskWorkspace` | detalhe da tarefa e página de caderno | abas Notas/Desenho, ações da nota e modo foco |
 | `ArchivedTaskBanner` | tarefa arquivada aberta | faixa "Arquivada em … · só leitura" com Desarquivar |
+| `TaskTeamSection` (`EntryList`, `NewTaskTeamPreview`) | bloco Time do detalhe; campo Time do `NewTaskModal` | membro atual, "2 de 3 · workflow", Enviar de novo, Cancelar fila; confirmação na 1ª vez por time |
+| `TaskWorkflow.tsx` (`TaskWorkflowSection`, `TaskRunWorkflowButton`, `TaskRunWorkflowModal`) | bloco Workflow e botão "Rodar workflow" do detalhe | seletor, última execução, aviso de pausa; modal Rodar com a tarefa já escolhida |
+| `SendToTeamModal` (regras em `teamSend.ts`) | "Enviar ao time…" na barra do lote e no menu da linha | marca as bloqueadas; recusas `BLOCKED_FOR_TEAM` num aviso só |
+
+## `components/workflow/` — Workflows
+
+Telas em [18-workflows.md](18-workflows.md). A lógica pura fica nos `.ts` ao lado (testados).
+
+| Componente | Onde aparece | Notas |
+| --- | --- | --- |
+| `WorkflowList.tsx` (`WorkflowTable`, `WorkflowCards`) | aba Workflows da central | tabela ≥ `md`, cartões abaixo; dados de `workflowCentral.ts` |
+| `RunWorkflowModal` | Rodar (central, editor, tarefa) | pasta herdada, limites; acesso total confirma em toda execução |
+| `ClaudeCodeStatus.tsx` (`ClaudeStatusButton`, `ClaudeStatusAlert`) | topo da central | estado do Claude Code (versão, login, binário, porta do MCP); "Procurar o binário…" |
+| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | abas Agentes e Skills | origem CrafyTask, Claude Code ou "Projeto <nome>" (reticências + dica) |
+| `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/workflows/agents/:id` e `/workflows/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
+| `WfCanvas` | editor, execução (só leitura) e organograma (vertical) | `@xyflow/react`; menu de contexto de nó, ligação e fundo; Organizar (dagre, `canvasLayout.ts`); trava |
+| `WfNodeCard` (`WfNode.tsx`), `WfPalette`, `WfProps`, `WfOptions` (`ProblemsButton`) | editor | paleta com `title` = nome; propriedades do nó ou "N nós selecionados"; gaveta Opções (gatilho, agenda, pasta, limites) |
+| `RunStateChip` (`runStateMeta.ts`) | central, aba Execuções, execução, tarefa, paleta | estado da execução com ícone e texto |
+| `RunsTab` | aba Execuções | filtros em SQL; retenção de 7 dias |
+| `RunStepList`, `RunStepDetail` | execução | passos, abas Log ao vivo/Prompt/Saída, "Copiar comando" com `cd <pasta> &&` |
+| `useEditHistory` (`editHistory.ts`), `useSaveState` | editor e organograma | desfazer/refazer (50 versões); estado do salvamento automático |
+
+## `components/teams/` — Times
+
+Telas em [19-times.md](19-times.md).
+
+| Componente | Onde aparece | Notas |
+| --- | --- | --- |
+| `TeamList.tsx` (`TeamTable`, `TeamCards`), `NewTeamModal` | `/teams` | líder com "+N" quando há vários; criar time |
+| `TeamLabel`, `TeamDot`, `TeamQueueChip`, `TeamSelect` | lista, filtros, modais, aba Execuções | nome e cor do time (cor anunciada pelo nome); estado da fila |
+| `TaskTeamChip.tsx` (`TaskTeamChip`, `ListTeamChip`) | detalhe da tarefa, lista (tabela compacta, cards, Kanban), projeto, Hoje | selo do time com o estado da fila; "Sem time" tracejado |
+| `TeamOrgTab` (`OrgNodeCard` em `OrgNode.tsx`, `OrgPalette`, `OrgProps`, `useOrgEditor`, `orgChart.ts`) | aba Organograma | `WfCanvas` vertical, rascunho local, `member:saveOrg` numa transação; agente "Do Claude Code" |
+| `TeamWorkTabs.tsx` (`TeamTasksTab`, `TeamQueueTab`, `MemberNow`, `IntakeRunRow`), `useTeamWork` | abas Tarefas e Fila | "delegado pelo X · nível N"; estados em `teamWork.ts` |
+| `TeamEntryTab` | aba Entrada | workflows de entrada em ordem, modo e ligado |
+| `TeamConfigTab` (`CardTitle`), `useTeamDelete` | aba Configuração | limites, pasta, permissões; excluir lista o que impede |
 
 ## Outras pastas
 

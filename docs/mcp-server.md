@@ -209,6 +209,26 @@ Ainda só na tela: excluir e duplicar workflow e apontar o binário do Claude Co
 um passo de workflow, das tools da área de Workflows só `list_workflows` e `workflow_guide`
 aparecem: um passo não reescreve times, agentes e workflows enquanto roda.
 
+## Token do passo e limites da delegação
+
+Cada passo de workflow fala com o MCP por um token próprio, não pelo token do usuário. O runner
+emite o token ao lançar o passo (`stepTokens.issue` em `mcp/auth.ts`, com execução, passo, membro,
+time e profundidade), grava no arquivo `--mcp-config` do passo e, quando o passo termina, revoga o
+token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app invalida todos. Com ele, `ToolContext.caller` vira `{ kind: 'step', ... }`:
+
+- `my_team` e `delegate_to_member` só existem com o token do passo;
+- `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
+- `workflow_runs` só lê;
+- da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
+  `manage_teams` e `write_workflow` ficam escondidas).
+
+A delegação respeita os limites do time (padrão em `TEAM_DEFAULT_LIMITS`, `shared/teamTree.ts`):
+profundidade máxima (3), delegações por execução (10) e teto de gasto da execução (US$ 5). Só se
+delega a subordinado direto, uma delegação por vez; passo que não pode delegar (sem subordinados,
+no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
+(`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das
+recusas ficam em `delegationRules.ts`.
+
 ## Regras de status
 
 Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_session`) passa por
@@ -297,7 +317,7 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
   antiga do app, antes da coluna `drawing` existir, não tem imagem para servir.
 - Um passo de workflow (token do passo) só lê com `workflow_runs` (`list`, `get`) e só dispara os
   workflows da lista do membro, como sub-execução; cancelar e retomar execuções ficam para o
-  usuário. Criar e alterar workflows, agentes e skills ainda não tem tool no MCP.
+  usuário.
 - `delegate_to_member` e `run_workflow` do passo seguram a chamada aberta enquanto o filho roda: o
   arquivo `--mcp-config` do passo de membro põe `timeout` de 6 h e a tool manda
   `notifications/progress` a cada 30 s, contra o limite de 300 s de ociosidade do Claude Code. Sem
