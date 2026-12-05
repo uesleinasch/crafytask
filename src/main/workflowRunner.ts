@@ -24,6 +24,7 @@ import type {
   WorkflowRunStatus,
   WorkflowRunStep
 } from '@shared/types'
+import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
 import { effectiveWorkingDir } from '@shared/workingDir'
 import { resolveModel, validateWorkflowGraph } from '@shared/workflowGraph'
@@ -36,6 +37,7 @@ import {
   type StepSession
 } from './claudeArgs'
 import { createClaudeStreamParser, type ClaudeStreamEvent } from '@shared/claudeStream'
+import { discoverInstalledClaude } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import {
   canDelegateBelow,
@@ -413,6 +415,14 @@ async function launchStep(
   l: StepLaunch
 ): Promise<SpawnResult & { identity: string }> {
   const { run, workflow, team, members } = ctx
+  const refusal = claudeAgentRefusal(
+    l.agent,
+    discoverInstalledClaude(wq.listClaudeProjectDirs(workflowDb())).agents,
+    ctx.cwd
+  )
+  if (refusal) {
+    return { ok: false, output: null, error: refusal, sessionId: null, costUsd: 0, identity: '' }
+  }
   const dir = join(runsDir(), String(run.id))
   mkdirSync(dir, { recursive: true })
   const mcpConfigPath = join(dir, `${l.step.id}.mcp.json`)

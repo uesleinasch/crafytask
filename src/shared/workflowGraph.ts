@@ -33,6 +33,7 @@ export type WorkflowIssueCode =
   | 'saida_solta'
   | 'sem_fim'
   | 'sessao_sem_anterior'
+  | 'agente_de_projeto'
 
 export interface WorkflowIssue {
   level: 'erro' | 'aviso'

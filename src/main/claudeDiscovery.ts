@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ClaudeDiscovery, ClaudeItem, ClaudeItemSource } from '@shared/types'
 
@@ -152,6 +154,26 @@ export function discoverClaude(opts: {
     skills: firstByName(parts.flatMap((p) => p.skills))
   }
 }
+
+const diskFs: DiscoveryFs = {
+  readDir: (path) => {
+    try {
+      return readdirSync(path)
+    } catch {
+      return []
+    }
+  },
+  readFile: (path) => {
+    try {
+      return readFileSync(path, 'utf8')
+    } catch {
+      return null
+    }
+  }
+}
+
+export const discoverInstalledClaude = (projects: readonly ClaudeProjectDir[]): ClaudeDiscovery =>
+  discoverClaude({ home: homedir(), projects, fs: diskFs })
 
 export function isDiscoveredFile(found: ClaudeDiscovery, path: unknown): path is string {
   return typeof path === 'string' && [...found.agents, ...found.skills].some((i) => i.path === path)

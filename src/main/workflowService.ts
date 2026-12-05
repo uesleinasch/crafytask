@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { accessSync, constants, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { accessSync, constants, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -27,7 +27,7 @@ import type {
   WorkflowRunSummary,
   WorkflowUsage
 } from '@shared/types'
-import { discoverClaude, isDiscoveredFile } from './claudeDiscovery'
+import { discoverInstalledClaude, isDiscoveredFile } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning, mcpAddress } from './mcp/transport'
 import {
@@ -433,28 +433,8 @@ export async function chooseClaudeBinary(path: string): Promise<ClaudeStatus> {
   return claudeStatus()
 }
 
-export function discoverClaudeItems(): ClaudeDiscovery {
-  return discoverClaude({
-    home: homedir(),
-    projects: wq.listClaudeProjectDirs(workflowDb()),
-    fs: {
-      readDir: (path) => {
-        try {
-          return readdirSync(path)
-        } catch {
-          return []
-        }
-      },
-      readFile: (path) => {
-        try {
-          return readFileSync(path, 'utf8')
-        } catch {
-          return null
-        }
-      }
-    }
-  })
-}
+export const discoverClaudeItems = (): ClaudeDiscovery =>
+  discoverInstalledClaude(wq.listClaudeProjectDirs(workflowDb()))
 
 export function claudeItemFile(path: unknown): string {
   if (!isDiscoveredFile(discoverClaudeItems(), path))
