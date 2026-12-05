@@ -5855,10 +5855,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const r = ref.current.getBoundingClientRect();
       const el = e.target.closest('[data-node-id]');
       const id = el ? el.getAttribute('data-node-id') : null;
+      const edgeEl = !id && onMenu.edgeItems ? e.target.closest('[data-edge-id]') : null;
+      const edge = edgeEl ? edgeEl.getAttribute('data-edge-id') : null;
       if (id) setSelected({ kind: 'node', id });
-      setMenu({ x: e.clientX - r.left, y: e.clientY - r.top, node: id });
+      if (edge) setSelected({ kind: 'edge', id: edge });
+      setMenu({ x: e.clientX - r.left, y: e.clientY - r.top, node: id, edge });
     };
-    const menuItems = menu ? (menu.node ? onMenu.nodeItems(menu.node) : onMenu.bgItems) : [];
+    const menuItems = menu ? (menu.node ? onMenu.nodeItems(menu.node) : menu.edge ? onMenu.edgeItems : onMenu.bgItems) : [];
 
     const edges = graph.edges.map(e => {
       const a = byId[e.from], b = byId[e.to];
@@ -5893,7 +5896,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <svg className="ct-wf-edges" aria-hidden="true">
           ${edges.map(x => html`<g key=${x.e.id}>
             <path className=${x.cls} d=${x.p.d} />
-            <path className="ct-wf-edge-hit" d=${x.p.d} onPointerDown=${ev => { ev.stopPropagation(); setMenu(null); setSelected({ kind: 'edge', id: x.e.id }); }} />
+            <path className="ct-wf-edge-hit" data-edge-id=${x.e.id} d=${x.p.d} onPointerDown=${ev => { ev.stopPropagation(); setMenu(null); setSelected({ kind: 'edge', id: x.e.id }); }} />
           </g>`)}
           ${tmp ? html`<path className="ct-wf-edge temp" d=${tmp.d} />` : null}
         </svg>
@@ -5902,7 +5905,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Lu} n="Repeat" />${x.er ? 'volta ' + x.er.loops + ' de ' + x.er.max : 'até ' + x.e.max + '×'}
         </span>`)}
         ${graph.nodes.map(n => html`<${NodeC} key=${n.id} n=${n} mode=${mode} wf=${wf} readOnly=${ro}
-          sel=${!!(selected && (selected.kind === 'all' || (selected.kind === 'node' && selected.id === n.id)))} problems=${probsOf(n.id)} sess=${sessions ? sessions[n.id] : null}
+          sel=${!!(selected && (selected.kind === 'all' || (selected.kind === 'nodes' && selected.ids.includes(n.id)) || (selected.kind === 'node' && selected.id === n.id)))} problems=${probsOf(n.id)} sess=${sessions ? sessions[n.id] : null}
           run=${runState ? runState[n.id] : null} drop=${drop === n.id} onDown=${onNodeDown} onHandle=${onHandle} onKey=${onKey} />`)}
       </div>
       ${!readOnly && graph.nodes.length === (emptyHint ? 0 : 1) ? html`<div className="ct-calempty"><${Lu} n="MousePointerClick" />${emptyHint || 'Arraste um nó da paleta para o canvas e ligue o Início a ele'}</div>` : null}
@@ -5921,7 +5924,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
       </svg>` : null}
       ${menu ? html`<${Dropdown} open=${true} onOpenChange=${o => { if (!o) setMenu(null); }} trigger=${['contextMenu']}
-          menu=${{ items: menuItems, onClick: ({ key }) => { const m = menu; setMenu(null); onMenu.run(key, m.node, m); } }}>
+          menu=${{ items: menuItems, onClick: ({ key }) => { const m = menu; setMenu(null); onMenu.run(key, m.node || m.edge, m); } }}>
         <span style=${{ position: 'absolute', left: menu.x, top: menu.y, width: 1, height: 1 }}></span>
       <//>` : null}
     </div>`;
@@ -5951,7 +5954,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const start = (e, it) => { WF_DRAG = it; try { e.dataTransfer.setData('text/plain', it.label); e.dataTransfer.effectAllowed = 'copy'; } catch (x) {} };
     const item = (it, icon, title, sub, muted) => html`<button key=${it.key} type="button" className="ct-wf-pal-item" draggable="true"
         onDragStart=${e => start(e, it)} onDragEnd=${() => { WF_DRAG = null; }} onDoubleClick=${() => onAdd(it)} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); onAdd(it); } }}
-        title=${it.kind === 'skill' ? 'Arraste para cima de um nó Agente (Enter adiciona no nó selecionado)' : 'Arraste para o canvas ou dê duplo clique'}>
+        title=${it.kind === 'skill' ? title + ': arraste para cima de um nó Agente (Enter adiciona no nó selecionado)' : title + ': arraste para o canvas ou dê duplo clique'}>
       <span className=${'ct-wf-ico' + (muted ? ' muted' : '')}><${Lu} n=${icon} /></span>
       <span style=${{ minWidth: 0, flex: 1 }}>
         <span className="ct-ellipsis" style=${{ display: 'block', fontWeight: 500 }}>${title}</span>
@@ -5978,7 +5981,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>`;
   }
 
-  function WfProps({ mode, wf, graph, selected, problems, sessions, updateNode, checkpoint, setGraph, removeSel, duplicate, openOptions, go, setSelected }) {
+  function WfProps({ mode, wf, graph, selected, problems, sessions, updateNode, checkpoint, setGraph, removeSel, duplicate, duplicateAll, openOptions, go, setSelected }) {
     const head = (icon, title, extra) => html`<div className="ct-wf-panel-head"><${Lu} n=${icon} style=${{ color: 'var(--ct-text-3)' }} /><span className="ct-ellipsis" style=${{ flex: 1 }}>${title}</span>${extra || null}</div>`;
     const F = (label, child, extra) => html`<${Form.Item} label=${label} extra=${extra} style=${{ marginBottom: 14 }}>${child}<//>`;
     if (!selected) {
@@ -6003,10 +6006,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
         <//></div>`;
     }
-    if (selected.kind === 'all') return html`${head('SquareDashedMousePointer', graph.nodes.length + ' nós selecionados')}
+    if (selected.kind === 'all' || selected.kind === 'nodes') return html`${head('SquareDashedMousePointer', (selected.kind === 'all' ? graph.nodes.length : selected.ids.length) + ' nós selecionados')}
       <div className="ct-wf-panel-body"><${Flex} vertical gap=${12}>
         <${Text} type="secondary">O Início fica de fora ao apagar ou copiar.<//>
-        <${Button} danger icon=${lu('Trash2')} onClick=${removeSel} style=${{ alignSelf: 'start' }}>Apagar os passos<//>
+        <${Flex} gap=${8} wrap="wrap">
+          <${Tooltip} title="Ctrl+D"><${Button} icon=${lu('CopyPlus')} onClick=${duplicateAll}>Duplicar<//><//>
+          <${Tooltip} title="Delete"><${Button} danger icon=${lu('Trash2')} onClick=${removeSel}>Apagar os passos<//><//>
+        <//>
       <//></div>`;
     if (selected.kind === 'edge') {
       const e = graph.edges.find(x => x.id === selected.id);
@@ -6365,6 +6371,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const c = { ...n, id: nid(), x: n.x + 32, y: n.y + 32, title: n.title + ' (cópia)' };
       setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id });
     };
+    const duplicateAll = () => {
+      const g0 = graphRef.current; const s = selRef.current;
+      const src = g0.nodes.filter(n => n.type !== 'inicio' && (!s || s.kind !== 'nodes' || s.ids.includes(n.id)));
+      if (!src.length) return;
+      checkpoint();
+      const map = {}; src.forEach(n => { map[n.id] = nid(); });
+      const nodes = src.map(n => ({ ...n, id: map[n.id], x: n.x + 32, y: n.y + 32, title: n.title ? n.title + ' (cópia)' : n.title }));
+      const edges = g0.edges.filter(e => map[e.from] && map[e.to]).map(e => ({ ...e, id: 'e' + nid(), from: map[e.from], to: map[e.to] }));
+      setGraph(g => ({ nodes: g.nodes.concat(nodes), edges: g.edges.concat(edges) })); setSelected({ kind: 'nodes', ids: nodes.map(n => n.id) });
+    };
     const copy = id => { const n = graphRef.current.nodes.find(z => z.id === id); if (n && n.type !== 'inicio') { WF_CLIP.node = n; message.success('Nó copiado'); } };
     const paste = () => { if (!WF_CLIP.node) return; checkpoint(); const c = { ...WF_CLIP.node, id: nid(), x: WF_CLIP.node.x + 48, y: WF_CLIP.node.y + 48 }; setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id }); };
     const removeSel = () => {
@@ -6372,7 +6388,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       if (s.kind === 'edge') { checkpoint(); setGraph(g => ({ ...g, edges: g.edges.filter(e => e.id !== s.id) })); setSelected(null); return; }
       const g0 = graphRef.current;
       if (s.kind === 'node' && (g0.nodes.find(x => x.id === s.id) || {}).type === 'inicio') { message.info('O Início nasce com o workflow e não pode ser apagado.'); return; }
-      const ids = s.kind === 'all' ? g0.nodes.filter(n => n.type !== 'inicio').map(n => n.id) : [s.id];
+      const ids = s.kind === 'all' ? g0.nodes.filter(n => n.type !== 'inicio').map(n => n.id) : s.kind === 'nodes' ? s.ids.filter(id => (g0.nodes.find(n => n.id === id) || {}).type !== 'inicio') : [s.id];
       checkpoint();
       setGraph(g => ({ nodes: g.nodes.filter(x => !ids.includes(x.id)), edges: g.edges.filter(e => !ids.includes(e.from) && !ids.includes(e.to)) }));
       setSelected(null);
@@ -6388,7 +6404,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     };
 
     const kb = React.useRef(null);
-    kb.current = { undo, redo, removeSel, duplicate, copy, paste, saveNow, tryRun, setSelected, fit: () => api.current && api.current.fit(), all: () => setSelected({ kind: 'all' }) };
+    kb.current = { undo, redo, removeSel, duplicate, duplicateAll, copy, paste, saveNow, tryRun, setSelected, fit: () => api.current && api.current.fit(), all: () => setSelected({ kind: 'all' }) };
     useEffect(() => {
       const h = e => {
         const tag = (e.target.tagName || '').toLowerCase();
@@ -6400,7 +6416,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         const s = selRef.current;
         if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) c.redo(); else c.undo(); }
         else if (mod && k === 'y') { e.preventDefault(); c.redo(); }
-        else if (mod && k === 'd') { e.preventDefault(); if (s && s.kind === 'node') c.duplicate(s.id); }
+        else if (mod && k === 'd') { e.preventDefault(); if (s && s.kind === 'node') c.duplicate(s.id); else if (s && (s.kind === 'all' || s.kind === 'nodes')) c.duplicateAll(); }
         else if (mod && k === 'c') { if (s && s.kind === 'node') c.copy(s.id); }
         else if (mod && k === 'v') { c.paste(); }
         else if (mod && k === 'a') { e.preventDefault(); c.all(); }
@@ -6424,6 +6440,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           { key: 'del', icon: lu('Trash2'), label: 'Apagar', extra: 'Delete', danger: true, disabled: st }
         ].filter(Boolean);
       },
+      edgeItems: [
+        { key: 'del-edge', icon: lu('Trash2'), label: 'Apagar', extra: 'Delete', danger: true }
+      ],
       bgItems: [
         { key: 'paste', icon: lu('ClipboardPaste'), label: 'Colar', extra: 'Ctrl+V', disabled: !WF_CLIP.node },
         { key: 'all', icon: lu('SquareDashedMousePointer'), label: 'Selecionar tudo', extra: 'Ctrl+A' },
@@ -6434,6 +6453,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (key === 'dup') duplicate(id);
         if (key === 'copy') copy(id);
         if (key === 'del') { selRef.current = { kind: 'node', id }; removeSel(); }
+        if (key === 'del-edge') { selRef.current = { kind: 'edge', id }; removeSel(); }
         if (key === 'agent') goWith(go, 'agente', { id: graph.nodes.find(x => x.id === id).agent });
         if (key === 'org') { const m = memberOf(graph.nodes.find(x => x.id === id).member); goWith(go, 'time', { team: m.team, tab: 'org', member: m.id }); }
         if (key === 'opts') setOptsOpen(true);
@@ -6448,7 +6468,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       selected=${selected} setSelected=${setSelected} readOnly=${!canEdit} problems=${problems} sessions=${sessions} fitKey=${fitKey} apiRef=${api}
       onAdd=${addNode} onSkill=${addSkill} onMenu=${onMenu} onLayout=${layout} height=${wide ? null : 420} /><//>`;
     const props = html`<${WfProps} mode=${mode} wf=${wf} graph=${graph} selected=${selected} problems=${problems} sessions=${sessions} updateNode=${updateNode}
-      checkpoint=${checkpoint} setGraph=${setGraph} removeSel=${removeSel} duplicate=${duplicate} openOptions=${() => setOptsOpen(true)} go=${go} setSelected=${setSelected} />`;
+      checkpoint=${checkpoint} setGraph=${setGraph} removeSel=${removeSel} duplicate=${duplicate} duplicateAll=${duplicateAll} openOptions=${() => setOptsOpen(true)} go=${go} setSelected=${setSelected} />`;
     const palette = html`<${WfPalette} wf=${wf} onAdd=${addCenter} />`;
     const runTip = errs.length ? 'Corrija ' + errs.length + (errs.length === 1 ? ' erro' : ' erros') + ' para rodar' : act ? 'Já há uma execução em andamento: esta entra na fila (Ctrl+Enter)' : 'Rodar (Ctrl+Enter)';
 
