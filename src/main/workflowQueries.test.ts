@@ -126,6 +126,15 @@ describe('agentes e skills', () => {
     expect(listAgents(db).map((a) => a.name)).toEqual(['Dev'])
   })
 
+  it('agente do Claude Code não se repete: o mesmo nome externo devolve o registro existente', () => {
+    const first = createAgent(db, { name: 'revisor', source: 'claude', external_name: 'revisor' })
+    const again = createAgent(db, { name: 'revisor', source: 'claude', external_name: ' revisor ' })
+    expect(again.id).toBe(first.id)
+    const local = createAgent(db, { name: 'revisor', external_name: 'revisor' })
+    expect(local.id).not.toBe(first.id)
+    expect(listAgents(db)).toHaveLength(2)
+  })
+
   it('recusa nome vazio', () => {
     expect(() => createAgent(db, { name: '  ' })).toThrow(/vazio/)
   })

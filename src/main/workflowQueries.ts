@@ -231,8 +231,20 @@ function writeAgentSkills(db: SqliteLike, agentId: number, skillIds: number[]): 
 
 export function createAgent(db: SqliteLike, input: CreateAgentInput): Agent {
   const name = requireName(input.name, 'agente')
+  const external = input.source === 'claude' ? input.external_name?.trim() : undefined
   let id = 0
   db.transaction(() => {
+    const existing = external
+      ? (db
+          .prepare(
+            `SELECT id FROM agents WHERE source = 'claude' AND external_name = ? ORDER BY id LIMIT 1`
+          )
+          .get(external) as { id: number } | undefined)
+      : undefined
+    if (existing) {
+      id = existing.id
+      return
+    }
     id = insertId(
       db
         .prepare(
