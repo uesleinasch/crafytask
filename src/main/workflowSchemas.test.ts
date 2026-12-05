@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CREATE_AGENT,
   CREATE_WORKFLOW,
   RESUME_ACTION,
   RUN_FILTERS,
@@ -39,6 +40,17 @@ describe('workflowSchemas', () => {
   it('recusa laço acima do limite', () => {
     const bad = { ...graph, edges: [{ id: 'e', source: 'c', target: 'a', max_loops: 99 }] }
     expect(() => parseInput(WORKFLOW_GRAPH, bad)).toThrow(/edges\.0\.max_loops/)
+  })
+
+  it('recusa ferramenta permitida que começa com "-"', () => {
+    expect(parseInput(CREATE_AGENT, { name: 'A', allowed_tools: ['Read'] })).toMatchObject({
+      allowed_tools: ['Read']
+    })
+    for (const tool of ['--dangerously-skip-permissions', ' -p']) {
+      expect(() => parseInput(CREATE_AGENT, { name: 'A', allowed_tools: [tool] })).toThrow(
+        /allowed_tools/
+      )
+    }
   })
 
   it('valida permission_mode e session_mode do workflow', () => {

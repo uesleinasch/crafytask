@@ -112,8 +112,9 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   } else {
     const allowed = new Set([
       MCP_SERVER_TOOLS,
-      ...(input.team?.allowed_tools ?? []),
-      ...(input.agent?.allowed_tools ?? [])
+      ...[...(input.team?.allowed_tools ?? []), ...(input.agent?.allowed_tools ?? [])].filter(
+        (tool) => !tool.trim().startsWith('-')
+      )
     ])
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
   }

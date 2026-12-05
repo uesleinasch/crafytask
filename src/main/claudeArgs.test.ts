@@ -171,6 +171,23 @@ describe('buildClaudeArgs', () => {
     expect(args).not.toContain('--dangerously-skip-permissions')
   })
 
+  it('item de allowed_tools que começa com "-" nunca vira flag', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ allowed_tools: ['--dangerously-skip-permissions', 'Read'] }),
+      team: { default_model: null, permission_mode: null, allowed_tools: [' -p'] }
+    })
+    expect(args).not.toContain('--dangerously-skip-permissions')
+    expect(args).not.toContain(' -p')
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, args.indexOf('--', from))).toEqual([
+      'mcp__crafytask',
+      'Read',
+      '--disallowedTools',
+      'mcp__crafytask__delegate_to_member'
+    ])
+  })
+
   it('acesso total usa --dangerously-skip-permissions; o workflow vence o time', () => {
     const args = buildClaudeArgs({
       ...base,
