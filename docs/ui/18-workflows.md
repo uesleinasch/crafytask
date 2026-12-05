@@ -242,8 +242,10 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 
 O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
 e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha copia
-`claude /login` quando o erro é de login e, nas outras falhas, `claude --resume <sessão>` do passo
-que falhou (`failureCommand`); sem sessão, o botão não aparece.
+`claude /login` quando o erro (da execução ou do passo) é de login e, nas outras falhas,
+`cd <pasta> && claude --resume <sessão>` do passo que falhou (`failureCommand`, a mesma montagem de
+"Abrir no terminal"); sem sessão, o botão não aparece. Se o arquivo de um agente ou skill do Claude
+Code não abre, a tela mostra o motivo e "Tentar de novo".
 
 ## Sidebar
 

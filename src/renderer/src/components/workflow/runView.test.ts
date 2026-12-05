@@ -284,8 +284,11 @@ describe('formatação', () => {
 
 describe('failureCommand', () => {
   it('erro de login copia o login; outra falha, a sessão do passo', () => {
-    expect(failureCommand('Rode claude /login e tente de novo.', 'abc')).toBe('claude /login')
-    expect(failureCommand('Tempo limite', 'abc')).toBe('claude --resume abc')
-    expect(failureCommand('Tempo limite', null)).toBeNull()
+    expect(failureCommand(['Falhou', 'Rode claude /login.'], 'abc', '/w')).toBe('claude /login')
+    expect(failureCommand(['Tempo limite'], 'abc', "/w/it's")).toBe(
+      "cd '/w/it'\\''s' && claude --resume abc"
+    )
+    expect(failureCommand(['Tempo limite'], 'abc', null)).toBe('cd && claude --resume abc')
+    expect(failureCommand(['Tempo limite'], null, '/w')).toBeNull()
   })
 })

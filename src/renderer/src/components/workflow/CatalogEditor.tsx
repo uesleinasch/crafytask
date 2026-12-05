@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import {
+  Alert,
   App,
   Badge,
   Button,
@@ -285,34 +286,53 @@ export function MarkdownEditor({
 }
 
 export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Element {
-  const [text, setText] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [file, setFile] = useState<{ path: string; text: string } | null>(null)
+  const [error, setError] = useState<{ path: string; text: string } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    setText(null)
-    setFailed(false)
     if (!path) return
     let alive = true
     window.api
       .readClaudeItem(path)
-      .then((value) => alive && setText(value))
-      .catch(() => alive && setFailed(true))
+      .then((text) => alive && setFile({ path, text }))
+      .catch((reason: unknown) => alive && setError({ path, text: errorMessage(reason) }))
     return () => {
       alive = false
     }
-  }, [path])
-  if (path && text !== null) return <MarkdownEditor key={path} markdown={text} readOnly />
-  if (path && !failed)
+  }, [path, attempt])
+  if (!path)
     return (
-      <Flex justify="center" style={{ padding: 32 }}>
-        <Spin />
-      </Flex>
+      <Typography.Paragraph type="secondary" style={{ padding: '20px 24px', margin: 0 }}>
+        O texto fica no arquivo do Claude Code, que o lê na hora de rodar.
+      </Typography.Paragraph>
+    )
+  if (file?.path === path) return <MarkdownEditor key={path} markdown={file.text} readOnly />
+  if (error?.path === path)
+    return (
+      <div style={{ padding: '20px 24px' }}>
+        <Alert
+          type="warning"
+          showIcon
+          message="Não consegui ler o arquivo do Claude Code"
+          description={error.text}
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                setError(null)
+                setAttempt((n) => n + 1)
+              }}
+            >
+              Tentar de novo
+            </Button>
+          }
+        />
+      </div>
     )
   return (
-    <Typography.Paragraph type="secondary" style={{ padding: '20px 24px', margin: 0 }}>
-      {failed
-        ? 'Não consegui ler o arquivo do Claude Code. O Claude Code lê o texto dele na hora de rodar.'
-        : 'O texto fica no arquivo do Claude Code, que o lê na hora de rodar.'}
-    </Typography.Paragraph>
+    <Flex justify="center" style={{ padding: 32 }}>
+      <Spin />
+    </Flex>
   )
 }
 

@@ -35,12 +35,18 @@ export function elapsedSeconds(from: string | null, to: string | null, now: Date
   return Math.max(0, Math.round((end.getTime() - parseSqlTime(from).getTime()) / 1000))
 }
 
+const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
+
+export const resumeCommand = (sessionId: string, dir: string | null | undefined): string =>
+  `${dir ? `cd ${shellQuote(dir)}` : 'cd'} && claude --resume ${sessionId}`
+
 export function failureCommand(
-  error: string | null,
-  sessionId: string | null | undefined
+  errors: readonly (string | null | undefined)[],
+  sessionId: string | null | undefined,
+  dir: string | null | undefined
 ): string | null {
-  if (/\/login/.test(error ?? '')) return 'claude /login'
-  return sessionId ? `claude --resume ${sessionId}` : null
+  if (errors.some((error) => /\/login/.test(error ?? ''))) return 'claude /login'
+  return sessionId ? resumeCommand(sessionId, dir) : null
 }
 
 export function formatSeconds(total: number | null): string {
