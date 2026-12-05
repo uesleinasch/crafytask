@@ -390,7 +390,11 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   de `tasks.team_id`; tarefa bloqueada é recusada com `BLOCKED_FOR_TEAM`) põe os workflows de entrada
   na fila, em cadeia (`{{entrada}}` = saída da anterior) ou cada um sozinho, e move a tarefa por
   `changeTaskStatus`. Ao abrir o app, execuções `rodando`/`pausada` viram `falhou` (o estado da
-  pausa vive só na memória); `before-quit` cancela as ativas.
+  pausa vive só na memória); `before-quit` e a restauração de backup as cancelam. Nos dois casos
+  `closeInterruptedRuns` (`teamIntake.ts`) segue o recebimento (status da tarefa, cadeia
+  interrompida, histórico) e a `fila` sobrevive. O PID de cada passo fica em
+  `workflow_run_steps.pid`; ao abrir, os órfãos de um crash são mortos (`orphanStepGroups` confere
+  o `--mcp-config` do passo em `/proc/<pid>/cmdline`).
 - **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
   em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita
