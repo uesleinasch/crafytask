@@ -719,7 +719,7 @@ barra flutuante (`FloatingActionBar`), com as colunas próprias do arquivo abaix
   Copiar `#id`, Excluir) e exportar as notas. Desarquivar libera a tela na hora.
 - **Desarquivar** devolve a tarefa ao status que tinha e mostra "Desfazer" na mensagem. **Excluir
   de vez** confirma com o tempo de sessões que vai junto e avisa do Notion e do Google. Toda
-  confirmação de exclusão de tarefa (aqui, no detalhe e na lista) e o Limpar o arquivo dizem
+  confirmação de exclusão de tarefa (aqui, no detalhe, na lista e na revisão) e o Limpar o arquivo dizem
   quantas execuções de workflow ainda não encerradas serão canceladas, só quando há alguma.
 - **Ações em massa:** a mesma barra flutuante da lista, com Desarquivar e Excluir de vez.
 - **Limpar o arquivo** (novo, no `⋯` da barra e num `Alert` quando há tarefas arquivadas há mais de
@@ -842,8 +842,8 @@ as ações para resolver ali mesmo (E5).
     manda para o Inbox) e a lista do que foi capturado nesta revisão. Semana que passou mostra
     também as sessões, as tarefas concluídas e os eventos dos últimos 7 dias (usa a consulta por
     intervalo da F4-b1);
-  - Processar o Inbox: cada item com Próxima, Aguardando, Someday, Feito (< 2 min) e Excluir;
-    vazio vira "Inbox zero" em tom positivo;
+  - Processar o Inbox: cada item com Próxima, Aguardando, Someday, Feito (< 2 min) e Excluir
+    (que confirma antes, como nos outros passos); vazio vira "Inbox zero" em tom positivo;
   - Próximas ações e Aguardando: ordenadas pela mais parada, com chip âmbar "parada há N dias"
     acima do limiar (14 e 7 dias); Aguardando mostra de quem se espera e tem "Recebi" e "Cobrar"
     (cria a ação de cobrança no Inbox);
