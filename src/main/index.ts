@@ -257,6 +257,7 @@ import {
 import type { AppPrefsStatus } from '../shared/appPrefs'
 import { readMcpConfig, writeMcpConfig } from './mcp/store'
 import { isMcpRunning, startMcpServer, stopMcpServer } from './mcp/transport'
+import { mcpStartSettled } from './mcp/startGate'
 import { generateToken } from './mcp/config'
 import { registerWriteEffects } from './mcp/effects'
 import { createDrawingRenderBridge } from './drawingRenderBridge'
@@ -1786,14 +1787,15 @@ app.whenReady().then(() => {
   })
 
   // Nenhuma falha do MCP pode impedir createWindow(): esta promise não tem .catch.
+  let mcpSettled = Promise.resolve()
   try {
     ensureBridgeScript()
     const mcpConfig = readMcpConfig()
-    if (mcpConfig.enabled) {
-      startMcpServer(mcpConfig).catch((error) => {
-        console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
-      })
-    }
+    mcpSettled = mcpStartSettled(
+      mcpConfig.enabled,
+      () => startMcpServer(mcpConfig),
+      (error) => console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
+    )
   } catch (error) {
     console.error('[mcp] falha ao inicializar na abertura do app:', error)
   }
@@ -1802,7 +1804,7 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   startNotificationScheduler()
   startAutoBackupScheduler()
-  initWorkflowRunner()
+  initWorkflowRunner(mcpSettled)
   startWorkflowScheduler((title, body) => {
     if (Notification.isSupported()) showNotification(title, body)
   })
