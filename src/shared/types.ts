@@ -1225,6 +1225,48 @@ export interface WorkflowRunEvent {
   text?: string
 }
 
+export type WorkflowPermissionMode = 'restrito' | 'total'
+
+export interface WorkflowRunInput {
+  workflow_id: number
+  task_id?: number | null
+  input?: string | null
+}
+
+export interface WorkflowRunStepNode extends WorkflowRunStep {
+  children: WorkflowRunStepNode[]
+}
+
+export interface WorkflowRunDetail extends WorkflowRun {
+  steps: WorkflowRunStepNode[]
+}
+
+export type ClaudeItemSource = 'usuario' | 'projeto' | 'plugin'
+
+/** Agente ou skill já instalado no Claude Code; `name` é o que vai em `--agent` ou no prompt. */
+export interface ClaudeItem {
+  name: string
+  description: string
+  model: string | null
+  source: ClaudeItemSource
+  plugin: string | null
+  path: string
+}
+
+export interface ClaudeDiscovery {
+  agents: ClaudeItem[]
+  skills: ClaudeItem[]
+}
+
+export interface ClaudeStatus {
+  binary: string | null
+  version: string | null
+  logged_in: boolean
+  login_expires_at: string | null
+  mcp_running: boolean
+  error: string | null
+}
+
 export interface WorkflowUsage {
   workflow_id: number
   workflow_name: string
