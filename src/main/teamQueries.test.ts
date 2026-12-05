@@ -10,6 +10,7 @@ import {
   ensureTeamSchema,
   getMember,
   getTeam,
+  listTeamSummaries,
   listEntryWorkflows,
   listMembers,
   memberUsage,
@@ -253,5 +254,52 @@ describe('workflows de entrada', () => {
       setEntryWorkflows(db, team.id, [{ workflow_id: w1.id }, { workflow_id: w1.id }])
     ).toThrow(/uma vez/)
     expect(listEntryWorkflows(db, team.id)).toHaveLength(2)
+  })
+})
+
+describe('resumo dos times', () => {
+  it('conta membros, tarefas, execuções e custo de 7 dias só das execuções de topo', () => {
+    const team = createTeam(db, { name: 'Produto', color: '#2A62D6' })
+    const agent = createAgent(db, { name: 'Arquiteto' })
+    const lead = createMember(db, { team_id: team.id, role: 'Tech Lead', agent_id: agent.id })
+    createMember(db, { team_id: team.id, role: 'Dev', reports_to_member_id: lead.id })
+    raw.prepare("INSERT INTO tasks (name, team_id) VALUES ('t', ?)").run(team.id)
+    const wf = createWorkflow(db, { name: 'Implementar' })
+    setEntryWorkflows(db, team.id, [{ workflow_id: wf.id, mode: 'isolado' }])
+    const run = createRun(db, { workflow_id: wf.id, origin: 'time', team_id: team.id, task_id: 1 })
+    updateRun(db, run.id, { status: 'rodando', cost_usd: 1.5 })
+    const paused = createRun(db, { workflow_id: wf.id, origin: 'time', team_id: team.id })
+    updateRun(db, paused.id, { status: 'rodando' })
+    updateRun(db, paused.id, { status: 'pausada', cost_usd: 0.5 })
+    const old = createRun(db, { workflow_id: wf.id, origin: 'time', team_id: team.id })
+    updateRun(db, old.id, { status: 'rodando' })
+    updateRun(db, old.id, { status: 'ok', cost_usd: 9 })
+    raw
+      .prepare("UPDATE workflow_runs SET created_at = datetime('now', '-8 days') WHERE id = ?")
+      .run(old.id)
+    createTeam(db, { name: 'Vazio' })
+
+    const [produto, vazio] = listTeamSummaries(db)
+    expect(produto).toMatchObject({
+      name: 'Produto',
+      member_count: 2,
+      leader_role: 'Tech Lead',
+      leader_agent: 'Arquiteto',
+      task_count: 1,
+      running_runs: 1,
+      paused_runs: 1,
+      running_task_id: 1,
+      cost_7d: 2,
+      entry: [{ workflow_id: wf.id, workflow_name: 'Implementar', mode: 'isolado', enabled: true }]
+    })
+    expect(vazio).toMatchObject({
+      member_count: 0,
+      leader_role: null,
+      task_count: 0,
+      running_runs: 0,
+      running_task_id: null,
+      cost_7d: 0,
+      entry: []
+    })
   })
 })

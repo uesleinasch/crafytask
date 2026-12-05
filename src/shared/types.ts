@@ -1325,6 +1325,18 @@ export interface TeamMember {
   updated_at: string
 }
 
+export interface TeamSummary extends Team {
+  member_count: number
+  leader_role: string | null
+  leader_agent: string | null
+  task_count: number
+  entry: Pick<TeamEntryWorkflow, 'workflow_id' | 'workflow_name' | 'mode' | 'enabled'>[]
+  running_runs: number
+  paused_runs: number
+  running_task_id: number | null
+  cost_7d: number
+}
+
 export interface WorkflowEditorContext {
   teams: Team[]
   members: TeamMember[]
