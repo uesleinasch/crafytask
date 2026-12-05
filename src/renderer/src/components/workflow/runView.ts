@@ -64,7 +64,6 @@ export function formatSeconds(total: number | null): string {
   return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m`
 }
 
-/** O organograma guardado na run; run antiga, sem cópia, cai no time de hoje. */
 export function runMembers(
   run: Pick<WorkflowRun, 'team_id' | 'team_snapshot'>,
   live: TeamMember[]
