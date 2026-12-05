@@ -157,12 +157,11 @@ export function WfPalette({
   return (
     <>
       <div className="ct-wf-panel-head">Adicionar</div>
-      <div className="ct-wf-panel-body">
+      <div className="ct-wf-panel-body" style={{ paddingInline: 8 }}>
         <Input
           allowClear
-          size="small"
           placeholder="Buscar nó, agente ou skill"
-          prefix={<Search size={14} strokeWidth={1.75} aria-hidden />}
+          prefix={<Search size={16} strokeWidth={1.75} aria-hidden />}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Buscar na paleta"
@@ -177,7 +176,10 @@ export function WfPalette({
         {visible.length === 0 && (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Nada com esse nome" />
         )}
-        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+        <Typography.Text
+          type="secondary"
+          style={{ fontSize: 12, display: 'block', padding: '0 4px' }}
+        >
           Arraste para o canvas. Duplo clique adiciona no centro. A skill vira etiqueta dentro do nó
           Agente.
           {team

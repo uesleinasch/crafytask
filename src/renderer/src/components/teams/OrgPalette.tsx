@@ -97,18 +97,17 @@ export function OrgPalette({
   return (
     <>
       <div className="ct-wf-panel-head">Adicionar</div>
-      <div className="ct-wf-panel-body">
+      <div className="ct-wf-panel-body" style={{ paddingInline: 8 }}>
         <Input
           allowClear
-          size="small"
           placeholder="Buscar agente"
-          prefix={<Search size={14} strokeWidth={1.75} aria-hidden />}
+          prefix={<Search size={16} strokeWidth={1.75} aria-hidden />}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Buscar agente"
           style={{ marginBottom: 12 }}
         />
-        <div className="ct-wf-pal-group">
+        <div style={{ marginBottom: 14 }}>
           {item({
             key: 'new',
             item: { kind: 'new' },
@@ -127,7 +126,10 @@ export function OrgPalette({
             />
           )}
         </div>
-        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+        <Typography.Text
+          type="secondary"
+          style={{ fontSize: 12, display: 'block', padding: '0 4px' }}
+        >
           Arrastar um agente cria um membro com ele; escreva o cargo no painel. O mesmo agente pode
           servir a vários cargos. Ligue a base do chefe ao topo do subordinado.
         </Typography.Text>
