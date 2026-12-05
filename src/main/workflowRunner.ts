@@ -2,7 +2,6 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import {
   accessSync,
   constants,
-  createWriteStream,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -33,6 +32,7 @@ import { resolveModel, validateWorkflowGraph } from '@shared/workflowGraph'
 import {
   buildClaudeArgs,
   canDelegate,
+  oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
   type ClaudeStepInput,
@@ -75,8 +75,11 @@ import {
   type ResumeAction
 } from './workflowEngine'
 import * as wq from './workflowQueries'
+import { openStepLog } from './stepLog'
 import {
   findClaudeBinary,
+  guardLaunch,
+  onAbort,
   loginShellPath,
   loginShellPathCommand,
   orphanStepGroups,
@@ -340,13 +343,13 @@ function spawnClaude(
   entry: LiveRun,
   stepId: number,
   args: string[],
+  prompt: string,
   logPath: string,
   signal: AbortSignal,
   timeoutMs: number,
   onText: (text: string) => void
 ): Promise<SpawnResult> {
   return new Promise((resolve) => {
-    const log = createWriteStream(logPath)
     const parser = createClaudeStreamParser()
     let sessionId: string | null = null
     let result: ResultEvent | null = null
@@ -358,9 +361,10 @@ function spawnClaude(
     const child = spawn(ctx.binary, args, {
       cwd: ctx.cwd,
       env: { ...process.env, MCP_TOOL_TIMEOUT: String(timeoutMs) },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['pipe', 'pipe', 'pipe'],
       detached: true
     })
+    const log = openStepLog(logPath)
     entry.procs.add(child)
     if (child.pid) wq.setStepPid(workflowDb(), stepId, child.pid)
 
@@ -378,7 +382,10 @@ function spawnClaude(
         if (child.exitCode === null && child.signalCode === null) killGroup(child, 'SIGKILL')
       }, KILL_GRACE_MS).unref()
     }
-    signal.addEventListener('abort', kill, { once: true })
+    const stopListening = onAbort(signal, kill)
+    // EPIPE quando o processo morre antes de ler o prompt: o desfecho vem pelo close.
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(prompt)
 
     child.stdout?.setEncoding('utf8')
     child.stdout?.on('data', (chunk: string) => {
@@ -393,7 +400,7 @@ function spawnClaude(
     const finish = (code: number | null): void => {
       if (settled) return
       settled = true
-      signal.removeEventListener('abort', kill)
+      stopListening()
       entry.procs.delete(child)
       handle(parser.end())
       log.end()
@@ -421,7 +428,13 @@ function spawnClaude(
   })
 }
 
-async function launchStep(
+const launchStep = (
+  ctx: RunContext,
+  entry: LiveRun,
+  l: StepLaunch
+): Promise<SpawnResult & { identity: string }> => guardLaunch(() => startStep(ctx, entry, l))
+
+async function startStep(
   ctx: RunContext,
   entry: LiveRun,
   l: StepLaunch
@@ -436,8 +449,8 @@ async function launchStep(
     return { ok: false, output: null, error: refusal, sessionId: null, costUsd: 0, identity: '' }
   }
   const dir = join(runsDir(), String(run.id))
-  mkdirSync(dir, { recursive: true })
   const mcpConfigPath = join(dir, `${l.step.id}.mcp.json`)
+  const agentsPath = join(dir, `${l.step.id}.agents.json`)
   const timeoutMs = l.timeoutSeconds * 1000
   const toolTimeoutMs = l.member ? Math.max(timeoutMs, MEMBER_TOOL_TIMEOUT_MS) : timeoutMs
   const token = stepTokens.issue({
@@ -448,7 +461,6 @@ async function launchStep(
     depth: l.depth
   })
   const input: ClaudeStepInput = {
-    prompt: l.prompt,
     mcpConfigPath,
     node: l.node,
     agent: l.agent,
@@ -466,8 +478,11 @@ async function launchStep(
     budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
   if (canDelegate(input)) entry.tree?.delegates.add(l.step.id)
+  const agentsJson = oversizedAgentsJson(l.agent)
 
   try {
+    mkdirSync(dir, { recursive: true })
+    if (agentsJson) writeFileSync(agentsPath, agentsJson, { mode: 0o600 })
     writeFileSync(
       mcpConfigPath,
       isMcpRunning()
@@ -483,7 +498,8 @@ async function launchStep(
       ctx,
       entry,
       l.step.id,
-      buildClaudeArgs(input),
+      buildClaudeArgs({ ...input, agentsFile: agentsJson ? agentsPath : null }),
+      l.prompt,
       join(dir, `${l.step.id}.jsonl`),
       l.signal,
       toolTimeoutMs,
@@ -493,6 +509,7 @@ async function launchStep(
   } finally {
     stepTokens.revoke(token)
     rmSync(mcpConfigPath, { force: true })
+    rmSync(agentsPath, { force: true })
   }
 }
 

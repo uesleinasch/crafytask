@@ -42,6 +42,7 @@ import {
   workflowGraphError
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
+import { readStepLogTail } from './stepLog'
 import { isClaudeVersionOutput } from './workflowRunPlan'
 import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
@@ -370,14 +371,10 @@ export function getRunDetail(id: unknown): WorkflowRunDetail {
 }
 
 /** O stream-json do passo, como o Claude Code escreveu; null se o log não existe (ou foi podado). */
-export function readStepLog(runId: unknown, stepId: unknown): string | null {
+export function readStepLog(runId: unknown, stepId: unknown): Promise<string | null> {
   const step = wq.getRunStep(workflowDb(), parseInput(ID, stepId))
   if (!step || step.run_id !== parseInput(ID, runId)) throw new Error('Passo não encontrado.')
-  try {
-    return readFileSync(join(runsDir(), String(step.run_id), `${step.id}.jsonl`), 'utf8')
-  } catch {
-    return null
-  }
+  return readStepLogTail(join(runsDir(), String(step.run_id), `${step.id}.jsonl`))
 }
 
 export function cancelWorkflowRun(id: unknown): void {

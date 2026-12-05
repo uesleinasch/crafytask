@@ -4,6 +4,38 @@ import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
 
 export const SKILL_PLUGIN_NAME = 'crafytask'
 
+export interface FailedLaunch {
+  ok: false
+  output: null
+  error: string
+  sessionId: null
+  costUsd: 0
+  identity: ''
+}
+
+export async function guardLaunch<T>(launch: () => Promise<T>): Promise<T | FailedLaunch> {
+  try {
+    return await launch()
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    return {
+      ok: false,
+      output: null,
+      error: `Não consegui iniciar o Claude Code: ${message}`,
+      sessionId: null,
+      costUsd: 0,
+      identity: ''
+    }
+  }
+}
+
+/** Como addEventListener('abort'), mas também dispara se o sinal já estava abortado. */
+export function onAbort(signal: AbortSignal, fn: () => void): () => void {
+  signal.addEventListener('abort', fn, { once: true })
+  if (signal.aborted) fn()
+  return () => signal.removeEventListener('abort', fn)
+}
+
 export interface QueuedRun {
   id: number
   workflow_id: number
