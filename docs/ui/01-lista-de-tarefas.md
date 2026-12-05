@@ -312,18 +312,23 @@ por `lib/newTaskRequest.ts`); não navega para a lista. Desenho no guia §7 "Nov
 
 - **Corpo:** nome num `Input` sem borda (18px, foco ao abrir) e descrição num `TextArea` sem borda.
   Embaixo, as pílulas do detalhe (`tasks/propertyPills.tsx`, as mesmas da `TaskPropertyBar`):
-  Categoria, Projeto (ativos e someday), Contextos (vazio: `Empty` com "Criar em Contextos e tags"),
-  Prazo e Energia sempre; Programado, Recorrência, Tags, Link externo e **Limite de tempo** por
+  Categoria, Projeto (ativos e someday), **Time** (opcional; `TeamPill`, "Sem time" por padrão),
+  Contextos (vazio: `Empty` com "Criar em Contextos e tags"), Prazo e Energia sempre; Programado, Recorrência, Tags, Link externo e **Limite de tempo** por
   "+ Propriedade". O limite aceita `HH:MM:SS`, `MM:SS` ou minutos, em mono; inválido fica vermelho.
+  Com time escolhido, um quadro abaixo das pílulas lista os workflows de entrada que vão rodar, em
+  ordem (`team:intakePreview`), ou diz que o time não tem entrada e a tarefa fica só marcada.
+  Escolher o time aqui já é a confirmação: o time fica marcado como confirmado (ver o bloco Time em
+  [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md)). A captura rápida não tem time.
 - **Rascunho:** tudo fica num estado local (`tasks/newTaskDraft.ts`, puro e testado) e vai num
   `createTask` só: tags por `tagNames` (nada é criado se cancelar), hora do prazo só com data, fim
   do agendamento só com início.
-- **Rodapé:** "Criar outra em seguida" (fica ligado enquanto o app está aberto), "Vai para o Inbox",
+- **Rodapé:** "Criar outra em seguida" (fica ligado enquanto o app está aberto), "Vai para o Inbox"
+  (com time: "Vai para a fila do time", ícone `UsersRound`),
   `Ctrl` `Enter` em `KeyCombo` (a partir de `sm`), Cancelar e "Criar tarefa" (tooltip "Ctrl+Enter",
   desabilitado sem nome ou com limite ou link inválido; `loading` enquanto grava). No modal o link
   grava a cada tecla, para o `Ctrl+Enter` dentro do popover não perder o que foi digitado.
 - **Criar:** Enter no nome ou `Ctrl+Enter` em qualquer campo, com trava contra envio duplo. Sem
-  "Criar outra", fecha e navega para `/task/{id}`; com ele, mantém categoria, projeto e contextos,
+  "Criar outra", fecha e navega para `/task/{id}`; com ele, mantém categoria, projeto, time e contextos,
   limpa o resto, esconde as pílulas opcionais e volta o foco ao nome. `task:create` emite
   `tasks:refresh`, então a tela de trás se atualiza.
 
