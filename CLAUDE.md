@@ -394,7 +394,8 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
 - **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
   em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita
-  `run_workflow` aos workflows do membro e esconde as tools de escrita do catálogo.
+  `run_workflow` aos workflows do membro, esconde as tools de escrita do catálogo e recusa as
+  destrutivas, a troca de time e qualquer `confirm_token` (`mcp/stepPolicy.ts`).
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
   há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`).
   Esses logs não entram no backup.
