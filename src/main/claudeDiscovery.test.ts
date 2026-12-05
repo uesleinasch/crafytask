@@ -44,7 +44,8 @@ describe('parseFrontmatter', () => {
 describe('discoverClaude', () => {
   const home = '/h'
   const files = {
-    '/h/.claude/agents/revisor.md': '---\nname: revisor\ndescription: Revisa\nmodel: inherit\n---\n',
+    '/h/.claude/agents/revisor.md':
+      '---\nname: revisor\ndescription: Revisa\nmodel: inherit\n---\n',
     '/h/.claude/agents/sem-meta.md': '# sem frontmatter',
     '/h/.claude/agents/leia-me.txt': 'ignorado',
     '/h/.claude/skills/grill/SKILL.md': '---\nname: grilling\ndescription: Pergunta\n---\n',

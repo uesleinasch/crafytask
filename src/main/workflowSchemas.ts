@@ -1,0 +1,142 @@
+import { z } from 'zod'
+import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+
+const id = z.number().int().positive()
+const name = z.string().trim().min(1).max(200)
+const text = z.string().max(100_000)
+const model = z.string().trim().min(1).max(100).nullable()
+const workingDir = z.string().trim().min(1).max(4096).nullable()
+
+export const PERMISSION_MODE = z.enum(['restrito', 'total']).nullable()
+export const RUN_STATUS = z.enum(['fila', 'rodando', 'pausada', 'ok', 'falhou', 'cancelada'])
+
+const node = z.object({
+  id: z.string().min(1).max(100),
+  type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'fim']),
+  position: z.object({ x: z.number().finite(), y: z.number().finite() }),
+  title: z.string().max(200).optional(),
+  prompt: text.optional(),
+  model: model.optional(),
+  session: z.enum(['padrao', 'continuar', 'nova', 'bifurcar']).optional(),
+  member_id: id.nullable().optional(),
+  agent_id: id.nullable().optional(),
+  skill_ids: z.array(id).optional(),
+  can_delegate: z.boolean().optional(),
+  condition: z
+    .discriminatedUnion('type', [
+      z.object({
+        type: z.literal('regra'),
+        rule: z.enum(['deu_certo', 'falhou', 'contem', 'regex']).nullable(),
+        value: z.string().max(1000).optional()
+      }),
+      z.object({ type: z.literal('ia'), criterion: z.string().max(4000) })
+    ])
+    .optional(),
+  result: z.enum(['ok', 'falhou']).optional()
+})
+
+const edge = z.object({
+  id: z.string().min(1).max(100),
+  source: z.string().min(1),
+  target: z.string().min(1),
+  output: z.enum(['sim', 'nao']).optional(),
+  max_loops: z.number().int().min(1).max(MAX_LOOPS_LIMIT).optional()
+})
+
+export const WORKFLOW_GRAPH = z.object({ nodes: z.array(node), edges: z.array(edge) })
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+
+const schedule = z
+  .discriminatedUnion('type', [
+    z.object({ type: z.literal('diario'), time }),
+    z.object({
+      type: z.literal('semanal'),
+      days: z.array(z.number().int().min(0).max(6)).min(1),
+      time
+    }),
+    z.object({ type: z.literal('intervalo'), minutes: z.number().int().min(1).max(10_080) })
+  ])
+  .nullable()
+
+export const CREATE_WORKFLOW = z.object({
+  name,
+  team_id: id.nullable().optional(),
+  project_id: id.nullable().optional(),
+  description: text.optional(),
+  graph: WORKFLOW_GRAPH.optional(),
+  default_model: model.optional(),
+  session_mode: z.enum(['unica', 'nova']).optional(),
+  working_dir: workingDir.optional(),
+  permission_mode: PERMISSION_MODE.optional(),
+  step_timeout_seconds: z
+    .number()
+    .int()
+    .min(30)
+    .max(24 * 60 * 60)
+    .optional(),
+  schedule: schedule.optional(),
+  schedule_enabled: z.boolean().optional()
+})
+
+export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()
+
+const source = z.enum(['local', 'claude'])
+const externalName = z.string().trim().min(1).max(200).nullable()
+
+export const CREATE_AGENT = z.object({
+  name,
+  team_id: id.nullable().optional(),
+  description: text.optional(),
+  instructions: text.optional(),
+  model: model.optional(),
+  allowed_tools: z.array(z.string().trim().min(1).max(200)).optional(),
+  source: source.optional(),
+  external_name: externalName.optional(),
+  skill_ids: z.array(id).optional()
+})
+
+export const UPDATE_AGENT = CREATE_AGENT.partial()
+
+export const CREATE_SKILL = z.object({
+  name,
+  team_id: id.nullable().optional(),
+  description: text.optional(),
+  body: text.optional(),
+  source: source.optional(),
+  external_name: externalName.optional()
+})
+
+export const UPDATE_SKILL = CREATE_SKILL.partial()
+
+export const RUN_INPUT = z.object({
+  workflow_id: id,
+  task_id: id.nullable().optional(),
+  input: text.nullable().optional()
+})
+
+export const RUN_FILTERS = z.object({
+  workflow_id: id.optional(),
+  team_id: id.optional(),
+  task_id: id.optional(),
+  status: z.array(RUN_STATUS).optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+  offset: z.number().int().min(0).optional()
+})
+
+export const RESUME_ACTION = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('continuar'), loops: z.number().int().min(1).max(MAX_LOOPS_LIMIT) }),
+  z.object({ type: z.literal('sair') }),
+  z.object({ type: z.literal('encerrar') })
+])
+
+export const ID = id
+
+/** Valida a entrada vinda do renderer ou do MCP; o erro diz qual campo falhou. */
+export function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
+  const result = schema.safeParse(value)
+  if (result.success) return result.data
+  const issue = result.error.issues[0]
+  const path = issue.path.join('.')
+  throw new Error(`Entrada inválida${path ? ` em ${path}` : ''}: ${issue.message}`)
+}
