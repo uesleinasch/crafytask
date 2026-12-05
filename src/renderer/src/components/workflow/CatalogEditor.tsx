@@ -319,7 +319,7 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
         <Alert
           type="warning"
           showIcon
-          message="Não consegui ler o arquivo do Claude Code"
+          title="Não consegui ler o arquivo do Claude Code"
           description={error.text}
           action={
             <Button

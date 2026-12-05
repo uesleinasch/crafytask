@@ -313,7 +313,7 @@ export function TaskHeader({
             {teamChip}
             <Tooltip title="Copiar número">
               <Tag
-                bordered={false}
+                variant="filled"
                 role="button"
                 tabIndex={0}
                 aria-label={`Copiar #${task.id}`}
@@ -335,14 +335,14 @@ export function TaskHeader({
               </Tag>
             </Tooltip>
             {task.jira_key && (
-              <Tag bordered={false} style={{ margin: 0 }}>
+              <Tag variant="filled" style={{ margin: 0 }}>
                 {[task.jira_issue_type, task.jira_key, task.jira_status]
                   .filter(Boolean)
                   .join(' · ')}
               </Tag>
             )}
             {task.is_archived && (
-              <Tag bordered={false} style={{ margin: 0 }}>
+              <Tag variant="filled" style={{ margin: 0 }}>
                 Arquivada
               </Tag>
             )}

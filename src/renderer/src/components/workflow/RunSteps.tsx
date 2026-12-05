@@ -480,11 +480,11 @@ export function RunStepDetail({
           type="warning"
           showIcon
           icon={<CircleSlash {...ICON} />}
-          message="Delegação recusada"
+          title="Delegação recusada"
           description={`${step.error ?? ''} O motivo voltou a ${by?.role ?? 'quem pediu'} como resultado da tool, que seguiu com o que tinha. A execução não cai.`}
         />
       ) : (
-        step.error && step.status !== 'ok' && <Alert type="error" showIcon message={step.error} />
+        step.error && step.status !== 'ok' && <Alert type="error" showIcon title={step.error} />
       )}
       <Tabs
         size="small"

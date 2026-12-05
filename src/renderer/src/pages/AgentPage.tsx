@@ -469,7 +469,7 @@ function AgentEditor({
             showIcon
             icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
             style={{ marginBottom: 12 }}
-            message="Agente do Claude Code · só leitura"
+            title="Agente do Claude Code · só leitura"
             description={
               project
                 ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`

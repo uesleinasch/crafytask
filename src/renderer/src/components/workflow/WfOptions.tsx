@@ -333,7 +333,7 @@ export function WfOptions({
                   type="warning"
                   showIcon
                   icon={<ShieldAlert {...ICON} />}
-                  message="Este workflow roda com acesso total"
+                  title="Este workflow roda com acesso total"
                   description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia."
                 />
               )}

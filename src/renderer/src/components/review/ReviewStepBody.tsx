@@ -365,7 +365,7 @@ export function ReviewStepBody(props: ReviewStepBodyProps): React.JSX.Element {
         <Flex vertical gap={16}>
           <Flex gap={6} wrap="wrap">
             {COLLECT_PLACES.map((place) => (
-              <Tag key={place} bordered={false}>
+              <Tag key={place} variant="filled">
                 {place}
               </Tag>
             ))}
@@ -385,7 +385,7 @@ export function ReviewStepBody(props: ReviewStepBodyProps): React.JSX.Element {
             <Eyebrow>Gatilhos</Eyebrow>
             <Flex gap={6} wrap="wrap" style={{ marginTop: 8 }}>
               {MIND_TRIGGERS.map((trigger) => (
-                <Tag key={trigger} bordered={false}>
+                <Tag key={trigger} variant="filled">
                   {trigger}
                 </Tag>
               ))}

@@ -159,10 +159,14 @@ export function TaskTimePanel({
 
       <Row gutter={12}>
         <Col span={12}>
-          <Statistic title="Total" value={formatShortDuration(displaySeconds)} valueStyle={mono} />
+          <Statistic
+            title="Total"
+            value={formatShortDuration(displaySeconds)}
+            styles={{ content: mono }}
+          />
         </Col>
         <Col span={12}>
-          <Statistic title="Sessões" value={timeEntries.length} valueStyle={mono} />
+          <Statistic title="Sessões" value={timeEntries.length} styles={{ content: mono }} />
         </Col>
       </Row>
 

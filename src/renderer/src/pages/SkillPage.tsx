@@ -238,7 +238,7 @@ function SkillEditor({
             showIcon
             icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
             style={{ marginBottom: 12 }}
-            message="Skill do Claude Code · só leitura"
+            title="Skill do Claude Code · só leitura"
             description={
               project
                 ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.`

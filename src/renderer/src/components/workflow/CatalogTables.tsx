@@ -16,14 +16,14 @@ const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 export function SourceTag({ source }: { source: AgentSource }): React.JSX.Element {
   if (source === 'local')
     return (
-      <Tag bordered={false} style={{ margin: 0 }}>
+      <Tag variant="filled" style={{ margin: 0 }}>
         CrafyTask
       </Tag>
     )
   return (
     <Tooltip title="Instalado no Claude Code: só leitura aqui">
       <Tag
-        bordered={false}
+        variant="filled"
         icon={<Lock size={12} strokeWidth={1.75} aria-hidden />}
         style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4 }}
       >

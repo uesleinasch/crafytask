@@ -91,7 +91,7 @@ export function GeneralSection({
           title="Fechar a janela não encerra o app"
           description="O CrafyTask continua na bandeja, com os timers e o servidor MCP rodando. Para sair de vez, use Sair no menu da bandeja."
         >
-          <Tag bordered={false} icon={<Info size={12} strokeWidth={1.75} aria-hidden />}>
+          <Tag variant="filled" icon={<Info size={12} strokeWidth={1.75} aria-hidden />}>
             Comportamento fixo
           </Tag>
         </SettingRow>

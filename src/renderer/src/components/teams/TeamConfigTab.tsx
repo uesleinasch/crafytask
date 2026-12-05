@@ -183,7 +183,7 @@ export function TeamConfigTab({
                 type="warning"
                 showIcon
                 icon={<ShieldAlert {...ICON} />}
-                message="Este time roda com acesso total"
+                title="Este time roda com acesso total"
                 description="Workflows novos do time e as delegações rodam sem perguntar. Use só com pastas em que você confia."
               />
             )}

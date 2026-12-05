@@ -279,7 +279,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
           <Flex vertical gap={14}>
             <Flex align="center" gap={8} wrap="wrap">
               <b>{from ? nodeTitle(from) : '?'}</b>
-              {edge.output && <Tag bordered={false}>{edge.output === 'sim' ? 'Sim' : 'Não'}</Tag>}
+              {edge.output && <Tag variant="filled">{edge.output === 'sim' ? 'Sim' : 'Não'}</Tag>}
               <ArrowRight {...ICON} />
               <b>{to ? nodeTitle(to) : '?'}</b>
             </Flex>
@@ -340,7 +340,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
             key={n}
             type={i.level === 'erro' ? 'error' : 'warning'}
             showIcon
-            message={i.message}
+            title={i.message}
             style={{ marginBottom: 8 }}
           />
         ))}
@@ -444,7 +444,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
       <Flex gap={4} wrap="wrap" style={{ marginTop: 6 }}>
         {vars.map((v) => (
           <Tooltip key={v} title="Inserir variável">
-            <Tag bordered={false} className="ct-wf-var" onClick={() => insert(v)}>
+            <Tag variant="filled" className="ct-wf-var" onClick={() => insert(v)}>
               {v}
             </Tag>
           </Tooltip>
@@ -452,7 +452,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
         {refs.map((n) => (
           <Tooltip key={n.id} title={`Saída de ${nodeTitle(n)}`}>
             <Tag
-              bordered={false}
+              variant="filled"
               className="ct-wf-var"
               onClick={() => insert(`{{no.${n.id}.saida}}`)}
             >
@@ -519,7 +519,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
       showIcon
       icon={<Info {...ICON} />}
       style={{ marginBottom: 14 }}
-      message="Agente diferente na mesma sessão"
+      title="Agente diferente na mesma sessão"
       description={`O Claude Code não troca de agente no meio de uma conversa. Aqui, as instruções de ${agent?.name ?? 'este agente'} vão no início do prompt e as ferramentas dele valem por flag. Para começar limpo, use Nova sessão ou Bifurcar.`}
     />
   )
@@ -581,7 +581,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
               {own.map((id) => (
                 <Tooltip key={`a${id}`} title="Do agente: mude no editor do agente">
                   <Tag
-                    bordered={false}
+                    variant="filled"
                     className="ct-wf-skill-tag"
                     icon={<Puzzle {...ICON} size={12} />}
                   >
@@ -639,7 +639,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
           showIcon
           icon={<UserRound {...ICON} />}
           style={{ marginBottom: 14 }}
-          message="Membro, não Agente"
+          title="Membro, não Agente"
           description="O nó Membro roda o agente do cargo com a identidade do organograma (cargo, chefe e quem está abaixo) e, se puder, delega. O nó Agente roda só o agente, sem cargo, e não delega."
         />
         <F label="Membro">
@@ -740,7 +740,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
           showIcon
           icon={<Info {...ICON} />}
           style={{ marginBottom: 14 }}
-          message="Sem agente do CrafyTask"
+          title="Sem agente do CrafyTask"
           description="Use para pedir uma skill ou um subagente que já existem no Claude Code, ou uma ferramenta: “Use a skill ship…”, “Use o subagente code-reviewer…”."
         />
         {prompt}
@@ -852,7 +852,7 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
                   )}
                   {edge?.max_loops !== undefined && (
                     <Tag
-                      bordered={false}
+                      variant="filled"
                       icon={<Repeat {...ICON} size={12} />}
                       style={{ cursor: 'pointer' }}
                       onClick={() => select({ kind: 'edge', id: edge.id })}
