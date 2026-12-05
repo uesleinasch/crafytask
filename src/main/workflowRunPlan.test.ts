@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@shared/types'
 import {
   findClaudeBinary,
+  guardLaunch,
   isClaudeVersionOutput,
   LOGIN_SHELL_PATH_MARKER,
   loginShellPath,
   loginShellPathCommand,
+  onAbort,
   orphanStepGroups,
   runWorkingDir,
   runsToStart,
@@ -192,5 +194,49 @@ describe('orphanStepGroups', () => {
     ]
 
     expect(orphanStepGroups(steps, dir, (pid) => procs[pid] ?? null)).toEqual([101])
+  })
+})
+
+describe('guardLaunch', () => {
+  it('exceção no lançamento vira passo falho com a mensagem', async () => {
+    const result = await guardLaunch(async () => {
+      throw new Error('spawn E2BIG')
+    })
+    expect(result).toEqual({
+      ok: false,
+      output: null,
+      error: 'Não consegui iniciar o Claude Code: spawn E2BIG',
+      sessionId: null,
+      costUsd: 0,
+      identity: ''
+    })
+  })
+
+  it('lançamento que deu certo passa direto', async () => {
+    const done = { ok: true, output: 'x', error: null, sessionId: 's', costUsd: 1, identity: 'i' }
+    expect(await guardLaunch(async () => done)).toBe(done)
+  })
+})
+
+describe('onAbort', () => {
+  it('sinal já abortado dispara na hora', () => {
+    const ctrl = new AbortController()
+    ctrl.abort()
+    let calls = 0
+    onAbort(ctrl.signal, () => calls++)
+    expect(calls).toBe(1)
+  })
+
+  it('dispara uma vez ao abortar e nada depois de soltar', () => {
+    const a = new AbortController()
+    let calls = 0
+    onAbort(a.signal, () => calls++)
+    a.abort()
+    a.abort()
+    expect(calls).toBe(1)
+    const b = new AbortController()
+    onAbort(b.signal, () => calls++)()
+    b.abort()
+    expect(calls).toBe(1)
   })
 })

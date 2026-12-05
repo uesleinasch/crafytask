@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { Agent, TeamMember, WorkflowNode } from '@shared/types'
 import {
   DELEGATE_TOOL,
+  MAX_ARG_BYTES,
   buildClaudeArgs,
   memberIdentity,
+  oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
   type ClaudeStepInput,
@@ -49,7 +51,7 @@ const node = (over: Partial<WorkflowNode> = {}): WorkflowNode => ({
   ...over
 })
 
-const base: ClaudeStepInput = { prompt: 'Faça X', mcpConfigPath: '/run/1/mcp.json' }
+const base: ClaudeStepInput = { mcpConfigPath: '/run/1/mcp.json' }
 
 const flag = (args: string[], name: string): string | undefined => {
   const i = args.indexOf(name)
@@ -75,13 +77,15 @@ describe('buildClaudeArgs', () => {
   it('roda sem interface e lê eventos', () => {
     const args = buildClaudeArgs(base)
     expect(args.slice(0, 4)).toEqual(['-p', '--output-format', 'stream-json', '--verbose'])
-    expect(args.slice(-2)).toEqual(['--', 'Faça X'])
   })
 
-  it('isola o prompt das flags variádicas, mesmo começando com hífen', () => {
-    const args = buildClaudeArgs({ ...base, prompt: '-lista' })
-    expect(args.indexOf('--')).toBe(args.length - 2)
-    expect(args.at(-1)).toBe('-lista')
+  it('o prompt vai por stdin: nenhum argumento posicional', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      team: { default_model: null, permission_mode: null, allowed_tools: ['Read'] }
+    })
+    expect(args).not.toContain('--')
+    expect(args.at(-1)).toBe(DELEGATE_TOOL)
   })
 
   it('modelo do nó vence agente, workflow e time; sem nenhum, não passa --model', () => {
@@ -105,6 +109,17 @@ describe('buildClaudeArgs', () => {
     expect(JSON.parse(flag(args, '--agents')!)).toEqual({
       'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' }
     })
+  })
+
+  it('agente local grande demais para um argumento vai por arquivo', () => {
+    expect(oversizedAgentsJson(agent())).toBeNull()
+    expect(oversizedAgentsJson(agent({ source: 'claude', external_name: 'x' }))).toBeNull()
+    const big = agent({ instructions: 'ação '.repeat(MAX_ARG_BYTES / 6) })
+    const json = oversizedAgentsJson(big)
+    expect(json && JSON.parse(json)['crafytask-agent-7'].prompt).toBe(big.instructions)
+    const args = buildClaudeArgs({ ...base, agent: big, agentsFile: '/run/1/5.agents.json' })
+    expect(flag(args, '--agents')).toBe('/run/1/5.agents.json')
+    expect(flag(args, '--agent')).toBe('crafytask-agent-7')
   })
 
   it('agente instalado no Claude Code vai só por --agent', () => {
@@ -180,7 +195,7 @@ describe('buildClaudeArgs', () => {
     expect(args).not.toContain('--dangerously-skip-permissions')
     expect(args).not.toContain(' -p')
     const from = args.indexOf('--allowedTools') + 1
-    expect(args.slice(from, args.indexOf('--', from))).toEqual([
+    expect(args.slice(from)).toEqual([
       'mcp__crafytask',
       'Read',
       '--disallowedTools',

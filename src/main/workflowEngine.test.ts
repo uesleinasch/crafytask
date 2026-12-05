@@ -418,6 +418,12 @@ describe('evaluateRule', () => {
     expect(evaluateRule({ type: 'regra', rule: 'regex', value: '^APROVADO' }, prev)).toBe('nao')
     expect(evaluateRule({ type: 'regra', rule: 'regex', value: '(' }, prev)).toBeNull()
   })
+  it('regex catastrófica para no tempo limite em vez de travar o main', () => {
+    const started = Date.now()
+    const slow = { ok: true, output: `${'a'.repeat(40)}!` }
+    expect(evaluateRule({ type: 'regra', rule: 'regex', value: '(a+)+$' }, slow)).toBeNull()
+    expect(Date.now() - started).toBeLessThan(2000)
+  })
   it('avalia deu certo e falhou pelo passo anterior', () => {
     expect(evaluateRule({ type: 'regra', rule: 'deu_certo' }, prev)).toBe('sim')
     expect(evaluateRule({ type: 'regra', rule: 'falhou' }, prev)).toBe('nao')

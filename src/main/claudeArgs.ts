@@ -29,9 +29,12 @@ export interface StepSession {
   previousIdentity?: string | null
 }
 
+/** MAX_ARG_STRLEN do Linux (32 páginas, com o NUL final): argumento maior falha com E2BIG. */
+export const MAX_ARG_BYTES = 32 * 4096 - 1
+
 export interface ClaudeStepInput {
-  prompt: string
   mcpConfigPath: string
+  agentsFile?: string | null
   node?: WorkflowNode | null
   agent?: Agent | null
   member?: MemberContext | null
@@ -59,6 +62,12 @@ function agentFlags(agent: Agent | null | undefined): { name: string; json: stri
     prompt: agent.instructions
   }
   return { name, json: JSON.stringify({ [name]: definition }) }
+}
+
+/** JSON do --agents que não cabe num argumento: vai para arquivo (o CLI aceita o caminho com -p). */
+export function oversizedAgentsJson(agent: Agent | null | undefined): string | null {
+  const json = agentFlags(agent)?.json
+  return json && Buffer.byteLength(json) > MAX_ARG_BYTES ? json : null
 }
 
 export function stepIdentity(input: ClaudeStepInput): string {
@@ -97,7 +106,7 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   }
 
   const agent = agentFlags(input.agent)
-  if (agent?.json) args.push('--agents', agent.json)
+  if (agent?.json) args.push('--agents', input.agentsFile ?? agent.json)
   if (agent) args.push('--agent', agent.name)
 
   if (input.pluginDir) args.push('--plugin-dir', input.pluginDir)
@@ -122,8 +131,6 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   const budget = stepBudget(input.budget)
   if (budget !== null) args.push('--max-budget-usd', String(budget))
 
-  // --allowedTools e --disallowedTools são variádicos: sem o "--", engoliriam o prompt.
-  args.push('--', input.prompt)
   return args
 }
 

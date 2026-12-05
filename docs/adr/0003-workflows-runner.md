@@ -13,17 +13,22 @@ saídas reais, anonimizadas, ficam em `src/main/__fixtures__/claude-stream/` par
 ## Linha de comando base
 
 ```text
-~/.local/bin/claude -p <prompt> --output-format stream-json --verbose
+~/.local/bin/claude -p --output-format stream-json --verbose
   --model <modelo> --mcp-config <arquivo do passo> --strict-mcp-config
   [--resume <id> [--fork-session]] [--system-prompt-snapshot off]
-  [--agents <json> --agent <nome>] [--plugin-dir <pasta>]
+  [--agents <json ou arquivo> --agent <nome>] [--plugin-dir <pasta>]
   [--append-system-prompt <identidade>] [--allowedTools …] [--disallowedTools …]
   [--max-budget-usd <valor>]
 ```
 
-O processo nasce com `spawn` direto no binário (sem shell), **stdin fechado** (`stdio: ['ignore',
-'pipe', 'pipe']`) e `MCP_TOOL_TIMEOUT` no ambiente. Sem stdin fechado, o CLI espera 3 s por dados e
-escreve `Warning: no stdin data received in 3s` no stderr.
+O processo nasce com `spawn` direto no binário (sem shell) e `MCP_TOOL_TIMEOUT` no ambiente. O
+**prompt vai pelo stdin**, que é fechado logo depois de escrito: como argumento, o Linux recusa
+qualquer um acima de 128 KB (`spawn E2BIG`), e `{{task.notas}}`, `{{anterior}}` e `{{entrada}}`
+passam disso. Sem fechar o stdin, o CLI espera 3 s por dados e escreve `Warning: no stdin data
+received in 3s` no stderr. Pelo mesmo limite, o JSON do `--agents` que passa de 128 KB vai para
+`<passo>.agents.json` na pasta da execução (com `-p`, o CLI aceita o caminho), apagado ao fim do
+passo; abaixo disso, segue inline. Conferido no 2.1.337 com haiku: prompt de 164 KB pelo stdin e
+`--agents` de 175 KB por arquivo.
 
 ## Os oito pontos
 
@@ -245,6 +250,6 @@ embutido ou do teste.
 
 - `claudeArgs` (W05) monta a linha acima; `claudeStream` lê o JSON linha a linha e decide sucesso
   por `is_error`, login por `assistant.error`, orçamento por `subtype`.
-- O runner fecha stdin, não usa shell e acha o binário pela ordem do ponto 7.
+- O runner passa o prompt pelo stdin e o fecha, não usa shell e acha o binário pela ordem do ponto 7.
 - A tela do nó não precisa mais do aviso "agente diferente na mesma sessão: instruções vão no
   prompt".

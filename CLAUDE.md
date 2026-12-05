@@ -421,7 +421,9 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
 - **Binário do Claude Code.** `resolveClaudeBinary()`/`claudeBinary()` (workflowRunner) para toda
   chamada: o escolhido pelo usuário (`readClaudeBinaryPref`, em `app_prefs`) → locais comuns
   (`~/.local/bin`, `~/.claude/local`, npm/bun/volta/nvm) → `PATH` → `PATH` do shell de login. O
-  processo roda sem shell e com stdin fechado.
+  processo roda sem shell; o prompt vai pelo stdin (fechado em seguida), nunca em argv, pelo
+  limite de 128 KB por argumento (`spawn E2BIG`). Falha ao lançar (`guardLaunch`) fecha o passo
+  como `falhou`.
 - **Pasta real da execução.** `runWorkingDir` (task/projeto da task → workflow → projeto do
   workflow → time → home) é gravada em `workflow_runs.working_dir` quando a execução começa;
   `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal".
