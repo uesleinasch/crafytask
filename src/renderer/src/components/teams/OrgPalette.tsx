@@ -107,7 +107,7 @@ export function OrgPalette({
           aria-label="Buscar agente"
           style={{ marginBottom: 12 }}
         />
-        <div style={{ marginBottom: 14 }}>
+        <div style={{ marginBottom: 12 }}>
           {item({
             key: 'new',
             item: { kind: 'new' },

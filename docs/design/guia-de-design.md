@@ -1078,7 +1078,7 @@ Concluída e Só marcada.
   `textTertiary`. No cabeçalho da tarefa o clique abre o bloco Time; na lista e em Hoje, abre a
   tela do time na aba Tarefas.
 - **Na tarefa:** o selo ao lado do status no cabeçalho e o botão "Rodar workflow" (`Play`, com a
-  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, em curso "2
+  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, com busca pelo nome no seletor; em curso "2
   de 3", membro atual, execuções do recebimento, Enviar de novo ao time, Cancelar fila) e Workflow
   (seletor, Rodar, última execução). Na lista, o selo colado ao nome, o filtro Time (com "Sem
   time", etiqueta removível "Filtrando por") e "Enviar ao time…" (`SendHorizontal`) no lote e no

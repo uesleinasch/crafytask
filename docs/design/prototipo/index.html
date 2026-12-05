@@ -7389,8 +7389,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       } else confirmFirst(next);
     };
     return html`<div id="ct-task-team"><${Section} icon=${lu('UsersRound')} title="Time">
-      <${Field} label="Time"><${Select} allowClear placeholder="Sem time" value=${teamId || undefined} onChange=${change} style=${{ width: '100%' }} aria-label="Time da tarefa"
-        options=${WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` }))} /><//>
+      <${Field} label="Time"><${Select} allowClear showSearch optionFilterProp="title" placeholder="Sem time" value=${teamId || undefined} onChange=${change} style=${{ width: '100%' }} aria-label="Time da tarefa"
+        options=${WF_TEAMS.map(t => ({ value: t.id, title: t.name, label: html`<${TeamLabel} id=${t.id} />` }))} /><//>
       ${!team ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Entregue a tarefa a um time: os workflows de entrada dele rodam em fila, com esta tarefa como entrada.<//>`
         : !entries(team).length ? html`<${Alert} type="info" showIcon message="O time não tem workflow de entrada" description="A tarefa fica só marcada no time. Escolha os workflows na aba Entrada do time." action=${html`<${Button} size="small" onClick=${() => goWith(go, 'time', { team: team.id, tab: 'entrada' })}>Abrir<//>`} />`
         : html`<${Flex} vertical gap=${10}>
