@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from './types'
 import {
   canConnect,
+  findLoopExit,
   hasBlockingIssues,
   nextStep,
   referencedNodeIds,
@@ -442,5 +443,40 @@ describe('resolução', () => {
     expect(resolveSessionMode(membro('m', 10), 'nova')).toBe('continuar')
     expect(resolveSessionMode(membro('m', 10, { session: 'nova' }), 'unica')).toBe('nova')
     expect(resolveSessionMode(condicao('c'), 'unica')).toBe('nova')
+  })
+})
+
+describe('findLoopExit', () => {
+  it('acha a saída da Condição que fecha o laço', () => {
+    expect(findLoopExit(REVIEW_LOOP, 'cond-nao-exec')).toEqual({ node_id: 'cond', branch: 'sim' })
+  })
+
+  it('acha a Condição do laço mesmo quando a volta sai de outro nó', () => {
+    // ini → exec → cond(nao → fim, sim → rev) ; rev → exec (até 2×)
+    const g: WorkflowGraph = {
+      nodes: [inicio, agente('exec'), condicao('cond'), agente('rev'), fim('fim')],
+      edges: [
+        edge('ini', 'exec'),
+        edge('exec', 'cond'),
+        edge('cond', 'fim', { output: 'nao' }),
+        edge('cond', 'rev', { output: 'sim' }),
+        edge('rev', 'exec', { max_loops: 2 })
+      ]
+    }
+    expect(findLoopExit(g, 'rev--exec')).toEqual({ node_id: 'cond', branch: 'nao' })
+  })
+
+  it('sem saída ou aresta desconhecida devolve null', () => {
+    const g: WorkflowGraph = {
+      nodes: [inicio, agente('a'), condicao('cond')],
+      edges: [
+        edge('ini', 'a'),
+        edge('a', 'cond'),
+        edge('cond', 'a', { output: 'sim', max_loops: 2 }),
+        edge('cond', 'a', { output: 'nao', max_loops: 2 })
+      ]
+    }
+    expect(findLoopExit(g, 'cond-sim-a')).toBeNull()
+    expect(findLoopExit(REVIEW_LOOP, 'nada')).toBeNull()
   })
 })

@@ -370,6 +370,28 @@ export function nextStep(
   return { kind: 'no', node_id: target.id, edge_id: edge.id, loops }
 }
 
+export interface LoopExit {
+  node_id: string
+  branch: WorkflowBranch
+}
+
+export function findLoopExit(graph: WorkflowGraph, edgeId: string): LoopExit | null {
+  const loopEdge = graph.edges.find((e) => e.id === edgeId)
+  if (!loopEdge) return null
+  const nodes = nodeMap(graph)
+  const back = outgoing(graph.edges.map((e) => ({ ...e, source: e.target, target: e.source })))
+  const toSource = reachable(back, loopEdge.source)
+  const inLoop = new Set(
+    [...reachable(outgoing(graph.edges), loopEdge.target)].filter((id) => toSource.has(id))
+  )
+  for (const id of [loopEdge.source, ...inLoop]) {
+    if (nodes.get(id)?.type !== 'condicao') continue
+    const exit = graph.edges.find((e) => e.source === id && e.output && !inLoop.has(e.target))
+    if (exit?.output) return { node_id: id, branch: exit.output }
+  }
+  return null
+}
+
 function acceptsFailure(node: WorkflowNode | undefined): boolean {
   const c = node?.type === 'condicao' ? node.condition : undefined
   return c?.type === 'regra' && (c.rule === 'falhou' || c.rule === 'deu_certo')
