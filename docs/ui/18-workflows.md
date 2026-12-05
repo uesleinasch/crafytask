@@ -149,7 +149,15 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   viram um passo só enquanto não houver pausa de 1 s. A pilha é da tela: sair e voltar começa vazia.
 - **Salvar**: automático 1,5 s depois da última mudança; Salvar e `Ctrl+S` gravam na hora; sair da
   tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima
-  mudança.
+  mudança; mudança feita enquanto grava também deixa "Não salvo" até a próxima gravação
+  (`createSaveTracker`, em `editorSync.ts`, puro e testado).
+- **Mudança de fora** (MCP `write_workflow`, outra tela): a cada `workflows:refresh` o editor relê o
+  workflow e compara com a última versão gravada (`useRemoteChanges` + `remoteDecision`). Sem
+  mudança pendente, recarrega sozinho; com mudança pendente, para de gravar e mostra um `Alert` de
+  aviso com "Manter as minhas" (grava por cima) e "Carregar a nova" (descarta as suas). Enquanto o
+  aviso está aberto, sair da tela não grava e Rodar espera a escolha. Workflow excluído por fora
+  leva a "Este workflow não existe mais".
+- **Rodar** (botão ou `Ctrl+Enter`) recusa com Claude Code bloqueado ou com a gravação falha.
 - **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes (inclusive os descobertos
   no Claude Code: usar um cria o registro dele), Skills e busca. Arrastar
   para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
@@ -227,7 +235,8 @@ Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do 
 
 Protótipo `#execucao`. Os dados vêm de `hooks/useWorkflowRun.ts`: `workflowRun:get` (a run, a árvore
 de passos de `runStepTree`, as sub-execuções disparadas pelos membros e a execução pai), relido a cada
-evento `workflow:runEvent` sem texto; o log do passo aberto vem de `workflowRun:log` e é relido quando
+evento `workflow:runEvent` sem texto e a cada `workflows:refresh` (workflow excluído por fora leva
+a execução junto, e a tela passa a "Esta execução não existe mais"); o log do passo aberto vem de `workflowRun:log` e é relido quando
 chega texto novo dele. As regras de tela são puras em `components/workflow/runView.ts` (testado):
 estado de cada nó, caminho percorrido, "volta N de M" no laço, o laço que pausou e a saída dele,
 contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre
