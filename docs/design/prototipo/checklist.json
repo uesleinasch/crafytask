@@ -2042,7 +2042,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/shell/StatusBar.tsx",
-        "padroes": ["Waypoints", "onWorkflowRunEvent\\("]
+        "padroes": ["Waypoints", "(onWorkflowRunEvent\\(|subscribeLive\\(\\{[^}]*runs: true)"]
       }
     },
     {
