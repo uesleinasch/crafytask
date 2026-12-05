@@ -61,9 +61,22 @@ describe('discoverClaude', () => {
       plugins: {
         'ctx@market': [{ scope: 'user', installPath: '/plug/ctx' }],
         'front@market': [{ scope: 'project', projectPath: '/p', installPath: '/plug/front' }],
-        'outro@market': [{ scope: 'project', projectPath: '/x', installPath: '/plug/outro' }]
+        'outro@market': [{ scope: 'project', projectPath: '/x', installPath: '/plug/outro' }],
+        'off@market': [{ scope: 'user', installPath: '/plug/off' }],
+        'semchave@market': [{ scope: 'user', installPath: '/plug/semchave' }],
+        'projoff@market': [{ scope: 'project', projectPath: '/p', installPath: '/plug/projoff' }]
       }
     }),
+    '/h/.claude/settings.json': JSON.stringify({
+      enabledPlugins: { 'ctx@market': true, 'off@market': false, 'projoff@market': true }
+    }),
+    '/p/.claude/settings.json': JSON.stringify({ enabledPlugins: { 'front@market': true } }),
+    '/p/.claude/settings.local.json': JSON.stringify({
+      enabledPlugins: { 'projoff@market': false }
+    }),
+    '/plug/off/agents/desligado.md': '---\nname: desligado\n---\n',
+    '/plug/semchave/agents/sem-chave.md': '---\nname: sem-chave\n---\n',
+    '/plug/projoff/agents/proj-off.md': '---\nname: proj-off\n---\n',
     '/plug/ctx/skills/ctx-stats/SKILL.md': '---\nname: ctx-stats\ndescription: Estatística\n---\n',
     '/plug/front/agents/designer.md': '---\nname: designer\n---\n',
     '/plug/outro/agents/nao.md': '---\nname: nao\n---\n'
