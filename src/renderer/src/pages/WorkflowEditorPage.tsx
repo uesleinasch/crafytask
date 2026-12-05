@@ -22,6 +22,7 @@ import {
   Copy,
   CopyPlus,
   Maximize,
+  Network,
   PanelRightOpen,
   Play,
   Plus,
@@ -453,6 +454,8 @@ function WorkflowEditor({
     const node = wf.graph.nodes.find((n) => n.id === target.id)
     const start = !node || node.type === 'inicio'
     const agent = node?.type === 'agente' ? agents.find((a) => a.id === node.agent_id) : undefined
+    const member =
+      node?.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
     return {
       items: [
         {
@@ -472,6 +475,16 @@ function WorkflowEditor({
         ...(node?.type === 'agente'
           ? [{ key: 'agent', icon: <Bot {...ICON} />, label: 'Abrir agente', disabled: !agent }]
           : []),
+        ...(node?.type === 'membro'
+          ? [
+              {
+                key: 'org',
+                icon: <Network {...ICON} />,
+                label: 'Abrir no organograma',
+                disabled: !member
+              }
+            ]
+          : []),
         { type: 'divider' as const },
         {
           key: 'del',
@@ -487,6 +500,8 @@ function WorkflowEditor({
         else if (key === 'copy') copy(target)
         else if (key === 'del') remove(target)
         else if (key === 'agent' && agent) void navigate(catalogRoute('agents', agent))
+        else if (key === 'org' && member)
+          void navigate(`/teams/${member.team_id}?member=${member.id}`)
       }
     }
   }
@@ -669,21 +684,18 @@ function WorkflowEditor({
         </Flex>
         <Flex align="center" gap={8} wrap="wrap" style={{ minWidth: 0 }}>
           <Flex align="center" gap={8} style={{ flex: '1 1 280px', minWidth: 0 }}>
-            <Input
-              variant="borderless"
-              value={wf.name}
-              placeholder="Workflow sem nome"
-              aria-label="Nome do workflow"
-              title={wf.name}
-              onChange={(e) => change({ name: e.target.value })}
-              onPressEnter={(e) => e.currentTarget.blur()}
-              style={inlineEditStyle({
-                fontSize: 16,
-                fontWeight: 600,
-                flex: '0 1 420px',
-                minWidth: 120
-              })}
-            />
+            <span className="ct-autow" data-value={wf.name || 'Workflow sem nome'}>
+              <Input
+                variant="borderless"
+                value={wf.name}
+                placeholder="Workflow sem nome"
+                aria-label="Nome do workflow"
+                title={wf.name}
+                onChange={(e) => change({ name: e.target.value })}
+                onPressEnter={(e) => e.currentTarget.blur()}
+                style={inlineEditStyle({ fontSize: 16, fontWeight: 600 })}
+              />
+            </span>
             <span className="ct-wf-team">
               <UsersRound {...ICON} />
               <Typography.Text type="secondary" ellipsis={{ tooltip: team?.name ?? 'Global' }}>
