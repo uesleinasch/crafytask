@@ -33,7 +33,7 @@ import {
   type ClaudeStepInput,
   type StepSession
 } from './claudeArgs'
-import { createClaudeStreamParser, type ClaudeStreamEvent } from './claudeStream'
+import { createClaudeStreamParser, type ClaudeStreamEvent } from '@shared/claudeStream'
 import { workflowDb } from './database'
 import {
   canDelegateBelow,
