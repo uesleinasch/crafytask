@@ -69,7 +69,6 @@ export function withScheduleKind(
   return { type, minutes: schedule?.type === 'intervalo' ? schedule.minutes : 120 }
 }
 
-/** A agenda semanal precisa de pelo menos um dia: desmarcar o último não vale. */
 export function toggleScheduleDay(days: readonly number[], day: number, on: boolean): number[] {
   const next = on ? [...new Set([...days, day])] : days.filter((d) => d !== day)
   return (next.length ? next : [...days]).sort((a, b) => a - b)

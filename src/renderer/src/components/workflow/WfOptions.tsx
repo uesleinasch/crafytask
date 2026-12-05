@@ -162,7 +162,7 @@ function TriggerRow({
         <Icon {...ICON} color={token.colorTextTertiary} style={{ flex: 'none', marginTop: 4 }} />
         <div style={{ minWidth: 0 }}>
           <div>{title}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
             {desc}
           </Typography.Text>
         </div>

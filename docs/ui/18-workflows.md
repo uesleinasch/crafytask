@@ -192,7 +192,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   `workflows.step_budget_usd`; vazio, sem teto por passo) e Permissões (Restrita ou Acesso total,
   que pede confirmação) e Gatilho: "Tarefa recebida" (só leitura, quando o workflow está na
   entrada de um time), Manual (sempre), "Pela task" (interruptor; aparece no campo Workflow das
-  tarefas e o modal Rodar oferece a task) e Agenda (interruptor; Diário, Dias da semana ou
+  tarefas e o modal Rodar oferece a task; aberto a partir de uma tarefa, o modal mostra a task
+  mesmo com o interruptor desligado) e Agenda (interruptor; Diário, Dias da semana ou
   Intervalo em horas, com a hora). Desligar a agenda guarda o horário e a central mostra
   "· pausada". Os times e membros vêm de `workflow:editorContext`; a entrada do time, de `team:list`.
 - **Início**: o cartão e o painel mostram o gatilho que vale (entrada do time, agenda ligada,

@@ -24,7 +24,6 @@ export function isScheduleDue(schedule: WorkflowSchedule, after: Date, now: Date
 export interface ScheduleTick {
   /** Recebem `now` em last_scheduled_at: os que vencem e os sem marca ainda. */
   stamp: number[]
-  /** Os que entram na fila agora. */
   run: number[]
 }
 

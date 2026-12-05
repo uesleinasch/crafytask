@@ -52,6 +52,8 @@ import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useWorkflowRun } from '@renderer/hooks/useWorkflowRun'
+import { useTeams } from '@renderer/hooks/useTeams'
+import { entryOf } from '@renderer/components/teams/teamMeta'
 import { useTerminalStore } from '@renderer/stores/terminalStore'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { WfCanvas, type HandleSides } from '@renderer/components/workflow/WfCanvas'
@@ -185,6 +187,7 @@ function RunScreen({
 
   const graph = run.graph_snapshot
   const team: Team | null = teamOf(view.context.teams, run.team_id)
+  const entryTeam = entryOf(useTeams(true) ?? [], workflow.id)?.team.name ?? null
   const members: TeamMember[] = useMemo(
     () => view.context.members.filter((m) => m.team_id === run.team_id),
     [view.context.members, run.team_id]
@@ -208,9 +211,9 @@ function RunScreen({
       team,
       sessions,
       issues: [],
-      entryTeam: null
+      entryTeam
     }),
-    [view.workflow, view.agents, view.skills, members, team, sessions]
+    [view.workflow, view.agents, view.skills, members, team, sessions, entryTeam]
   )
 
   const focus = [...run.steps].reverse().find((s) => s.status !== 'ok') ?? run.steps.at(-1) ?? null
