@@ -46,7 +46,7 @@ import type {
   WorkflowRunDetail,
   WorkflowRunSummary
 } from '@shared/types'
-import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { MAX_CONCURRENT_RUNS, MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
@@ -69,7 +69,8 @@ import {
   pausedLoop,
   queueWait,
   runCounters,
-  stepTitle
+  stepTitle,
+  takenEdges
 } from '@renderer/components/workflow/runView'
 import { formatUsd, runTimeLabel } from '@renderer/components/workflow/workflowCentral'
 import {
@@ -86,6 +87,21 @@ const DEFAULT_EXTRA_LOOPS = 2
 
 const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
 const runIds = (ids: number[]): string => ids.map((id) => `#${id}`).join(' ou a ')
+
+function RouteLink({ to, children }: { to: string; children: React.ReactNode }): React.JSX.Element {
+  const navigate = useNavigate()
+  return (
+    <Typography.Link
+      href={`#${to}`}
+      onClick={(e) => {
+        e.preventDefault()
+        void navigate(to)
+      }}
+    >
+      {children}
+    </Typography.Link>
+  )
+}
 
 export function WorkflowRunPage(): React.JSX.Element {
   const { id } = useParams()
@@ -172,6 +188,7 @@ function RunScreen({
   const now = useNow(run.status === 'rodando')
   const [pick, setPick] = useState<RunPick>(null)
   const [extra, setExtra] = useState(DEFAULT_EXTRA_LOOPS)
+  const [tab, setTab] = useState('log')
   const [busy, setBusy] = useState(false)
 
   const graph = run.graph_snapshot
@@ -184,6 +201,7 @@ function RunScreen({
   const runs = useMemo(() => nodeRuns(graph, run, now), [graph, run, now])
   const loops = useMemo(() => loopLabels(graph, run.steps), [graph, run.steps])
   const paused = useMemo(() => pausedLoop(graph, run), [graph, run])
+  const taken = useMemo(() => takenEdges(graph, runs, run.steps), [graph, runs, run.steps])
   const counters = runCounters(run.steps)
   const sessions = useMemo(
     () => stepSessions(graph, workflow.session_mode),
@@ -448,7 +466,7 @@ function RunScreen({
         description={[
           wait.lane
             ? `Começa quando a ${runIds(wait.ids)} terminar.`
-            : `O app roda poucas execuções ao mesmo tempo. ${wait.ids.length ? `Começa quando a ${runIds(wait.ids)} terminar.` : 'Começa em instantes.'}`,
+            : `No máximo ${MAX_CONCURRENT_RUNS} execuções ao mesmo tempo. ${wait.ids.length ? `Começa quando a ${runIds(wait.ids)} terminar.` : 'Começa em instantes.'}`,
           run.intake_mode === 'isolado'
             ? 'Isolado: recebe só a tarefa, não a saída da anterior.'
             : run.intake_mode === 'cadeia'
@@ -506,9 +524,9 @@ function RunScreen({
         {run.origin === 'membro' && run.parent_run_id !== null ? (
           <>
             Sub-execução de
-            <Typography.Link onClick={() => openRun(run.parent_run_id as number)}>
+            <RouteLink to={`/workflows/runs/${run.parent_run_id}`}>
               <span className="ct-wf-mono">#{run.parent_run_id}</span>
-            </Typography.Link>
+            </RouteLink>
           </>
         ) : run.origin === 'time' && team ? (
           <Typography.Text
@@ -522,10 +540,10 @@ function RunScreen({
           origin.label
         )}
         {run.task_id !== null && run.origin !== 'membro' && (
-          <Typography.Link onClick={() => void navigate(`/task/${run.task_id}`)}>
+          <RouteLink to={`/task/${run.task_id}`}>
             {run.origin === 'task' ? '' : '· '}Task{' '}
             <span className="ct-wf-mono">#{run.task_id}</span>
-          </Typography.Link>
+          </RouteLink>
         )}
         {run.intake_position !== null && (
           <span>
@@ -538,9 +556,9 @@ function RunScreen({
         <span className="ct-wf-step-meta" style={{ minWidth: 0 }}>
           <ArrowRight {...ICON} />
           Próxima:
-          <Typography.Link onClick={() => openRun(nextIntake.id)}>
+          <RouteLink to={`/workflows/runs/${nextIntake.id}`}>
             <span className="ct-wf-mono">#{nextIntake.id}</span>
-          </Typography.Link>
+          </RouteLink>
           <Typography.Text
             type="secondary"
             ellipsis={{ tooltip: nextIntake.workflow_name }}
@@ -701,6 +719,7 @@ function RunScreen({
         readOnly
         label={`Canvas da execução #${run.id}, só leitura`}
         loopLabels={loops}
+        takenEdges={taken}
       />
     </RegionBoundary>
   )
@@ -737,6 +756,8 @@ function RunScreen({
                 agents={agents}
                 team={team}
                 paused={!!paused && run.steps.at(-1)?.id === step.id}
+                tab={tab}
+                onTab={setTab}
                 onTerminal={(sid) => void openTerminal(sid)}
               />
             ) : (

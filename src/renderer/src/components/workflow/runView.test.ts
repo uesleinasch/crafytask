@@ -8,8 +8,8 @@ import {
   parseStepLog,
   pausedLoop,
   queueWait,
-  refusedDelegations,
-  runCounters
+  runCounters,
+  takenEdges
 } from './runView'
 
 const graph: WorkflowGraph = {
@@ -109,6 +109,48 @@ describe('nodeRuns', () => {
   })
 })
 
+describe('nó Membro', () => {
+  it('lista quem recebeu a delegação e conta as recusadas', () => {
+    const steps = [
+      step({
+        node_id: 'a',
+        model: 'haiku',
+        claude_session_id: 'abcd1234',
+        session_mode: 'nova',
+        children: [
+          step({ node_type: 'delegacao', node_id: 'a', member_id: 7 }),
+          step({ node_type: 'delegacao', node_id: 'a', member_id: 7 }),
+          step({ node_type: 'delegacao', node_id: 'a', member_id: 8, status: 'recusada' })
+        ]
+      })
+    ]
+    expect(
+      nodeRuns(graph, { status: 'rodando', steps, started_at: 'x' }, now).get('a')
+    ).toMatchObject({
+      model: 'haiku',
+      session: { id: 'abcd1234', mode: 'nova' },
+      delegatedTo: [7],
+      refused: 1
+    })
+  })
+})
+
+describe('takenEdges', () => {
+  it('marca o caminho que a run fez, pelo ramo da Condição', () => {
+    const steps = [
+      step({ node_id: 'a' }),
+      step({ node_id: 'c', node_type: 'condicao', output: 'sim' })
+    ]
+    const runs = nodeRuns(graph, { status: 'ok', steps, started_at: 'x' }, now)
+    expect(takenEdges(graph, runs, steps)).toEqual({
+      e1: true,
+      e2: true,
+      e3: true,
+      loop: false
+    })
+  })
+})
+
 describe('pausedLoop', () => {
   it('acha o laço, o destino e a outra saída', () => {
     const steps = [step({ node_id: 'c', node_type: 'condicao', output: 'Não.' })]
@@ -133,6 +175,12 @@ describe('runCounters', () => {
       step({ claude_session_id: 's1' })
     ]
     expect(runCounters(steps)).toEqual({ delegations: 2, depth: 2, sessions: 3 })
+    const refused = step({ node_type: 'delegacao', depth: 3, status: 'recusada' })
+    expect(runCounters([step({ children: [refused] })])).toEqual({
+      delegations: 0,
+      depth: 0,
+      sessions: 0
+    })
   })
 })
 
@@ -218,13 +266,6 @@ describe('log do passo', () => {
       { kind: 'error', text: 'Limite de 3.' },
       { kind: 'result', text: 'Resultado: ok · US$ 0,50 · 2 turnos' }
     ])
-  })
-
-  it('acha a delegação recusada, que não tem passo', () => {
-    expect(refusedDelegations(raw)).toEqual([
-      { member: 'Revisor', instruction: 'Revise o PR', reason: 'Limite de 3.' }
-    ])
-    expect(refusedDelegations(stepLog({ step_id: 4, message: 'falhou' }))).toEqual([])
   })
 })
 

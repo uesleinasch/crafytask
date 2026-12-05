@@ -1168,7 +1168,7 @@ export interface WorkflowRunFilters {
   offset?: number
 }
 
-export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada'
+export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada' | 'recusada'
 
 export type WorkflowStepNodeType = WorkflowNodeType | 'delegacao'
 

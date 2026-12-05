@@ -219,6 +219,41 @@ function nodeRows(node: WorkflowNode, view: WfView): ReactNode[] {
   return rows
 }
 
+const SESSION_RUN = { nova: 'nova', continuar: 'continua', bifurcar: 'bifurcada' } as const
+
+function runRows(node: WorkflowNode, run: NodeRun, view: WfView): ReactNode[] {
+  const rows: ReactNode[] = []
+  if (run.model) rows.push(<Row key="md" icon={Cpu} text={run.model} />)
+  if (run.session)
+    rows.push(
+      <Row
+        key="se"
+        icon={MessagesSquare}
+        text={`sessão ${run.session.id.slice(0, 4)}${run.session.mode ? ` · ${SESSION_RUN[run.session.mode]}` : ''}`}
+        tip={run.session.id}
+      />
+    )
+  const roles = (run.delegatedTo ?? []).map(
+    (id) => view.members.find((m) => m.id === id)?.role ?? `membro ${id}`
+  )
+  if (roles.length)
+    rows.push(<Row key="dg" icon={Forward} text={`Delegou a ${roles.join(', ')}`} />)
+  if (run.refused)
+    rows.push(
+      <Row
+        key="rc"
+        icon={CircleSlash}
+        text={`${run.refused} ${run.refused === 1 ? 'delegação recusada' : 'delegações recusadas'}`}
+      />
+    )
+  return node.type === 'condicao' ? [...rows, ...nodeRows(node, view)] : rows
+}
+
+const RUN_CHIP_LABELS: Partial<Record<NodeRun['state'], string>> = {
+  ok: 'Ok',
+  pausada: 'Pausada no limite'
+}
+
 function RunFacts({ run }: { run: NodeRun }): React.JSX.Element | null {
   if (run.iteration === 0 && run.seconds === null && run.costUsd === 0) return null
   return (
@@ -270,7 +305,13 @@ export function WfNodeCard({
       : issues.length
         ? ' · com aviso'
         : ''
-  const runClass = run ? (run.state === 'nao_chegou' ? ' pending' : ' run') : ''
+  const runClass = run
+    ? run.state === 'nao_chegou'
+      ? ' pending'
+      : run.state === 'ok'
+        ? ' run ok'
+        : ' run'
+    : ''
   const runStyle = run
     ? ({ '--ct-wf-state': RUN_STATES[run.state].colors[mode].fg } as CSSProperties)
     : undefined
@@ -282,7 +323,7 @@ export function WfNodeCard({
     >
       {run && run.state !== 'nao_chegou' && (
         <span className="ct-wf-node-state">
-          <RunStateChip status={run.state} />
+          <RunStateChip status={run.state} label={RUN_CHIP_LABELS[run.state]} />
         </span>
       )}
       {node.type !== 'inicio' && <Handle type="target" position={sides.target} />}
@@ -317,7 +358,9 @@ export function WfNodeCard({
           </div>
         ))}
       <div className="ct-wf-node-body">
-        {nodeRows(node, view)}
+        {run && run.state !== 'nao_chegou' && isStep(node)
+          ? runRows(node, run, view)
+          : nodeRows(node, view)}
         {run && <RunFacts run={run} />}
       </div>
       {node.type !== 'fim' && node.type !== 'condicao' && (

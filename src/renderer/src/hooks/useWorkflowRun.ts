@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useErrorBoundary } from 'react-error-boundary'
 import type { Workflow, WorkflowRunDetail, WorkflowRunSummary } from '@shared/types'
 
 const RELOAD_MS = 150
@@ -17,14 +18,16 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
   const [workflow, setWorkflow] = useState<Workflow | null>(null)
   const [intake, setIntake] = useState<WorkflowRunSummary[]>([])
   const [active, setActive] = useState<WorkflowRunSummary[]>([])
+  const { showBoundary } = useErrorBoundary()
 
   const load = useCallback(async () => {
     if (id === null) return setRun(null)
     let detail: WorkflowRunDetail
     try {
       detail = await window.api.getWorkflowRun(id)
-    } catch {
-      return setRun(null)
+    } catch (error) {
+      if (/não encontrad/.test(String(error))) return setRun(null)
+      throw error
     }
     const [wf, siblings, running] = await Promise.all([
       window.api.getWorkflow(detail.workflow_id).catch(() => null),
@@ -46,13 +49,13 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       timer.current = null
-      load().catch((error) => console.error('Falha ao carregar a execução:', error))
+      load().catch(showBoundary)
     }, RELOAD_MS)
-  }, [load])
+  }, [load, showBoundary])
 
   useEffect(() => {
     setRun(undefined)
-    load().catch((error) => console.error('Falha ao carregar a execução:', error))
+    load().catch(showBoundary)
     const off = window.api.onWorkflowRunEvent((event) => {
       if (event.text === undefined) reload()
     })
@@ -60,12 +63,11 @@ export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
       off()
       if (timer.current) clearTimeout(timer.current)
     }
-  }, [load, reload])
+  }, [load, reload, showBoundary])
 
   return { run, workflow, intake, active, reload }
 }
 
-/** O stream-json do passo, relido a cada novo texto dele enquanto roda. */
 export function useStepLog(runId: number, stepId: number | null): string | null | undefined {
   const [raw, setRaw] = useState<string | null | undefined>(undefined)
 

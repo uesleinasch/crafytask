@@ -3,7 +3,7 @@ import { Alert, App, Button, Empty, Flex, Spin, Tabs, Tooltip, Typography } from
 import {
   ArrowUpRight,
   ChevronDown,
-  ChevronRight,
+  ChevronUp,
   CircleSlash,
   Copy,
   CornerDownRight,
@@ -37,7 +37,6 @@ import {
   elapsedSeconds,
   formatSeconds,
   parseStepLog,
-  refusedDelegations,
   stepTitle,
   type LogKind
 } from './runView'
@@ -100,16 +99,32 @@ export function RunStepList({
       return next
     })
 
+  const toggleSlot = (id: number | null, title: string): React.JSX.Element =>
+    id === null ? (
+      <span style={{ width: 24, flex: 'none' }} />
+    ) : (
+      <Button
+        type="text"
+        size="small"
+        aria-expanded={!closed.has(id)}
+        aria-label={closed.has(id) ? `Expandir ${title}` : `Recolher ${title}`}
+        icon={closed.has(id) ? <ChevronDown {...ICON} /> : <ChevronUp {...ICON} />}
+        onClick={() => toggle(id)}
+      />
+    )
+
   const row = (step: WorkflowRunStepNode, level: number): React.JSX.Element => {
     const subs = run.sub_runs.filter((r) => r.parent_step_id === step.id)
     const nested = step.children.length + subs.length > 0
     const open = !closed.has(step.id)
     const title = stepTitle(step, graph, members)
     const delegated = step.node_type === 'delegacao'
+    const refused = step.status === 'recusada'
     const branch = step.node_type === 'condicao' ? conditionBranch(step.output) : null
     const by = delegated
       ? members.find((m) => m.id === step.delegated_by_member_id)?.role
       : undefined
+    const on = pick?.kind === 'step' && pick.id === step.id
     const label = [
       title,
       step.iteration > 0 ? `volta ${step.iteration + 1}` : '',
@@ -121,30 +136,29 @@ export function RunStepList({
     return (
       <div key={step.id}>
         <Flex align="center" gap={2} style={{ paddingInlineStart: level * 18 }}>
-          {nested ? (
-            <Button
-              type="text"
-              size="small"
-              aria-expanded={open}
-              aria-label={open ? `Recolher ${title}` : `Expandir ${title}`}
-              icon={open ? <ChevronDown {...ICON} /> : <ChevronRight {...ICON} />}
-              onClick={() => toggle(step.id)}
-            />
-          ) : level > 0 ? (
-            <span style={{ width: 24, flex: 'none' }} />
-          ) : null}
           <button
             type="button"
-            className={`ct-wf-step${pick?.kind === 'step' && pick.id === step.id ? ' on' : ''}`}
+            className={`ct-wf-step${on ? ' on' : ''}`}
             aria-label={label}
-            aria-current={pick?.kind === 'step' && pick.id === step.id ? 'true' : undefined}
+            aria-current={on ? 'true' : undefined}
             onClick={() => onPick({ kind: 'step', id: step.id })}
           >
-            {delegated && <Forward {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />}
+            {delegated &&
+              (refused ? (
+                <CircleSlash {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />
+              ) : (
+                <Forward {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />
+              ))}
             <StateIcon state={step.status} />
             <span className="ct-wf-step-name">
               <Typography.Text ellipsis={{ tooltip: title }} style={{ maxWidth: '100%' }}>
                 {title}
+                {refused && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {' '}
+                    recusada
+                  </Typography.Text>
+                )}
                 {step.iteration > 0 && (
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     {' '}
@@ -159,9 +173,12 @@ export function RunStepList({
                 )}
               </Typography.Text>
             </span>
-            <Num>{formatSeconds(elapsedSeconds(step.started_at, step.ended_at, now))}</Num>
+            <Num>
+              {refused ? '—' : formatSeconds(elapsedSeconds(step.started_at, step.ended_at, now))}
+            </Num>
             <Num wide>{step.cost_usd ? formatUsd(step.cost_usd) : '—'}</Num>
           </button>
+          {toggleSlot(nested ? step.id : null, title)}
         </Flex>
         {open && (
           <>
@@ -173,7 +190,6 @@ export function RunStepList({
                 gap={2}
                 style={{ paddingInlineStart: (level + 1) * 18 }}
               >
-                <span style={{ width: 24, flex: 'none' }} />
                 <button
                   type="button"
                   className="ct-wf-step"
@@ -188,8 +204,10 @@ export function RunStepList({
                     </Typography.Text>
                   </span>
                   <ArrowUpRight {...ICON} style={{ color: 'var(--ant-color-text-tertiary)' }} />
+                  <Num>{formatSeconds(elapsedSeconds(sub.started_at, sub.ended_at, now))}</Num>
                   <Num wide>{sub.cost_usd ? formatUsd(sub.cost_usd) : '—'}</Num>
                 </button>
+                {toggleSlot(null, '')}
               </Flex>
             ))}
           </>
@@ -260,6 +278,8 @@ interface DetailProps {
   agents: Agent[]
   team: Team | null
   paused: boolean
+  tab: string
+  onTab: (tab: string) => void
   onTerminal: (sessionId: string) => void
 }
 
@@ -271,12 +291,14 @@ export function RunStepDetail({
   agents,
   team,
   paused,
+  tab,
+  onTab,
   onTerminal
 }: DetailProps): React.JSX.Element {
   const { message } = App.useApp()
-  const raw = useStepLog(run.id, step.id)
+  const refused = step.status === 'recusada'
+  const raw = useStepLog(run.id, refused ? null : step.id)
   const lines = useMemo(() => (raw ? parseStepLog(raw) : []), [raw])
-  const refused = useMemo(() => (raw ? refusedDelegations(raw) : []), [raw])
   const node = graph.nodes.find((n) => n.id === step.node_id)
   const delegated = step.node_type === 'delegacao'
   const member = members.find((m) => m.id === step.member_id)
@@ -285,6 +307,7 @@ export function RunStepDetail({
   const agent = agents.find((a) => a.id === agentId)
   const Icon = step.node_type === 'delegacao' ? UserRound : NODE_ICONS[step.node_type]
   const byRule = step.node_type === 'condicao' && node?.condition?.type !== 'ia'
+  const noClaude = byRule || step.node_type === 'inicio' || step.node_type === 'fim'
   const running = step.status === 'rodando'
   const title = stepTitle(step, graph, members)
   const sid = step.claude_session_id
@@ -310,14 +333,21 @@ export function RunStepDetail({
         const branch = conditionBranch(step.output)
         return branch ? BRANCH_LABEL[branch] : (step.error ?? 'Sem saída.')
       })()
-    : (step.output ?? (running ? 'Ainda sem saída.' : 'Sem saída.'))
+    : (step.output ??
+      (running
+        ? 'Ainda sem saída.'
+        : refused
+          ? 'Não rodou: a delegação foi recusada.'
+          : 'Sem saída.'))
 
   const log =
     raw === undefined ? (
       <Spin size="small" />
-    ) : byRule ? (
+    ) : noClaude ? (
+      <Typography.Text type="secondary">Este nó não chama o Claude Code.</Typography.Text>
+    ) : refused ? (
       <Typography.Text type="secondary">
-        A Condição por regra não chama o Claude Code.
+        Nenhum processo foi aberto: o motivo voltou a quem pediu como resultado da tool.
       </Typography.Text>
     ) : !lines.length && !running ? (
       <Typography.Text type="secondary">
@@ -424,7 +454,7 @@ export function RunStepDetail({
             </Flex>
           </Field>
         )}
-        {!byRule && (
+        {!noClaude && !refused && (
           <Field label="Custo">
             <span className="ct-wf-mono">{step.cost_usd ? formatUsd(step.cost_usd) : '—'}</span>
             {team && team.run_budget_usd > 0 && (
@@ -436,20 +466,21 @@ export function RunStepDetail({
           </Field>
         )}
       </Flex>
-      {step.error && step.status !== 'ok' && <Alert type="error" showIcon message={step.error} />}
-      {refused.map((r, i) => (
+      {refused ? (
         <Alert
-          key={i}
           type="warning"
           showIcon
           icon={<CircleSlash {...ICON} />}
-          message={`Delegação recusada${r.member ? `: ${r.member}` : ''}`}
-          description={`${r.reason} O motivo voltou a ${title} como resultado da tool, e a execução seguiu.`}
+          message="Delegação recusada"
+          description={`${step.error ?? ''} O motivo voltou a ${by?.role ?? 'quem pediu'} como resultado da tool, que seguiu com o que tinha. A execução não cai.`}
         />
-      ))}
+      ) : (
+        step.error && step.status !== 'ok' && <Alert type="error" showIcon message={step.error} />
+      )}
       <Tabs
         size="small"
-        defaultActiveKey="log"
+        activeKey={tab}
+        onChange={onTab}
         items={[
           {
             key: 'log',
@@ -475,7 +506,9 @@ export function RunStepDetail({
             ),
             children: byRule
               ? prose(`Regra: ${conditionText(node?.condition)}`)
-              : prose(step.instruction ?? 'O prompt deste passo não foi guardado.')
+              : noClaude
+                ? prose('Este nó não chama o Claude Code.')
+                : prose(step.instruction ?? 'O prompt deste passo não foi guardado.')
           },
           {
             key: 'saida',

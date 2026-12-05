@@ -171,8 +171,9 @@ Protótipo `#execucao`. Os dados vêm de `hooks/useWorkflowRun.ts`: `workflowRun
 de passos de `runStepTree`, as sub-execuções disparadas pelos membros e a execução pai), relido a cada
 evento `workflow:runEvent` sem texto; o log do passo aberto vem de `workflowRun:log` e é relido quando
 chega texto novo dele. As regras de tela são puras em `components/workflow/runView.ts` (testado):
-estado de cada nó, "volta N de M" no laço, o laço que pausou e a saída dele, contadores, por quem a
-fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre `shared/claudeStream.ts`).
+estado de cada nó, caminho percorrido, "volta N de M" no laço, o laço que pausou e a saída dele,
+contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre
+`shared/claudeStream.ts`).
 
 - **Cabeçalho**: voltar para Execuções, trilha com o workflow, "Execução #id" e o estado; origem
   (Manual, Agenda, Task, MCP, Time, ou "Sub-execução de #id" para a run que um membro disparou), a
@@ -186,18 +187,26 @@ fila espera e o stream-json do Claude Code em linhas (`parseStepLog`, sobre `sha
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no
   app); gasto perto do teto; limite de delegações atingido; cancelada.
 - **Canvas**: o mesmo `WfCanvas`, só leitura, com o grafo guardado na run (`graph_snapshot`). Cada
-  nó leva o chip de estado sobre a borda, a borda na cor do estado e volta, duração e custo em mono;
-  o que não chegou fica tracejado e esmaecido. Clicar num nó abre o último passo dele.
+  nó leva o chip de estado sobre a borda (Ok, Rodando, Pausada no limite, Falhou…), a borda na cor
+  do estado quando não é ok e, no corpo, o que aconteceu: modelo usado, sessão (4 caracteres e nova,
+  continua ou bifurcada), "Delegou a …", delegações recusadas e volta, duração e custo em mono. O
+  que não chegou fica tracejado e esmaecido, com as linhas do editor. A ligação percorrida fica mais
+  grossa. Clicar num nó abre o último passo dele.
 - **Passos** (à direita a partir de 1200 px, abaixo do canvas antes disso): lista com estado,
   título, volta e ramo da Condição, duração e custo. As delegações ficam em árvore sob o passo do
-  membro (recolhíveis) e as sub-execuções abrem a tela delas. O passo aberto mostra Delegado por
-  (com o nível), agente, modelo, sessão (Abrir no terminal e Copiar comando), custo e as abas Log (ao
-  vivo enquanto roda), Prompt (Instrução na delegação; o prompt já com as variáveis trocadas) e
-  Saída. A delegação recusada não vira passo: ela aparece com o motivo no passo de quem pediu, lida
-  do log dele.
+  membro (recolhíveis), com a recusada (`CircleSlash`, "recusada") no meio delas, e as
+  sub-execuções abrem a tela delas. O passo aberto mostra Delegado por (com o nível), agente,
+  modelo, sessão (Abrir no terminal e Copiar comando), custo e as abas Log (ao vivo enquanto roda),
+  Prompt (Instrução na delegação; o prompt já com as variáveis trocadas) e Saída; a aba escolhida
+  vale para o próximo passo aberto. A recusada mostra o motivo; ela é um passo `recusada` gravado
+  pelo runner, fora da contagem do limite de delegações.
 - **Abrir no terminal**: abre o terminal embutido da task da execução (ou do projeto do workflow) e
   roda `cd <pasta do workflow> && claude --resume <sessão>`; sem task nem projeto, copia o comando.
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
+
+Ainda não: o botão Configurar no aviso de teto e o nome do time como link para a tela do time
+(chegam com a tela de Times, W17); o teto de gasto por passo do protótipo (o workflow não tem esse
+campo). "Copiar comando" no aviso de falha só aparece quando o erro é de login.
 
 ## Sidebar
 
