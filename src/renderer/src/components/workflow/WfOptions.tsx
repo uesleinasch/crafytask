@@ -34,6 +34,7 @@ import type { Project, Team, Workflow, WorkflowGraph } from '@shared/types'
 import type { WorkflowIssue } from '@shared/workflowGraph'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { nodeTitle } from './workflowEditor'
+import { inheritedDirText } from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const MODELS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
@@ -135,11 +136,10 @@ export function WfOptions({
   const team = teams.find((t) => t.id === wf.team_id)
   const project = projects.find((p) => p.id === wf.project_id)
   const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
-  const inheritedDir = project?.working_dir
-    ? `${project.working_dir} · do projeto`
-    : team?.working_dir
-      ? `${team.working_dir} · do time`
-      : '~ · padrão'
+  const inheritedDir = inheritedDirText({
+    project: project?.working_dir ?? null,
+    team: team?.working_dir ?? null
+  })
 
   const askTotal = (): void => {
     modal.confirm({

@@ -62,6 +62,7 @@ import { RunStepDetail, RunStepList, type RunPick } from '@renderer/components/w
 import {
   ACTIVE_RUN,
   elapsedSeconds,
+  failureCommand,
   flattenSteps,
   formatSeconds,
   keptUntil,
@@ -69,6 +70,7 @@ import {
   nodeRuns,
   pausedLoop,
   queueWait,
+  resumeCommand,
   runCounters,
   stepTitle,
   takenEdges
@@ -86,7 +88,6 @@ const NO_CONTEXT: WorkflowEditorContext = { teams: [], members: [] }
 const BUDGET_WARNING = 0.8
 const DEFAULT_EXTRA_LOOPS = 2
 
-const shellQuote = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`
 const runIds = (ids: number[]): string => ids.map((id) => `#${id}`).join(' ou a ')
 
 function RouteLink({ to, children }: { to: string; children: React.ReactNode }): React.JSX.Element {
@@ -251,6 +252,11 @@ function RunScreen({
   const atDelegationLimit = !!team && counters.delegations >= team.max_delegations_per_run
   const isActive = ACTIVE_RUN.includes(run.status)
   const failed = [...run.steps].reverse().find((s) => s.status === 'falhou')
+  const failCommand = failureCommand(
+    [run.error, failed?.error],
+    failed?.claude_session_id,
+    workflow.working_dir || team?.working_dir
+  )
   const origin = RUN_ORIGINS[run.origin]
   const nextIntake =
     run.intake_position !== null
@@ -308,8 +314,7 @@ function RunScreen({
         : workflow.project_id !== null
           ? ({ kind: 'project', id: workflow.project_id } as const)
           : null
-    const dir = workflow.working_dir || team?.working_dir
-    const command = `${dir ? `cd ${shellQuote(dir)}` : 'cd'} && claude --resume ${sessionId}`
+    const command = resumeCommand(sessionId, workflow.working_dir || team?.working_dir)
     if (!owner) {
       await navigator.clipboard.writeText(command).catch(() => undefined)
       return void message.info(
@@ -421,18 +426,21 @@ function RunScreen({
                 Ver nó
               </Button>
             )}
-            {/\/login/.test(run.error ?? '') && (
-              <Button
-                size="small"
-                icon={<Copy {...ICON} />}
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText('claude /login')
-                    .then(() => message.success('Copiado: claude /login'))
-                }
-              >
-                Copiar comando
-              </Button>
+            {failCommand && (
+              <Tooltip title={failCommand}>
+                <Button
+                  size="small"
+                  icon={<Copy {...ICON} />}
+                  onClick={() =>
+                    void navigator.clipboard
+                      .writeText(failCommand)
+                      .then(() => message.success(`Copiado: ${failCommand}`))
+                      .catch(() => message.error('Não consegui copiar o comando.'))
+                  }
+                >
+                  Copiar comando
+                </Button>
+              </Tooltip>
             )}
           </Flex>
         }

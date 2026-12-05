@@ -1,15 +1,6 @@
 import { useRef, useState } from 'react'
 import { Alert, App, Button, Dropdown, Flex, Typography } from 'antd'
-import {
-  Bot,
-  Ellipsis,
-  FolderOpen,
-  Lock,
-  Plus,
-  Puzzle,
-  SlidersHorizontal,
-  Trash2
-} from 'lucide-react'
+import { Bot, Ellipsis, Lock, Plus, Puzzle, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { TeamSelect } from '@renderer/components/teams/TeamSelect'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Agent, AgentSkill, ClaudeItem } from '@shared/types'
@@ -31,7 +22,8 @@ import {
   CatalogLayout,
   CatalogMissing,
   CatalogWorkspace,
-  ClaudeFileNote,
+  ClaudeFileBody,
+  ClaudeFileSection,
   MarkdownEditor,
   SaveIndicator,
   UsageLink
@@ -226,17 +218,7 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
           </Typography.Text>
         )}
       </Section>
-      {readOnly && path && (
-        <Section icon={FolderOpen} title="Pasta">
-          <Typography.Text
-            copyable={{ text: path, tooltips: ['Copiar caminho', 'Copiado'] }}
-            style={{ fontSize: 12, wordBreak: 'break-all' }}
-            code
-          >
-            {path}
-          </Typography.Text>
-        </Section>
-      )}
+      {readOnly && path && <ClaudeFileSection title="Pasta" path={path} />}
     </Flex>
   )
 
@@ -289,7 +271,7 @@ function SkillEditor({ skill, isNew, path, agents, stored }: SkillEditorProps): 
           readOnly={readOnly}
         >
           {readOnly ? (
-            <ClaudeFileNote />
+            <ClaudeFileBody path={path} />
           ) : (
             <MarkdownEditor
               editorRef={editorRef}

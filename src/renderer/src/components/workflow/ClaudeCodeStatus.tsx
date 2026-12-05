@@ -101,7 +101,13 @@ export function ClaudeStatusButton({
           {
             key: 'mcp',
             label: 'MCP',
-            children: status?.mcp_running ? 'ligado' : <span style={warn}>desligado</span>
+            children: !status?.mcp_running ? (
+              <span style={warn}>desligado</span>
+            ) : status.mcp_address ? (
+              <span style={mono}>{status.mcp_address}</span>
+            ) : (
+              'ligado'
+            )
           }
         ]}
       />

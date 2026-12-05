@@ -124,12 +124,25 @@ export function stepLimitsText(
   return wf.step_budget_usd ? `${formatUsd(wf.step_budget_usd)}${separator}${minutes}` : minutes
 }
 
+export interface InheritedDirs {
+  project: string | null
+  team: string | null
+}
+
+export function inheritedDirText({ project, team }: InheritedDirs): string {
+  if (project) return `${project} · do projeto`
+  if (team) return `${team} · do time`
+  return '~ · padrão'
+}
+
 export function runFolderText(
   wf: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
-  taskDir: string | null
+  taskDir: string | null,
+  inherited?: InheritedDirs
 ): string {
   if (taskDir) return `${taskDir} · da task`
   if (wf.working_dir) return wf.working_dir
+  if (inherited) return inheritedDirText(inherited)
   if (wf.project_id != null) return wf.team_id != null ? 'a do projeto ou do time' : 'a do projeto'
   return wf.team_id != null ? 'a do time' : '~ · padrão'
 }

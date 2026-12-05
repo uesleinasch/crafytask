@@ -1021,13 +1021,16 @@ Concluída e Só marcada.
   por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
   trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
   duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
-  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera.
+  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera. O aviso de falha tem Ver
+  nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
 - **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
   workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
-  Os do Claude Code abrem só para leitura, com o arquivo de origem.
+  Os do Claude Code abrem só para leitura: o texto lido do arquivo, o caminho dele e Abrir pasta
+  (`FolderOpen`).
 - **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder (com mais de um, "+N" em
-  mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é um time. O cabeçalho da tela do time tem o nome
+  mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é
+  um time. O cabeçalho da tela do time tem o nome
   editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
   indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente),
   Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A

@@ -226,7 +226,7 @@ em lote depois da W16, da W20 e da W22.
 | W23 Agendamento (#1084)                              | Gatilho Agenda nas opções, Pausar e Retomar agenda na central                                      | W.41      |
 | W26 Pasta, teto e modelo da Condição (#1087)         | Escolher pasta e Teto de gasto por passo nas opções, Modelo na Condição por IA                     | W.42–W.44 |
 | W28 Desligar membro (#1089)                          | Desligar a ligação "reporta a" e o membro do chefe; sem chefe = líder do próprio ramo              | W.45      |
-| W29 Funções do mockup que ficaram fora (#1090)       | Líderes "+N", delegado pelo e nível, cadeia interrompida, clique direito nas Tarefas do time       | W.46      |
+| W29 Funções do mockup que ficaram fora (#1090)       | Times: líderes "+N", delegado pelo, cadeia interrompida, clique direito; Workflows: arquivo do Claude Code, MCP, Copiar comando, pasta herdada | W.46–W.47 |
 
 O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
 `/teams`), e o item W.24 aceita as duas.

@@ -203,6 +203,8 @@ interface API {
   resumeWorkflowRunLoop: (id: number, action: ResumeAction) => Promise<void>
   getClaudeStatus: () => Promise<ClaudeStatus>
   discoverClaude: (projectDir?: string) => Promise<ClaudeDiscovery>
+  readClaudeItem: (path: string) => Promise<string>
+  showClaudeItem: (path: string) => Promise<void>
   onWorkflowsRefresh: (callback: () => void) => () => void
   onWorkflowRunEvent: (callback: (event: WorkflowRunEvent) => void) => () => void
 

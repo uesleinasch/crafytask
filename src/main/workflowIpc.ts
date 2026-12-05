@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import * as ws from './workflowService'
 
 export function registerWorkflowIpc(): void {
@@ -76,4 +76,8 @@ export function registerWorkflowIpc(): void {
 
   ipcMain.handle('claude:status', () => ws.claudeStatus())
   ipcMain.handle('claude:discover', (_, projectDir: unknown) => ws.discoverClaudeItems(projectDir))
+  ipcMain.handle('claude:readItem', (_, path: unknown) => ws.readClaudeItem(path))
+  ipcMain.handle('claude:showItem', (_, path: unknown) =>
+    shell.showItemInFolder(ws.claudeItemFile(path))
+  )
 }
