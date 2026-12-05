@@ -132,7 +132,7 @@ export function badgeQueue(intake: TaskTeamBadge['intake']): {
     intake.find((r) => r.status === 'fila')
   const detail =
     state === 'andando' && run
-      ? `${run.intake_position ?? 0} de ${intake.length} · ${run.workflow_name}`
+      ? `${run.intake_position ?? 0} de ${intake.length} · ${run.workflow_name}${run.member_role ? ` · ${run.member_role}` : ''}`
       : state === 'espera'
         ? `Esperando a vez: ${intake.length} ${intake.length === 1 ? 'workflow' : 'workflows'} quando chegar`
         : state === 'parada'

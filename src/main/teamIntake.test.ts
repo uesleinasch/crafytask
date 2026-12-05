@@ -334,6 +334,8 @@ describe('selo do time na listagem', () => {
     updateRun(db, first[0].id, { status: 'rodando' })
     updateRun(db, first[0].id, { status: 'ok' })
     updateRun(db, first[1].id, { status: 'rodando' })
+    const member = createMember(db, { team_id: team, role: 'Revisora' })
+    createRunStep(db, { run_id: first[1].id, node_type: 'membro', member_id: member.id })
 
     const badges = taskTeamBadges(db, [taskId, 2])
 
@@ -341,8 +343,8 @@ describe('selo do time na listagem', () => {
       name: 'Jacto',
       color: null,
       intake: [
-        { status: 'ok', intake_position: 1, workflow_name: 'Planejar' },
-        { status: 'rodando', intake_position: 2, workflow_name: 'Revisar' }
+        { status: 'ok', intake_position: 1, workflow_name: 'Planejar', member_role: null },
+        { status: 'rodando', intake_position: 2, workflow_name: 'Revisar', member_role: 'Revisora' }
       ]
     })
     expect(badges.has(2)).toBe(false)

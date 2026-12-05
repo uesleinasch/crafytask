@@ -258,7 +258,7 @@ No detalhe da tarefa, a aba Detalhes do inspetor mostra tipo, chave, status Jira
 `components/teams/TaskTeamChip.tsx`): ponto na cor do time, nome com reticências (96px na tabela) e
 o estado da fila com ícone; na tabela, a versão compacta (só o ícone do estado; subtarefa não leva
 selo), nos cards e em Hoje com o texto. A dica traz o nome inteiro, o estado e o detalhe ("2 de 3 ·
-workflow", "Esperando a vez…"). Clicar abre a tela do time na aba Tarefas. Os dados vêm na própria
+workflow · cargo do membro", "Esperando a vez…"). Clicar abre a tela do time na aba Tarefas. Os dados vêm na própria
 listagem: `enrichTasks` preenche `team_badge` com uma consulta só para o lote (`taskTeamBadges` em
 `teamIntake.ts`: nome, cor e as runs do recebimento mais recente) e `badgeQueue` (`teamWork.ts`)
 deriva estado e detalhe. Com alguma tarefa de time na tela, a lista recarrega a cada

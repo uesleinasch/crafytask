@@ -230,6 +230,9 @@ describe('badgeQueue', () => {
       state: 'andando',
       detail: '2 de 3 · Revisar'
     })
+    expect(badgeQueue([{ ...r('rodando', 1, 'Revisar'), member_role: 'Revisora' }]).detail).toBe(
+      '1 de 1 · Revisar · Revisora'
+    )
   })
 
   it('cobre espera, parada, concluída, cancelada e time sem entrada', () => {

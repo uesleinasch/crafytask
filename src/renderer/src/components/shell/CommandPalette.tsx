@@ -9,10 +9,10 @@ import {
   Play,
   Rows3,
   Search,
-  ListFilter,
   ListOrdered,
   ListTodo,
   Network,
+  UsersRound,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -281,8 +281,7 @@ export function CommandPalette(): React.JSX.Element {
           id: `team-${team.id}-list`,
           group: 'Times',
           label,
-          hint: 'Na lista',
-          icon: ListFilter,
+          icon: UsersRound,
           run: go(`/?status=all&time=${team.id}`)
         })
     }

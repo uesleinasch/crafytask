@@ -191,11 +191,11 @@ export function SendToTeamModal({
                     {isBlocked && (
                       <Tooltip title={BLOCKED_FOR_TEAM}>
                         {secondary(
-                          <Flex align="center" gap={4}>
+                          <>
                             <Lock {...ICON} size={12} />
                             bloqueada
-                          </Flex>,
-                          { flex: 'none' }
+                          </>,
+                          { flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }
                         )}
                       </Tooltip>
                     )}

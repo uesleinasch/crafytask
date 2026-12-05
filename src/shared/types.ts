@@ -1418,7 +1418,9 @@ export interface TaskTeamState {
 export interface TaskTeamBadge {
   name: string
   color: string | null
-  intake: Pick<WorkflowRunSummary, 'status' | 'intake_position' | 'workflow_name'>[]
+  intake: (Pick<WorkflowRunSummary, 'status' | 'intake_position' | 'workflow_name'> & {
+    member_role?: string | null
+  })[]
 }
 
 export interface AgentMemberUsage {

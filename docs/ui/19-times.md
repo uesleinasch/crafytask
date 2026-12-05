@@ -154,6 +154,6 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   (`team:queueCounts`, `teamQueueIndicator`), com a dica por time ("Jacto: 1 tarefa em andamento,
   1 esperando"); recarrega a cada `workflow:runEvent`.
 - Ctrl+K: "Ir para Times" e, por time, "Time <nome> · organograma", "· tarefas" e "· fila"
-  (grupo Times), cada um abrindo a aba, e "Tarefas do time <nome>" (`ListFilter`, dica "Na
-  lista"), que abre a lista de tarefas filtrada pelo time.
+  (grupo Times), cada um abrindo a aba, e "Tarefas do time <nome>" (`UsersRound`), que
+  abre a lista de tarefas filtrada pelo time.
 - `open_in_app` do MCP aceita `screen: teams`.

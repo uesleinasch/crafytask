@@ -285,7 +285,10 @@ export function taskTeamBadges(db: SqliteLike, taskIds: number[]): Map<number, T
   if (!taskIds.length) return badges
   const rows = db
     .prepare(
-      `SELECT t.id AS task_id, a.name, a.color, r.status, r.intake_position, w.name AS workflow_name
+      `SELECT t.id AS task_id, a.name, a.color, r.status, r.intake_position, w.name AS workflow_name,
+         (SELECT m.role FROM workflow_run_steps s JOIN team_members m ON m.id = s.member_id
+           WHERE s.run_id = r.id AND s.status = 'rodando'
+           ORDER BY s.depth DESC, s.id DESC LIMIT 1) AS member_role
        FROM tasks t
        JOIN agent_teams a ON a.id = t.team_id
        LEFT JOIN workflow_runs r ON r.task_id = t.id AND r.parent_step_id IS NULL
@@ -297,13 +300,22 @@ export function taskTeamBadges(db: SqliteLike, taskIds: number[]): Map<number, T
     )
     .all(...taskIds) as (Pick<TaskTeamBadge, 'name' | 'color'> &
     Partial<TaskTeamBadge['intake'][number]> & { task_id: number })[]
-  for (const { task_id, name, color, status, intake_position, workflow_name } of rows) {
+  for (const {
+    task_id,
+    name,
+    color,
+    status,
+    intake_position,
+    workflow_name,
+    member_role
+  } of rows) {
     const badge = badges.get(task_id) ?? { name, color, intake: [] }
     if (status)
       badge.intake.push({
         status,
         intake_position: intake_position ?? null,
-        workflow_name: workflow_name ?? ''
+        workflow_name: workflow_name ?? '',
+        member_role: member_role ?? null
       })
     badges.set(task_id, badge)
   }
