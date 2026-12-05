@@ -19,6 +19,7 @@ import type {
   WorkflowRunFilters,
   WorkflowRunStatus,
   WorkflowRunStep,
+  WorkflowRunStepNode,
   WorkflowRunSummary,
   WorkflowStepStatus,
   WorkflowUsage
@@ -685,4 +686,16 @@ export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowR
     sets.push('ended_at = CURRENT_TIMESTAMP')
   }
   db.prepare(`UPDATE workflow_run_steps SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+/** Passos em árvore: os filhos (delegação) ficam sob o passo pai, na ordem de criação. */
+export function runStepTree(steps: WorkflowRunStep[]): WorkflowRunStepNode[] {
+  const nodes = new Map(steps.map((s) => [s.id, { ...s, children: [] as WorkflowRunStepNode[] }]))
+  const roots: WorkflowRunStepNode[] = []
+  for (const node of nodes.values()) {
+    const parent = node.parent_step_id !== null ? nodes.get(node.parent_step_id) : undefined
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  }
+  return roots
 }

@@ -77,7 +77,7 @@ const live = new Map<number, LiveRun>()
 let stopping = false
 let pruneTimer: ReturnType<typeof setInterval> | null = null
 
-const runsDir = (): string => join(app.getPath('userData'), 'workflow-runs')
+export const runsDir = (): string => join(app.getPath('userData'), 'workflow-runs')
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 function emit(event: WorkflowRunEvent): void {
@@ -93,6 +93,10 @@ function isExecutable(path: string): boolean {
   } catch {
     return false
   }
+}
+
+export function claudeBinary(): string | null {
+  return findClaudeBinary(homedir(), process.env.PATH ?? '', isExecutable)
 }
 
 function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -138,7 +142,7 @@ function prepare(run: WorkflowRun): RunContext {
   if (run.graph_snapshot.nodes.some((n) => n.type === 'membro') && !isMcpRunning()) {
     throw new Error('Workflow com nó Membro precisa do servidor MCP ligado (Configurações → MCP).')
   }
-  const binary = findClaudeBinary(homedir(), process.env.PATH ?? '', isExecutable)
+  const binary = claudeBinary()
   if (!binary) {
     throw new Error('Não achei o Claude Code: instale-o em ~/.local/bin/claude ou no PATH.')
   }

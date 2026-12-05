@@ -18,6 +18,7 @@ import { registerStructureTools } from './tools/structure'
 import { registerTaskTools } from './tools/tasks'
 import { registerTimerTools } from './tools/timer'
 import { registerWorkSessionTools } from './tools/workSession'
+import { registerWorkflowTools } from './tools/workflows'
 
 export function createMcpServer(
   bulkThreshold: number,
@@ -53,6 +54,7 @@ export function createMcpServer(
   registerAppTools(server)
   registerBriefingTools(server)
   registerSearchTools(server)
+  registerWorkflowTools(server, ctx)
   registerPrompts(server)
 
   return server

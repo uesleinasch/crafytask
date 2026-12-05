@@ -24,6 +24,7 @@ import {
   listRuns,
   listRunSteps,
   prunableRuns,
+  runStepTree,
   updateAgent,
   updateRun,
   updateRunStep,
@@ -327,5 +328,19 @@ describe('passos', () => {
     expect(getRunStep(db, child.id)?.ended_at).not.toBeNull()
     expect(() => updateRunStep(db, child.id, { status: 'falhou' })).toThrow(/ok para falhou/)
     expect(listRunSteps(db, run.id).map((s) => s.id)).toEqual([root.id, child.id])
+  })
+
+  it('monta a árvore com os filhos sob o pai', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const a = createRunStep(db, { run_id: run.id, node_id: 'a', node_type: 'membro' })
+    const b = createRunStep(db, { run_id: run.id, node_id: 'b', node_type: 'agente' })
+    const a1 = createRunStep(db, { run_id: run.id, node_type: 'delegacao', parent_step_id: a.id })
+    const a1x = createRunStep(db, { run_id: run.id, node_type: 'delegacao', parent_step_id: a1.id })
+    const tree = runStepTree(listRunSteps(db, run.id))
+    expect(tree.map((n) => n.id)).toEqual([a.id, b.id])
+    expect(tree[0].children.map((n) => n.id)).toEqual([a1.id])
+    expect(tree[0].children[0].children.map((n) => n.id)).toEqual([a1x.id])
+    expect(tree[1].children).toEqual([])
   })
 })

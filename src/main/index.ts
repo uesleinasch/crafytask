@@ -275,6 +275,7 @@ import {
   registerTerminalIpc
 } from './terminal'
 import { registerNotebookIpc } from './notebookIpc'
+import { registerWorkflowIpc } from './workflowIpc'
 import { resolveUserDataOverride } from './devUserData'
 import type {
   CreateTaskInput,
@@ -984,6 +985,7 @@ function removeTimeEntry(id: number): number {
 function setupIpcHandlers(): void {
   registerTerminalIpc(() => mainWindow)
   registerNotebookIpc(() => mainWindow)
+  registerWorkflowIpc()
   // Window controls
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:maximize', () => {

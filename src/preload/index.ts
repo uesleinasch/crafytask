@@ -78,8 +78,26 @@ import type {
   TaskHistoryView,
   ProjectMilestone,
   CreateMilestoneInput,
-  UpdateMilestoneInput
+  UpdateMilestoneInput,
+  Agent,
+  AgentSkill,
+  CreateAgentInput,
+  UpdateAgentInput,
+  CreateAgentSkillInput,
+  UpdateAgentSkillInput,
+  Workflow,
+  CreateWorkflowInput,
+  UpdateWorkflowInput,
+  WorkflowRun,
+  WorkflowRunInput,
+  WorkflowRunSummary,
+  WorkflowRunFilters,
+  WorkflowRunDetail,
+  WorkflowRunEvent,
+  ClaudeStatus,
+  ClaudeDiscovery
 } from '../shared/types'
+import type { ResumeAction } from '../main/workflowEngine'
 import type { ThemePreference } from '../shared/themePreference'
 import type { WorkflowPrefs, WorkflowPrefsPatch } from '../shared/workflowPrefs'
 import type { AppPrefsStatus } from '../shared/appPrefs'
@@ -142,6 +160,55 @@ const api = {
     const handler = (): void => callback()
     ipcRenderer.on('notebooks:refresh', handler)
     return () => ipcRenderer.removeListener('notebooks:refresh', handler)
+  },
+
+  // Workflows
+  listAgents: (): Promise<Agent[]> => ipcRenderer.invoke('agent:list'),
+  getAgent: (id: number): Promise<Agent> => ipcRenderer.invoke('agent:get', id),
+  createAgent: (input: CreateAgentInput): Promise<Agent> =>
+    ipcRenderer.invoke('agent:create', input),
+  updateAgent: (id: number, input: UpdateAgentInput): Promise<Agent> =>
+    ipcRenderer.invoke('agent:update', id, input),
+  deleteAgent: (id: number): Promise<void> => ipcRenderer.invoke('agent:delete', id),
+  listSkills: (): Promise<AgentSkill[]> => ipcRenderer.invoke('skill:list'),
+  getSkill: (id: number): Promise<AgentSkill> => ipcRenderer.invoke('skill:get', id),
+  createSkill: (input: CreateAgentSkillInput): Promise<AgentSkill> =>
+    ipcRenderer.invoke('skill:create', input),
+  updateSkill: (id: number, input: UpdateAgentSkillInput): Promise<AgentSkill> =>
+    ipcRenderer.invoke('skill:update', id, input),
+  deleteSkill: (id: number): Promise<void> => ipcRenderer.invoke('skill:delete', id),
+  listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
+  getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
+  createWorkflow: (input: CreateWorkflowInput): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:create', input),
+  updateWorkflow: (id: number, input: UpdateWorkflowInput): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:update', id, input),
+  deleteWorkflow: (id: number): Promise<void> => ipcRenderer.invoke('workflow:delete', id),
+  duplicateWorkflow: (id: number): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:duplicate', id),
+  runWorkflow: (input: WorkflowRunInput): Promise<WorkflowRun> =>
+    ipcRenderer.invoke('workflow:run', input),
+  listWorkflowRuns: (filters?: WorkflowRunFilters): Promise<WorkflowRunSummary[]> =>
+    ipcRenderer.invoke('workflowRun:list', filters),
+  getWorkflowRun: (id: number): Promise<WorkflowRunDetail> =>
+    ipcRenderer.invoke('workflowRun:get', id),
+  getWorkflowRunLog: (runId: number, stepId: number): Promise<string | null> =>
+    ipcRenderer.invoke('workflowRun:log', runId, stepId),
+  cancelWorkflowRun: (id: number): Promise<void> => ipcRenderer.invoke('workflowRun:cancel', id),
+  resumeWorkflowRunLoop: (id: number, action: ResumeAction): Promise<void> =>
+    ipcRenderer.invoke('workflowRun:resumeLoop', id, action),
+  getClaudeStatus: (): Promise<ClaudeStatus> => ipcRenderer.invoke('claude:status'),
+  discoverClaude: (projectDir?: string): Promise<ClaudeDiscovery> =>
+    ipcRenderer.invoke('claude:discover', projectDir),
+  onWorkflowsRefresh: (callback: () => void): (() => void) => {
+    const handler = (): void => callback()
+    ipcRenderer.on('workflows:refresh', handler)
+    return () => ipcRenderer.removeListener('workflows:refresh', handler)
+  },
+  onWorkflowRunEvent: (callback: (event: WorkflowRunEvent) => void): (() => void) => {
+    const handler = (_: unknown, event: WorkflowRunEvent): void => callback(event)
+    ipcRenderer.on('workflow:runEvent', handler)
+    return () => ipcRenderer.removeListener('workflow:runEvent', handler)
   },
 
   // Task CRUD

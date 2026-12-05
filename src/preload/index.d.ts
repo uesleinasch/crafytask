@@ -77,8 +77,26 @@ import type {
   TaskHistoryView,
   ProjectMilestone,
   CreateMilestoneInput,
-  UpdateMilestoneInput
+  UpdateMilestoneInput,
+  Agent,
+  AgentSkill,
+  CreateAgentInput,
+  UpdateAgentInput,
+  CreateAgentSkillInput,
+  UpdateAgentSkillInput,
+  Workflow,
+  CreateWorkflowInput,
+  UpdateWorkflowInput,
+  WorkflowRun,
+  WorkflowRunInput,
+  WorkflowRunSummary,
+  WorkflowRunFilters,
+  WorkflowRunDetail,
+  WorkflowRunEvent,
+  ClaudeStatus,
+  ClaudeDiscovery
 } from '../shared/types'
+import type { ResumeAction } from '../main/workflowEngine'
 import type { ThemePreference } from '../shared/themePreference'
 import type { WorkflowPrefs, WorkflowPrefsPatch } from '../shared/workflowPrefs'
 import type { AppPrefsStatus } from '../shared/appPrefs'
@@ -125,6 +143,34 @@ interface API {
   syncNotebookPageToNotion: (id: number) => Promise<void>
   syncNotebookToNotion: (id: number) => Promise<void>
   onNotebooksRefresh: (callback: () => void) => () => void
+
+  // Workflows
+  listAgents: () => Promise<Agent[]>
+  getAgent: (id: number) => Promise<Agent>
+  createAgent: (input: CreateAgentInput) => Promise<Agent>
+  updateAgent: (id: number, input: UpdateAgentInput) => Promise<Agent>
+  deleteAgent: (id: number) => Promise<void>
+  listSkills: () => Promise<AgentSkill[]>
+  getSkill: (id: number) => Promise<AgentSkill>
+  createSkill: (input: CreateAgentSkillInput) => Promise<AgentSkill>
+  updateSkill: (id: number, input: UpdateAgentSkillInput) => Promise<AgentSkill>
+  deleteSkill: (id: number) => Promise<void>
+  listWorkflows: () => Promise<Workflow[]>
+  getWorkflow: (id: number) => Promise<Workflow>
+  createWorkflow: (input: CreateWorkflowInput) => Promise<Workflow>
+  updateWorkflow: (id: number, input: UpdateWorkflowInput) => Promise<Workflow>
+  deleteWorkflow: (id: number) => Promise<void>
+  duplicateWorkflow: (id: number) => Promise<Workflow>
+  runWorkflow: (input: WorkflowRunInput) => Promise<WorkflowRun>
+  listWorkflowRuns: (filters?: WorkflowRunFilters) => Promise<WorkflowRunSummary[]>
+  getWorkflowRun: (id: number) => Promise<WorkflowRunDetail>
+  getWorkflowRunLog: (runId: number, stepId: number) => Promise<string | null>
+  cancelWorkflowRun: (id: number) => Promise<void>
+  resumeWorkflowRunLoop: (id: number, action: ResumeAction) => Promise<void>
+  getClaudeStatus: () => Promise<ClaudeStatus>
+  discoverClaude: (projectDir?: string) => Promise<ClaudeDiscovery>
+  onWorkflowsRefresh: (callback: () => void) => () => void
+  onWorkflowRunEvent: (callback: (event: WorkflowRunEvent) => void) => () => void
 
   // Task CRUD
   createTask: (data: CreateTaskInput) => Promise<Task>

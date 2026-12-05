@@ -1,0 +1,138 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { z } from 'zod'
+import type { WorkflowRunDetail, WorkflowRunStepNode } from '@shared/types'
+import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { workflowDb } from '../../database'
+import { listMembers } from '../../teamQueries'
+import { RUN_STATUS } from '../../workflowSchemas'
+import { fail, ok } from '../reply'
+import type { ToolContext } from '../toolContext'
+
+const LIST_DEFAULT_LIMIT = 20
+
+// Import dinâmico: workflowService chega a mcp/transport pelo runner, e o import estático fecharia
+// o ciclo server → tools → transport → server.
+const service = (): Promise<typeof import('../../workflowService')> =>
+  import('../../workflowService')
+
+function failFrom(error: unknown): ReturnType<typeof fail> {
+  const message = error instanceof Error ? error.message : String(error)
+  if (message.startsWith('Entrada inválida')) return fail('validation', message)
+  if (/não (encontrad|existe)/.test(message)) return fail('not_found', message)
+  return fail('app_state', message)
+}
+
+function runView(detail: WorkflowRunDetail, runRoute: (id: number) => string): unknown {
+  const { graph_snapshot, steps, ...rest } = detail
+  const run = { ...rest, team_snapshot: undefined }
+  const titles = new Map(graph_snapshot.nodes.map((n) => [n.id, n.title ?? null]))
+  const roles = new Map(
+    detail.team_id != null
+      ? listMembers(workflowDb(), detail.team_id).map((m) => [m.id, m.role])
+      : []
+  )
+  const view = (step: WorkflowRunStepNode): unknown => ({
+    id: step.id,
+    node_id: step.node_id,
+    node_title: step.node_id ? (titles.get(step.node_id) ?? null) : null,
+    node_type: step.node_type,
+    member_id: step.member_id,
+    member_role: step.member_id != null ? (roles.get(step.member_id) ?? null) : null,
+    iteration: step.iteration,
+    status: step.status,
+    model: step.model,
+    instruction: step.instruction,
+    output: step.output,
+    error: step.error,
+    cost_usd: step.cost_usd,
+    started_at: step.started_at,
+    ended_at: step.ended_at,
+    children: step.children.map(view)
+  })
+  return { ...run, route: runRoute(run.id), steps: steps.map(view) }
+}
+
+export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void {
+  const fromStep = ctx.caller.kind === 'step'
+
+  server.registerTool(
+    'run_workflow',
+    {
+      title: 'Rodar um workflow',
+      description:
+        'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
+      inputSchema: {
+        workflow_id: z.number().int().positive(),
+        task_id: z.number().int().positive().optional(),
+        input: z.string().max(100_000).optional()
+      }
+    },
+    async ({ workflow_id, task_id, input }) => {
+      if (fromStep) {
+        return fail('app_state', 'Um passo de workflow ainda não pode disparar outro workflow.')
+      }
+      try {
+        const { runWorkflow, runRoute } = await service()
+        const run = runWorkflow({ workflow_id, task_id, input }, 'mcp', 'mcp')
+        return ok({
+          run_id: run.id,
+          workflow_name: run.workflow_name,
+          status: run.status,
+          task_id: run.task_id,
+          route: runRoute(run.id)
+        })
+      } catch (error) {
+        return failFrom(error)
+      }
+    }
+  )
+
+  server.registerTool(
+    'workflow_runs',
+    {
+      title: 'Execuções de workflows',
+      description: `Execuções (runs) de workflows. action=list lista as mais recentes primeiro, com filtros opcionais. action=get lê uma execução: estado, saída, erro, custo e a árvore de passos (nó, membro, volta do laço, saída de cada um). action=cancel cancela uma execução na fila, rodando ou pausada. action=resume responde à pausa do laço (status pausada, pause_reason): resume=continuar dá mais "loops" voltas (1 a ${MAX_LOOPS_LIMIT}), resume=sair segue pela saída do laço, resume=encerrar cancela.`,
+      inputSchema: {
+        action: z.enum(['list', 'get', 'cancel', 'resume']),
+        run_id: z.number().int().positive().optional(),
+        workflow_id: z.number().int().positive().optional(),
+        team_id: z.number().int().positive().optional(),
+        task_id: z.number().int().positive().optional(),
+        status: z.array(RUN_STATUS).optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).optional(),
+        resume: z.enum(['continuar', 'sair', 'encerrar']).optional(),
+        loops: z.number().int().min(1).max(MAX_LOOPS_LIMIT).optional()
+      }
+    },
+    async ({ action, run_id, resume, loops, ...filters }) => {
+      try {
+        const { cancelWorkflowRun, getRunDetail, listRuns, resumeWorkflowRun, runRoute } =
+          await service()
+        if (action === 'list') {
+          const limit = filters.limit ?? LIST_DEFAULT_LIMIT
+          const runs = listRuns({ ...filters, limit })
+          return ok({ runs, limit, offset: filters.offset ?? 0 })
+        }
+        if (run_id === undefined) return fail('validation', `action=${action} exige run_id.`)
+        if (action === 'get') return ok(runView(getRunDetail(run_id), runRoute))
+        if (fromStep) {
+          return fail('app_state', 'Um passo de workflow não cancela nem retoma execuções.')
+        }
+        if (action === 'cancel') {
+          cancelWorkflowRun(run_id)
+        } else {
+          if (!resume) return fail('validation', 'action=resume exige resume.')
+          resumeWorkflowRun(
+            run_id,
+            resume === 'continuar' ? { type: resume, loops: loops ?? 1 } : { type: resume }
+          )
+        }
+        const run = getRunDetail(run_id)
+        return ok({ run_id, status: run.status, pause_reason: run.pause_reason })
+      } catch (error) {
+        return failFrom(error)
+      }
+    }
+  )
+}

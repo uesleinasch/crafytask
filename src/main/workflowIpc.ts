@@ -1,0 +1,42 @@
+import { ipcMain } from 'electron'
+import * as ws from './workflowService'
+
+export function registerWorkflowIpc(): void {
+  ipcMain.handle('agent:list', () => ws.listAgents())
+  ipcMain.handle('agent:get', (_, id: unknown) => ws.getAgent(id))
+  ipcMain.handle('agent:create', (_, input: unknown) => ws.createAgent(input))
+  ipcMain.handle('agent:update', (_, id: unknown, input: unknown) => ws.updateAgent(id, input))
+  ipcMain.handle('agent:delete', (_, id: unknown) => ws.deleteAgent(id))
+
+  ipcMain.handle('skill:list', () => ws.listSkills())
+  ipcMain.handle('skill:get', (_, id: unknown) => ws.getSkill(id))
+  ipcMain.handle('skill:create', (_, input: unknown) => ws.createSkill(input))
+  ipcMain.handle('skill:update', (_, id: unknown, input: unknown) => ws.updateSkill(id, input))
+  ipcMain.handle('skill:delete', (_, id: unknown) => ws.deleteSkill(id))
+
+  ipcMain.handle('workflow:list', () => ws.listWorkflows())
+  ipcMain.handle('workflow:get', (_, id: unknown) => ws.getWorkflow(id))
+  ipcMain.handle('workflow:create', (_, input: unknown) => ws.createWorkflow(input))
+  ipcMain.handle('workflow:update', (_, id: unknown, input: unknown) =>
+    ws.updateWorkflow(id, input)
+  )
+  ipcMain.handle('workflow:delete', (_, id: unknown) => ws.deleteWorkflow(id))
+  ipcMain.handle('workflow:duplicate', (_, id: unknown) => ws.duplicateWorkflow(id))
+  ipcMain.handle('workflow:run', (_, input: unknown) => {
+    const taskId = (input as { task_id?: unknown } | null)?.task_id
+    return ws.runWorkflow(input, taskId == null ? 'manual' : 'task', 'app')
+  })
+
+  ipcMain.handle('workflowRun:list', (_, filters: unknown) => ws.listRuns(filters ?? {}))
+  ipcMain.handle('workflowRun:get', (_, id: unknown) => ws.getRunDetail(id))
+  ipcMain.handle('workflowRun:log', (_, runId: unknown, stepId: unknown) =>
+    ws.readStepLog(runId, stepId)
+  )
+  ipcMain.handle('workflowRun:cancel', (_, id: unknown) => ws.cancelWorkflowRun(id))
+  ipcMain.handle('workflowRun:resumeLoop', (_, id: unknown, action: unknown) =>
+    ws.resumeWorkflowRun(id, action)
+  )
+
+  ipcMain.handle('claude:status', () => ws.claudeStatus())
+  ipcMain.handle('claude:discover', (_, projectDir: unknown) => ws.discoverClaudeItems(projectDir))
+}
