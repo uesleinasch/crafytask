@@ -30,7 +30,7 @@ import type { HandleSides } from './WfCanvas'
 import { RunStateChip } from './RunStateChip'
 import { RUN_STATES } from './runStateMeta'
 import { formatSeconds, type NodeRun } from './runView'
-import { workflowTriggers, acceptsTask, formatUsd } from './workflowCentral'
+import { startTrigger, formatUsd } from './workflowCentral'
 import { NODE_ICONS, SESSION_LABELS, TRIGGER_ICONS } from './workflowIcons'
 import {
   NODE_LABELS,
@@ -51,6 +51,7 @@ export interface WfView {
   team: Team | null
   sessions: Map<string, StepSession>
   issues: WorkflowIssue[]
+  entryTeam: string | null
 }
 
 export function Row({
@@ -89,17 +90,13 @@ function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): Rea
   const agent = view.agents.find((a) => a.id === agentId)
 
   if (node.type === 'inicio') {
-    const t = workflowTriggers(view.workflow)[0]
+    const t = startTrigger(view.workflow, view.entryTeam)
     add('tr', <Row icon={TRIGGER_ICONS[t.kind]} text={t.text} />)
     add(
       'in',
       <Row
         icon={ArrowRight}
-        text={
-          acceptsTask(view.workflow.graph)
-            ? 'Entrada: texto livre e a task'
-            : 'Entrada: texto livre'
-        }
+        text={view.workflow.by_task ? 'Entrada: texto livre e a task' : 'Entrada: texto livre'}
       />
     )
   }

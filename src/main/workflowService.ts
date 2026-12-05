@@ -36,8 +36,10 @@ import {
   queueChanged,
   resolveClaudeBinary,
   resumeLoop,
-  runsDir
+  runsDir,
+  workflowGraphError
 } from './workflowRunner'
+import { scheduleRestarts, scheduleTick } from './workflowSchedule'
 import { isClaudeVersionOutput } from './workflowRunPlan'
 import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
@@ -180,14 +182,24 @@ export function workflowEditorContext(): WorkflowEditorContext {
 }
 
 export function createWorkflow(input: unknown): Workflow {
-  const workflow = wq.createWorkflow(workflowDb(), parseInput(CREATE_WORKFLOW, input))
+  const data = parseInput(CREATE_WORKFLOW, input)
+  const workflow = wq.createWorkflow(workflowDb(), data)
+  if (scheduleRestarts({ schedule: null, schedule_enabled: false }, data))
+    wq.updateWorkflow(workflowDb(), workflow.id, { last_scheduled_at: new Date().toISOString() })
   refreshWorkflows()
-  return workflow
+  return getWorkflow(workflow.id)
 }
 
 export function updateWorkflow(id: unknown, input: unknown): Workflow {
   const workflow = getWorkflow(id)
-  wq.updateWorkflow(workflowDb(), workflow.id, parseInput(UPDATE_WORKFLOW, input))
+  const patch = parseInput(UPDATE_WORKFLOW, input)
+  wq.updateWorkflow(
+    workflowDb(),
+    workflow.id,
+    scheduleRestarts(workflow, patch)
+      ? { ...patch, last_scheduled_at: new Date().toISOString() }
+      : patch
+  )
   refreshWorkflows()
   return getWorkflow(workflow.id)
 }
@@ -215,7 +227,8 @@ export function duplicateWorkflow(id: unknown): Workflow {
     step_timeout_seconds: source.step_timeout_seconds,
     step_budget_usd: source.step_budget_usd,
     schedule: source.schedule,
-    schedule_enabled: false
+    schedule_enabled: false,
+    by_task: source.by_task
   })
   refreshWorkflows()
   return copy
@@ -245,6 +258,50 @@ export function runWorkflow(
     send('tasks:refresh')
   }
   return created
+}
+
+// ===================== AGENDA =====================
+
+const SCHEDULE_CHECK_MS = 60_000
+let scheduleTimer: NodeJS.Timeout | null = null
+
+function checkSchedules(notify: (title: string, body: string) => void): void {
+  const db = workflowDb()
+  const now = new Date()
+  const workflows = wq.listWorkflows(db)
+  const busy = new Set(
+    wq.listRuns(db, { status: wq.ACTIVE_RUN_STATUSES }).map((r) => r.workflow_id)
+  )
+  const tick = scheduleTick(workflows, now, busy)
+  for (const id of tick.stamp) wq.updateWorkflow(db, id, { last_scheduled_at: now.toISOString() })
+  for (const id of tick.run) {
+    const workflow = workflows.find((w) => w.id === id) as Workflow
+    const error = workflowGraphError(workflow.graph, workflow.team_id)
+    if (error) {
+      notify(`Workflow "${workflow.name}" não rodou na agenda`, `Vez pulada: ${error}`)
+      continue
+    }
+    enqueueRun({ workflow_id: id, origin: 'agenda' })
+  }
+  if (tick.stamp.length) refreshWorkflows()
+}
+
+/** Só roda com o app aberto; a regra de quando vencer está em workflowSchedule.ts. */
+export function startWorkflowScheduler(notify: (title: string, body: string) => void): void {
+  const check = (): void => {
+    try {
+      checkSchedules(notify)
+    } catch (err) {
+      console.error('[workflows] falha na agenda:', err)
+    }
+  }
+  check()
+  scheduleTimer = setInterval(check, SCHEDULE_CHECK_MS)
+}
+
+export function stopWorkflowScheduler(): void {
+  if (scheduleTimer) clearInterval(scheduleTimer)
+  scheduleTimer = null
 }
 
 export const listRuns = (filters: unknown = {}): WorkflowRunSummary[] =>

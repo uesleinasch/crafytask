@@ -77,7 +77,8 @@ export const CREATE_WORKFLOW = z.object({
     .optional(),
   step_budget_usd: z.number().positive().max(1000).nullable().optional(),
   schedule: schedule.optional(),
-  schedule_enabled: z.boolean().optional()
+  schedule_enabled: z.boolean().optional(),
+  by_task: z.boolean().optional()
 })
 
 export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()

@@ -96,6 +96,22 @@ describe('ensureWorkflowSchema', () => {
     expect(columns.filter((c) => c.name === 'working_dir')).toHaveLength(1)
   })
 
+  it('banco antigo ganha workflows.by_task ligado em quem usa {{task.*}}', () => {
+    const plain = createWorkflow(db, { name: 'Sem task' })
+    const graph = {
+      nodes: [
+        { id: 'a', type: 'agente' as const, position: { x: 0, y: 0 }, prompt: '{{ task.nome }}' }
+      ],
+      edges: []
+    }
+    const withTask = createWorkflow(db, { name: 'Com task', graph })
+    raw.prepare('ALTER TABLE workflows DROP COLUMN by_task').run()
+    ensureWorkflowSchema(db)
+    ensureWorkflowSchema(db)
+    expect(getWorkflow(db, plain.id)?.by_task).toBe(false)
+    expect(getWorkflow(db, withTask.id)?.by_task).toBe(true)
+  })
+
   it('apagar o workflow limpa tasks.workflow_id', () => {
     const wf = createWorkflow(db, { name: 'W' })
     raw.prepare("INSERT INTO tasks (name, workflow_id) VALUES ('t', ?)").run(wf.id)
@@ -204,11 +220,18 @@ describe('workflows', () => {
       schedule_enabled: true
     })
     expect(wf.step_budget_usd).toBeNull()
-    updateWorkflow(db, wf.id, { schedule: null, schedule_enabled: false, step_budget_usd: 1.5 })
+    expect(wf.by_task).toBe(false)
+    updateWorkflow(db, wf.id, {
+      schedule: null,
+      schedule_enabled: false,
+      step_budget_usd: 1.5,
+      by_task: true
+    })
     expect(getWorkflow(db, wf.id)).toMatchObject({
       schedule: null,
       schedule_enabled: false,
-      step_budget_usd: 1.5
+      step_budget_usd: 1.5,
+      by_task: true
     })
   })
 

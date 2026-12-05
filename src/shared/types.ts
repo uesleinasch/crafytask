@@ -1089,6 +1089,7 @@ export interface Workflow {
   schedule: WorkflowSchedule | null
   schedule_enabled: boolean
   last_scheduled_at: string | null
+  by_task: boolean
   created_at: string
   updated_at: string
 }
@@ -1107,6 +1108,7 @@ export interface CreateWorkflowInput {
   step_budget_usd?: number | null
   schedule?: WorkflowSchedule | null
   schedule_enabled?: boolean
+  by_task?: boolean
 }
 
 export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {

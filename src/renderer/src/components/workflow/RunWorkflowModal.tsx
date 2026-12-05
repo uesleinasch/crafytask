@@ -18,7 +18,7 @@ import type { TaskListItem, Workflow, WorkflowRunInput, WorkflowRunSummary } fro
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { RUN_STATES } from './runStateMeta'
 import { effectiveWorkingDir } from '@shared/workingDir'
-import { acceptsTask, runFolderText, stepLimitsText, type InheritedDirs } from './workflowCentral'
+import { runFolderText, stepLimitsText, type InheritedDirs } from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -47,13 +47,13 @@ export function RunWorkflowModal({
   const [tasks, setTasks] = useState<TaskListItem[]>([])
   const [taskDir, setTaskDir] = useState<string | null>(null)
   const [inherited, setInherited] = useState<InheritedDirs | undefined>()
-  const withTask = workflow ? acceptsTask(workflow.graph) : false
+  const withTask = !!workflow && (workflow.by_task || presetTaskId != null)
 
   useEffect(() => {
     setInput('')
     setTaskId(presetTaskId)
     setAck(false)
-    if (!workflow || !acceptsTask(workflow.graph)) return
+    if (!workflow || !(workflow.by_task || presetTaskId != null)) return
     window.api
       .listActiveTasksLight()
       .then(setTasks)

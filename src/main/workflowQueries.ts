@@ -81,6 +81,7 @@ const SCHEMA = [
     schedule TEXT,
     schedule_enabled INTEGER NOT NULL DEFAULT 0,
     last_scheduled_at DATETIME,
+    by_task INTEGER NOT NULL DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
@@ -152,6 +153,12 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
   const wfColumns = db.prepare("PRAGMA table_info('workflows')").all() as { name: string }[]
   if (!wfColumns.some((c) => c.name === 'step_budget_usd')) {
     db.prepare('ALTER TABLE workflows ADD COLUMN step_budget_usd REAL').run()
+  }
+  if (!wfColumns.some((c) => c.name === 'by_task')) {
+    db.prepare('ALTER TABLE workflows ADD COLUMN by_task INTEGER NOT NULL DEFAULT 0').run()
+    const rows = db.prepare('SELECT id, graph FROM workflows').all() as WorkflowRow[]
+    const setByTask = db.prepare('UPDATE workflows SET by_task = 1 WHERE id = ?')
+    for (const row of rows) if (/\{\{\s*task\./.test(row.graph)) setByTask.run(row.id)
   }
   const runColumns = db.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
   if (!runColumns.some((c) => c.name === 'working_dir')) {
@@ -416,10 +423,11 @@ export function emptyWorkflowGraph(): WorkflowGraph {
   return { nodes: [{ id: 'inicio', type: 'inicio', position: { x: 0, y: 0 } }], edges: [] }
 }
 
-type WorkflowRow = Omit<Workflow, 'graph' | 'schedule' | 'schedule_enabled'> & {
+type WorkflowRow = Omit<Workflow, 'graph' | 'schedule' | 'schedule_enabled' | 'by_task'> & {
   graph: string
   schedule: string | null
   schedule_enabled: number
+  by_task: number
 }
 
 function toWorkflow(row: WorkflowRow): Workflow {
@@ -427,7 +435,8 @@ function toWorkflow(row: WorkflowRow): Workflow {
     ...row,
     graph: JSON.parse(row.graph),
     schedule: row.schedule ? JSON.parse(row.schedule) : null,
-    schedule_enabled: row.schedule_enabled === 1
+    schedule_enabled: row.schedule_enabled === 1,
+    by_task: row.by_task === 1
   }
 }
 
@@ -448,7 +457,7 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
       .prepare(
         `INSERT INTO workflows (team_id, project_id, name, description, graph, default_model,
            session_mode, working_dir, permission_mode, step_timeout_seconds, step_budget_usd,
-           schedule, schedule_enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           schedule, schedule_enabled, by_task) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.team_id ?? null,
@@ -463,7 +472,8 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
         input.step_timeout_seconds ?? DEFAULT_STEP_TIMEOUT_SECONDS,
         input.step_budget_usd ?? null,
         json(input.schedule ?? null) as string | null,
-        input.schedule_enabled ? 1 : 0
+        input.schedule_enabled ? 1 : 0,
+        input.by_task ? 1 : 0
       )
   )
   return getWorkflow(db, id) as Workflow
@@ -485,6 +495,7 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
     schedule: json(input.schedule),
     schedule_enabled:
       input.schedule_enabled === undefined ? undefined : input.schedule_enabled ? 1 : 0,
+    by_task: input.by_task === undefined ? undefined : input.by_task ? 1 : 0,
     last_scheduled_at: input.last_scheduled_at
   })
 }

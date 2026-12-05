@@ -223,7 +223,7 @@ em lote depois da W16, da W20 e da W22.
 | W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |
 | W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37, W.49 |
 | W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
-| W23 Agendamento (#1084)                              | Gatilho Agenda nas opções, Pausar e Retomar agenda na central                                      | W.41      |
+| W23 Agendamento (#1084)                              | Gatilho nas opções (Pela task, Agenda), Mudar gatilho no Início, Pausar e Retomar agenda na central | W.41      |
 | W26 Pasta, teto e modelo da Condição (#1087)         | Escolher pasta e Teto de gasto por passo nas opções, Modelo na Condição por IA                     | W.42–W.44 |
 | W28 Desligar membro (#1089)                          | Desligar a ligação "reporta a" e o membro do chefe; sem chefe = líder do próprio ramo              | W.45      |
 | W29 Funções do mockup que ficaram fora (#1090)       | Times: líderes "+N", delegado pelo, cadeia interrompida, clique direito; Workflows: arquivo do Claude Code, MCP, Copiar comando, pasta herdada | W.46–W.47 |

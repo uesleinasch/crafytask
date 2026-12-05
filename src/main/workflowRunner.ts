@@ -18,6 +18,7 @@ import type {
   Team,
   TeamMember,
   Workflow,
+  WorkflowGraph,
   WorkflowNode,
   WorkflowRun,
   WorkflowRunEvent,
@@ -252,18 +253,24 @@ function writeSkillPlugin(teamId: number | null): string | null {
   return dir
 }
 
+export function workflowGraphError(graph: WorkflowGraph, teamId: number | null): string | null {
+  const db = workflowDb()
+  const issue = validateWorkflowGraph(graph, {
+    teamId,
+    agentIds: wq.listAgents(db).map((a) => a.id),
+    memberIds: teamId == null ? [] : listMembers(db, teamId).map((m) => m.id)
+  }).find((i) => i.level === 'erro')
+  return issue?.message ?? null
+}
+
 function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
   const db = workflowDb()
   const workflow = wq.getWorkflow(db, run.workflow_id)
   if (!workflow) throw new Error('Workflow não encontrado.')
   const team = run.team_id != null ? (getTeam(db, run.team_id) ?? null) : null
   const members = team ? listMembers(db, team.id) : []
-  const issue = validateWorkflowGraph(run.graph_snapshot, {
-    teamId: team?.id ?? null,
-    agentIds: wq.listAgents(db).map((a) => a.id),
-    memberIds: members.map((m) => m.id)
-  }).find((i) => i.level === 'erro')
-  if (issue) throw new Error(`O workflow tem erro e não roda: ${issue.message}`)
+  const issue = workflowGraphError(run.graph_snapshot, team?.id ?? null)
+  if (issue) throw new Error(`O workflow tem erro e não roda: ${issue}`)
   if (run.graph_snapshot.nodes.some((n) => n.type === 'membro') && !isMcpRunning()) {
     throw new Error('Workflow com nó Membro precisa do servidor MCP ligado (Configurações → MCP).')
   }
