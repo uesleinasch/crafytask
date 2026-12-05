@@ -37,6 +37,13 @@ export function buildTaskListWhere(filters: TaskListFilters): {
     params.push(filters.projectId)
   }
 
+  if (filters.teamId === 'none') {
+    conditions.push('t.team_id IS NULL')
+  } else if (typeof filters.teamId === 'number') {
+    conditions.push('t.team_id = ?')
+    params.push(filters.teamId)
+  }
+
   if (typeof filters.tagId === 'number') {
     conditions.push('EXISTS (SELECT 1 FROM task_tags tt WHERE tt.task_id = t.id AND tt.tag_id = ?)')
     params.push(filters.tagId)

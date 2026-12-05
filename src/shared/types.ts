@@ -549,6 +549,7 @@ export interface TaskListFilters {
   status?: TaskStatus | 'all'
   category?: TaskCategory | 'all'
   projectId?: number | 'none' | null
+  teamId?: number | 'none' | null
   tagId?: number | null
   contextId?: number | null
   search?: string
