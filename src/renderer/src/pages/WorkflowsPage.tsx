@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  Alert,
   App,
   Button,
   Empty,
@@ -24,7 +25,9 @@ import {
   LayoutGrid,
   Play,
   Plus,
+  Lock,
   Puzzle,
+  RefreshCw,
   Search,
   Table2,
   Trash2,
@@ -38,7 +41,18 @@ import { PageContainer } from '@renderer/components/shell/PageContainer'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
 import { useProjects } from '@renderer/hooks/useProjects'
-import { useClaudeStatus, useWorkflows } from '@renderer/hooks/useWorkflows'
+import { useAgents } from '@renderer/hooks/useAgents'
+import { useSkills } from '@renderer/hooks/useSkills'
+import { useClaudeDiscovery, useClaudeStatus, useWorkflows } from '@renderer/hooks/useWorkflows'
+import { AgentTable, SkillTable } from '@renderer/components/workflow/CatalogTables'
+import {
+  NEW_ITEM,
+  catalogRows,
+  filterCatalog,
+  type CatalogKind,
+  type SourceFilter
+} from '@renderer/components/workflow/catalog'
+import { useCatalogDelete } from '@renderer/components/workflow/catalogDelete'
 import {
   ClaudeStatusAlert,
   ClaudeStatusButton
@@ -64,18 +78,8 @@ const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 const TABS: { key: WorkflowsTab; label: string; icon: LucideIcon; soon: string }[] = [
   { key: 'workflows', label: 'Workflows', icon: Waypoints, soon: '' },
-  {
-    key: 'agents',
-    label: 'Agentes',
-    icon: Bot,
-    soon: 'Os agentes do CrafyTask e os do Claude Code vão aparecer aqui.'
-  },
-  {
-    key: 'skills',
-    label: 'Skills',
-    icon: Puzzle,
-    soon: 'As skills do CrafyTask e as do Claude Code vão aparecer aqui.'
-  },
+  { key: 'agents', label: 'Agentes', icon: Bot, soon: '' },
+  { key: 'skills', label: 'Skills', icon: Puzzle, soon: '' },
   {
     key: 'runs',
     label: 'Execuções',
@@ -111,6 +115,11 @@ export function WorkflowsPage(): React.JSX.Element {
   const [projectId, setProjectId] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [runTarget, setRunTarget] = useState<Workflow | null>(null)
+  const [source, setSource] = useState<SourceFilter>('all')
+  const { agents, usage } = useAgents()
+  const skills = useSkills()
+  const discovery = useClaudeDiscovery()
+  const catalogDelete = useCatalogDelete()
 
   const now = new Date()
   const stats = useMemo(() => runStatsByWorkflow(runs, new Date()), [runs])
@@ -126,6 +135,21 @@ export function WorkflowsPage(): React.JSX.Element {
   const actives = teamRuns.filter(isActiveRun).length
   const usedProjects = projects.filter((p) => all.some((w) => w.project_id === p.id))
   const filtered = projectId !== null || search.trim() !== ''
+
+  const agentList = agents ?? []
+  const skillList = skills ?? []
+  const agentRows = filterCatalog(catalogRows(agentList, discovery.found.agents), {
+    team,
+    source: 'all',
+    search: ''
+  })
+  const skillRows = filterCatalog(catalogRows(skillList, discovery.found.skills), {
+    team,
+    source: 'all',
+    search: ''
+  })
+  const catalogFilter = { team, source, search }
+  const catalogFiltered = source !== 'all' || search.trim() !== ''
 
   const openWorkflow = (id: number): void => void navigate(`/workflows/${id}`)
   const openRun = (id: number): void => void navigate(`/workflows/runs/${id}`)
@@ -242,6 +266,8 @@ export function WorkflowsPage(): React.JSX.Element {
           </Tooltip>
         )}
         {key === 'workflows' && countTag(rows.length)}
+        {key === 'agents' && countTag(agentRows.length)}
+        {key === 'skills' && countTag(skillRows.length)}
         {key === 'runs' && countTag(runs7)}
       </span>
     )
@@ -257,8 +283,175 @@ export function WorkflowsPage(): React.JSX.Element {
     onRun: setRunTarget
   }
 
+  const searchCatalog = async (kind: CatalogKind): Promise<void> => {
+    const found = await discovery.search()
+    if (!found) {
+      message.error('Não consegui procurar no Claude Code.')
+      return
+    }
+    const n = found[kind].length
+    message.success(
+      kind === 'agents'
+        ? `${n} ${n === 1 ? 'agente do Claude Code encontrado' : 'agentes do Claude Code encontrados'}`
+        : `${n} ${n === 1 ? 'skill do Claude Code encontrada' : 'skills do Claude Code encontradas'}`
+    )
+  }
+
+  const catalogToolbar = (kind: CatalogKind): React.ReactNode => {
+    const agentsTab = kind === 'agents'
+    return (
+      <Flex gap={8} wrap="wrap" align="center" style={{ marginBottom: 12 }}>
+        <Input
+          allowClear
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={agentsTab ? 'Buscar agentes' : 'Buscar skills'}
+          aria-label={agentsTab ? 'Buscar agentes' : 'Buscar skills'}
+          prefix={<Search size={16} strokeWidth={1.75} aria-hidden />}
+          style={{ flex: '1 1 220px', maxWidth: 340 }}
+        />
+        <Segmented<SourceFilter>
+          value={source}
+          onChange={setSource}
+          aria-label="Origem"
+          options={[
+            { value: 'all', label: 'Todos' },
+            { value: 'local', label: 'CrafyTask' },
+            { value: 'claude', icon: <Lock {...ICON} />, label: 'Claude Code' }
+          ]}
+        />
+        <div style={{ flex: 1 }} />
+        <Tooltip
+          title={`Procura ${agentsTab ? 'agentes' : 'skills'} em ~/.claude e nos plugins instalados`}
+        >
+          <Button
+            icon={<RefreshCw {...ICON} />}
+            loading={discovery.searching}
+            aria-label="Procurar no Claude Code"
+            onClick={() => void searchCatalog(kind)}
+          >
+            {screens.lg ? 'Procurar no Claude Code' : null}
+          </Button>
+        </Tooltip>
+        <Button
+          type="primary"
+          icon={<Plus {...ICON} />}
+          aria-label={agentsTab ? 'Novo agente' : 'Nova skill'}
+          onClick={() => void navigate(`/workflows/${kind}/${NEW_ITEM}`)}
+        >
+          {screens.sm ? (agentsTab ? 'Novo agente' : 'Nova skill') : null}
+        </Button>
+      </Flex>
+    )
+  }
+
+  const noLocalAlert = (kind: CatalogKind): React.ReactNode => {
+    const agentsTab = kind === 'agents'
+    if ((agentsTab ? agentList : skillList).some((item) => item.source === 'local')) return null
+    return (
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 12 }}
+        message={
+          agentsTab ? 'Nenhum agente do CrafyTask ainda' : 'Nenhuma skill do CrafyTask ainda'
+        }
+        description={
+          agentsTab
+            ? 'Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias.'
+            : 'Skills instaladas no Claude Code aparecem aqui, só para leitura. Uma skill diz ao agente quando e como fazer algo.'
+        }
+        action={
+          <Button
+            size="small"
+            type="primary"
+            onClick={() => void navigate(`/workflows/${kind}/${NEW_ITEM}`)}
+          >
+            {agentsTab ? 'Novo agente' : 'Nova skill'}
+          </Button>
+        }
+      />
+    )
+  }
+
+  const catalogEmpty = (kind: CatalogKind): React.ReactNode => (
+    <Empty
+      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      style={{ padding: '32px 0' }}
+      description={
+        catalogFiltered
+          ? kind === 'agents'
+            ? 'Nenhum agente com esses filtros.'
+            : 'Nenhuma skill com esses filtros.'
+          : kind === 'agents'
+            ? 'Nenhum agente ainda.'
+            : 'Nenhuma skill ainda.'
+      }
+    >
+      {catalogFiltered && (
+        <Button
+          onClick={() => {
+            setSearch('')
+            setSource('all')
+          }}
+        >
+          Limpar filtros
+        </Button>
+      )}
+    </Empty>
+  )
+
+  const loading = (
+    <Flex justify="center" style={{ padding: 48 }}>
+      <Spin />
+    </Flex>
+  )
+
   let body: React.ReactNode
-  if (tab !== 'workflows') {
+  if (tab === 'agents') {
+    const shown = filterCatalog(agentRows, catalogFilter)
+    body = !agents ? (
+      loading
+    ) : (
+      <>
+        {catalogToolbar('agents')}
+        {noLocalAlert('agents')}
+        {shown.length ? (
+          <AgentTable
+            rows={shown}
+            agents={agentList}
+            skills={skillList}
+            usage={usage}
+            onOpen={(route) => void navigate(route)}
+            onDelete={(agent) => catalogDelete.deleteAgent(agent, usage.get(agent.id))}
+          />
+        ) : (
+          catalogEmpty('agents')
+        )}
+      </>
+    )
+  } else if (tab === 'skills') {
+    const shown = filterCatalog(skillRows, catalogFilter)
+    body = !skills ? (
+      loading
+    ) : (
+      <>
+        {catalogToolbar('skills')}
+        {noLocalAlert('skills')}
+        {shown.length ? (
+          <SkillTable
+            rows={shown}
+            skills={skillList}
+            agents={agentList}
+            onOpen={(route) => void navigate(route)}
+            onDelete={(skill) => catalogDelete.deleteSkill(skill, agentList)}
+          />
+        ) : (
+          catalogEmpty('skills')
+        )}
+      </>
+    )
+  } else if (tab !== 'workflows') {
     body = (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -267,11 +460,7 @@ export function WorkflowsPage(): React.JSX.Element {
       />
     )
   } else if (!workflows) {
-    body = (
-      <Flex justify="center" style={{ padding: 48 }}>
-        <Spin />
-      </Flex>
-    )
+    body = loading
   } else if (rows.length === 0) {
     body = (
       <Empty

@@ -50,7 +50,7 @@ a lista `isSubPage` e um botão no `TitleBar`).
 
 Tudo que importa `electron` ou `better-sqlite3` não é testável diretamente. O padrão é extrair a
 lógica para um módulo puro ao lado e testá-lo com Vitest (`environment: node`). Exemplos:
-`taskQuery.ts`, `tagQueries.ts` (recebe um `SqliteLike` injetado), `notesMarkdown.ts`
+`taskQuery.ts`, `tagQueries.ts` (recebe um `SqliteLike` injetado), `shared/notesMarkdown.ts`
 (ProseMirror ↔ Markdown), `notionBlocks.ts`, `gcalPlan.ts`, `jiraPlan.ts`, `jiraAdf.ts`,
 `backupPlan.ts`, `dueNotifications.ts`, `terminalSessions.ts`, `notebookQueries.ts` e a maior parte
 de `src/main/mcp/`.

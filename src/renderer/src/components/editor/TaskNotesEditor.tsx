@@ -16,7 +16,9 @@ export interface TaskNotesEditorHandle {
 }
 
 interface TaskNotesEditorProps {
-  owner: NotesOwner
+  owner: NotesOwner | null
+  save?: (notes: string) => Promise<void>
+  placeholder?: string
   initialContent: JSONContent
   onSaved?: (notes: string) => void
   onChange?: () => void
@@ -26,8 +28,14 @@ interface TaskNotesEditorProps {
 const DEBOUNCE_MS = 400
 
 export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditorProps>(
-  function TaskNotesEditor({ owner, initialContent, onSaved, onChange, readOnly = false }, ref) {
-    const { kind, id } = owner
+  function TaskNotesEditor(
+    { owner, save, placeholder, initialContent, onSaved, onChange, readOnly = false },
+    ref
+  ) {
+    const kind = owner?.kind
+    const id = owner?.id
+    const saveRef = useRef(save)
+    saveRef.current = save
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const pendingDocRef = useRef<Editor['state']['doc'] | null>(null)
     const onChangeRef = useRef(onChange)
@@ -38,9 +46,17 @@ export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditor
     const navigateRef = useRef(navigate)
     navigateRef.current = navigate
 
+    const writeNotes = useCallback(
+      (notes: string): Promise<void> => {
+        if (saveRef.current) return saveRef.current(notes)
+        return kind && id ? saveOwnerNotes({ kind, id }, notes) : Promise.resolve()
+      },
+      [kind, id]
+    )
+
     const editor = useEditor(
       {
-        extensions: buildExtensions({ kind, id }),
+        extensions: buildExtensions(kind && id ? { kind, id } : null, placeholder),
         content: initialContent,
         editable: !readOnly,
         editorProps: {
@@ -56,7 +72,7 @@ export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditor
             if (debounceRef.current) clearTimeout(debounceRef.current)
             pendingDocRef.current = null
             const notes = JSON.stringify(view.state.doc.toJSON())
-            saveOwnerNotes({ kind, id }, notes)
+            writeNotes(notes)
               .catch((e) => console.error('Falha ao salvar notas:', e))
               .finally(() => navigateRef.current(route))
             return true
@@ -69,7 +85,7 @@ export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditor
           debounceRef.current = setTimeout(() => {
             pendingDocRef.current = null
             const notes = JSON.stringify(editor.getJSON())
-            saveOwnerNotes({ kind, id }, notes)
+            writeNotes(notes)
               .then(() => onSavedRef.current?.(notes))
               .catch((e) => console.error('Falha ao salvar notas:', e))
           }, DEBOUNCE_MS)
@@ -81,9 +97,9 @@ export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditor
     const persist = useCallback(async (): Promise<void> => {
       if (!editor) return
       const notes = JSON.stringify(editor.getJSON())
-      await saveOwnerNotes({ kind, id }, notes)
+      await writeNotes(notes)
       onSavedRef.current?.(notes)
-    }, [editor, kind, id])
+    }, [editor, writeNotes])
 
     useImperativeHandle(
       ref,
@@ -107,11 +123,11 @@ export const TaskNotesEditor = forwardRef<TaskNotesEditorHandle, TaskNotesEditor
         pendingDocRef.current = null
         if (!doc) return
         const notes = JSON.stringify(doc.toJSON())
-        saveOwnerNotes({ kind, id }, notes)
+        writeNotes(notes)
           .then(() => onSavedRef.current?.(notes))
           .catch((e) => console.error('Falha ao salvar notas:', e))
       }
-    }, [kind, id])
+    }, [writeNotes])
 
     useEffect(() => {
       if (editor && editor.isEditable === readOnly) editor.setEditable(!readOnly, false)

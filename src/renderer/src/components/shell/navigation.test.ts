@@ -44,6 +44,8 @@ describe('navegação', () => {
     expect(screenTitle('/task/1')).toBe('Tarefa')
     expect(screenTitle('/review')).toBe('Revisão semanal')
     expect(screenTitle('/tags')).toBe('Contextos e tags')
+    expect(screenTitle('/workflows/agents/3')).toBe('Agente')
+    expect(screenTitle('/workflows/skills/claude')).toBe('Skill')
     expect(screenTitle('/contexts')).toBe('Contextos e tags')
     expect(screenTitle('/archived')).toBe('Arquivo')
     expect(screenTitle('/workflows')).toBe('Workflows')

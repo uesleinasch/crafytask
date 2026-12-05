@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import type {
   Agent,
   AgentMemberUsage,
+  AgentUsage,
   AgentSkill,
   CreateAgentInput,
   CreateAgentSkillInput,
@@ -271,6 +272,38 @@ export function agentMembers(db: SqliteLike, agentId: number): AgentMemberUsage[
        ORDER BY t.name, m.role, m.id`
     )
     .all(agentId) as AgentMemberUsage[]
+}
+
+export function listAgentUsage(db: SqliteLike): AgentUsage[] {
+  const byAgent = new Map<number, AgentUsage>()
+  const entry = (agentId: number): AgentUsage => {
+    let usage = byAgent.get(agentId)
+    if (!usage) {
+      usage = { agent_id: agentId, workflows: [], members: [] }
+      byAgent.set(agentId, usage)
+    }
+    return usage
+  }
+  const workflows = db
+    .prepare(
+      `SELECT DISTINCT json_extract(n.value, '$.agent_id') AS agent_id, w.id AS workflow_id,
+              w.name AS workflow_name
+       FROM workflows w, json_each(w.graph, '$.nodes') n
+       WHERE json_extract(n.value, '$.agent_id') IS NOT NULL
+       ORDER BY w.name, w.id`
+    )
+    .all() as { agent_id: number; workflow_id: number; workflow_name: string }[]
+  for (const { agent_id, ...workflow } of workflows) entry(agent_id).workflows.push(workflow)
+  const members = db
+    .prepare(
+      `SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
+       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
+       WHERE m.agent_id IS NOT NULL
+       ORDER BY t.name, m.role, m.id`
+    )
+    .all() as (AgentMemberUsage & { agent_id: number })[]
+  for (const { agent_id, ...member } of members) entry(agent_id).members.push(member)
+  return [...byAgent.values()]
 }
 
 export function deleteAgent(db: SqliteLike, id: number): void {

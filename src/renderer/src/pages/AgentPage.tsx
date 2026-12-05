@@ -1,0 +1,512 @@
+import { useRef, useState } from 'react'
+import { Alert, App, AutoComplete, Button, Dropdown, Flex, Select, Tooltip, Typography } from 'antd'
+import {
+  Bot,
+  CopyPlus,
+  Ellipsis,
+  FolderOpen,
+  Lock,
+  Plus,
+  Puzzle,
+  SlidersHorizontal,
+  Trash2,
+  UserRound,
+  UsersRound,
+  Waypoints,
+  X
+} from 'lucide-react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import type { Agent, AgentSkill, AgentUsage, ClaudeItem } from '@shared/types'
+import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { Field, Section } from '@renderer/components/shell/SectionHeader'
+import { useAgents } from '@renderer/hooks/useAgents'
+import { useSkills } from '@renderer/hooks/useSkills'
+import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
+import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
+import {
+  CLAUDE_ITEM,
+  NEW_ITEM,
+  catalogRoute,
+  catalogRows,
+  catalogTabRoute
+} from '@renderer/components/workflow/catalog'
+import { useCatalogDelete } from '@renderer/components/workflow/catalogDelete'
+import {
+  CatalogHeader,
+  CatalogLayout,
+  CatalogMissing,
+  CatalogWorkspace,
+  ClaudeFileNote,
+  MarkdownEditor,
+  SaveIndicator,
+  UsageLink
+} from '@renderer/components/workflow/CatalogEditor'
+import { useSaveState } from '@renderer/components/workflow/useSaveState'
+import type { TaskNotesEditorHandle } from '@renderer/components/editor/TaskNotesEditor'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
+
+const getAgent = (id: number): Promise<Agent> => window.api.getAgent(id)
+
+const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+
+const MODEL_OPTIONS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
+const TOOL_OPTIONS = [
+  'Read',
+  'Grep',
+  'Glob',
+  'Edit',
+  'Write',
+  'Bash',
+  'Bash(git diff:*)',
+  'WebFetch',
+  'WebSearch',
+  'mcp__crafytask'
+].map((value) => ({ value, label: value }))
+const NEW_AGENT_TOOLS = ['Read', 'Grep', 'mcp__crafytask']
+const CLAUDE_SKILL = 'claude:'
+
+type AgentDraft = Pick<
+  Agent,
+  'name' | 'description' | 'instructions' | 'model' | 'allowed_tools' | 'source' | 'skill_ids'
+> & { id: number | null }
+
+const draftFromClaude = (item: ClaudeItem): AgentDraft => ({
+  id: null,
+  name: item.name,
+  description: item.description,
+  instructions: '',
+  model: item.model,
+  allowed_tools: [],
+  source: 'claude',
+  skill_ids: []
+})
+
+const NEW_DRAFT: AgentDraft = {
+  id: null,
+  name: '',
+  description: '',
+  instructions: '',
+  model: null,
+  allowed_tools: NEW_AGENT_TOOLS,
+  source: 'local',
+  skill_ids: []
+}
+
+export function AgentPage(): React.JSX.Element {
+  const { id: param } = useParams()
+  const [params] = useSearchParams()
+  const { agents, usage } = useAgents()
+  const skills = useSkills()
+  const discovery = useClaudeDiscovery()
+
+  const numericId = param && /^\d+$/.test(param) ? Number(param) : null
+  const byId = useCatalogItem(numericId, getAgent)
+
+  let draft: AgentDraft | undefined
+  let path: string | null = null
+  if (param === NEW_ITEM) draft = NEW_DRAFT
+  else if (param === CLAUDE_ITEM) {
+    const name = params.get('name') ?? ''
+    const found = discovery.found.agents.find((item) => item.name === name)
+    path = found?.path ?? null
+    draft =
+      agents?.find((a) => a.source === 'claude' && a.external_name === name) ??
+      (found ? draftFromClaude(found) : undefined)
+  } else {
+    draft = byId ?? undefined
+    if (byId?.source === 'claude') {
+      path = discovery.found.agents.find((item) => item.name === byId.external_name)?.path ?? null
+    }
+  }
+
+  const loading =
+    !agents ||
+    !skills ||
+    (numericId !== null && byId === undefined) ||
+    (param === CLAUDE_ITEM && discovery.searching)
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <PageContainer>
+        {draft && agents && skills ? (
+          <AgentEditor
+            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}`}
+            agent={draft}
+            isNew={param === NEW_ITEM}
+            path={path}
+            agents={agents}
+            skills={skills}
+            foundSkills={discovery.found.skills}
+            usage={draft.id === null ? undefined : usage.get(draft.id)}
+          />
+        ) : (
+          <CatalogMissing kind="agents" loading={loading} />
+        )}
+      </PageContainer>
+    </div>
+  )
+}
+
+interface AgentEditorProps {
+  agent: AgentDraft
+  isNew: boolean
+  path: string | null
+  agents: Agent[]
+  skills: AgentSkill[]
+  foundSkills: ClaudeItem[]
+  usage: AgentUsage | undefined
+}
+
+function AgentEditor({
+  agent,
+  isNew,
+  path,
+  agents,
+  skills,
+  foundSkills,
+  usage
+}: AgentEditorProps): React.JSX.Element {
+  const { message } = App.useApp()
+  const navigate = useNavigate()
+  const save = useSaveState()
+  const catalogDelete = useCatalogDelete()
+  const readOnly = agent.source === 'claude'
+  const [name, setName] = useState(agent.name)
+  const [description, setDescription] = useState(agent.description)
+  const [model, setModel] = useState(agent.model ?? '')
+  const [tools, setTools] = useState(agent.allowed_tools)
+  const [skillIds, setSkillIds] = useState(agent.skill_ids)
+  const editorRef = useRef<TaskNotesEditorHandle>(null)
+  const instructions = useRef(agent.instructions)
+  const [creating, setCreating] = useState(false)
+
+  const persist = (patch: Partial<Omit<Agent, 'id'>>): void => {
+    if (isNew || agent.id === null || readOnly) return
+    void save.track(window.api.updateAgent(agent.id, patch))
+  }
+
+  const commitName = (): void => {
+    const next = name.trim()
+    if (isNew) return
+    if (!next) setName(agent.name)
+    else if (next !== agent.name) persist({ name: next })
+  }
+
+  const commitModel = (value: string): void => {
+    const next = value.trim() || null
+    if (next !== agent.model) persist({ model: next })
+  }
+
+  const changeSkills = (next: number[]): void => {
+    setSkillIds(next)
+    persist({ skill_ids: next })
+  }
+
+  const linkSkill = async (value: string): Promise<void> => {
+    if (!value.startsWith(CLAUDE_SKILL)) {
+      changeSkills([...skillIds, Number(value)])
+      return
+    }
+    const external = value.slice(CLAUDE_SKILL.length)
+    const found = foundSkills.find((item) => item.name === external)
+    try {
+      const created = await window.api.createSkill({
+        name: external,
+        description: found?.description ?? '',
+        source: 'claude',
+        external_name: external
+      })
+      changeSkills([...skillIds, created.id])
+    } catch (error) {
+      message.error(`Não consegui vincular a skill: ${errorMessage(error)}`)
+    }
+  }
+
+  const create = async (): Promise<void> => {
+    setCreating(true)
+    try {
+      await editorRef.current?.flushSave()
+      await window.api.createAgent({
+        name: name.trim(),
+        description,
+        model: model.trim() || null,
+        allowed_tools: tools,
+        skill_ids: skillIds,
+        instructions: instructions.current
+      })
+      message.success(`Agente criado: ${name.trim()}`)
+      void navigate(catalogTabRoute('agents'))
+    } catch (error) {
+      message.error(`Não consegui criar o agente: ${errorMessage(error)}`)
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  const stored = agent.id === null ? undefined : agents.find((a) => a.id === agent.id)
+
+  const duplicate = async (): Promise<void> => {
+    if (!stored) return
+    try {
+      const copy = await window.api.createAgent({
+        name: `${stored.name} (cópia)`,
+        description: stored.description,
+        instructions: stored.instructions,
+        model: stored.model,
+        allowed_tools: stored.allowed_tools,
+        skill_ids: stored.skill_ids,
+        team_id: stored.team_id
+      })
+      message.success(`Cópia criada: ${copy.name}`)
+    } catch (error) {
+      message.error(`Não consegui duplicar: ${errorMessage(error)}`)
+    }
+  }
+
+  const actions = isNew ? (
+    <Button
+      type="primary"
+      icon={<Plus {...ICON} />}
+      disabled={!name.trim()}
+      loading={creating}
+      onClick={() => void create()}
+    >
+      Criar agente
+    </Button>
+  ) : readOnly ? null : (
+    <>
+      <SaveIndicator state={save.state} />
+      <Dropdown
+        trigger={['click']}
+        placement="bottomRight"
+        menu={{
+          items: [
+            { key: 'dup', icon: <CopyPlus {...ICON} />, label: 'Duplicar' },
+            { type: 'divider' },
+            { key: 'del', icon: <Trash2 {...ICON} />, label: 'Excluir…', danger: true }
+          ],
+          onClick: ({ key }) => {
+            if (key === 'dup') void duplicate()
+            if (key === 'del' && stored)
+              catalogDelete.deleteAgent(stored, usage, () => navigate(catalogTabRoute('agents')))
+          }
+        }}
+      >
+        <Button aria-label="Mais ações" icon={<Ellipsis size={16} strokeWidth={1.75} />} />
+      </Dropdown>
+    </>
+  )
+
+  const skillById = new Map(skills.map((s) => [s.id, s]))
+  const storedClaude = new Set(
+    skills.flatMap((s) => (s.source === 'claude' ? [s.external_name] : []))
+  )
+  const skillOptions = [
+    ...skills
+      .filter((s) => !skillIds.includes(s.id))
+      .map((s) => ({ value: String(s.id), label: s.name })),
+    ...foundSkills
+      .filter((item) => !storedClaude.has(item.name))
+      .map((item) => ({ value: `${CLAUDE_SKILL}${item.name}`, label: item.name }))
+  ]
+  const skillRows = catalogRows(
+    skillIds.flatMap((id) => skillById.get(id) ?? []),
+    []
+  )
+  const workflows = usage?.workflows ?? []
+  const members = usage?.members ?? []
+
+  const inspector = (
+    <Flex vertical gap={20}>
+      <Section icon={SlidersHorizontal} title="Configuração">
+        <Field label="Modelo">
+          <AutoComplete
+            value={model}
+            disabled={readOnly}
+            allowClear
+            options={MODEL_OPTIONS}
+            placeholder="Herdar do workflow"
+            aria-label="Modelo"
+            onChange={(value?: string) => setModel(value ?? '')}
+            onSelect={(value?: string) => commitModel(value ?? '')}
+            onClear={() => commitModel('')}
+            onBlur={() => commitModel(model)}
+            style={{ width: '100%' }}
+          />
+        </Field>
+        <Field label="Ferramentas" align="start">
+          <Select
+            mode="tags"
+            value={tools}
+            disabled={readOnly}
+            options={TOOL_OPTIONS}
+            placeholder={readOnly ? 'As do arquivo' : 'Nenhuma'}
+            aria-label="Ferramentas"
+            maxTagTextLength={24}
+            onChange={(next: string[]) => {
+              setTools(next)
+              persist({ allowed_tools: next })
+            }}
+            style={{ width: '100%' }}
+          />
+        </Field>
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          Com permissão restrita, o agente só usa estas ferramentas. mcp__crafytask libera as tools
+          do CrafyTask (tasks, notas, cadernos).
+        </Typography.Text>
+      </Section>
+      <Section icon={Puzzle} title="Skills vinculadas" extra={skillIds.length}>
+        {skillRows.map((row) => (
+          <UsageLink
+            key={row.key}
+            icon={Puzzle}
+            label={row.name}
+            href={catalogRoute('skills', row)}
+            extra={
+              <>
+                {row.source === 'claude' && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12, flex: 'none' }}>
+                    Claude Code
+                  </Typography.Text>
+                )}
+                {!readOnly && (
+                  <Tooltip title="Desvincular">
+                    <Button
+                      size="small"
+                      type="text"
+                      aria-label={`Desvincular ${row.name}`}
+                      icon={<X {...ICON} />}
+                      onClick={() => changeSkills(skillIds.filter((id) => id !== row.id))}
+                    />
+                  </Tooltip>
+                )}
+              </>
+            }
+          />
+        ))}
+        {!skillIds.length && (
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            {readOnly ? 'As skills deste agente ficam no arquivo.' : 'Nenhuma skill vinculada.'}
+          </Typography.Text>
+        )}
+        {!readOnly && (
+          <Select<string>
+            showSearch
+            optionFilterProp="label"
+            placeholder="Vincular skill…"
+            value={null}
+            options={skillOptions}
+            notFoundContent="Nenhuma skill para vincular"
+            onChange={(value) => void linkSkill(value)}
+            aria-label="Vincular skill"
+            style={{ width: '100%' }}
+          />
+        )}
+      </Section>
+      <Section icon={Waypoints} title="Usado em" extra={workflows.length}>
+        {workflows.length ? (
+          workflows.map((w) => (
+            <UsageLink
+              key={w.workflow_id}
+              icon={Waypoints}
+              label={w.workflow_name}
+              href={`/workflows/${w.workflow_id}`}
+            />
+          ))
+        ) : (
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            Nenhum workflow usa este agente.
+          </Typography.Text>
+        )}
+      </Section>
+      <Section icon={UsersRound} title="Usado pelos membros" extra={members.length}>
+        {members.length ? (
+          members.map((m) => (
+            <UsageLink key={m.member_id} icon={UserRound} label={`${m.role} · ${m.team_name}`} />
+          ))
+        ) : (
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            Nenhum cargo usa este agente. No organograma de um time, arraste o agente para criar um
+            membro.
+          </Typography.Text>
+        )}
+      </Section>
+      {readOnly && path && (
+        <Section icon={FolderOpen} title="Arquivo">
+          <Typography.Text
+            copyable={{ text: path, tooltips: ['Copiar caminho', 'Copiado'] }}
+            style={{ fontSize: 12, wordBreak: 'break-all' }}
+            code
+          >
+            {path}
+          </Typography.Text>
+        </Section>
+      )}
+    </Flex>
+  )
+
+  return (
+    <CatalogLayout
+      alert={
+        readOnly && (
+          <Alert
+            type="info"
+            showIcon
+            icon={<Lock size={16} strokeWidth={1.75} aria-hidden />}
+            style={{ marginBottom: 12 }}
+            message="Agente do Claude Code · só leitura"
+            description={`Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`}
+          />
+        )
+      }
+      header={
+        <CatalogHeader
+          kind="agents"
+          icon={Bot}
+          source={agent.source}
+          name={name}
+          description={description}
+          namePlaceholder="Nome do agente"
+          nameLabel="Nome do agente"
+          descriptionPlaceholder="Quando usar este agente. O Claude Code lê isto."
+          descriptionLabel="Descrição"
+          readOnly={readOnly}
+          autoFocus={isNew}
+          onName={setName}
+          onDescription={setDescription}
+          onNameCommit={commitName}
+          onDescriptionCommit={() => {
+            if (description !== agent.description) persist({ description })
+          }}
+          actions={actions}
+        />
+      }
+      workspace={
+        <CatalogWorkspace
+          title="Instruções"
+          hint="Markdown · viram o system prompt do agente"
+          readOnly={readOnly}
+        >
+          {readOnly ? (
+            <ClaudeFileNote />
+          ) : (
+            <MarkdownEditor
+              editorRef={editorRef}
+              markdown={agent.instructions}
+              placeholder="Escreva as instruções: o papel do agente, como trabalhar e como responder. Digite / para ver os blocos."
+              onChange={() => {
+                if (!isNew) save.markDirty()
+              }}
+              onSave={async (markdown) => {
+                instructions.current = markdown
+                if (!isNew && agent.id !== null)
+                  await save.track(window.api.updateAgent(agent.id, { instructions: markdown }))
+              }}
+            />
+          )}
+        </CatalogWorkspace>
+      }
+      inspector={inspector}
+    />
+  )
+}

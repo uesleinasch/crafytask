@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { BrowserWindow } from 'electron'
 import type {
   Agent,
+  AgentUsage,
   AgentSkill,
   ClaudeDiscovery,
   ClaudeStatus,
@@ -74,6 +75,8 @@ export function updateAgent(id: unknown, input: unknown): Agent {
   refreshWorkflows()
   return getAgent(agent.id)
 }
+
+export const listAgentUsage = (): AgentUsage[] => wq.listAgentUsage(workflowDb())
 
 export function deleteAgent(id: unknown): void {
   wq.deleteAgent(workflowDb(), getAgent(id).id)
