@@ -277,6 +277,7 @@ interface DetailProps {
   members: TeamMember[]
   agents: Agent[]
   team: Team | null
+  stepBudgetUsd: number | null
   paused: boolean
   tab: string
   onTab: (tab: string) => void
@@ -290,6 +291,7 @@ export function RunStepDetail({
   members,
   agents,
   team,
+  stepBudgetUsd,
   paused,
   tab,
   onTab,
@@ -310,6 +312,10 @@ export function RunStepDetail({
   const noClaude = byRule || step.node_type === 'inicio' || step.node_type === 'fim'
   const running = step.status === 'rodando'
   const title = stepTitle(step, graph, members)
+  const caps = [
+    stepBudgetUsd ? `${formatUsd(stepBudgetUsd)} por passo` : null,
+    team && team.run_budget_usd > 0 ? `${formatUsd(team.run_budget_usd)} por execução` : null
+  ].filter(Boolean)
   const sid = step.claude_session_id
   const sessionText = !step.session_mode
     ? null
@@ -457,10 +463,10 @@ export function RunStepDetail({
         {!noClaude && !refused && (
           <Field label="Custo">
             <span className="ct-wf-mono">{step.cost_usd ? formatUsd(step.cost_usd) : '—'}</span>
-            {team && team.run_budget_usd > 0 && (
+            {caps.length > 0 && (
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                 {' '}
-                · teto de {formatUsd(team.run_budget_usd)} por execução
+                · teto de {caps.join(' e ')}
               </Typography.Text>
             )}
           </Field>

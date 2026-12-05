@@ -161,6 +161,7 @@ interface API {
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
   getWorkflowEditorContext: () => Promise<WorkflowEditorContext>
+  pickWorkflowDirectory: (current: string | null) => Promise<string | null>
   createWorkflow: (input: CreateWorkflowInput) => Promise<Workflow>
   updateWorkflow: (id: number, input: UpdateWorkflowInput) => Promise<Workflow>
   deleteWorkflow: (id: number) => Promise<void>

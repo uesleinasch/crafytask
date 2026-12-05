@@ -56,7 +56,7 @@ import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { catalogRoute } from './catalog'
 import { NODE_ICONS } from './workflowIcons'
-import { formatUsd, workflowTriggers } from './workflowCentral'
+import { formatUsd, stepLimitsText, workflowTriggers } from './workflowCentral'
 import type { WfView } from './WfNode'
 import {
   CONDITION_RULES,
@@ -195,10 +195,13 @@ function Summary({
                 .map((t) => t.text)
                 .join(' · ')}
             </Field>
-            <Field label="Tempo">
-              <span className="ct-wf-mono">
-                {Math.round(wf.step_timeout_seconds / 60)} min por passo
-              </span>
+            <Field label="Limites">
+              <Typography.Text
+                ellipsis={{ tooltip: stepLimitsText(wf, ' · ') }}
+                className="ct-wf-mono"
+              >
+                {stepLimitsText(wf, ' · ')}
+              </Typography.Text>
             </Field>
             <Button
               icon={<Settings2 {...ICON} />}
@@ -775,18 +778,30 @@ function NodeForm({ node, view, set, select, open }: NodeFormProps): React.JSX.E
             )}
           </>
         ) : (
-          <F
-            label="Critério"
-            extra="A IA lê a saída do passo anterior e escolhe Sim ou Não. É uma chamada curta."
-          >
-            <Input.TextArea
-              autoSize={{ minRows: 2, maxRows: 6 }}
-              value={c.criterion}
-              status={c.criterion.trim() ? undefined : 'error'}
-              placeholder="Ex.: O revisor aprovou o diff sem pedir mudanças?"
-              onChange={(e) => set({ condition: { type: 'ia', criterion: e.target.value } })}
-            />
-          </F>
+          <>
+            <F
+              label="Critério"
+              extra="A IA lê a saída do passo anterior e escolhe Sim ou Não. É uma chamada curta."
+            >
+              <Input.TextArea
+                autoSize={{ minRows: 2, maxRows: 6 }}
+                value={c.criterion}
+                status={c.criterion.trim() ? undefined : 'error'}
+                placeholder="Ex.: O revisor aprovou o diff sem pedir mudanças?"
+                onChange={(e) => set({ condition: { type: 'ia', criterion: e.target.value } })}
+              />
+            </F>
+            <F label="Modelo" extra="Vazio usa haiku, o mais barato.">
+              <AutoComplete
+                value={node.model ?? ''}
+                allowClear
+                options={MODELS}
+                placeholder="haiku"
+                onChange={(v: string) => set({ model: v?.trim() ? v : null })}
+                style={{ width: '100%' }}
+              />
+            </F>
+          </>
         )}
         <F label="Saídas">
           <Flex vertical gap={8}>

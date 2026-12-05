@@ -11,6 +11,8 @@ import {
   Popover,
   Button,
   Select,
+  Space,
+  Tooltip,
   Typography,
   theme
 } from 'antd'
@@ -18,6 +20,7 @@ import {
   CircleCheck,
   CircleX,
   Cpu,
+  FolderOpen,
   MessagesSquare,
   Shield,
   ShieldAlert,
@@ -47,6 +50,7 @@ export type WorkflowPatch = Partial<
     | 'session_mode'
     | 'permission_mode'
     | 'step_timeout_seconds'
+    | 'step_budget_usd'
   >
 >
 
@@ -126,7 +130,7 @@ export function WfOptions({
   projects: Project[]
   onChange: (patch: WorkflowPatch) => void
 }): React.JSX.Element {
-  const { modal } = App.useApp()
+  const { modal, message } = App.useApp()
   const { token } = theme.useToken()
   const team = teams.find((t) => t.id === wf.team_id)
   const project = projects.find((p) => p.id === wf.project_id)
@@ -209,14 +213,29 @@ export function WfOptions({
                 label="Pasta de trabalho"
                 extra="Vazio herda do projeto, depois do time. Rodando pela task, vale a pasta da task."
               >
-                <Input
-                  className="ct-wf-mono"
-                  value={wf.working_dir ?? ''}
-                  placeholder={inheritedDir}
-                  onChange={(e) =>
-                    onChange({ working_dir: e.target.value.trim() ? e.target.value : null })
-                  }
-                />
+                <Space.Compact style={{ width: '100%' }}>
+                  <Input
+                    className="ct-wf-mono"
+                    value={wf.working_dir ?? ''}
+                    placeholder={inheritedDir}
+                    title={wf.working_dir ?? inheritedDir}
+                    onChange={(e) =>
+                      onChange({ working_dir: e.target.value.trim() ? e.target.value : null })
+                    }
+                  />
+                  <Tooltip title="Escolher pasta">
+                    <Button
+                      aria-label="Escolher pasta"
+                      icon={<FolderOpen {...ICON} />}
+                      onClick={() =>
+                        void window.api
+                          .pickWorkflowDirectory(wf.working_dir ?? null)
+                          .then((dir) => dir && onChange({ working_dir: dir }))
+                          .catch(() => message.error('Não consegui abrir o seletor de pasta.'))
+                      }
+                    />
+                  </Tooltip>
+                </Space.Compact>
               </F>
             </div>
           </Section>
@@ -257,18 +276,37 @@ export function WfOptions({
                   />
                 </Flex>
               </F>
-              <F label="Tempo limite por passo">
-                <InputNumber
-                  min={1}
-                  max={240}
-                  value={Math.round(wf.step_timeout_seconds / 60)}
-                  suffix="min"
-                  style={{ width: 150 }}
-                  onChange={(v) =>
-                    onChange({ step_timeout_seconds: Math.max(1, Number(v) || 30) * 60 })
-                  }
-                />
-              </F>
+              <Flex gap={12} wrap="wrap">
+                <F label="Tempo limite por passo">
+                  <InputNumber
+                    min={1}
+                    max={240}
+                    value={Math.round(wf.step_timeout_seconds / 60)}
+                    suffix="min"
+                    style={{ width: 150 }}
+                    onChange={(v) =>
+                      onChange({ step_timeout_seconds: Math.max(1, Number(v) || 30) * 60 })
+                    }
+                  />
+                </F>
+                <F
+                  label="Teto de gasto por passo"
+                  extra="--max-budget-usd: o passo para ao chegar no teto. Vazio, sem teto por passo."
+                >
+                  <InputNumber
+                    min={0.1}
+                    max={50}
+                    step={0.5}
+                    precision={2}
+                    decimalSeparator=","
+                    value={wf.step_budget_usd}
+                    placeholder="Sem teto"
+                    prefix="US$"
+                    style={{ width: 160 }}
+                    onChange={(v) => onChange({ step_budget_usd: v == null ? null : Number(v) })}
+                  />
+                </F>
+              </Flex>
             </div>
           </Section>
           <Section icon={Shield} title="Permissões">

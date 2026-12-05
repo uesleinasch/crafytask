@@ -213,6 +213,18 @@ describe('driveRun', () => {
     expect(end).toMatchObject({ status: 'ok', output: 'feito', costUsd: 0.03 })
   })
 
+  it('Condição por IA usa o modelo do nó quando ele define um', async () => {
+    const g: WorkflowGraph = {
+      ...REVIEW_LOOP,
+      nodes: REVIEW_LOOP.nodes.map((n) =>
+        n.id === 'cond' ? { ...n, model: 'sonnet', condition: { type: 'ia', criterion: 'ok?' } } : n
+      )
+    }
+    const h = harness((req) => ok(req.kind === 'condicao' ? 'sim' : 'feito'))
+    await driveRun(startRun(g), h.opts)
+    expect(h.calls.find((c) => c.kind === 'condicao')?.node.model).toBe('sonnet')
+  })
+
   it('passo que falha seguido de Condição "falhou" segue pelo ramo de erro', async () => {
     const g: WorkflowGraph = {
       nodes: [

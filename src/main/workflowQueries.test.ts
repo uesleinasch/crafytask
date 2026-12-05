@@ -185,8 +185,13 @@ describe('workflows', () => {
       schedule: { type: 'diario', time: '06:00' },
       schedule_enabled: true
     })
-    updateWorkflow(db, wf.id, { schedule: null, schedule_enabled: false })
-    expect(getWorkflow(db, wf.id)).toMatchObject({ schedule: null, schedule_enabled: false })
+    expect(wf.step_budget_usd).toBeNull()
+    updateWorkflow(db, wf.id, { schedule: null, schedule_enabled: false, step_budget_usd: 1.5 })
+    expect(getWorkflow(db, wf.id)).toMatchObject({
+      schedule: null,
+      schedule_enabled: false,
+      step_budget_usd: 1.5
+    })
   })
 
   it('recusa apagar com run ativa e devolve as runs apagadas', () => {

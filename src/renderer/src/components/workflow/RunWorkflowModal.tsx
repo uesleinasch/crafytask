@@ -17,7 +17,8 @@ import { Play, ShieldAlert, ShieldCheck } from 'lucide-react'
 import type { TaskListItem, Workflow, WorkflowRunInput, WorkflowRunSummary } from '@shared/types'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import { RUN_STATES } from './runStateMeta'
-import { acceptsTask } from './workflowCentral'
+import { effectiveWorkingDir } from '@shared/workingDir'
+import { acceptsTask, runFolderText, stepLimitsText } from './workflowCentral'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -42,6 +43,7 @@ export function RunWorkflowModal({
   const [ack, setAck] = useState(false)
   const [running, setRunning] = useState(false)
   const [tasks, setTasks] = useState<TaskListItem[]>([])
+  const [taskDir, setTaskDir] = useState<string | null>(null)
   const withTask = workflow ? acceptsTask(workflow.graph) : false
 
   useEffect(() => {
@@ -54,6 +56,21 @@ export function RunWorkflowModal({
       .then(setTasks)
       .catch((error) => console.error('Falha ao carregar as tasks:', error))
   }, [workflow])
+
+  useEffect(() => {
+    setTaskDir(null)
+    if (taskId == null) return
+    let alive = true
+    window.api
+      .getTask(taskId)
+      .then((task) => {
+        if (alive) setTaskDir(task ? effectiveWorkingDir(task).dir : null)
+      })
+      .catch((error) => console.error('Falha ao carregar a task:', error))
+    return () => {
+      alive = false
+    }
+  }, [taskId])
 
   const total = workflow?.permission_mode === 'total'
   const ok = !!workflow && !blocked && (!total || ack) && !running
@@ -69,11 +86,7 @@ export function RunWorkflowModal({
     }
   }
 
-  const folder = workflow?.working_dir
-    ? workflow.working_dir
-    : workflow?.team_id != null
-      ? 'a do time'
-      : '~ · padrão'
+  const folder = workflow ? runFolderText(workflow, taskDir) : ''
 
   return (
     <Modal
@@ -193,9 +206,12 @@ export function RunWorkflowModal({
                 key: 'limits',
                 label: 'Limites',
                 children: (
-                  <span style={mono}>
-                    {Math.round(workflow.step_timeout_seconds / 60)} min por passo
-                  </span>
+                  <Typography.Text
+                    ellipsis={{ tooltip: stepLimitsText(workflow) }}
+                    style={{ ...mono, display: 'block' }}
+                  >
+                    {stepLimitsText(workflow)}
+                  </Typography.Text>
                 )
               }
             ]}

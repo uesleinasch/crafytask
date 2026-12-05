@@ -158,12 +158,20 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ligação, o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com
   variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
   (abre a tela dele), chefe, quem está abaixo e os limites de delegação do time; Condição por regra
-  ou por IA, com as saídas; Fim ok ou falhou) e Apagar nó. O Início não é apagado.
+  ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
+  falhou) e Apagar nó. O Início não é apagado. O resumo mostra em Limites o teto por passo (quando
+  há) e o tempo limite.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time; contador no botão,
   lista no popover e clique leva ao nó. Erro impede rodar, aviso não.
-- **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta), Execução
-  (modelo, sessão única ou nova por passo, tempo limite por passo) e Permissões (Restrita ou Acesso
-  total, que pede confirmação). Os times e membros vêm de `workflow:editorContext`.
+- **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta com
+  "Escolher pasta", que abre o seletor do sistema por `workflow:pickDirectory` e só preenche o
+  campo), Execução (modelo, sessão única ou nova por passo, tempo limite e teto de gasto por passo,
+  `workflows.step_budget_usd`; vazio, sem teto por passo) e Permissões (Restrita ou Acesso total,
+  que pede confirmação). Os times e membros vêm de `workflow:editorContext`.
+- **Pasta da run**: a da task (ou do projeto dela), depois a do workflow, a do projeto do
+  workflow, a do time e por fim a pasta pessoal (`runWorkingDir` em `workflowRunPlan.ts`). O modal
+  Rodar mostra a que vale. O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
+  que sobra do teto do time.
 - **Atalhos**: `Delete`/`Backspace` apaga a seleção (o Início fica), `Ctrl+Z` desfaz,
   `Ctrl+Shift+Z` (ou `Ctrl+Y`) refaz, `Ctrl+C` copia, `Ctrl+V` cola, `Ctrl+D` duplica, `Ctrl+A`
   seleciona tudo, `Ctrl+S` salva, `Ctrl+Enter` roda, `Shift+1` ajusta à tela e `Esc` limpa a
@@ -176,8 +184,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 
 Ainda não: linhas-guia de alinhamento e o botão "+" na saída do nó (fora do plano); "Abrir no
 organograma" no menu do nó Membro (W18); "Mudar gatilho" no menu do Início e a seção Gatilho das
-opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
-campo); o modelo da Condição por IA (o tipo não guarda modelo).
+opções (W23).
 
 ## Execução (`pages/WorkflowRunPage.tsx`)
 
@@ -219,8 +226,7 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
 
 Ainda não: o botão Configurar no aviso de teto e o nome do time como link para a tela do time
-(chegam com a tela de Times, W17); o teto de gasto por passo do protótipo (o workflow não tem esse
-campo). "Copiar comando" no aviso de falha só aparece quando o erro é de login.
+(chegam com a tela de Times, W17). "Copiar comando" no aviso de falha só aparece quando o erro é de login.
 
 ## Sidebar
 

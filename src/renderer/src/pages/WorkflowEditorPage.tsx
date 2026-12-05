@@ -119,6 +119,7 @@ const toInput = (w: Workflow): WorkflowPatch & { graph: WorkflowGraph } => ({
   session_mode: w.session_mode,
   permission_mode: w.permission_mode,
   step_timeout_seconds: w.step_timeout_seconds,
+  step_budget_usd: w.step_budget_usd,
   graph: w.graph
 })
 

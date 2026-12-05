@@ -75,6 +75,7 @@ export const CREATE_WORKFLOW = z.object({
     .min(30)
     .max(24 * 60 * 60)
     .optional(),
+  step_budget_usd: z.number().positive().max(1000).nullable().optional(),
   schedule: schedule.optional(),
   schedule_enabled: z.boolean().optional()
 })

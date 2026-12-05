@@ -115,6 +115,24 @@ export function filterWorkflows(
 
 export const formatUsd = (value: number): string => `US$ ${value.toFixed(2).replace('.', ',')}`
 
+export function stepLimitsText(
+  wf: Pick<Workflow, 'step_timeout_seconds' | 'step_budget_usd'>,
+  separator = ' e '
+): string {
+  const minutes = `${Math.round(wf.step_timeout_seconds / 60)} min por passo`
+  return wf.step_budget_usd ? `${formatUsd(wf.step_budget_usd)}${separator}${minutes}` : minutes
+}
+
+export function runFolderText(
+  wf: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
+  taskDir: string | null
+): string {
+  if (taskDir) return `${taskDir} · da task`
+  if (wf.working_dir) return wf.working_dir
+  if (wf.project_id != null) return wf.team_id != null ? 'a do projeto ou do time' : 'a do projeto'
+  return wf.team_id != null ? 'a do time' : '~ · padrão'
+}
+
 export type ClaudeState = 'missing' | 'logged-out' | 'expiring' | 'mcp-off' | 'ok'
 
 export const LOGIN_WARNING_DAYS = 3

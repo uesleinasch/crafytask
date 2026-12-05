@@ -1011,9 +1011,10 @@ Concluída e Só marcada.
   selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
-  descrição, time, projeto, pasta), Execução (sessão única ou nova por passo, modelo, tempo limite e
-  teto de gasto por passo, quando o workflow tiver esse campo), Permissões (Restrita, padrão; Acesso
-  total com confirmação) e Gatilho (pela task, agenda). Abaixo de 768px o canvas só mostra: dá para
+  descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única
+  ou nova por passo, modelo, tempo limite e teto de gasto por passo em US$; vazio, sem teto por
+  passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
+  A Condição por IA tem o campo Modelo (vazio usa haiku). Abaixo de 768px o canvas só mostra: dá para
   ver, rodar e mudar as opções.
 - **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
   passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado

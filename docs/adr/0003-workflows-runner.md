@@ -89,6 +89,17 @@ Decisão: o runner herda a configuração do usuário por padrão (os agentes e 
 fazem parte do produto) e isola o MCP com `--strict-mcp-config`. Isolar o resto fica para quando
 houver pedido.
 
+## Pasta, teto por passo e modelo da Condição
+
+- **Pasta (`cwd`)**: a da task da run (ou a do projeto dela), depois a do workflow, a do projeto do
+  workflow, a do time e por fim a pasta pessoal. A task vem primeiro porque quem roda pela task quer
+  o repositório dela; é a ordem que o editor já anunciava ("Rodando pela task, vale a pasta da
+  task"). Regra em `runWorkingDir` (`workflowRunPlan.ts`).
+- **Teto por passo**: coluna `workflows.step_budget_usd` (dado do workflow, não do nó). O passo
+  recebe em `--max-budget-usd` o menor entre ele e o que sobra do teto do time; vazio, só vale o
+  do time.
+- **Modelo da Condição por IA**: `node.model` do nó Condição, no JSON do grafo; vazio usa haiku.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`

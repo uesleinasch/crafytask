@@ -574,7 +574,9 @@ function RunScreen({
         title={
           budget !== null
             ? `Custo da execução · teto do time ${formatUsd(budget)} por execução`
-            : 'Custo da execução'
+            : workflow.step_budget_usd
+              ? `Custo da execução · teto de ${formatUsd(workflow.step_budget_usd)} por passo`
+              : 'Custo da execução'
         }
       >
         <span
@@ -745,6 +747,7 @@ function RunScreen({
                 members={members}
                 agents={agents}
                 team={team}
+                stepBudgetUsd={workflow.step_budget_usd}
                 paused={!!paused && run.steps.at(-1)?.id === step.id}
                 tab={tab}
                 onTab={setTab}
