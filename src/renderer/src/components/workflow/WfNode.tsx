@@ -53,7 +53,7 @@ export interface WfView {
   issues: WorkflowIssue[]
 }
 
-function Row({
+export function Row({
   icon: Icon,
   text,
   tone,

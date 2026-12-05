@@ -96,7 +96,13 @@ export interface WfPropsProps {
   onOptions: () => void
 }
 
-function Head({ icon: Icon, title }: { icon: LucideIcon; title: string }): React.JSX.Element {
+export function Head({
+  icon: Icon,
+  title
+}: {
+  icon: LucideIcon
+  title: string
+}): React.JSX.Element {
   return (
     <div className="ct-wf-panel-head">
       <Icon {...ICON} />
@@ -107,7 +113,7 @@ function Head({ icon: Icon, title }: { icon: LucideIcon; title: string }): React
   )
 }
 
-const F = ({
+export const F = ({
   label,
   extra,
   children

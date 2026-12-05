@@ -345,16 +345,22 @@ export function WfOptions({
   )
 }
 
-export function ProblemsButton({
+type Problem = Pick<WorkflowIssue, 'level' | 'message' | 'node_id'>
+
+export function ProblemsButton<I extends Problem>({
   issues,
   graph,
   compact,
-  onPick
+  onPick,
+  hint = 'Erros impedem rodar. Avisos não. Clique num item para ir ao nó.',
+  none = 'Nada impede rodar.'
 }: {
-  issues: WorkflowIssue[]
+  issues: I[]
   graph: WorkflowGraph
   compact: boolean
-  onPick: (issue: WorkflowIssue) => void
+  onPick: (issue: I) => void
+  hint?: string
+  none?: string
 }): React.JSX.Element {
   const { token } = theme.useToken()
   const errors = issues.filter((i) => i.level === 'erro').length
@@ -403,11 +409,11 @@ export function ProblemsButton({
         )
       })}
       <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
-        Erros impedem rodar. Avisos não. Clique num item para ir ao nó.
+        {hint}
       </Typography.Text>
     </div>
   ) : (
-    <Typography.Text type="secondary">Nada impede rodar.</Typography.Text>
+    <Typography.Text type="secondary">{none}</Typography.Text>
   )
   return (
     <Popover trigger="click" placement="bottomRight" title="Problemas" content={content}>
