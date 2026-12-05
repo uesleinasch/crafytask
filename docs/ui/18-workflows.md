@@ -1,4 +1,4 @@
-# Workflows — rota `/workflows`, `/workflows/agents/:id` e `/workflows/skills/:id`
+# Workflows — rota `/workflows`, `/workflows/:id`, `/workflows/agents/:id` e `/workflows/skills/:id`
 
 Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, componentes em
 `components/workflow/`). Regras de desenho no guia §8 "Workflows e Times"; protótipo `#workflows`.
@@ -94,8 +94,50 @@ pasta, modelo, permissão e limite por passo. Com uma execução do workflow em 
 botão vira "Pôr na fila". Workflow com acesso total exige marcar "Entendo e quero rodar com acesso
 total" a cada vez. `Ctrl+Enter` roda.
 
-O editor (`/workflows/:id`) e a tela da execução (`/workflows/runs/:id`) ainda não têm rota: até lá,
-abrir um workflow ou uma execução mostra o shell vazio.
+A tela da execução (`/workflows/runs/:id`) ainda não tem rota: até lá, abrir uma execução mostra o
+shell vazio.
+
+## Editor (`pages/WorkflowEditorPage.tsx`)
+
+Protótipo `#workflow`. O canvas é `components/workflow/WfCanvas.tsx`, sobre `@xyflow/react`, dentro
+de um `RegionBoundary`; o mesmo componente serve depois à execução e ao organograma (modo só leitura
+e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira por `workflow:update`.
+
+- **Cabeçalho**: voltar para Workflows, trilha do projeto, nome editável no lugar, time (ou Global),
+  "Acesso total" (`ShieldAlert`) quando liberado, pílula da execução em andamento (abre
+  `/workflows/runs/:id`), indicador Salvo / Salvando… / Não salvo, Problemas, Opções, Salvar e Rodar.
+- **Salvar**: automático 1,5 s depois da última mudança; Salvar e `Ctrl+S` gravam na hora; sair da
+  tela com mudança pendente também grava. Falha deixa "Não salvo" e tenta de novo na próxima mudança.
+- **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes, Skills e busca. Arrastar
+  para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
+  cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
+  Agente selecionado.
+- **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), zoom, ajustar, travar e
+  minimapa. Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
+  (`shared/workflowGraph.ts`) e, recusada, diz o motivo. Uma ligação que fecha um laço pela Condição
+  nasce tracejada com "até 3×". Saídas da Condição levam o rótulo Sim/Não.
+- **Cartão de nó** (`WfNode.tsx`): ícone e tipo, título com reticências, agente (ou membro), modelo e
+  de onde vem, sessão (abre, continua, nova, bifurca; "· no nó" quando o nó troca o padrão), aviso
+  "Agente muda: instruções no prompt", chips de skill, prompt da Instrução em 2 linhas, regra da
+  Condição e resultado do Fim. Erro: borda vermelha e `CircleX` com a lista na dica; aviso:
+  `TriangleAlert`.
+- **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos; ligação,
+  o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com variáveis, modelo
+  herdado, sessão, skills; membro com o alerta "Membro, não Agente"; Condição por regra ou por IA,
+  com as saídas; Fim ok ou falhou) e Apagar nó. O Início não é apagado.
+- **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time; contador no botão,
+  lista no popover e clique leva ao nó. Erro impede rodar, aviso não.
+- **Opções** (`WfOptions.tsx`, gaveta): Geral (nome, descrição, time, projeto, pasta), Execução
+  (modelo, sessão única ou nova por passo, tempo limite por passo) e Permissões (Restrita ou Acesso
+  total, que pede confirmação). Os times e membros vêm de `workflow:editorContext`.
+- **Atalhos**: `Delete` apaga a seleção, `Ctrl+S` salva, `Ctrl+Enter` roda, `Esc` limpa a seleção.
+- **Larguras**: três colunas a partir de 1200 px (`xl`); abaixo disso, "Adicionar nó" e
+  "Propriedades" abrem gavetas; abaixo de 768 px o canvas só mostra, e dá para ver, rodar e mudar as
+  opções.
+
+Ainda não: desfazer, copiar e colar, menu do botão direito e Organizar (W14); a seção Gatilho das
+opções (W23); "Escolher pasta" e o teto de gasto por passo do protótipo (o workflow não tem esse
+campo).
 
 ## Sidebar
 
