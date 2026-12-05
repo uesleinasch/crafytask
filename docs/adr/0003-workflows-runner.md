@@ -201,6 +201,14 @@ membro, o time e a profundidade de quem chama: libera `my_team` e `delegate_to_m
 `run_workflow` aos workflows do membro, deixa `workflow_runs` só leitura e esconde as tools que
 escrevem workflows, agentes e times. Um passo não reescreve o que está rodando.
 
+Como ninguém acompanha o passo, ele também não apaga nem mexe em lote: `mcp/stepPolicy.ts` recusa
+`delete_tasks`, `delete_page`, `bulk_update_tasks`, as ações `delete`/`merge_tag` de
+`manage_structure` e `delete` de `manage_notebooks`, a troca de `team` em `create_task`/`update_task`
+(entregar a time passa pela delegação e pelos limites dela) e qualquer `confirm_token`, que serve
+para o usuário confirmar, não o próprio passo. Do lado do usuário, `permission_mode` `total` e
+mudança de `working_dir` pelo MCP pedem confirmação, e `allowed_tools` não aceita item começando
+com `-`, para nenhum virar flag do Claude Code.
+
 ## Fixtures
 
 `src/main/__fixtures__/claude-stream/`: `sucesso`, `tool-use` (ToolSearch + tool MCP), `resume`

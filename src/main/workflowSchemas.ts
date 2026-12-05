@@ -92,7 +92,16 @@ export const CREATE_AGENT = z.object({
   description: text.optional(),
   instructions: text.optional(),
   model: model.optional(),
-  allowed_tools: z.array(z.string().trim().min(1).max(200)).optional(),
+  allowed_tools: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(200)
+        .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
+    )
+    .optional(),
   source: source.optional(),
   external_name: externalName.optional(),
   skill_ids: z.array(id).optional()

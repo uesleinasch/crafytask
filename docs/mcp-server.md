@@ -220,7 +220,18 @@ token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app in
 - `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
 - `workflow_runs` só lê;
 - da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
-  `manage_teams` e `write_workflow` ficam escondidas).
+  `manage_teams` e `write_workflow` ficam escondidas);
+- um passo roda sem ninguém olhando, então recebe `forbidden` em `delete_tasks`, `delete_page`,
+  `bulk_update_tasks`, `manage_structure` com `delete` ou `merge_tag`, `manage_notebooks` com
+  `delete`, `create_task`/`update_task` com `team` (entregar a time é por `delegate_to_member`,
+  dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a confirmação é do usuário.
+  A lista fica em `mcp/stepPolicy.ts`.
+
+Pelo token do usuário, `write_workflow` e `manage_teams` (`create`/`update` de time) pedem
+`confirm_token` quando o resultado passa a ter `permission_mode` `total` (no workflow, também a
+herdada do time) ou muda `working_dir`: com `total` o Claude Code roda com
+`--dangerously-skip-permissions` naquela pasta. Itens de `allowed_tools` que começam com `-` são
+recusados na validação e nunca chegam à linha de comando.
 
 A delegação respeita os limites do time (padrão em `TEAM_DEFAULT_LIMITS`, `shared/teamTree.ts`):
 profundidade máxima (3), delegações por execução (10) e teto de gasto da execução (US$ 5). Só se

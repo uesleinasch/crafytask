@@ -11,6 +11,7 @@ import type {
 } from '@shared/types'
 import { projectAgentIssues, projectAgentNotice } from '@shared/claudeAgents'
 import { hasBlockingIssues, validateWorkflowGraph, type WorkflowIssue } from '@shared/workflowGraph'
+import { FULL_ACCESS } from '../../claudeArgs'
 import { emptyWorkflowGraph } from '../../workflowQueries'
 import { CREATE_WORKFLOW } from '../../workflowSchemas'
 import { fail, ok } from '../reply'
@@ -109,6 +110,41 @@ function claudeItem(found: ClaudeDiscovery, kind: 'agent' | 'skill', name: strin
   throw new Error(
     `${kind === 'agent' ? 'Agente' : 'Skill'} ${name} não encontrado no Claude Code: veja claude_code em list_workflows.`
   )
+}
+
+interface RunSettings {
+  permission_mode?: string | null
+  working_dir?: string | null
+}
+
+function riskyChanges(current: RunSettings | null, next: RunSettings): string[] {
+  const changes: string[] = []
+  if (next.permission_mode === FULL_ACCESS && current?.permission_mode !== FULL_ACCESS) {
+    changes.push('permissão total: o Claude Code roda sem pedir permissão')
+  }
+  if (next.working_dir !== undefined && next.working_dir !== (current?.working_dir ?? null)) {
+    changes.push(`pasta de trabalho: ${next.working_dir ?? 'nenhuma'}`)
+  }
+  return changes
+}
+
+function confirmRisky(
+  ctx: ToolContext,
+  changes: string[],
+  operation: { kind: string; payload: unknown },
+  confirmToken: string | undefined,
+  target: string
+): ReturnType<typeof fail> | null {
+  if (changes.length === 0) return null
+  if (!confirmToken) {
+    return fail(
+      'needs_confirmation',
+      `${target} passa a rodar o Claude Code com ${changes.join('; ')}. Confirme com o usuário.`,
+      { confirm_token: ctx.confirmStore.issue(operation), preview: { changes } }
+    )
+  }
+  const consumed = ctx.confirmStore.consume(confirmToken, operation)
+  return consumed.ok ? null : fail(consumed.code, consumed.message)
 }
 
 export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext): void {
@@ -262,7 +298,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Times e organograma',
       description:
-        'Times da área de Workflows. entity=team: get, create, update, delete (id; fields name, color, working_dir, default_model, permission_mode restrito|total, max_delegation_depth, max_delegations_per_run, run_budget_usd). entity=member: create (team_id; fields role, responsibility, agent_id, reports_to_member_id, can_delegate, workflow_ids), update, delete, make_leader (id do membro). Sem reports_to_member_id, o membro novo responde ao primeiro líder; reports_to_member_id=null desliga do chefe e o membro vira líder do próprio ramo; make_leader põe o membro no topo com os líderes atuais abaixo. claude_agent (nome de um agente do Claude Code) no lugar de agent_id cria ou reaproveita a referência. entity=entry: action=set troca a lista de workflows de entrada do time (team_id; entries em ordem, mode cadeia|isolado, enabled). delete sempre exige confirm_token.',
+        'Times da área de Workflows. entity=team: get, create, update, delete (id; fields name, color, working_dir, default_model, permission_mode restrito|total, max_delegation_depth, max_delegations_per_run, run_budget_usd). Passar a permission_mode total ou mudar working_dir exige confirm_token. entity=member: create (team_id; fields role, responsibility, agent_id, reports_to_member_id, can_delegate, workflow_ids), update, delete, make_leader (id do membro). Sem reports_to_member_id, o membro novo responde ao primeiro líder; reports_to_member_id=null desliga do chefe e o membro vira líder do próprio ramo; make_leader põe o membro no topo com os líderes atuais abaixo. claude_agent (nome de um agente do Claude Code) no lugar de agent_id cria ou reaproveita a referência. entity=entry: action=set troca a lista de workflows de entrada do time (team_id; entries em ordem, mode cadeia|isolado, enabled). delete sempre exige confirm_token.',
       inputSchema: {
         entity: z.enum(['team', 'member', 'entry']),
         action: z.enum(['get', 'create', 'update', 'delete', 'make_leader', 'set']),
@@ -303,6 +339,20 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
         }
 
         if (entity === 'team') {
+          if (action === 'create' || action === 'update') {
+            if (action === 'update' && targetId === undefined) {
+              return fail('validation', 'action=update exige id.')
+            }
+            const current = action === 'update' ? svc.getTeam(targetId) : null
+            const refusal = confirmRisky(
+              ctx,
+              riskyChanges(current, input as RunSettings),
+              { kind: 'team_permission', payload: { id: targetId ?? null, input } },
+              confirm_token,
+              `O time "${current?.name ?? input.name}"`
+            )
+            if (refusal) return refusal
+          }
           if (action === 'create') return ok(teamView(svc, svc.createTeam(input).id, found.agents))
           if (targetId === undefined) return fail('validation', `action=${action} exige id.`)
           if (action === 'get') return ok(teamView(svc, svc.getTeam(targetId).id, found.agents))
@@ -382,10 +432,14 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Gravar workflow',
       description:
-        'Cria (sem workflow_id) ou altera um workflow: dados, grafo e agenda. Só os campos enviados mudam; graph troca o grafo inteiro. Leia workflow_guide antes. O grafo é validado antes de gravar: com erro, nada é gravado e issues diz onde. A resposta traz o workflow resumido e os avisos. Para rodar, use run_workflow.',
-      inputSchema: { workflow_id: id.optional(), ...CREATE_WORKFLOW.partial().shape }
+        'Cria (sem workflow_id) ou altera um workflow: dados, grafo e agenda. Só os campos enviados mudam; graph troca o grafo inteiro. Leia workflow_guide antes. O grafo é validado antes de gravar: com erro, nada é gravado e issues diz onde. A resposta traz o workflow resumido e os avisos. Passar a permissão total (própria ou herdada do time) ou mudar working_dir exige confirm_token. Para rodar, use run_workflow.',
+      inputSchema: {
+        workflow_id: id.optional(),
+        ...CREATE_WORKFLOW.partial().shape,
+        confirm_token: z.string().optional()
+      }
     },
-    async ({ workflow_id, ...input }) => {
+    async ({ workflow_id, confirm_token, ...input }) => {
       try {
         const svc = await service()
         const current = workflow_id === undefined ? null : svc.getWorkflow(workflow_id)
@@ -399,6 +453,26 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
             issues
           })
         }
+        const teamMode = (team: number | null): string | null =>
+          team == null ? null : (svc.getTeam(team).permission_mode ?? null)
+        const ownMode =
+          input.permission_mode !== undefined
+            ? input.permission_mode
+            : (current?.permission_mode ?? null)
+        const refusal = confirmRisky(
+          ctx,
+          riskyChanges(
+            current && {
+              permission_mode: current.permission_mode ?? teamMode(current.team_id),
+              working_dir: current.working_dir
+            },
+            { permission_mode: ownMode ?? teamMode(teamId), working_dir: input.working_dir }
+          ),
+          { kind: 'workflow_permission', payload: { workflow_id: workflow_id ?? null, input } },
+          confirm_token,
+          `O workflow "${current?.name ?? input.name}"`
+        )
+        if (refusal) return refusal
         const saved = current ? svc.updateWorkflow(current.id, input) : svc.createWorkflow(input)
         return ok({ workflow: workflowSummary(saved, issues), warnings: issues })
       } catch (error) {

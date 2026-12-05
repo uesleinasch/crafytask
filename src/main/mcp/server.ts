@@ -4,6 +4,7 @@ import type { ConfirmStore } from './confirmGuard'
 import { MCP_INSTRUCTIONS } from './instructions'
 import { registerPrompts } from './prompts'
 import { ok } from './reply'
+import { guardStepTools } from './stepPolicy'
 import { registerAppTools } from './tools/app'
 import { registerBriefingTools } from './tools/briefing'
 import { registerDrawingTools } from './tools/drawing'
@@ -32,6 +33,7 @@ export function createMcpServer(
     { instructions: MCP_INSTRUCTIONS }
   )
   const ctx = { confirmStore, bulkThreshold, caller }
+  if (caller.kind === 'step') guardStepTools(server)
 
   server.registerTool(
     'server_info',
