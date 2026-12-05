@@ -41,7 +41,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import type { Project, Team, Workflow, WorkflowGraph, WorkflowSchedule } from '@shared/types'
-import type { WorkflowIssue } from '@shared/workflowGraph'
+import { effectiveRunSettings, type WorkflowIssue } from '@shared/workflowGraph'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { nodeTitle } from './workflowEditor'
 import type { TeamEntryRef } from '@renderer/components/teams/teamMeta'
@@ -254,7 +254,7 @@ export function WfOptions({
   const { token } = theme.useToken()
   const team = teams.find((t) => t.id === wf.team_id)
   const project = projects.find((p) => p.id === wf.project_id)
-  const total = (wf.permission_mode ?? team?.permission_mode) === 'total'
+  const total = effectiveRunSettings(wf, team).fullAccess
   const inheritedDir = inheritedDirText({
     project: project?.working_dir ?? null,
     team: team?.working_dir ?? null

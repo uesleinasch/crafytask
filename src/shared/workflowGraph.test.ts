@@ -6,6 +6,7 @@ import {
   hasBlockingIssues,
   nextStep,
   referencedNodeIds,
+  effectiveRunSettings,
   resolveModel,
   resolveSessionMode,
   substituteVariables,
@@ -434,6 +435,25 @@ describe('resolução', () => {
     expect(resolveModel({ node: null, agent: null, workflow: 'haiku', team: 'x' })).toBe('haiku')
     expect(resolveModel({ team: 'claude-opus-5-5' })).toBe('claude-opus-5-5')
     expect(resolveModel({})).toBeNull()
+  })
+
+  it('permissão e modelo efetivos: o workflow vence; vazio herda do time', () => {
+    const team = { default_model: 'opus', permission_mode: 'total' }
+    expect(effectiveRunSettings({ default_model: null, permission_mode: null }, team)).toEqual({
+      model: 'opus',
+      fullAccess: true
+    })
+    expect(
+      effectiveRunSettings({ default_model: 'haiku', permission_mode: 'restrito' }, team)
+    ).toEqual({ model: 'haiku', fullAccess: false })
+    expect(effectiveRunSettings({ permission_mode: 'total' }, null)).toEqual({
+      model: null,
+      fullAccess: true
+    })
+    expect(effectiveRunSettings({}, { permission_mode: 'restrito' })).toEqual({
+      model: null,
+      fullAccess: false
+    })
   })
 
   it('sessão: nó → padrão do workflow; Membro continua a própria; Condição sempre nova', () => {
