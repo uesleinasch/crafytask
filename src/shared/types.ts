@@ -956,3 +956,50 @@ export interface MovePageInput {
   parent_page_id: number | null
   index: number
 }
+
+// ===================== WORKFLOW (grafo) =====================
+
+export type WorkflowNodeType = 'inicio' | 'membro' | 'agente' | 'instrucao' | 'condicao' | 'fim'
+
+export type WorkflowSessionChoice = 'padrao' | 'continuar' | 'nova' | 'bifurcar'
+
+export type WorkflowSessionMode = 'unica' | 'nova'
+
+export type WorkflowConditionRule = 'deu_certo' | 'falhou' | 'contem' | 'regex'
+
+export type WorkflowCondition =
+  | { type: 'regra'; rule: WorkflowConditionRule | null; value?: string }
+  | { type: 'ia'; criterion: string }
+
+export type WorkflowEndResult = 'ok' | 'falhou'
+
+export type WorkflowBranch = 'sim' | 'nao'
+
+export interface WorkflowNode {
+  id: string
+  type: WorkflowNodeType
+  position: { x: number; y: number }
+  title?: string
+  prompt?: string
+  model?: string | null
+  session?: WorkflowSessionChoice
+  member_id?: number | null
+  agent_id?: number | null
+  skill_ids?: number[]
+  can_delegate?: boolean
+  condition?: WorkflowCondition
+  result?: WorkflowEndResult
+}
+
+export interface WorkflowEdge {
+  id: string
+  source: string
+  target: string
+  output?: WorkflowBranch
+  max_loops?: number
+}
+
+export interface WorkflowGraph {
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+}
