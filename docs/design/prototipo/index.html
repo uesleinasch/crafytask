@@ -6280,7 +6280,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const content = problems.length ? html`<div style=${{ width: 340, maxHeight: 320, overflow: 'auto' }}>
         ${problems.map((p, i) => { const n = graph.nodes.find(x => x.id === p.node); return html`<button key=${i} type="button" className="ct-wf-step" onClick=${() => { if (p.node) onPick(p.node); }}>
           <span style=${{ color: p.level === 'erro' ? 'var(--ct-error)' : 'var(--ct-warning)', display: 'inline-flex' }}><${Lu} n=${p.level === 'erro' ? 'CircleX' : 'TriangleAlert'} label=${p.level === 'erro' ? 'Erro' : 'Aviso'} /></span>
-          <span style=${{ minWidth: 0, flex: 1 }}>${n ? html`<b>${n.title}</b> · ` : null}${p.text}</span>
+          <span style=${{ minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>${n ? html`<b>${n.title}</b> · ` : null}${p.text}</span>
         </button>`; })}
         <${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 8 }}>Erros impedem rodar (botão, agenda e MCP). Avisos não. Clique num item para ir ao nó.<//>
       </div>` : html`<${Text} type="secondary">Nada impede rodar.<//>`;
