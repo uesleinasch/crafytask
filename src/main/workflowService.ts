@@ -27,6 +27,7 @@ import type {
   WorkflowRunSummary,
   WorkflowUsage
 } from '@shared/types'
+import { newMemberPosition, teamLeader } from '@shared/teamTree'
 import { discoverInstalledClaude, isDiscoveredFile } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning, mcpAddress } from './mcp/transport'
@@ -47,6 +48,7 @@ import * as tq from './teamQueries'
 import * as it from './teamIntake'
 import {
   CREATE_AGENT,
+  CREATE_MEMBER,
   CREATE_SKILL,
   CREATE_TEAM,
   CREATE_WORKFLOW,
@@ -58,6 +60,7 @@ import {
   TEAM_ENTRY,
   TEAM_ORG,
   UPDATE_AGENT,
+  UPDATE_MEMBER,
   UPDATE_SKILL,
   UPDATE_TEAM,
   UPDATE_WORKFLOW
@@ -170,6 +173,50 @@ export function saveTeamOrg(teamId: unknown, input: unknown): TeamOrgSaved {
   const saved = tq.saveOrg(workflowDb(), getTeam(teamId).id, parseInput(TEAM_ORG, input))
   refreshWorkflows()
   return saved
+}
+
+function assertMemberRefs(data: { agent_id?: number | null; workflow_ids?: number[] }): void {
+  if (data.agent_id != null) getAgent(data.agent_id)
+  for (const workflowId of data.workflow_ids ?? []) getWorkflow(workflowId)
+}
+
+export function createMember(input: unknown): TeamMember {
+  const data = parseInput(CREATE_MEMBER, input)
+  assertMemberRefs(data)
+  const members = listMembers(data.team_id)
+  const bossId =
+    data.reports_to_member_id === undefined
+      ? (teamLeader(members, data.team_id)?.id ?? null)
+      : data.reports_to_member_id
+  const position =
+    data.pos_x === undefined || data.pos_y === undefined ? newMemberPosition(members, bossId) : {}
+  const member = tq.createMember(workflowDb(), { ...data, ...position })
+  refreshWorkflows()
+  return member
+}
+
+export const getMember = (id: unknown): TeamMember =>
+  required(tq.getMember(workflowDb(), parseInput(ID, id)), 'Membro')
+
+export function updateMember(id: unknown, input: unknown): TeamMember {
+  const member = getMember(id)
+  const data = parseInput(UPDATE_MEMBER, input)
+  assertMemberRefs(data)
+  tq.updateMember(workflowDb(), member.id, data)
+  refreshWorkflows()
+  return getMember(member.id)
+}
+
+export function deleteMember(id: unknown): void {
+  tq.deleteMember(workflowDb(), getMember(id).id)
+  refreshWorkflows()
+}
+
+export function makeTeamLeader(id: unknown): TeamMember {
+  const member = getMember(id)
+  tq.setTeamLeader(workflowDb(), member.id)
+  refreshWorkflows()
+  return getMember(member.id)
 }
 
 export const memberUsage = (id: unknown): WorkflowUsage[] =>

@@ -147,6 +147,20 @@ export const TEAM_ORG = z
   )
   .max(200)
 
+export const CREATE_MEMBER = z.object({
+  team_id: id,
+  role: name,
+  responsibility: z.string().max(4000).optional(),
+  agent_id: id.nullable().optional(),
+  reports_to_member_id: id.nullable().optional(),
+  can_delegate: z.boolean().optional(),
+  pos_x: z.number().finite().optional(),
+  pos_y: z.number().finite().optional(),
+  workflow_ids: z.array(id).max(200).optional()
+})
+
+export const UPDATE_MEMBER = CREATE_MEMBER.omit({ team_id: true }).partial()
+
 export const TEAM_ENTRY = z
   .array(
     z.object({
