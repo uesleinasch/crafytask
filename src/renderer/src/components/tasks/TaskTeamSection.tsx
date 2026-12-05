@@ -5,6 +5,7 @@ import { CirclePause, CircleStop, Info, Lock, SendHorizontal, UsersRound } from 
 import type { Task, TeamEntryWorkflow } from '@shared/types'
 import { BLOCKED_FOR_TEAM } from '@shared/teamTree'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useTeams } from '@renderer/hooks/useTeams'
@@ -83,10 +84,14 @@ export function NewTaskTeamPreview({
 export function TaskTeamSection({
   task,
   team,
+  error,
+  onRetry,
   refreshTask
 }: {
   task: Task
   team: TaskTeam | null
+  error?: unknown
+  onRetry?: () => void
   refreshTask: () => Promise<void>
 }): React.JSX.Element {
   const { token } = theme.useToken()
@@ -212,7 +217,14 @@ export function TaskTeamSection({
           como entrada.
         </Typography.Text>
       )
-    if (!team) return null
+    if (!team)
+      return error && onRetry ? (
+        <LoadErrorAlert
+          title="Não deu para carregar o time da tarefa"
+          error={error}
+          onRetry={onRetry}
+        />
+      ) : null
     if (!team.entries.length && !intake)
       return (
         <Alert

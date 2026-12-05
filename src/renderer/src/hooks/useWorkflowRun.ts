@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useErrorBoundary } from 'react-error-boundary'
+import { useEffect, useRef, useState } from 'react'
 import type { Workflow, WorkflowRunDetail, WorkflowRunSummary } from '@shared/types'
+import { notFoundAsNull } from '@renderer/components/workflow/editorSync'
+import { runEventConcerns } from '@renderer/lib/liveReload'
+import { useLiveLoad } from './useLiveLoad'
 
-const RELOAD_MS = 150
 const LOG_RELOAD_MS = 400
 
 export interface UseWorkflowRunReturn {
@@ -10,65 +11,60 @@ export interface UseWorkflowRunReturn {
   workflow: Workflow | null
   intake: WorkflowRunSummary[]
   active: WorkflowRunSummary[]
+  error: unknown
   reload: () => void
 }
 
+interface RunData {
+  detail: WorkflowRunDetail
+  workflow: Workflow
+  intake: WorkflowRunSummary[]
+  active: WorkflowRunSummary[]
+}
+
+async function loadRun(id: number): Promise<RunData | null> {
+  const detail = await notFoundAsNull(window.api.getWorkflowRun(id))
+  if (!detail) return null
+  const [workflow, intake, active] = await Promise.all([
+    notFoundAsNull(window.api.getWorkflow(detail.workflow_id)),
+    detail.intake_id !== null
+      ? window.api.listWorkflowRuns({ intake_id: detail.intake_id })
+      : Promise.resolve([]),
+    detail.status === 'fila'
+      ? window.api.listWorkflowRuns({ status: ['rodando', 'pausada'] })
+      : Promise.resolve([])
+  ])
+  return workflow && { detail, workflow, intake, active }
+}
+
 export function useWorkflowRun(id: number | null): UseWorkflowRunReturn {
-  const [run, setRun] = useState<WorkflowRunDetail | null | undefined>(undefined)
-  const [workflow, setWorkflow] = useState<Workflow | null>(null)
-  const [intake, setIntake] = useState<WorkflowRunSummary[]>([])
-  const [active, setActive] = useState<WorkflowRunSummary[]>([])
-  const { showBoundary } = useErrorBoundary()
-
-  const load = useCallback(async () => {
-    if (id === null) return setRun(null)
-    let detail: WorkflowRunDetail
-    try {
-      detail = await window.api.getWorkflowRun(id)
-    } catch (error) {
-      // acoplado ao texto de required() em src/main/workflowService.ts
-      if (/não encontrad/.test(String(error))) return setRun(null)
-      throw error
+  const open = useRef({ id: id ?? 0, queued: false, related: [] as number[] })
+  const { data, error, reload } = useLiveLoad(
+    id === null ? null : String(id),
+    () => loadRun(id as number),
+    {
+      what: 'a execução',
+      on: { workflows: true, runs: (event) => runEventConcerns(event, open.current) },
+      firstError: 'state'
     }
-    const [wf, siblings, running] = await Promise.all([
-      window.api.getWorkflow(detail.workflow_id).catch(() => null),
-      detail.intake_id !== null
-        ? window.api.listWorkflowRuns({ intake_id: detail.intake_id })
-        : Promise.resolve([]),
-      detail.status === 'fila'
-        ? window.api.listWorkflowRuns({ status: ['rodando', 'pausada'] })
-        : Promise.resolve([])
-    ])
-    setRun(detail)
-    setWorkflow(wf)
-    setIntake(siblings)
-    setActive(running)
-  }, [id])
-
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const reload = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      timer.current = null
-      load().catch(showBoundary)
-    }, RELOAD_MS)
-  }, [load, showBoundary])
+  )
 
   useEffect(() => {
-    setRun(undefined)
-    load().catch(showBoundary)
-    const off = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) reload()
-    })
-    const offRefresh = window.api.onWorkflowsRefresh(reload)
-    return () => {
-      off()
-      offRefresh()
-      if (timer.current) clearTimeout(timer.current)
+    open.current = {
+      id: id ?? 0,
+      queued: data?.detail.status === 'fila',
+      related: data?.intake.map((r) => r.id) ?? []
     }
-  }, [load, reload, showBoundary])
+  }, [id, data])
 
-  return { run, workflow, intake, active, reload }
+  return {
+    run: id === null ? null : data === undefined ? undefined : (data?.detail ?? null),
+    workflow: data?.workflow ?? null,
+    intake: data?.intake ?? [],
+    active: data?.active ?? [],
+    error,
+    reload
+  }
 }
 
 export function useStepLog(runId: number, stepId: number | null): string | null | undefined {

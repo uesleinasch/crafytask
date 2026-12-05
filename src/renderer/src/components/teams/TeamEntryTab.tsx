@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Alert,
   App,
@@ -28,10 +28,10 @@ import {
   X,
   type LucideIcon
 } from 'lucide-react'
-import { useErrorBoundary } from 'react-error-boundary'
 import { useNavigate } from 'react-router-dom'
-import type { Team, TeamEntryWorkflow, TeamIntakeMode, Workflow } from '@shared/types'
+import type { Team, TeamEntryWorkflow, TeamIntakeMode } from '@shared/types'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
+import { useLiveLoad } from '@renderer/hooks/useLiveLoad'
 import { CardTitle } from './TeamConfigTab'
 import { entrySummary, moveItem } from './teamWork'
 
@@ -47,22 +47,15 @@ export function TeamEntryTab({ team }: { team: Team }): React.JSX.Element {
   const screens = Grid.useBreakpoint()
   const navigate = useNavigate()
   const { message } = App.useApp()
-  const { showBoundary } = useErrorBoundary()
-  const [list, setList] = useState<TeamEntryWorkflow[] | null>(null)
-  const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [drag, setDrag] = useState<number | null>(null)
-
-  useEffect(() => {
-    const load = (): void =>
-      void Promise.all([window.api.listTeamEntry(team.id), window.api.listWorkflows()])
-        .then(([entry, all]) => {
-          setList(entry)
-          setWorkflows(all)
-        })
-        .catch(showBoundary)
-    load()
-    return window.api.onWorkflowsRefresh(load)
-  }, [team.id, showBoundary])
+  const entry = useLiveLoad(
+    String(team.id),
+    () => Promise.all([window.api.listTeamEntry(team.id), window.api.listWorkflows()]),
+    { what: 'a entrada do time', on: { workflows: true } }
+  )
+  const list = entry.data?.[0] ?? null
+  const workflows = entry.data?.[1] ?? []
+  const setList = (next: TeamEntryWorkflow[]): void => entry.mutate([next, workflows])
 
   if (!list)
     return (
@@ -84,7 +77,7 @@ export function TeamEntryTab({ team }: { team: Team }): React.JSX.Element {
       })
       .catch((error: unknown) => {
         message.error(`Não deu para salvar a entrada: ${errorMessage(error)}`)
-        void window.api.listTeamEntry(team.id).then(setList).catch(showBoundary)
+        entry.reload()
       })
   }
   const set = (i: number, patch: Partial<TeamEntryWorkflow>): void =>

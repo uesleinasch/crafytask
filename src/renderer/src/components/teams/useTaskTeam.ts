@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { TaskTeamState, TeamEntryWorkflow, TeamMember } from '@shared/types'
+import { useLiveLoad, type LiveLoad } from '@renderer/hooks/useLiveLoad'
 import { groupIntakes, type Intake } from './teamWork'
 
 export interface TaskTeam {
@@ -9,44 +9,21 @@ export interface TaskTeam {
   members: TeamMember[]
 }
 
-export function useTaskTeam(taskId: number, teamId: number | null): TaskTeam | null {
-  const [data, setData] = useState<TaskTeam | null>(null)
-
-  useEffect(() => {
-    setData(null)
-    if (teamId == null) return
-    let stale = false
-    const reload = (): void =>
-      void Promise.all([
+export function useTaskTeam(taskId: number, teamId: number | null): LiveLoad<TaskTeam | null> {
+  return useLiveLoad<TaskTeam | null>(
+    teamId == null ? null : `${taskId}:${teamId}`,
+    async () => {
+      const [state, entries, members] = await Promise.all([
         window.api.taskTeamState(taskId),
-        window.api.teamIntakePreview(teamId),
-        window.api.listMembers(teamId)
+        window.api.teamIntakePreview(teamId as number),
+        window.api.listMembers(teamId as number)
       ])
-        .then(([state, entries, members]) => {
-          if (stale) return
-          setData(
-            state && {
-              state,
-              intake: groupIntakes([], state.intake)[0] ?? null,
-              entries,
-              members
-            }
-          )
-        })
-        .catch((error) => console.error('Falha ao carregar o time da tarefa:', error))
-    reload()
-    const offTasks = window.api.onTasksRefresh(reload)
-    const offRefresh = window.api.onWorkflowsRefresh(reload)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) reload()
-    })
-    return () => {
-      stale = true
-      offTasks()
-      offRefresh()
-      offRun()
+      return state && { state, intake: groupIntakes([], state.intake)[0] ?? null, entries, members }
+    },
+    {
+      what: 'o time da tarefa',
+      on: { tasks: true, workflows: true, runs: true },
+      firstError: 'state'
     }
-  }, [taskId, teamId])
-
-  return data
+  )
 }

@@ -81,7 +81,8 @@ export function SingleTaskPage(): React.JSX.Element {
   const [jiraFieldsOpen, setJiraFieldsOpen] = useState(false)
   const [runTarget, setRunTarget] = useState<Workflow | null>(null)
   const workflows = useWorkflowList()
-  const taskTeam = useTaskTeam(taskId, task?.id === taskId ? (task.team_id ?? null) : null)
+  const taskTeamLoad = useTaskTeam(taskId, task?.id === taskId ? (task.team_id ?? null) : null)
+  const taskTeam = taskTeamLoad.data ?? null
 
   const [syncingNotes, setSyncingNotes] = useState(false)
   const notesEditorRef = useRef<TaskNotesEditorHandle>(null)
@@ -484,7 +485,15 @@ export function SingleTaskPage(): React.JSX.Element {
         task={task}
         refreshTask={refreshTask}
         onOpenJiraFields={() => setJiraFieldsOpen(true)}
-        teamSection={<TaskTeamSection task={task} team={taskTeam} refreshTask={refreshTask} />}
+        teamSection={
+          <TaskTeamSection
+            task={task}
+            team={taskTeam}
+            error={taskTeamLoad.error}
+            onRetry={taskTeamLoad.reload}
+            refreshTask={refreshTask}
+          />
+        }
         workflowSection={
           <RegionBoundary region="bloco Workflow" resetKeys={[task.id]}>
             <TaskWorkflowSection

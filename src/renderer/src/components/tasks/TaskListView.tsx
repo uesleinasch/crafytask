@@ -45,6 +45,7 @@ import { TaskFilters } from '@renderer/components/tasks/TaskFilters'
 import { SendToTeamModal } from '@renderer/components/tasks/SendToTeamModal'
 import { TeamLabel } from '@renderer/components/teams/TeamLabel'
 import { useTeams } from '@renderer/hooks/useTeams'
+import { subscribeLive } from '@renderer/hooks/useLiveLoad'
 import {
   EMPTY_TASK_FILTERS,
   NO_TEAM_FILTER,
@@ -280,9 +281,7 @@ export function TaskListView({
   const hasTeamTasks = tasks.some((task) => task.team_badge)
   useEffect(() => {
     if (!hasTeamTasks) return
-    return window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) void refreshTasks()
-    })
+    return subscribeLive({ runs: true }, () => void refreshTasks())
   }, [hasTeamTasks, refreshTasks])
 
   const filteredTaskIds = useMemo(() => tasks.map((task) => task.id), [tasks])

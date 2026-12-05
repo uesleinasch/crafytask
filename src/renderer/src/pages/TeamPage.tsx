@@ -27,7 +27,6 @@ import {
   Waypoints,
   type LucideIcon
 } from 'lucide-react'
-import { useErrorBoundary } from 'react-error-boundary'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Team, UpdateTeamInput } from '@shared/types'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
@@ -48,6 +47,7 @@ import { TeamDot, TeamQueueChip } from '@renderer/components/teams/TeamLabel'
 import { useTeamDelete } from '@renderer/components/teams/useTeamDelete'
 import { isTeamTab, teamQueueState, type TeamTab } from '@renderer/components/teams/teamMeta'
 import { useTeams } from '@renderer/hooks/useTeams'
+import { subscribeLive, useLiveLoad } from '@renderer/hooks/useLiveLoad'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -75,24 +75,14 @@ const toInput = (t: Team): UpdateTeamInput => ({
 export function TeamPage(): React.JSX.Element {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { showBoundary } = useErrorBoundary()
-  const [team, setTeam] = useState<Team | null | undefined>(undefined)
-
-  useEffect(() => {
-    setTeam(undefined)
-    const teamId = Number(id)
-    if (!Number.isInteger(teamId) || teamId <= 0) {
-      setTeam(null)
-      return
-    }
-    window.api
-      .getTeam(teamId)
-      .then(setTeam)
-      .catch((error: unknown) => {
-        if (error instanceof Error && /não encontrado/.test(error.message)) setTeam(null)
-        else showBoundary(error)
-      })
-  }, [id, showBoundary])
+  const teamId = Number(id)
+  const valid = Number.isInteger(teamId) && teamId > 0
+  const teamLoad = useLiveLoad(
+    valid ? String(teamId) : null,
+    () => notFoundAsNull(window.api.getTeam(teamId)),
+    { what: 'o time', on: {} }
+  )
+  const team = valid ? teamLoad.data : null
 
   if (team === undefined)
     return (
@@ -113,7 +103,7 @@ export function TeamPage(): React.JSX.Element {
         }
       />
     )
-  return <TeamView key={team.id} initial={team} onGone={() => setTeam(null)} />
+  return <TeamView key={team.id} initial={team} onGone={() => teamLoad.mutate(null)} />
 }
 
 function TeamView({ initial, onGone }: { initial: Team; onGone: () => void }): React.JSX.Element {
@@ -235,14 +225,7 @@ function TeamView({ initial, onGone }: { initial: Team; onGone: () => void }): R
         })
         .catch((error) => console.error('Falha ao contar a fila do time:', error))
     load()
-    const offRefresh = window.api.onWorkflowsRefresh(load)
-    const offRun = window.api.onWorkflowRunEvent((event) => {
-      if (event.text === undefined) load()
-    })
-    return () => {
-      offRefresh()
-      offRun()
-    }
+    return subscribeLive({ workflows: true, runs: true }, load)
   }, [initial.id])
 
   const resolveConflict = (keep: boolean): void => {
