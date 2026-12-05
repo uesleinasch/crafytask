@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { ClaudeStatus, Workflow, WorkflowNode, WorkflowRunSummary } from '@shared/types'
 import {
   acceptsTask,
+  activeRunCounts,
   claudeState,
   filterWorkflows,
   formatUsd,
   runBlockedReason,
+  runOriginText,
   runStatsByWorkflow,
   runTimeLabel,
   scheduleLabel,
@@ -171,4 +173,21 @@ it('mostra só a hora da execução de hoje e a data nas outras', () => {
 
 it('formata dólar com vírgula', () => {
   expect(formatUsd(1.5)).toBe('US$ 1,50')
+})
+
+describe('execuções ativas e origem', () => {
+  it('conta rodando, pausada e na fila e ignora as encerradas', () => {
+    const runs = (['rodando', 'rodando', 'pausada', 'fila', 'ok', 'falhou'] as const).map(
+      (status, i) => run({ id: i + 1, status })
+    )
+    expect(activeRunCounts(runs)).toEqual({ rodando: 2, pausada: 1, fila: 1 })
+  })
+
+  it('descreve a origem com o time e a task quando houver', () => {
+    expect(runOriginText(run({ origin: 'manual' }), null)).toBe('Manual')
+    expect(runOriginText(run({ origin: 'mcp', task_id: 7 }), null)).toBe('MCP · #7')
+    expect(runOriginText(run({ origin: 'task', task_id: 7 }), null)).toBe('Task #7')
+    expect(runOriginText(run({ origin: 'time', task_id: 7 }), 'Jacto')).toBe('Jacto · #7')
+    expect(runOriginText(run({ origin: 'time' }), null)).toBe('Time')
+  })
 })

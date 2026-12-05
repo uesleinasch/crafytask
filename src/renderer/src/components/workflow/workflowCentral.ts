@@ -7,6 +7,7 @@ import type {
   WorkflowSchedule
 } from '@shared/types'
 import { parseSqlTime } from '@shared/healthLimits'
+import { RUN_ORIGINS } from './runStateMeta'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
@@ -138,4 +139,23 @@ export function runBlockedReason(state: ClaudeState | null): string | null {
   if (state === 'missing') return 'Claude Code não encontrado: instale e faça login para rodar.'
   if (state === 'logged-out') return 'Claude Code sem login: faça login para rodar.'
   return null
+}
+
+export interface ActiveRunCounts {
+  rodando: number
+  pausada: number
+  fila: number
+}
+
+export function activeRunCounts(runs: readonly WorkflowRunSummary[]): ActiveRunCounts {
+  const counts: ActiveRunCounts = { rodando: 0, pausada: 0, fila: 0 }
+  for (const r of runs) if (r.status in counts) counts[r.status as keyof ActiveRunCounts]++
+  return counts
+}
+
+export function runOriginText(run: WorkflowRunSummary, teamName: string | null): string {
+  const task = run.task_id === null ? '' : `#${run.task_id}`
+  if (run.origin === 'task') return task ? `Task ${task}` : 'Task'
+  if (run.origin === 'time') return [teamName ?? 'Time', task].filter(Boolean).join(' · ')
+  return [RUN_ORIGINS[run.origin].label, task].filter(Boolean).join(' · ')
 }

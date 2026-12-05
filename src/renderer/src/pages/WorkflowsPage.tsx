@@ -58,6 +58,7 @@ import {
   ClaudeStatusButton
 } from '@renderer/components/workflow/ClaudeCodeStatus'
 import { RunWorkflowModal } from '@renderer/components/workflow/RunWorkflowModal'
+import { RunsTab } from '@renderer/components/workflow/RunsTab'
 import { WorkflowCards, WorkflowTable } from '@renderer/components/workflow/WorkflowList'
 import {
   NO_RUNS,
@@ -76,16 +77,11 @@ type WorkflowsView = 'cards' | 'table'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
-const TABS: { key: WorkflowsTab; label: string; icon: LucideIcon; soon: string }[] = [
-  { key: 'workflows', label: 'Workflows', icon: Waypoints, soon: '' },
-  { key: 'agents', label: 'Agentes', icon: Bot, soon: '' },
-  { key: 'skills', label: 'Skills', icon: Puzzle, soon: '' },
-  {
-    key: 'runs',
-    label: 'Execuções',
-    icon: History,
-    soon: 'As execuções dos últimos 7 dias vão aparecer aqui.'
-  }
+const TABS: { key: WorkflowsTab; label: string; icon: LucideIcon }[] = [
+  { key: 'workflows', label: 'Workflows', icon: Waypoints },
+  { key: 'agents', label: 'Agentes', icon: Bot },
+  { key: 'skills', label: 'Skills', icon: Puzzle },
+  { key: 'runs', label: 'Execuções', icon: History }
 ]
 
 const isTab = (value: string | null): value is WorkflowsTab => TABS.some((t) => t.key === value)
@@ -451,12 +447,13 @@ export function WorkflowsPage(): React.JSX.Element {
         )}
       </>
     )
-  } else if (tab !== 'workflows') {
+  } else if (tab === 'runs') {
     body = (
-      <Empty
-        image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description={TABS.find((t) => t.key === tab)?.soon}
-        style={{ padding: '32px 0' }}
+      <RunsTab
+        workflows={inTeam}
+        recentRuns={teamRuns}
+        scope={team === 'all' ? null : teamIds}
+        onOpenRun={openRun}
       />
     )
   } else if (!workflows) {
