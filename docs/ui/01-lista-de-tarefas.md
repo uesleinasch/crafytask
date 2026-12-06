@@ -127,7 +127,8 @@ rolável (`position: sticky; bottom: 12px`). É uma faixa flutuante (`colorBgEle
   `Select` **Mover para projeto…** (com busca e "Sem projeto"): aplicam ao escolher;
 - **Enviar ao time…** (`SendHorizontal`, abre o modal "Enviar ao time", abaixo);
 - **Hoje** (planeja todas para hoje, ou tira do plano se todas já estão), **Arquivar** e
-  **Excluir** (`danger`, pede confirmação com `modal.confirm`: "Excluir N tarefas?").
+  **Excluir** (`danger`, pede confirmação com `modal.confirm`: "Excluir N tarefas?", que diz quantas execuções de
+  workflow ainda não encerradas são canceladas, quando há alguma).
 
 As ações vêm de `useTaskBulkActions` (`components/tasks/`), o mesmo do menu de contexto. No main,
 `task:updateStatus` e `task:bulkUpdateStatus` passam pela mesma `applyStatusChange` (bloqueio,

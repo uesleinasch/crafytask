@@ -7349,12 +7349,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const send = () => { if (ok) onSend(team.id, list.filter(x => !x.blocked).map(x => x.id)); };
     const n = v => html`<span className="ct-mono">${v}</span>`;
     return html`<${Modal} open=${open} onCancel=${onClose} title="Enviar ao time" width=${560} destroyOnClose
-      footer=${html`<${Flex} justify="end" gap=${8} align="center" wrap="wrap">
-        <${Flex} align="center" gap=${6} style=${{ marginInlineEnd: 'auto' }}><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><${Segmented} size="small" value=${failed ? 'erro' : 'normal'} onChange=${v => setFailed(v === 'erro')} options=${[{ value: 'normal', label: 'Normal' }, { value: 'erro', label: 'Erro ao carregar' }]} /><//>
+      footer=${html`<${Flex} justify="end" gap=${8} align="center">
         <${Button} onClick=${onClose}>Cancelar<//>
         <${Tooltip} title="Ctrl+Enter"><${Button} type="primary" icon=${lu('SendHorizontal')} disabled=${!ok} onClick=${send}>${team ? 'Enviar ' + plural(fresh, 'tarefa', 'tarefas') : 'Enviar'}<//><//>
       <//>`}>
       <div onKeyDown=${e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); } }}>
+        <${Flex} align="center" justify="end" gap=${6} style=${{ marginBottom: 8 }}><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><div className="ct-hscroll"><${Segmented} size="small" value=${failed ? 'erro' : 'normal'} onChange=${v => setFailed(v === 'erro')} options=${[{ value: 'normal', label: 'Normal' }, { value: 'erro', label: 'Erro ao carregar' }]} /></div><//>
         <${Form} layout="vertical" component="div">
           <${Form.Item} label="Time" style=${{ marginBottom: 14 }}>
             <${Select} autoFocus showSearch placeholder="Escolha o time" value=${teamId || undefined} onChange=${setTeamId} style=${{ width: '100%' }} aria-label="Time" optionFilterProp="title"

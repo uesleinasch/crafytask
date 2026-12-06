@@ -68,7 +68,7 @@ na aba Desenho) e cresce com o conteúdo.
   [16-terminal.md](16-terminal.md)), **Campos do Jira** (só task do Jira, abre o `JiraFieldsSheet`),
   **Painel** (de `md` para cima) e o menu **⋯**: Copiar `#id`, Zerar tempo… (confirmação), Arquivar
   (fica na tela; o menu passa a oferecer Desarquivar) ou Desarquivar, Excluir tarefa… (confirmação que cita notas, desenho, Notion e
-  Google).
+  Google e, se houver, quantas execuções de workflow ainda não encerradas são canceladas).
 
 ### Barra de propriedades — `TaskPropertyBar`
 
