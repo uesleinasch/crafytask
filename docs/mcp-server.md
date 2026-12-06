@@ -234,6 +234,12 @@ herdada do time) ou muda `working_dir`: com `total` o Claude Code roda com
 `write_workflow` também pede quando a pasta efetiva muda por outra via (`project_id` ou `team_id`),
 e `run_workflow` com `task_id` pede quando a pasta da task (ou do projeto dela) não é a do próprio
 workflow (`working_dir` → projeto → time → pasta pessoal); essa confirmação vale para uma chamada.
+A mesma regra vale para mais dois caminhos. `manage_structure` pede `confirm_token` quando mudar o
+`working_dir` de um projeto muda a pasta de um workflow com `total`: um workflow do projeto, ou um
+na fila por uma task dele. `create_task`/`update_task` com `team` pedem quando um workflow de
+entrada do time, com `total`, rodaria na pasta da task e não na dele; o `project` e o
+`working_dir` da mesma chamada já contam. A pasta é lida pela mesma cadeia da execução, com a
+escrita aplicada e desfeita numa transação. A execução agendada não pede: não há quem confirme.
 Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
 comando.
 
