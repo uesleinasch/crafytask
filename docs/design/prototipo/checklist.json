@@ -2503,6 +2503,37 @@
           "Não deu para carregar o arquivo do Claude Code"
         ]
       }
+    },
+    {
+      "id": "W.61",
+      "fase": "W",
+      "titulo": "Minimapa do editor pinta cada nó com a cor do tipo (paleta categórica, slots 1–6), contorno em borderStrong, selecionado com contorno em text e Popover \"Tipos de nó\" com amostra, ícone e nome · C22 #1118",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/*.{ts,tsx}",
+        "padroes": ["nodeStrokeColor=", "categorical\\[", "Tipos de nó"]
+      }
+    },
+    {
+      "id": "W.62",
+      "fase": "W",
+      "titulo": "Religar ligação: alça na ponta de chegada, alvos válidos realçados, recusa com o motivo de canConnect, soltar no vazio mantém a ligação, e o campo Destino no painel da ligação · C22 #1118",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/renderer/src/components/workflow/*.{ts,tsx}", "src/renderer/src/pages/WorkflowEditorPage.tsx"],
+        "padroes": ["onReconnect=", "export function reconnect\\(", "Solte sobre um nó para religar", "label=\"Destino\""]
+      }
+    },
+    {
+      "id": "W.63",
+      "fase": "W",
+      "titulo": "Modal Rodar: erro \"Não foi possível carregar o time deste workflow\" e o primário travado quando o time não carrega · C22 #1118",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/workflow/RunWorkflowModal.tsx",
+        "padrao": "Não foi possível carregar o time deste workflow"
+      }
     }
   ]
 }

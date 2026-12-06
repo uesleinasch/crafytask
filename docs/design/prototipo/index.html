@@ -389,6 +389,20 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-state { position: absolute; top: -12px; right: 10px; }
 .ct-wf-controls { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; padding: 2px; background: var(--ct-elevated); border: 1px solid var(--ct-border); border-radius: 8px; z-index: 6; cursor: default; }
 .ct-wf-mini { position: absolute; right: 12px; bottom: 12px; width: 168px; height: 104px; background: var(--ct-elevated); border: 1px solid var(--ct-border); border-radius: 8px; z-index: 6; cursor: pointer; overflow: hidden; }
+.ct-wf-mini:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
+.ct-wf-mini .n { stroke: var(--ct-border-strong); stroke-width: 1; }
+.ct-wf-mini .n.sel { stroke: var(--ct-text); stroke-width: 2; }
+.ct-wf-legend { display: grid; grid-template-columns: 10px 16px minmax(0, 1fr); align-items: center; gap: 6px 8px; font-size: 12px; }
+.ct-wf-legend i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--ct-border-strong); }
+.ct-wf-end { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--ct-surface); border: 2px solid var(--ct-primary); transform: translate(-50%, -50%); z-index: 5; cursor: grab; touch-action: none; }
+.ct-wf-end:hover { width: 18px; height: 18px; background: var(--ct-primary-soft); }
+.ct-wf-end:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
+.ct-wf-canvas.relinking, .ct-wf-canvas.relinking .ct-wf-node { cursor: grabbing; }
+.ct-wf-canvas.relinking .ct-wf-node.rl-no { opacity: .45; cursor: not-allowed; }
+.ct-wf-canvas.relinking .ct-wf-node.rl-ok .ct-wf-handle.in { border-color: var(--ct-primary); background: var(--ct-primary-soft); width: 16px; height: 16px; }
+.ct-wf-edge.ghost { opacity: .35; stroke-dasharray: 4 4; }
+.ct-wf-refuse { position: absolute; z-index: 7; pointer-events: none; display: inline-flex; align-items: flex-start; gap: 6px; max-width: 240px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--ct-warning); background: var(--ct-elevated); color: var(--ct-warning); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; box-shadow: var(--ct-shadow-float); }
+.ct-wf-refuse svg { flex: none; margin-top: 2px; }
 .ct-wf-tip { position: absolute; left: 12px; top: 12px; z-index: 6; font-size: 12px; color: var(--ct-text-3); pointer-events: none; }
 .ct-wf-log { font-family: var(--ct-mono); font-size: 12px; line-height: 1.6; background: var(--ct-bg); border: 1px solid var(--ct-border); border-radius: 8px; padding: 8px 10px; max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .ct-wf-log .sys { color: var(--ct-text-3); }
@@ -5665,11 +5679,26 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const dx = Math.max(48, (b.x - a.x) / 2);
     return { d: `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   }
+  const NODE_TINT = { inicio: 0, agente: 1, membro: 2, instrucao: 3, condicao: 4, fim: 5 };
+  const nodeTint = (type, mode) => type in NODE_TINT ? CHART[mode].cat[NODE_TINT[type]] : null;
+  function relinkRefusal(g, e, to) {
+    const tn = g.nodes.find(x => x.id === to);
+    if (!tn || to === e.to) return null;
+    if (to === e.from) return 'Um nó não liga nele mesmo.';
+    if (tn.type === 'inicio') return 'Nada liga no Início.';
+    const path = wfPath(g.edges.filter(x => x.id !== e.id), to, e.from);
+    if (path && !path.some(id => (g.nodes.find(x => x.id === id) || {}).type === 'condicao')) return 'Um laço precisa passar por uma Condição.';
+    return null;
+  }
+  function relinkTo(g, e, to) {
+    const path = wfPath(g.edges.filter(x => x.id !== e.id), to, e.from);
+    return { graph: { ...g, edges: g.edges.map(x => x.id === e.id ? { ...x, to, loop: !!path, max: path ? (x.max || 3) : undefined } : x) }, newLoop: !!path && !e.loop };
+  }
   function treePath(a, b) {
     const dy = Math.max(40, Math.abs(b.y - a.y) / 2);
     return { d: `M ${a.x} ${a.y} C ${a.x} ${a.y + dy}, ${b.x} ${b.y - dy}, ${b.x} ${b.y}`, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   }
-  function WfNode({ n, mode, wf, sel, problems, sess, run, drop, readOnly, onDown, onHandle, onKey }) {
+  function WfNode({ n, mode, wf, sel, problems, sess, run, drop, relink, readOnly, onDown, onHandle, onKey }) {
     const t = NODE_TYPES[n.type];
     const err = problems.some(p => p.level === 'erro');
     const warn = !err && problems.length > 0;
@@ -5710,7 +5739,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const outHandle = out => readOnly ? html`<span className="ct-wf-handle out" style=${{ left: '100%', top: out === 'main' ? 24 : '50%' }}></span>`
       : html`<span className="ct-wf-handle out" role="button" aria-label=${'Ligar a saída ' + (out === 'sim' ? 'Sim' : out === 'nao' ? 'Não' : '') + ' de ' + n.title} style=${{ left: '100%', top: out === 'main' ? 24 : '50%' }} onPointerDown=${e => onHandle(e, n, out)}></span>`;
     const label = t.label + ': ' + n.title + (rs ? ' · ' + rs.label : run ? ' · não chegou' : '') + (err ? ' · com erro' : warn ? ' · com aviso' : '');
-    return html`<div className=${'ct-wf-node' + (sel ? ' sel' : '') + (drop ? ' drop' : '') + (run && run.state === 'pendente' ? ' pending' : '')}
+    return html`<div className=${'ct-wf-node' + (sel ? ' sel' : '') + (drop ? ' drop' : '') + (relink ? ' rl-' + relink : '') + (run && run.state === 'pendente' ? ' pending' : '')}
         data-node-id=${n.id} style=${{ left: n.x, top: n.y, borderColor: sel ? undefined : tone }} tabIndex=${0} role="button" aria-pressed=${!!sel} aria-label=${label}
         onPointerDown=${e => onDown(e, n)} onKeyDown=${e => onKey(e, n)}>
       ${n.type !== 'inicio' ? html`<span className="ct-wf-handle in" data-in=${n.id} style=${{ left: 0, top: 24 }}></span>` : null}
@@ -5738,6 +5767,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [drop, setDrop] = useState(null);
     const [locked, setLocked] = useState(false);
     const [menu, setMenu] = useState(null);
+    const [relink, setRelink] = useState(null);
+    const [hoverEdge, setHoverEdge] = useState(null);
     const [size, setSize] = useState({ w: 800, h: 480 });
     const viewRef = React.useRef(view); viewRef.current = view;
     const graphRef = React.useRef(graph); graphRef.current = graph;
@@ -5829,6 +5860,29 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (target) connect(n.id, out, target.getAttribute('data-node-id'));
       });
     };
+    const canRelink = !ro && !onConnect;
+    const hoverOut = React.useRef(null);
+    const enterEdge = id => { clearTimeout(hoverOut.current); setHoverEdge(id); };
+    const leaveEdge = id => { clearTimeout(hoverOut.current); hoverOut.current = setTimeout(() => setHoverEdge(h => h === id ? null : h), 150); };
+    const nodeAt = (cx, cy) => { const el = document.elementFromPoint(cx, cy); const t = el && el.closest('[data-node-id]'); return t ? t.getAttribute('data-node-id') : null; };
+    const onRelink = (ev, edge) => {
+      ev.stopPropagation(); ev.preventDefault();
+      if (!canRelink) return;
+      setMenu(null); setSelected({ kind: 'edge', id: edge.id });
+      const at = m => { const r = ref.current.getBoundingClientRect(); const q = toGraph(m.clientX, m.clientY); return { x: q.x, y: q.y, px: m.clientX - r.left, py: m.clientY - r.top }; };
+      setRelink({ edge, over: null, ...at(ev) });
+      track(m => setRelink(c => c && { ...c, over: nodeAt(m.clientX, m.clientY), ...at(m) }), up => {
+        setRelink(null); setHoverEdge(null);
+        const to = nodeAt(up.clientX, up.clientY);
+        const g = graphRef.current; const cur = g.edges.find(x => x.id === edge.id);
+        if (!to || !cur || to === cur.to) return;
+        const why = relinkRefusal(g, cur, to);
+        if (why) { message.warning(why); return; }
+        const r = relinkTo(g, cur, to);
+        checkpoint(); setGraph(() => r.graph);
+        if (r.newLoop) message.info('Laço criado: volta até 3 vezes. Clique na ligação tracejada para mudar o limite.');
+      });
+    };
     const onKey = (e, n) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelected({ kind: 'node', id: n.id }); }
       if (!ro && e.key.startsWith('Arrow') && selected && selected.id === n.id) {
@@ -5875,9 +5929,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const p = ePath(oPos(a, e.out), iPos(b), e.loop);
       const isSel = !!(selected && selected.kind === 'edge' && selected.id === e.id);
       const er = edgeRun ? edgeRun[e.id] : null;
-      return { e, p, isSel, er, cls: 'ct-wf-edge' + (e.loop ? ' loop' : '') + (isSel ? ' sel' : edgeRun ? (er ? ' taken' : ' idle') : '') };
+      return { e, p, isSel, er, cls: 'ct-wf-edge' + (e.loop ? ' loop' : '') + (isSel ? ' sel' : edgeRun ? (er ? ' taken' : ' idle') : '') + (relink && relink.edge.id === e.id ? ' ghost' : '') };
     }).filter(Boolean);
-    const tmp = conn && byId[conn.from] ? ePath(oPos(byId[conn.from], conn.out), { x: conn.x, y: conn.y }, false) : null;
+    const tmp = conn && byId[conn.from] ? ePath(oPos(byId[conn.from], conn.out), { x: conn.x, y: conn.y }, false)
+      : relink && byId[relink.edge.from] ? ePath(oPos(byId[relink.edge.from], relink.edge.out), { x: relink.x, y: relink.y }, false) : null;
+    const rlState = id => !relink || id === relink.edge.to ? null : relinkRefusal(graph, relink.edge, id) ? 'no' : 'ok';
+    const refusal = relink && relink.over ? relinkRefusal(graph, relink.edge, relink.over) : null;
+    const typed = !runState && !onConnect;
     const probsOf = id => (problems || []).filter(p => p.node === id);
 
     const mm = (() => {
@@ -5895,14 +5953,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     };
     const ctl = (icon, title, fn, active) => html`<${Tooltip} title=${title} placement="right"><${Button} size="small" type=${active ? 'primary' : 'text'} ghost=${active} aria-label=${title} icon=${html`<${Lu} n=${icon} />`} onClick=${fn} /><//>`;
 
-    return html`<div ref=${ref} className=${'ct-wf-canvas' + (conn ? ' connecting' : '') + (readOnly ? ' ct-wf-ro' : '')} style=${height ? { flex: 'none', height } : undefined}
+    return html`<div ref=${ref} className=${'ct-wf-canvas' + (conn ? ' connecting' : '') + (relink ? ' relinking' : '') + (readOnly ? ' ct-wf-ro' : '')} style=${height ? { flex: 'none', height } : undefined}
         onPointerDown=${onBgDown} onDragOver=${onDragOver} onDragLeave=${() => setDrop(null)} onDrop=${onDrop} onContextMenu=${onCtx}
         role="application" aria-label=${label || (readOnly ? 'Canvas da execução, só leitura' : 'Canvas do workflow')}>
       <div className="ct-wf-stage" style=${{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
         <svg className="ct-wf-edges" aria-hidden="true">
           ${edges.map(x => html`<g key=${x.e.id}>
             <path className=${x.cls} d=${x.p.d} />
-            <path className="ct-wf-edge-hit" data-edge-id=${x.e.id} d=${x.p.d} onPointerDown=${ev => { ev.stopPropagation(); setMenu(null); setSelected({ kind: 'edge', id: x.e.id }); }} />
+            <path className="ct-wf-edge-hit" data-edge-id=${x.e.id} d=${x.p.d} onPointerEnter=${() => enterEdge(x.e.id)} onPointerLeave=${() => leaveEdge(x.e.id)} onPointerDown=${ev => { ev.stopPropagation(); setMenu(null); setSelected({ kind: 'edge', id: x.e.id }); }} />
           </g>`)}
           ${tmp ? html`<path className="ct-wf-edge temp" d=${tmp.d} />` : null}
         </svg>
@@ -5912,10 +5970,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </span>`)}
         ${graph.nodes.map(n => html`<${NodeC} key=${n.id} n=${n} mode=${mode} wf=${wf} readOnly=${ro}
           sel=${!!(selected && (selected.kind === 'all' || (selected.kind === 'nodes' && selected.ids.includes(n.id)) || (selected.kind === 'node' && selected.id === n.id)))} problems=${probsOf(n.id)} sess=${sessions ? sessions[n.id] : null}
-          run=${runState ? runState[n.id] : null} drop=${drop === n.id} onDown=${onNodeDown} onHandle=${onHandle} onKey=${onKey} />`)}
+          run=${runState ? runState[n.id] : null} drop=${drop === n.id || (!!relink && relink.over === n.id && rlState(n.id) === 'ok')} relink=${rlState(n.id)} onDown=${onNodeDown} onHandle=${onHandle} onKey=${onKey} />`)}
+        ${canRelink && !relink ? edges.filter(x => x.isSel || hoverEdge === x.e.id).map(x => { const at = iPos(byId[x.e.to]); return html`<span key=${'end' + x.e.id} className="ct-wf-end" aria-hidden="true" title="Arraste a ponta até outro nó para religar"
+            style=${{ left: at.x, top: at.y }} onPointerEnter=${() => enterEdge(x.e.id)} onPointerLeave=${() => leaveEdge(x.e.id)} onPointerDown=${ev => onRelink(ev, x.e)}></span>`; }) : null}
       </div>
+      ${refusal ? html`<div className="ct-wf-refuse" role="status" style=${{ left: relink.px > size.w - 270 ? relink.px - 254 : relink.px + 14, top: relink.py + 14 }}><${Lu} n="CircleSlash" />${refusal}</div>` : null}
       ${!readOnly && graph.nodes.length === (emptyHint ? 0 : 1) ? html`<div className="ct-calempty"><${Lu} n="MousePointerClick" />${emptyHint || 'Arraste um nó da paleta para o canvas e ligue o Início a ele'}</div>` : null}
-      ${!readOnly ? html`<div className="ct-wf-tip">${locked ? 'Edição travada' : 'Arraste o fundo para mover · roda do mouse para zoom'}</div>` : null}
+      ${!readOnly ? html`<div className="ct-wf-tip">${locked ? 'Edição travada' : relink ? 'Solte sobre um nó para religar · fora de um nó, a ligação fica como estava' : 'Arraste o fundo para mover · roda do mouse para zoom'}</div>` : null}
       <div className="ct-wf-controls" onPointerDown=${e => e.stopPropagation()}>
         ${ctl('ZoomIn', 'Aproximar (Ctrl + roda)', () => zoom(1.15))}
         ${ctl('ZoomOut', 'Afastar', () => zoom(0.87))}
@@ -5923,12 +5984,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${readOnly || !onLayout ? null : tree ? ctl('AlignVerticalDistributeCenter', 'Organizar em árvore, de cima para baixo', onLayout) : ctl('AlignHorizontalDistributeCenter', 'Organizar da esquerda para a direita', onLayout)}
         ${readOnly ? null : ctl(locked ? 'Lock' : 'LockOpen', locked ? 'Destravar edição' : 'Travar edição', () => setLocked(!locked), locked)}
       </div>
-      ${mm && size.w > 560 ? html`<svg className="ct-wf-mini" role="img" aria-label="Minimapa: clique para ir até o ponto" onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
-        ${graph.nodes.map(n => html`<rect key=${n.id} x=${(n.x - mm.minX) * mm.s} y=${(n.y - mm.oy) * mm.s} width=${NODE_W * mm.s} height=${nodeH(n) * mm.s} rx="2"
-          style=${{ fill: selected && selected.id === n.id ? 'var(--ct-primary)' : runState && runState[n.id] && runState[n.id].state !== 'pendente' ? 'var(--ct-text-2)' : 'var(--ct-border-strong)' }} />`)}
-        <rect x=${(-view.x / view.k - mm.minX) * mm.s} y=${(-view.y / view.k - mm.oy) * mm.s} width=${size.w / view.k * mm.s} height=${size.h / view.k * mm.s} rx="2"
-          style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
-      </svg>` : null}
+      ${mm && size.w > 560 ? (() => {
+        const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
+          ${graph.nodes.map(n => { const isSel = !!(selected && selected.id === n.id); const tint = typed ? nodeTint(n.type, mode) : null;
+            return html`<rect key=${n.id} className=${tint ? 'n' + (isSel ? ' sel' : '') : undefined} x=${(n.x - mm.minX) * mm.s} y=${(n.y - mm.oy) * mm.s} width=${NODE_W * mm.s} height=${nodeH(n) * mm.s} rx="2"
+              style=${{ fill: tint || (isSel ? 'var(--ct-primary)' : runState && runState[n.id] && runState[n.id].state !== 'pendente' ? 'var(--ct-text-2)' : 'var(--ct-border-strong)') }}>${tint ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title}</title>` : null}</rect>`; })}
+          <rect x=${(-view.x / view.k - mm.minX) * mm.s} y=${(-view.y / view.k - mm.oy) * mm.s} width=${size.w / view.k * mm.s} height=${size.h / view.k * mm.s} rx="2"
+            style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
+        </svg>`;
+        return typed ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Tipos de nó" content=${html`<div className="ct-wf-legend">${Object.keys(NODE_TINT).map(k => html`<${React.Fragment} key=${k}><i style=${{ background: nodeTint(k, mode) }}></i><${Lu} n=${NODE_TYPES[k].icon} /><span>${NODE_TYPES[k].label}</span><//>`)}</div>`}>${mini}<//>` : mini;
+      })() : null}
       ${menu ? html`<${Dropdown} open=${true} onOpenChange=${o => { if (!o) setMenu(null); }} trigger=${['contextMenu']}
           menu=${{ items: menuItems, onClick: ({ key }) => { const m = menu; setMenu(null); onMenu.run(key, m.node || m.edge, m); } }}>
         <span style=${{ position: 'absolute', left: menu.x, top: menu.y, width: 1, height: 1 }}></span>
@@ -5989,6 +6054,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
 
   function WfProps({ mode, wf, graph, selected, problems, sessions, updateNode, checkpoint, setGraph, removeSel, duplicate, duplicateAll, openOptions, go, setSelected }) {
+    const { message } = AntApp.useApp();
     const head = (icon, title, extra) => html`<div className="ct-wf-panel-head"><${Lu} n=${icon} style=${{ color: 'var(--ct-text-3)' }} /><span className="ct-ellipsis" style=${{ flex: 1 }}>${title}</span>${extra || null}</div>`;
     const F = (label, child, extra) => html`<${Form.Item} label=${label} extra=${extra} style=${{ marginBottom: 14 }}>${child}<//>`;
     if (!selected) {
@@ -6025,13 +6091,25 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const e = graph.edges.find(x => x.id === selected.id);
       if (!e) return null;
       const a = graph.nodes.find(x => x.id === e.from), b = graph.nodes.find(x => x.id === e.to);
+      const onRelink = v => {
+        if (v === e.to) return;
+        const why = relinkRefusal(graph, e, v);
+        if (why) { message.warning(why); return; }
+        const r = relinkTo(graph, e, v);
+        checkpoint(); setGraph(() => r.graph);
+        if (r.newLoop) message.info('Laço criado: volta até 3 vezes. Clique na ligação tracejada para mudar o limite.');
+      };
       return html`${head(e.loop ? 'Repeat' : 'Spline', e.loop ? 'Laço' : 'Ligação')}
         <div className="ct-wf-panel-body"><${Flex} vertical gap=${14}>
           <${Flex} align="center" gap=${8} wrap="wrap"><b>${a.title}</b>${e.out !== 'main' ? html`<${Tag} bordered=${false} style=${{ margin: 0 }}>${e.out === 'sim' ? 'Sim' : 'Não'}<//>` : null}<${Lu} n="ArrowRight" style=${{ color: 'var(--ct-text-3)' }} /><b>${b.title}</b><//>
-          ${e.loop ? html`<${Form} layout="vertical" component="div">
-            ${F('Limite de voltas', html`<${InputNumber} min=${1} max=${10} value=${e.max} onFocus=${checkpoint} onChange=${v => setGraph(g => ({ ...g, edges: g.edges.map(x => x.id === e.id ? { ...x, max: v || 1 } : x) }))} addonAfter="voltas" style=${{ width: 160 }} />`,
-              'De 1 a 10. No limite, a execução pausa e avisa você: liberar mais voltas, seguir pela outra saída da Condição ou encerrar.')}
-          <//>` : html`<${Text} type="secondary">Puxe a ponta da ligação para outro nó para religar. Uma saída leva a um destino só.<//>`}
+          <${Form} layout="vertical" component="div">
+            ${F('Destino', html`<${Select} value=${e.to} style=${{ width: '100%' }} popupMatchSelectWidth=${false}
+                onChange=${onRelink} options=${graph.nodes.map(n => { const why = relinkRefusal(graph, e, n.id); const name = NODE_TYPES[n.type].label + ' · ' + n.title;
+                  return { value: n.id, disabled: !!why, title: why ? name + ': ' + why : name, label: html`<span className="ct-ellipsis" style=${{ display: 'block', maxWidth: 320 }}>${name}${why ? html`<span style=${{ color: 'var(--ct-text-3)' }}> · ${why}</span>` : null}</span>` }; })} />`,
+              'Arraste a ponta da ligação até outro nó, ou escolha aqui. Uma saída leva a um destino só.')}
+            ${e.loop ? F('Limite de voltas', html`<${InputNumber} min=${1} max=${10} value=${e.max} onFocus=${checkpoint} onChange=${v => setGraph(g => ({ ...g, edges: g.edges.map(x => x.id === e.id ? { ...x, max: v || 1 } : x) }))} addonAfter="voltas" style=${{ width: 160 }} />`,
+              'De 1 a 10. No limite, a execução pausa e avisa você: liberar mais voltas, seguir pela outra saída da Condição ou encerrar.') : null}
+          <//>
           <${Button} danger icon=${lu('Trash2')} onClick=${removeSel} style=${{ alignSelf: 'start' }}>Apagar ligação<//>
         <//></div>`;
     }
@@ -6247,13 +6325,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [input, setInput] = useState('');
     const [task, setTask] = useState(null);
     const [ack, setAck] = useState(false);
-    useEffect(() => { if (open) { setInput(''); setTask(presetTask || null); setAck(false); } }, [open]);
+    const [teamSample, setTeamSample] = useState('ok');
+    useEffect(() => { if (open) { setInput(''); setTask(presetTask || null); setAck(false); setTeamSample('ok'); } }, [open]);
     if (!wf) return null;
     const act = activeRun(wf.id);
+    const teamFailed = !!teamOf(wf.team) && teamSample === 'falha';
     const total = wfPerm(wf) === 'total';
     const d = wfDir(wf);
     const em = wf.model || (teamOf(wf.team) && teamOf(wf.team).model) || 'padrão do Claude Code';
-    const ok = !blocked && (!total || ack);
+    const ok = !blocked && !teamFailed && (!total || ack);
     const go = () => { if (ok) onRun({ input, task }); };
     return html`<${Modal} open=${open} onCancel=${onClose} title=${'Rodar ' + wf.name} width=${560} destroyOnClose
       footer=${html`<${Flex} justify="end" gap=${8} align="center">
@@ -6261,6 +6341,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Tooltip} title="Ctrl+Enter"><${Button} type="primary" icon=${lu('Play')} disabled=${!ok} onClick=${go}>${act ? 'Pôr na fila' : 'Rodar'}<//><//>
       <//>`}>
       <div onKeyDown=${e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); go(); } }}>
+        ${teamOf(wf.team) ? html`<div style=${{ marginBottom: 12 }}>${sampleBar(teamSample, setTeamSample, [{ value: 'ok', label: 'Time carregado' }, { value: 'falha', label: 'Erro ao carregar o time' }])}</div>` : null}
         <${Form} layout="vertical" component="div">
           <${Form.Item} label="Entrada" extra="Chega ao primeiro passo como {{entrada}}. Opcional." style=${{ marginBottom: 14 }}>
             <${Input.TextArea} autoFocus autoSize=${{ minRows: 2, maxRows: 6 }} value=${input} onChange=${e => setInput(e.target.value)} placeholder="Ex.: foque no caso de lista vazia" />
@@ -6278,6 +6359,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>
         ${act ? html`<${Alert} type="info" showIcon style=${{ marginTop: 12 }} message=${'Já há uma execução de ' + wf.name + ' em andamento (#' + act.id + ', ' + RUN_STATE[act.status].label.toLowerCase() + ').'} description="Uma execução por workflow de cada vez: esta entra na fila e começa quando a outra terminar." />` : null}
         ${blocked ? html`<${Alert} type="warning" showIcon style=${{ marginTop: 12 }} message=${blocked} />` : null}
+        ${teamFailed ? html`<${Alert} type="error" showIcon style=${{ marginTop: 12 }} message="Não foi possível carregar o time deste workflow" description="Sem ele não dá para saber a permissão herdada. Feche e abra de novo." />` : null}
         ${total ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} style=${{ marginTop: 12 }} message="Acesso total à máquina"
           description=${html`<${Flex} vertical gap=${8}><span>Este workflow roda sem limite de ferramentas: o agente pode alterar e apagar arquivos e rodar comandos, sem perguntar.</span>
             <${Checkbox} checked=${ack} onChange=${e => setAck(e.target.checked)}>Entendo e quero rodar com acesso total<//><//>`} />` : null}
