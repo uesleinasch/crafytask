@@ -128,7 +128,7 @@ export function WfPalette({
       draggable
       title={
         e.item.kind === 'skill'
-          ? `${e.title}: arraste para cima de um nó Agente (Enter adiciona no nó selecionado)`
+          ? `${e.title}: arraste para cima de um nó Agente ou Membro (Enter adiciona no nó selecionado)`
           : `${e.title}: arraste para o canvas ou dê duplo clique`
       }
       onDragStart={(ev) => {
