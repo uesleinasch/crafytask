@@ -28,6 +28,13 @@ export interface NodeRun {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+export function miniRunColor(selected: boolean, state: RunChipState | undefined): string {
+  if (selected) return 'var(--ant-color-primary)'
+  return state && state !== 'nao_chegou'
+    ? 'var(--ant-color-text-secondary)'
+    : 'var(--ant-color-border)'
+}
+
 export const ACTIVE_RUN: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
 
 export function elapsedSeconds(from: string | null, to: string | null, now: Date): number | null {

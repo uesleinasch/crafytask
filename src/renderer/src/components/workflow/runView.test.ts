@@ -11,6 +11,7 @@ import {
   conditionBranch,
   formatSeconds,
   loopLabels,
+  miniRunColor,
   nodeRuns,
   parseStepLog,
   pausedLoop,
@@ -339,5 +340,22 @@ describe('runMembers', () => {
   it('run sem cópia usa os membros de hoje do time dela', () => {
     const live = [member(4, 'Dev'), member(6, 'Outro', 2)]
     expect(runMembers({ team_id: 1, team_snapshot: null }, live)).toEqual([member(4, 'Dev')])
+  })
+})
+
+describe('miniRunColor', () => {
+  it('selecionado fica na cor primária, mesmo já rodado', () => {
+    expect(miniRunColor(true, 'ok')).toBe('var(--ant-color-primary)')
+    expect(miniRunColor(true, undefined)).toBe('var(--ant-color-primary)')
+  })
+
+  it('passo que já rodou fica em textSecondary, em qualquer estado', () => {
+    for (const state of ['ok', 'falhou', 'rodando', 'pausada', 'cancelada'] as const)
+      expect(miniRunColor(false, state)).toBe('var(--ant-color-text-secondary)')
+  })
+
+  it('passo que não chegou e canvas sem execução ficam na borda', () => {
+    expect(miniRunColor(false, 'nao_chegou')).toBe('var(--ant-color-border)')
+    expect(miniRunColor(false, undefined)).toBe('var(--ant-color-border)')
   })
 })

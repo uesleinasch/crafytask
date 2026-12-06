@@ -54,6 +54,8 @@ import type { Connection } from '@shared/workflowGraph'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { CHART_COLORS, WORKFLOW_NODE_SLOT } from '@renderer/theme/semantic'
 import { NODE_ICONS } from './workflowIcons'
+import { RUN_STATES, type RunChipState } from './runStateMeta'
+import { miniRunColor } from './runView'
 import {
   GRID,
   NODE_LABELS,
@@ -328,6 +330,7 @@ export interface WfCanvasProps {
   emptyHint?: string
   loopLabels?: Record<string, string>
   takenEdges?: Record<string, boolean>
+  runStates?: ReadonlyMap<string, { state: RunChipState }>
 }
 
 export function WfCanvas(props: WfCanvasProps): React.JSX.Element {
@@ -359,7 +362,8 @@ function CanvasInner({
   apiRef,
   emptyHint,
   loopLabels,
-  takenEdges
+  takenEdges,
+  runStates
 }: WfCanvasProps): React.JSX.Element {
   const { mode } = useThemeSettings()
   const flow = useReactFlow()
@@ -528,10 +532,12 @@ function CanvasInner({
       selectEdge: (id) => onSelect({ kind: 'edge', id }),
       titleOf: (id) => {
         const n = graph.nodes.find((node) => node.id === id)
-        return n ? `${NODE_LABELS[n.type]} · ${nodeTitle(n)}` : ''
+        if (!n) return ''
+        const state = runStates?.get(id)?.state
+        return `${NODE_LABELS[n.type]} · ${nodeTitle(n)}${state ? ` · ${RUN_STATES[state].label}` : ''}`
       }
     }),
-    [orientation, renderNode, onSelect, graph.nodes]
+    [orientation, renderNode, onSelect, graph.nodes, runStates]
   )
 
   const nodeUnder = (e: React.DragEvent): string | null =>
@@ -703,9 +709,8 @@ function CanvasInner({
                 position="bottom-right"
                 pannable
                 zoomable
-                nodeColor={(n) =>
-                  n.selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)'
-                }
+                nodeColor={(n) => miniRunColor(!!n.selected, runStates?.get(n.id)?.state)}
+                nodeComponent={runStates ? MiniNode : undefined}
                 style={{ width: 168, height: 104 }}
               />
             ))}
