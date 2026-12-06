@@ -170,8 +170,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Paleta** (esquerda): Nós, Membros (só em workflow de time), Agentes (inclusive os descobertos
   no Claude Code: usar um cria o registro dele), Skills e busca. Arrastar
   para o canvas cria o nó onde soltou; duplo clique ou `Enter` cria no centro. Skill arrastada para
-  cima de um nó Agente vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai para o nó
-  Agente selecionado. Enquanto a skill passa por cima de um nó Agente, ele fica realçado.
+  cima de um nó Agente ou Membro vira etiqueta tracejada (vale só naquele passo); com `Enter`, vai
+  para o nó Agente ou Membro selecionado. Enquanto a skill passa por cima de um desses nós, ele fica
+  realçado.
 - **Seleção, copiar e colar**: `Ctrl+A` seleciona todos os nós (o painel mostra "N nós
   selecionados", com Duplicar e Apagar os passos). Arrastar um dos nós selecionados leva todos. Copiar leva os nós escolhidos e as ligações entre
   eles, nunca o Início; colar cria ids novos e desloca 48 px (de novo, se cair em cima de outro nó);
@@ -199,9 +200,12 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos;
   ligação, o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com
   variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
-  (abre a tela dele), chefe, quem está abaixo e os limites de delegação do time; Condição por regra
+  (abre a tela dele), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
-  falhou) e Apagar nó. O Início não é apagado. O resumo mostra em Limites o teto por passo (quando
+  falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
+  agente (no Membro, o agente do cargo) sem borda e só leitura, as extras do passo tracejadas e
+  removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga. O
+  Início não é apagado. O resumo mostra em Limites o teto por passo (quando
   há) e o tempo limite.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time, mais o aviso de nó
   Agente com agente de projeto do Claude Code (`projectAgentIssues`); contador no botão,
