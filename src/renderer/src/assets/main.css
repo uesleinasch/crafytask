@@ -2173,6 +2173,13 @@ button.ct-teamchip:focus-visible {
   cursor: not-allowed;
 }
 
+.ct-wf-canvas.relinking .ct-wf-relink-ok .react-flow__handle.target {
+  width: 16px;
+  height: 16px;
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
 .ct-wf-refuse {
   position: absolute;
   z-index: 7;
@@ -2185,6 +2192,7 @@ button.ct-teamchip:focus-visible {
   border-radius: var(--ant-border-radius-sm);
   background: var(--ant-color-bg-elevated);
   color: var(--ant-color-warning-text);
+  box-shadow: var(--ant-box-shadow-secondary);
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;

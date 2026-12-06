@@ -182,7 +182,7 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
             .trim() || undefined
         }
       />
-      {label && !props.data?.ghost && (
+      {label && (
         <EdgeLabelRenderer>
           <button
             type="button"
@@ -448,7 +448,8 @@ function CanvasInner({
           (relinkOver === n.id && n.id !== relinkEdge?.target && !refusalOf(n.id))
             ? 'ct-wf-drop'
             : '',
-          refusalOf(n.id) ? 'ct-wf-refused' : ''
+          refusalOf(n.id) ? 'ct-wf-refused' : '',
+          relinkEdge && n.id !== relinkEdge.target && !refusalOf(n.id) ? 'ct-wf-relink-ok' : ''
         ]
           .join(' ')
           .trim() || undefined

@@ -384,11 +384,26 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
                   value={edge.target}
                   disabled={locked}
                   onChange={(target) => onReconnect(edge.id, target)}
+                  popupMatchSelectWidth={false}
                   options={graph.nodes.map((n) => {
                     const why = reconnectRefusal(graph, edge, n.id)
                     const name = `${NODE_LABELS[n.type]} · ${nodeTitle(n)}`
-                    const text = why ? `${name} · ${why}` : name
-                    return { value: n.id, label: text, title: text, disabled: !!why }
+                    return {
+                      value: n.id,
+                      title: why ? `${name}: ${why}` : name,
+                      disabled: !!why,
+                      label: (
+                        <span className="ct-ellipsis" style={{ display: 'block', maxWidth: 320 }}>
+                          {name}
+                          {why && (
+                            <span style={{ color: 'var(--ant-color-text-tertiary)' }}>
+                              {' '}
+                              · {why}
+                            </span>
+                          )}
+                        </span>
+                      )
+                    }
                   })}
                 />
               </F>

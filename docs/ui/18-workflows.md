@@ -201,7 +201,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   **Religar**: a ligação selecionada, ou com o mouse em cima, mostra uma alça na ponta de chegada
   (só essa ponta religa). Ao arrastar, a ligação original fica tracejada a 35%, os nós que recusam
   ficam a 45% com cursor de proibido e, sobre eles, um chip com `CircleSlash` mostra o motivo
-  (`reconnectRefusal` → `canConnect`); o nó que aceita ganha o realce de soltar, e a dica do canto
+  (`reconnectRefusal` → `canConnect`); os que aceitam acendem a alça de entrada, o nó sob o cursor
+  ganha o realce de soltar, e a dica do canto
   vira "Solte sobre um nó para religar · fora de um nó, a ligação fica como estava". Soltar sobre um
   nó (no corpo ou na alça) chama `reconnect` (`workflowEditor.ts`, puro e testado): mantém id,
   saída e limite de voltas, vira laço com "até 3×" quando passa a fechar um laço pela Condição (basta
