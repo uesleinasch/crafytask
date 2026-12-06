@@ -5974,7 +5974,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${canRelink && !relink ? edges.filter(x => x.isSel || hoverEdge === x.e.id).map(x => { const at = iPos(byId[x.e.to]); return html`<span key=${'end' + x.e.id} className="ct-wf-end" aria-hidden="true" title="Arraste a ponta até outro nó para religar"
             style=${{ left: at.x, top: at.y }} onPointerEnter=${() => enterEdge(x.e.id)} onPointerLeave=${() => leaveEdge(x.e.id)} onPointerDown=${ev => onRelink(ev, x.e)}></span>`; }) : null}
       </div>
-      ${refusal ? html`<div className="ct-wf-refuse" role="status" style=${{ left: relink.px > size.w - 270 ? relink.px - 254 : relink.px + 14, top: relink.py + 14 }}><${Lu} n="CircleSlash" />${refusal}</div>` : null}
+      ${refusal ? html`<div className="ct-wf-refuse" role="status" style=${{ left: relink.px > size.w - 270 ? relink.px - 254 : relink.px + 14, top: relink.py > size.h - 80 ? relink.py - 64 : relink.py + 14 }}><${Lu} n="CircleSlash" />${refusal}</div>` : null}
       ${!readOnly && graph.nodes.length === (emptyHint ? 0 : 1) ? html`<div className="ct-calempty"><${Lu} n="MousePointerClick" />${emptyHint || 'Arraste um nó da paleta para o canvas e ligue o Início a ele'}</div>` : null}
       ${!readOnly ? html`<div className="ct-wf-tip">${locked ? 'Edição travada' : relink ? 'Solte sobre um nó para religar · fora de um nó, a ligação fica como estava' : 'Arraste o fundo para mover · roda do mouse para zoom'}</div>` : null}
       <div className="ct-wf-controls" onPointerDown=${e => e.stopPropagation()}>

@@ -156,7 +156,9 @@ croma, separação para daltonismo (ΔE ≥ 8 entre vizinhas), visão normal (Δ
 sobre `surface`. A paleta categórica anterior (`#2A62D6 #0F6E7A…`) reprovou: laranja e âmbar
 vizinhos com ΔE 4,7 e cinza sem croma. No claro, verde-água, amarelo e rosa ficam abaixo de 3:1,
 então gráfico categórico sempre tem legenda com nome e a visão de tabela. A ordem é fixa: uma
-série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros".
+série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros". Fora
+dos gráficos, o único uso é o tipo de nó no minimapa do editor de workflow (slots 1–6, com
+contorno e legenda; ver §8 "Workflows e Times").
 
 Status, categoria e energia **não** viram cor de série: as cores de status reprovaram como paleta
 categórica (inbox e próximas com ΔE 14,8). Nesses gráficos a barra é da cor única e a identidade
@@ -1004,7 +1006,7 @@ Concluída e Só marcada.
   com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
   Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
   três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
-  `borderStrong` (3,5:1 no claro, 4,6:1 no escuro), e a cor nunca é a única pista: o minimapa é
+  `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
   focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
   cada tipo, e cada nó tem a dica "Tipo · título". O nó selecionado mantém a cor do tipo e ganha
   contorno de 2px em `text`. Na execução e no organograma o minimapa segue como era: selecionado na
