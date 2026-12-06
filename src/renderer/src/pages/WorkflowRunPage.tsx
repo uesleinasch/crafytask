@@ -742,6 +742,7 @@ function RunScreen({
         label={`Canvas da execução #${run.id}, só leitura`}
         loopLabels={loops}
         takenEdges={taken}
+        runStates={runs}
       />
     </RegionBoundary>
   )

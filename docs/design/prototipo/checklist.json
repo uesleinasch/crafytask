@@ -2548,6 +2548,16 @@
           "Edição travada: destrave o canvas para mudar o destino."
         ]
       }
+    },
+    {
+      "id": "W.65",
+      "fase": "W",
+      "titulo": "Minimapa da execução: selecionado na cor primária, passos que já rodaram em textSecondary e a dica \"Tipo · título · estado\" em cada nó · C23 #1119",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/renderer/src/components/workflow/*.{ts,tsx}", "src/renderer/src/pages/WorkflowRunPage.tsx"],
+        "padroes": ["export function miniRunColor\\(", "var\\(--ant-color-text-secondary\\)", "runStates=\\{runs\\}", "RUN_STATES\\[state\\]\\.label"]
+      }
     }
   ]
 }

@@ -1010,7 +1010,8 @@ Concluída e Só marcada.
   focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
   cada tipo, e cada nó tem a dica "Tipo · título". O nó selecionado mantém a cor do tipo e ganha
   contorno de 2px em `text`. Na execução e no organograma o minimapa segue como era: selecionado na
-  cor primária, passos que já rodaram em `textSecondary`.
+  cor primária, passos que já rodaram em `textSecondary`. Na execução, cada nó do minimapa tem a dica
+  "Tipo · título · estado", para a cor não ser a única pista.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
   Apagar; no fundo Colar, Selecionar tudo, Organizar e

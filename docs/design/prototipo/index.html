@@ -5999,7 +5999,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
           ${graph.nodes.map(n => { const isSel = !!(selected && selected.id === n.id); const tint = typed ? nodeTint(n.type, mode) : null;
             return html`<rect key=${n.id} className=${tint ? 'n' + (isSel ? ' sel' : '') : undefined} x=${(n.x - mm.minX) * mm.s} y=${(n.y - mm.oy) * mm.s} width=${NODE_W * mm.s} height=${nodeH(n) * mm.s} rx="2"
-              style=${{ fill: tint || (isSel ? 'var(--ct-primary)' : runState && runState[n.id] && runState[n.id].state !== 'pendente' ? 'var(--ct-text-2)' : 'var(--ct-border-strong)') }}>${tint ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title}</title>` : null}</rect>`; })}
+              style=${{ fill: tint || (isSel ? 'var(--ct-primary)' : runState && runState[n.id] && runState[n.id].state !== 'pendente' ? 'var(--ct-text-2)' : 'var(--ct-border-strong)') }}>${tint ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title}</title>` : runState && runState[n.id] ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title + ' · ' + RUN_STATE[runState[n.id].state].label}</title>` : null}</rect>`; })}
           <rect x=${(-view.x / view.k - mm.minX) * mm.s} y=${(-view.y / view.k - mm.oy) * mm.s} width=${size.w / view.k * mm.s} height=${size.h / view.k * mm.s} rx="2"
             style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
         </svg>`;
