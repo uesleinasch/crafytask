@@ -1024,14 +1024,15 @@ Concluída e Só marcada.
   de soltar, e os que recusam ficam a 45% com cursor de proibido. Sobre um nó que recusa aparece
   junto do cursor um chip `elevated` com borda e texto `warning`, `CircleSlash` e o motivo (as
   regras de `canConnect`: "Um nó não liga nele mesmo.", "Nada liga no Início.", "Um laço precisa
-  passar por uma Condição."); soltar ali mostra o mesmo motivo em `message.warning` e a ligação
+  passar por uma Condição.", que basta valer para um dos caminhos de volta); soltar ali mostra o mesmo motivo em `message.warning` e a ligação
   fica como estava. Soltar no vazio, ou no próprio destino, não muda nada, e a dica do canto
   avisa isso durante o arrasto ("Solte sobre um nó para religar · fora de um nó, a ligação fica
   como estava"). Religar mantém a ligação (id, saída e limite de voltas); se passar a fechar um
   laço por uma Condição, vira laço com "até 3×" e o mesmo aviso de laço criado. Só a ponta de
   chegada religa: trocar a origem é puxar uma ligação nova da alça de saída. Sem arrastar, o
   painel da ligação tem o campo Destino, com os nós que recusam desabilitados e o motivo ao lado.
-  Travar ou só leitura escondem a alça; o organograma não religa por aqui (trocar o chefe é ligar
+  Travar ou só leitura escondem a alça e travam o campo Destino junto com o canvas, com a dica
+  "Edição travada: destrave o canvas para mudar o destino."; o organograma não religa por aqui (trocar o chefe é ligar
   outro).
   Arrastar um nó que faz parte da seleção (Ctrl+A ou o resultado de Duplicar e Colar) leva a
   seleção inteira. Ctrl+C copia a seleção (os nós, menos o Início, e as ligações entre eles; "Nó

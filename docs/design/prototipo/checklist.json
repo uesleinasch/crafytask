@@ -2534,6 +2534,20 @@
         "arquivos": "src/renderer/src/components/workflow/RunWorkflowModal.tsx",
         "padrao": "Não foi possível carregar o time deste workflow"
       }
+    },
+    {
+      "id": "W.64",
+      "fase": "W",
+      "titulo": "Campo Destino do painel da ligação trava junto com o canvas (Travar ou só leitura), com a dica \"Edição travada: destrave o canvas para mudar o destino.\" · C22 #1118",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/WfProps.tsx",
+        "padroes": [
+          "disabled=\\{locked\\}",
+          "Edição travada: destrave o canvas para mudar o destino."
+        ]
+      }
     }
   ]
 }

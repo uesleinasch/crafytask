@@ -182,23 +182,40 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   Abrir no organograma (nó Membro: a tela do time com o membro selecionado) e Apagar, desligados no Início; na ligação Apagar; no fundo Colar, Selecionar tudo, Organizar e
   Ajustar à tela. Clicar com o direito num nó ou ligação também o seleciona.
 - **Canvas**: fundo pontilhado (grade de 16 px, os nós encaixam nela), Aproximar, Afastar, Ajustar
-  à tela, Organizar e Travar edição no canto inferior esquerdo e minimapa no direito (nó selecionado
-  na cor primária; some com o canvas abaixo de 560 px). Organizar usa `@dagrejs/dagre`
+  à tela, Organizar e Travar edição no canto inferior esquerdo e minimapa no direito (some com o
+  canvas abaixo de 560 px). No editor, o minimapa pinta cada nó com a cor do tipo (paleta
+  categórica, `WORKFLOW_NODE_SLOT` em `theme/semantic.ts`: Início, Agente, Membro, Instrução,
+  Condição e Fim), com contorno em `colorBorder` e o selecionado com contorno de 2 px em
+  `colorText`; cada nó tem a dica "Tipo · título". O minimapa é focável e, no hover ou no foco, abre
+  o `Popover` "Tipos de nó" com amostra, ícone e nome. Na execução e no organograma (sem
+  `typeColors`) o selecionado segue na cor primária. Organizar usa `@dagrejs/dagre`
   (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
   orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
-  impede arrastar, ligar e soltar da paleta no canvas ("Edição travada" no rodapé); Organizar, o
-  painel, o menu e os atalhos continuam valendo. Só
+  impede arrastar, ligar, religar e soltar da paleta no canvas ("Edição travada" no rodapé) e trava o
+  campo Destino do painel da ligação (a trava mora na página e é passada ao canvas e ao painel);
+  Organizar, o resto do painel, o menu e os atalhos continuam valendo. Só
   com o Início, o centro diz "Arraste um nó da paleta para o canvas e ligue o Início a ele".
   Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
   (`shared/workflowGraph.ts`) e, recusada, diz o motivo. Uma ligação que fecha um laço pela Condição
   nasce tracejada com "até 3×". Saídas da Condição levam o rótulo Sim/Não.
+  **Religar**: a ligação selecionada, ou com o mouse em cima, mostra uma alça na ponta de chegada
+  (só essa ponta religa). Ao arrastar, a ligação original fica tracejada a 35%, os nós que recusam
+  ficam a 45% com cursor de proibido e, sobre eles, um chip com `CircleSlash` mostra o motivo
+  (`reconnectRefusal` → `canConnect`); o nó que aceita ganha o realce de soltar, e a dica do canto
+  vira "Solte sobre um nó para religar · fora de um nó, a ligação fica como estava". Soltar sobre um
+  nó (no corpo ou na alça) chama `reconnect` (`workflowEditor.ts`, puro e testado): mantém id,
+  saída e limite de voltas, vira laço com "até 3×" quando passa a fechar um laço pela Condição (basta
+  um dos caminhos de volta passar por ela), e a recusa sai em `message.warning`. Soltar no vazio ou
+  no próprio destino não muda nada.
 - **Cartão de nó** (`WfNode.tsx`): ícone e tipo, título com reticências, agente (ou membro), modelo
   e de onde vem, sessão (abre, continua, nova, bifurca; "· no nó" quando o nó troca o padrão), aviso
   "Agente muda: instruções no prompt", chips de skill, prompt da Instrução em 2 linhas, regra da
   Condição e resultado do Fim. Erro: borda vermelha e `CircleX` com a lista na dica; aviso:
   `TriangleAlert`.
 - **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos;
-  ligação, o limite de voltas do laço (1 a 10); nó, o formulário do tipo (agente, prompt com
+  ligação, o campo Destino (todos os nós; os que recusam ficam desabilitados com o motivo ao lado;
+  travado junto com o canvas, com a dica "Edição travada: destrave o canvas para mudar o destino.")
+  e, no laço, o limite de voltas (1 a 10); nó, o formulário do tipo (agente, prompt com
   variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
   (abre a tela dele), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou

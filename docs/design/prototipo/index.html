@@ -5450,6 +5450,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
 
   const isExec = n => n.type === 'agente' || n.type === 'instrucao' || n.type === 'membro';
+  function wfReach(edges, a) {
+    const seen = new Set([a]); const q = [a];
+    while (q.length) { const id = q.shift(); edges.filter(e => e.from === id).forEach(e => { if (!seen.has(e.to)) { seen.add(e.to); q.push(e.to); } }); }
+    return seen;
+  }
+  function wfLoopRefused(nodes, edges, from, to) {
+    const fromTo = wfReach(edges, to);
+    if (!fromTo.has(from)) return false;
+    return !nodes.some(n => n.type === 'condicao' && fromTo.has(n.id) && wfReach(edges, n.id).has(from));
+  }
   function wfPath(edges, a, b) {
     const prev = { [a]: null }; const q = [a];
     while (q.length) {
@@ -5686,8 +5696,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (!tn || to === e.to) return null;
     if (to === e.from) return 'Um nó não liga nele mesmo.';
     if (tn.type === 'inicio') return 'Nada liga no Início.';
-    const path = wfPath(g.edges.filter(x => x.id !== e.id), to, e.from);
-    if (path && !path.some(id => (g.nodes.find(x => x.id === id) || {}).type === 'condicao')) return 'Um laço precisa passar por uma Condição.';
+    if (wfLoopRefused(g.nodes, g.edges.filter(x => x.id !== e.id), e.from, to)) return 'Um laço precisa passar por uma Condição.';
     return null;
   }
   function relinkTo(g, e, to) {
@@ -5759,13 +5768,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     </div>`;
   }
 
-  function WfCanvas({ mode, wf, graph, setGraph, checkpoint, selected, setSelected, readOnly, runState, edgeRun, problems, sessions, fitKey, apiRef, onAdd, onSkill, onMenu, onLayout, height, orient, NodeComp, onConnect, label, emptyHint }) {
+  function WfCanvas({ mode, wf, graph, setGraph, checkpoint, selected, setSelected, readOnly, runState, edgeRun, problems, sessions, fitKey, apiRef, onAdd, onSkill, onMenu, onLayout, height, orient, NodeComp, onConnect, label, emptyHint, locked: lockedProp, setLocked: setLockedProp }) {
     const { message } = AntApp.useApp();
     const ref = React.useRef(null);
     const [view, setView] = useState({ x: 24, y: 24, k: 0.8 });
     const [conn, setConn] = useState(null);
     const [drop, setDrop] = useState(null);
-    const [locked, setLocked] = useState(false);
+    const [ownLocked, setOwnLocked] = useState(false);
+    const locked = lockedProp === undefined ? ownLocked : lockedProp;
+    const setLocked = setLockedProp || setOwnLocked;
     const [menu, setMenu] = useState(null);
     const [relink, setRelink] = useState(null);
     const [hoverEdge, setHoverEdge] = useState(null);
@@ -5843,7 +5854,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       if (tn.type === 'inicio') { message.warning('Nada liga no Início.'); return; }
       const rest = g.edges.filter(e => !(e.from === from && e.out === out));
       const path = wfPath(rest, to, from);
-      if (path && !path.some(id => (g.nodes.find(x => x.id === id) || {}).type === 'condicao')) { message.error('Esta ligação fecha um ciclo sem Condição. Um laço precisa passar por uma Condição, que é por onde ele sai.'); return; }
+      if (wfLoopRefused(g.nodes, rest, from, to)) { message.error('Esta ligação fecha um ciclo sem Condição. Um laço precisa passar por uma Condição, que é por onde ele sai.'); return; }
       checkpoint();
       setGraph(g2 => ({ ...g2, edges: g2.edges.filter(e => !(e.from === from && e.out === out)).concat([{ id: 'e' + Date.now(), from, out, to, loop: !!path, max: path ? 3 : undefined }]) }));
       if (path) message.info('Laço criado: volta até 3 vezes. Clique na ligação tracejada para mudar o limite.');
@@ -6053,7 +6064,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>`;
   }
 
-  function WfProps({ mode, wf, graph, selected, problems, sessions, updateNode, checkpoint, setGraph, removeSel, duplicate, duplicateAll, openOptions, go, setSelected }) {
+  function WfProps({ mode, wf, graph, selected, problems, sessions, updateNode, checkpoint, setGraph, removeSel, duplicate, duplicateAll, openOptions, go, setSelected, locked }) {
     const { message } = AntApp.useApp();
     const head = (icon, title, extra) => html`<div className="ct-wf-panel-head"><${Lu} n=${icon} style=${{ color: 'var(--ct-text-3)' }} /><span className="ct-ellipsis" style=${{ flex: 1 }}>${title}</span>${extra || null}</div>`;
     const F = (label, child, extra) => html`<${Form.Item} label=${label} extra=${extra} style=${{ marginBottom: 14 }}>${child}<//>`;
@@ -6103,10 +6114,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <div className="ct-wf-panel-body"><${Flex} vertical gap=${14}>
           <${Flex} align="center" gap=${8} wrap="wrap"><b>${a.title}</b>${e.out !== 'main' ? html`<${Tag} bordered=${false} style=${{ margin: 0 }}>${e.out === 'sim' ? 'Sim' : 'Não'}<//>` : null}<${Lu} n="ArrowRight" style=${{ color: 'var(--ct-text-3)' }} /><b>${b.title}</b><//>
           <${Form} layout="vertical" component="div">
-            ${F('Destino', html`<${Select} value=${e.to} style=${{ width: '100%' }} popupMatchSelectWidth=${false}
+            ${F('Destino', html`<${Select} value=${e.to} disabled=${!!locked} style=${{ width: '100%' }} popupMatchSelectWidth=${false}
                 onChange=${onRelink} options=${graph.nodes.map(n => { const why = relinkRefusal(graph, e, n.id); const name = NODE_TYPES[n.type].label + ' · ' + n.title;
                   return { value: n.id, disabled: !!why, title: why ? name + ': ' + why : name, label: html`<span className="ct-ellipsis" style=${{ display: 'block', maxWidth: 320 }}>${name}${why ? html`<span style=${{ color: 'var(--ct-text-3)' }}> · ${why}</span>` : null}</span>` }; })} />`,
-              'Arraste a ponta da ligação até outro nó, ou escolha aqui. Uma saída leva a um destino só.')}
+              locked ? 'Edição travada: destrave o canvas para mudar o destino.' : 'Arraste a ponta da ligação até outro nó, ou escolha aqui. Uma saída leva a um destino só.')}
             ${e.loop ? F('Limite de voltas', html`<${InputNumber} min=${1} max=${10} value=${e.max} onFocus=${checkpoint} onChange=${v => setGraph(g => ({ ...g, edges: g.edges.map(x => x.id === e.id ? { ...x, max: v || 1 } : x) }))} addonAfter="voltas" style=${{ width: 160 }} />`,
               'De 1 a 10. No limite, a execução pausa e avisa você: liberar mais voltas, seguir pela outra saída da Condição ou encerrar.') : null}
           <//>
@@ -6419,6 +6430,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [selected, setSelected] = useState(null);
     const [fitKey, setFitKey] = useState(0);
     const [optsOpen, setOptsOpen] = useState(false);
+    const [locked, setLocked] = useState(false);
     const [runOpen, setRunOpen] = useState(false);
     const [palOpen, setPalOpen] = useState(false);
     const [propsOpen, setPropsOpen] = useState(false);
@@ -6576,10 +6588,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     };
 
     const canvas = html`<${Boundary} region="canvas do workflow" resetKey=${sample}><${WfCanvas} mode=${mode} wf=${wf} graph=${graph} setGraph=${setGraph} checkpoint=${checkpoint}
-      selected=${selected} setSelected=${setSelected} readOnly=${!canEdit} problems=${problems} sessions=${sessions} fitKey=${fitKey} apiRef=${api}
+      selected=${selected} setSelected=${setSelected} readOnly=${!canEdit} locked=${locked} setLocked=${setLocked} problems=${problems} sessions=${sessions} fitKey=${fitKey} apiRef=${api}
       onAdd=${addNode} onSkill=${addSkill} onMenu=${onMenu} onLayout=${layout} height=${wide ? null : 420} /><//>`;
     const props = html`<${WfProps} mode=${mode} wf=${wf} graph=${graph} selected=${selected} problems=${problems} sessions=${sessions} updateNode=${updateNode}
-      checkpoint=${checkpoint} setGraph=${setGraph} removeSel=${removeSel} duplicate=${duplicate} duplicateAll=${duplicateAll} openOptions=${() => setOptsOpen(true)} go=${go} setSelected=${setSelected} />`;
+      checkpoint=${checkpoint} setGraph=${setGraph} removeSel=${removeSel} duplicate=${duplicate} duplicateAll=${duplicateAll} openOptions=${() => setOptsOpen(true)} go=${go} setSelected=${setSelected} locked=${locked || !canEdit} />`;
     const palette = html`<${WfPalette} wf=${wf} onAdd=${addCenter} />`;
     const runTip = errs.length ? 'Corrija ' + errs.length + (errs.length === 1 ? ' erro' : ' erros') + ' para rodar' : act ? 'Já há uma execução em andamento: esta entra na fila (Ctrl+Enter)' : 'Rodar (Ctrl+Enter)';
 
