@@ -2144,6 +2144,102 @@ button.ct-teamchip:focus-visible {
   stroke-dasharray: 6 4;
 }
 
+.ct-wf-canvas .react-flow__edge-path.ct-wf-ghost {
+  opacity: 0.35;
+  stroke-dasharray: 4 4;
+}
+
+.ct-wf-canvas .react-flow__edge.selected .react-flow__edgeupdater,
+.ct-wf-canvas .react-flow__edge:hover .react-flow__edgeupdater {
+  r: 7px;
+  fill: var(--ant-color-bg-container);
+  stroke: var(--ant-color-primary);
+  stroke-width: 2;
+  cursor: grab;
+}
+
+.ct-wf-canvas .react-flow__edge .react-flow__edgeupdater:hover {
+  r: 9px;
+  fill: var(--ant-color-primary-bg);
+}
+
+.ct-wf-canvas.relinking,
+.ct-wf-canvas.relinking .react-flow__node {
+  cursor: grabbing;
+}
+
+.ct-wf-canvas.relinking .react-flow__node.ct-wf-refused {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ct-wf-refuse {
+  position: absolute;
+  z-index: 7;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--ant-color-warning);
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-bg-elevated);
+  color: var(--ant-color-warning-text);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.ct-wf-refuse svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.ct-wf-mini {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  z-index: 5;
+  width: 168px;
+  height: 104px;
+  border-radius: var(--ant-border-radius);
+}
+
+.ct-wf-mini:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.ct-wf-mini .react-flow__minimap {
+  margin: 0;
+}
+
+.ct-wf-mini .react-flow__minimap-node {
+  vector-effect: non-scaling-stroke;
+}
+
+.ct-wf-legend {
+  display: grid;
+  grid-template-columns: 10px 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 12px;
+}
+
+.ct-wf-legend i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ant-color-border);
+  border-radius: 2px;
+}
+
+.ct-wf-legend span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ct-wf-edge-label {
   position: absolute;
   display: inline-flex;
