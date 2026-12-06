@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Agent, WorkflowGraph, WorkflowNode } from '@shared/types'
+import type { Agent, TeamMember, WorkflowGraph, WorkflowNode } from '@shared/types'
 import {
   PASTE_OFFSET,
   addSkill,
@@ -164,9 +164,17 @@ describe('arrangeGraph', () => {
 describe('addSkill', () => {
   const agents = [{ id: 1, skill_ids: [7] }] as Agent[]
   it('acrescenta skill só do passo e ignora a que o agente já tem', () => {
-    expect(addSkill(graph(), 'exec', 7, agents)).toBeNull()
-    expect(addSkill(graph(), 'exec', 8, agents)?.nodes[1].skill_ids).toEqual([8])
-    expect(addSkill(graph(), 'cond', 8, agents)).toBeNull()
+    expect(addSkill(graph(), 'exec', 7, agents, [])).toBeNull()
+    expect(addSkill(graph(), 'exec', 8, agents, [])?.nodes[1].skill_ids).toEqual([8])
+    expect(addSkill(graph(), 'cond', 8, agents, [])).toBeNull()
+  })
+
+  it('no nó Membro, ignora a skill que o agente do cargo já tem', () => {
+    const members = [{ id: 5, agent_id: 1 }] as TeamMember[]
+    const g = graph()
+    g.nodes.push(node('mb', 'membro', { member_id: 5 }))
+    expect(addSkill(g, 'mb', 7, agents, members)).toBeNull()
+    expect(addSkill(g, 'mb', 8, agents, members)?.nodes.at(-1)?.skill_ids).toEqual([8])
   })
 })
 
