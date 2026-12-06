@@ -1,4 +1,4 @@
-<title>CrafyTask Bancada</title>
+<title>Pamis Bancada</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Denk+One&display=swap">
@@ -45,6 +45,9 @@ body { background: var(--ct-bg); color: var(--ct-text); font-family: var(--ct-fo
 .ct-boot { display: grid; place-items: center; height: 100%; color: var(--ct-text-2); font-family: var(--ct-font); }
 .ct-logo { font-family: var(--ct-brand-font); color: var(--ct-brand); font-size: 22px; line-height: 1; letter-spacing: .2px; white-space: nowrap; }
 .ct-logo-mini { font-family: var(--ct-brand-font); color: var(--ct-brand); font-size: 22px; }
+.ct-brand-list { display: flex; flex-direction: column; gap: 14px; }
+.ct-brand-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 12px; align-items: start; overflow-wrap: anywhere; }
+.ct-brand-ico { color: var(--ct-text-3); display: inline-flex; padding-top: 3px; }
 .ct-mono { font-family: var(--ct-mono); font-variant-numeric: tabular-nums; }
 .ct-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ct-text-3); }
 .ct-shell { height: 100%; }
@@ -468,8 +471,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const ENERGY = { alto: { label: 'Alta', bars: 3 }, medio: { label: 'Média', bars: 2 }, baixo: { label: 'Baixa', bars: 1 } };
 
   const PROJECTS = [
-    { id: 13, name: 'CrafyTask', color: '#E5484D', status: 'active', area: 'Produtos pessoais', goal: 1, due: '2026-12-15', updated: '2026-11-17',
-      description: 'App desktop de tarefas e tempo no estilo GTD.', outcome: 'App de tarefas sólido, bonito e responsivo, com a nova identidade visual publicada.', workingDir: '~/Code/pessoal/crafytask' },
+    { id: 13, name: 'Pamis', color: '#E5484D', status: 'active', area: 'Produtos pessoais', goal: 1, due: '2026-12-15', updated: '2026-11-17',
+      description: 'App desktop de tarefas e tempo no estilo GTD.', outcome: 'App de tarefas sólido, bonito e responsivo, com a nova identidade visual publicada.', workingDir: '~/Code/pessoal/pamis' },
     { id: 4, name: 'Squad Connect', color: '#2A62D6', status: 'active', area: 'Carreira', due: '2026-12-19', updated: '2026-11-17',
       description: 'Rotinas e entregas do squad.', outcome: 'Squad entregando o roadmap do trimestre sem hora extra.', workingDir: '~/Code/squad' },
     { id: 7, name: 'Day Zero Playbook', color: '#0B7A50', status: 'active', area: 'Produtos pessoais', goal: 3, due: '2026-11-30', updated: '2026-11-02',
@@ -516,7 +519,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       id: 711, name: 'Criação de projeto para refatoração visual', description: 'Pesquisa, guia de design e protótipo da nova interface.',
       status: 'executando', category: 'normal', project: 13, contexts: ['@dev'], tags: ['refactor'], energy: 'alto', recurrence: 'none',
       scheduled: '2026-11-17', start: '09:00', end: '12:00', due: '2026-11-21', dueTime: null, url: '', gcal: true,
-      workingDir: '~/Code/pessoal/crafytask', dirInherited: true, startCommand: 'npm run dev', running: true, blocked: false, secs: 9130, milestone: 2,
+      workingDir: '~/Code/pessoal/pamis', dirInherited: true, startCommand: 'npm run dev', running: true, blocked: false, secs: 9130, milestone: 2,
       subtasks: [{ id: 801, name: 'Pesquisa de UI/UX', done: true }, { id: 802, name: 'Guia de design', done: true }, { id: 803, name: 'Protótipo navegável', done: false }],
       deps: [{ id: 699, name: 'Publicar release v3.16.0', done: true }],
       sessions: [
@@ -775,6 +778,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [projectId, setProjectId] = useState(13);
     const openProject = id => { setProjectId(id); go('projeto'); };
     const { message } = AntApp.useApp();
+    const mcpMig = useMcpMigration();
+    const [brandNotice, setBrandNotice] = useState(() => { try { return localStorage.getItem('ct:pamis-aviso') !== 'visto'; } catch (e) { return true; } });
+    const closeBrandNotice = () => { setBrandNotice(false); try { localStorage.setItem('ct:pamis-aviso', 'visto'); } catch (e) {} };
     const autoCollapsed = !screens.lg;
     const isCollapsed = collapsed || autoCollapsed;
 
@@ -798,7 +804,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     }]);
     const sideNav = narrow => html`<div className="ct-sider-inner">
       <div className="ct-sider-head" style=${{ justifyContent: narrow ? 'center' : 'flex-start', padding: narrow ? 0 : '0 20px' }}>
-        ${narrow ? html`<span className="ct-logo-mini" aria-label="CrafyTask">C</span>` : html`<span className="ct-logo">CrafyTask</span>`}
+        ${narrow ? html`<span className="ct-logo-mini" aria-label="Pamis" title="Pamis · Personal Action & Mind Inbox System">P</span>` : html`<span className="ct-logo" title="Personal Action & Mind Inbox System">Pamis</span>`}
       </div>
       <div style=${{ flex: 1, overflowY: 'auto', paddingTop: 8 }}>
         <${Menu} mode="inline" inlineCollapsed=${narrow} selectedKeys=${[route === 'tarefa' ? 'tarefas' : route === 'projeto' ? 'projetos' : ['workflow', 'execucao', 'agente', 'skill', 'wf-icones'].includes(route) ? 'workflows' : route === 'time' ? 'times' : route]} items=${toMenu(NAV, narrow)} onClick=${e => navigate(e.key)} style=${{ borderInlineEnd: 0 }} />
@@ -828,7 +834,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : route === 'hoje' ? html`<${TodayPage} mode=${mode} go=${go} />`
       : route === 'projetos' ? html`<${ProjectsPage} mode=${mode} isMobile=${isMobile} screens=${screens} openProject=${openProject} />`
       : route === 'projeto' ? html`<${ProjectDetailPage} key=${projectId} mode=${mode} go=${go} isMobile=${isMobile} screens=${screens} projectId=${projectId} openTerminal=${() => setTerm(true)} />`
-      : route === 'ajustes' ? html`<${SettingsPage} mode=${mode} isMobile=${isMobile} screens=${screens} themePref=${themePref} setThemePref=${setThemePref} compact=${compact} setCompact=${setCompact} />`
+      : route === 'ajustes' ? html`<${SettingsPage} mode=${mode} isMobile=${isMobile} screens=${screens} themePref=${themePref} setThemePref=${setThemePref} compact=${compact} setCompact=${setCompact} mcpMig=${mcpMig} openBrandNotice=${() => setBrandNotice(true)} />`
       : route === 'horizontes' ? html`<${HorizonsPage} mode=${mode} go=${go} isMobile=${isMobile} screens=${screens} openProject=${openProject} />`
       : route === 'rotulos' ? html`<${LabelsPage} mode=${mode} go=${go} isMobile=${isMobile} screens=${screens} />`
       : route === 'cadernos' ? html`<${NotebooksPage} mode=${mode} isMobile=${isMobile} screens=${screens} />`
@@ -889,14 +895,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${screens.md ? html`<span><span className="dot" style=${{ background: 'var(--ct-border-strong)' }}></span>Google Calendar não conectado</span>` : null}
           ${screens.md ? html`<span><${I.ApiOutlined} /> MCP em 127.0.0.1:7432</span>` : null}
           <a onClick=${() => goWith(go, 'workflows', { tab: 'runs' })} style=${{ color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6 }} title="Abrir execuções"><${Lu} n="Waypoints" /><span className="ct-mono">2</span> rodando · <span className="ct-mono">1</span> pausada · <span className="ct-mono">2</span> na fila</a>
-          <span className="ct-ellipsis" style=${{ marginInlineStart: 'auto' }}>Protótipo · dados de exemplo · <a onClick=${() => go('identidade')}>identidade visual</a> · <a onClick=${() => go('janelas')}>janelas auxiliares</a> · <a onClick=${() => go('wf-icones')}>workflows: ícones</a></span>
+          <span className="ct-ellipsis" style=${{ marginInlineStart: 'auto' }}>Protótipo · dados de exemplo · <a onClick=${() => go('identidade')}>identidade visual</a> · <a onClick=${() => go('janelas')}>janelas auxiliares</a> · <a onClick=${() => setBrandNotice(true)}>aviso da marca</a> · <a onClick=${() => go('wf-icones')}>workflows: ícones</a></span>
         </div>
       <//>
       <${Drawer} placement="bottom" height=${260} mask=${false} open=${term} onClose=${() => setTerm(false)}
         title=${html`<${Space}><${I.CodeOutlined} />Terminais<${Text} type="secondary" style=${{ fontSize: 12 }}>Ctrl+'<//><//>`}
         styles=${{ body: { padding: 0, background: '#15141D' }, header: { padding: '8px 16px' } }}>
         <div className="ct-mono" style=${{ color: '#ECEAF6', padding: '10px 14px', fontSize: 13, lineHeight: 1.6 }}>
-          <div style=${{ color: '#8C89A1' }}>#711 · ~/Code/pessoal/crafytask</div>
+          <div style=${{ color: '#8C89A1' }}>#711 · ~/Code/pessoal/pamis</div>
           <div>$ npm run dev</div>
           <div style=${{ color: '#4CD69A' }}>  ➜ electron-vite dev server running</div>
           <div>$ <span className="ct-live" style=${{ display: 'inline-block', background: '#ECEAF6', borderRadius: 1, width: 7, height: 14, animation: 'none', verticalAlign: 'middle' }}></span></div>
@@ -904,6 +910,51 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>
       <${CommandPalette} open=${palette} onClose=${() => setPalette(false)} go=${k => { go(k); setPalette(false); }} />
       <${NewTaskModal} open=${newTask} onClose=${() => setNewTask(false)} mode=${mode} screens=${screens} go=${go} />
+      <${BrandNoticeModal} open=${brandNotice} onClose=${closeBrandNotice} mcpMig=${mcpMig} goMcp=${() => { try { localStorage.setItem('ct:settings', 'mcp'); } catch (e) {} closeBrandNotice(); go('ajustes'); }} />
+    <//>`;
+  }
+
+  function useMcpMigration() {
+    const { message } = AntApp.useApp();
+    const [reg, setReg] = useState('antigo');
+    const [migrating, setMigrating] = useState(false);
+    const [otherClients, setOtherClients] = useState(false);
+    const migrate = () => {
+      setMigrating(true);
+      setTimeout(() => { setMigrating(false); setReg('migrado'); setOtherClients(true); message.success('Claude Code migrado para pamis'); }, 700);
+    };
+    return { reg, setReg, migrating, migrate, otherClients, setOtherClients };
+  }
+
+  function BrandNoticeModal({ open, onClose, mcpMig, goMcp }) {
+    const { reg, migrating, migrate } = mcpMig;
+    const mcpState = reg === 'antigo'
+      ? html`<${Button} size="small" loading=${migrating} onClick=${migrate} style=${{ marginTop: 8 }}>Migrar para pamis<//>`
+      : reg === 'erro'
+        ? html`<${Text} type="danger" role="alert" style=${{ display: 'block', fontSize: 13, marginTop: 6 }}>Não foi possível migrar. <a onClick=${goMcp}>Ver em Servidor MCP</a><//>`
+        : html`<${Tag} bordered=${false} style=${{ margin: '8px 0 0' }}><${Badge} status="success" /> Claude Code já usa pamis<//>`;
+    const rows = [
+      { lu: 'Type', title: 'Nome novo', desc: 'Janela, bandeja, notificações e o atalho no menu de aplicativos dizem Pamis.' },
+      { lu: 'Plug', title: html`Servidor MCP agora é <span className="ct-mono">pamis</span>`, desc: 'Peça ao assistente "salve na Pamis". Em outros clientes MCP, troque o nome na configuração de cada um.', extra: mcpState },
+      { lu: 'CalendarDays', title: 'Google e Notion', desc: 'A agenda do Google e a página dos cadernos no Notion passam a se chamar Pamis, sem perder eventos nem páginas.' },
+      { lu: 'Database', title: 'Seus dados', desc: 'Tarefas, notas, tempos, backups e configurações continuam na mesma pasta. Nada a fazer.' }
+    ];
+    return html`<${Modal} open=${open} onCancel=${onClose} width=${520} destroyOnClose
+      title=${html`<span className="ct-logo" style=${{ fontSize: 28 }}>Pamis</span>`}
+      footer=${html`<${Button} type="primary" onClick=${onClose}>Entendi<//>`}>
+      <${Text} type="secondary" style=${{ display: 'block', fontSize: 12, marginTop: -4 }}>Personal Action & Mind Inbox System<//>
+      <${Title} level=${4} style=${{ margin: '16px 0 4px' }}>CrafyTask agora é Pamis<//>
+      <${Paragraph} type="secondary" style=${{ margin: '0 0 16px' }}>Só o nome mudou. O app continua o mesmo, com tudo o que você já guardou.<//>
+      <div className="ct-brand-list">
+        ${rows.map((r, i) => html`<div key=${i} className="ct-brand-row">
+          <span className="ct-brand-ico"><${Lu} n=${r.lu} /></span>
+          <div style=${{ minWidth: 0 }}>
+            <${Text} strong style=${{ display: 'block', fontWeight: 500 }}>${r.title}<//>
+            <${Text} type="secondary" style=${{ display: 'block', fontSize: 13 }}>${r.desc}<//>
+            ${r.extra || null}
+          </div>
+        </div>`)}
+      </div>
     <//>`;
   }
 
@@ -1482,7 +1533,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const tip = state === 'sending' ? 'Enviando ao Google Drive…'
       : state === 'linked' ? 'No Google Drive em ' + path + (auto ? '. Atualiza a cada salvamento.' : '.')
       : state === 'error' ? 'Não foi possível enviar ao Google Drive: sem conexão. Clique para tentar de novo.'
-      : 'Enviar ao Google Drive, na pasta CrafyTask';
+      : 'Enviar ao Google Drive, na pasta Pamis';
     const icon = state === 'linked' ? I.CloudOutlined : state === 'error' ? I.WarningOutlined : I.CloudUploadOutlined;
     const button = html`<${Button} type="text" aria-label=${state === 'linked' ? 'Google Drive' : 'Enviar ao Google Drive'} loading=${state === 'sending'}
       icon=${state === 'error' ? html`<${Text} type="warning"><${icon} /><//>` : html`<${icon} />`} onClick=${state === 'linked' ? undefined : send} />`;
@@ -1839,8 +1890,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${WorkflowTaskSection} mode=${mode} go=${go} taskId=${t.id} wfId=${wfId} setWfId=${setWfId} onRun=${setRunWf} />
       <${Section} icon="CalendarOutlined" title="Google Calendar">
         <${Flex} gap=${8} align="center">
-          <${Switch} size="small" checked=${gcal} onChange=${v => { setGcal(v); message.success(v ? 'Enviada para a agenda TickTask' : 'Eventos apagados do Google'); }} aria-label="Sincronizar com o Google Calendar" />
-          <${Text} style=${{ flex: 1 }}>${gcal ? 'Na agenda TickTask' : 'Fora do Google Calendar'}<//>
+          <${Switch} size="small" checked=${gcal} onChange=${v => { setGcal(v); message.success(v ? 'Enviada para a agenda Pamis' : 'Eventos apagados do Google'); }} aria-label="Sincronizar com o Google Calendar" />
+          <${Text} style=${{ flex: 1 }}>${gcal ? 'Na agenda Pamis' : 'Fora do Google Calendar'}<//>
           ${gcal ? html`<${Tooltip} title="Ressincronizar"><${Button} size="small" type="text" aria-label="Ressincronizar" icon=${html`<${I.SyncOutlined} />`} /><//>` : null}
         <//>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Programado e prazo viram eventos; blocos de tempo também.<//>
@@ -1930,7 +1981,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Flex} align="center" gap=${4} style=${{ padding: '0 8px 0 12px', borderBottom: '1px solid var(--ct-border)' }}>
         <${Tabs} activeKey=${noteTab} onChange=${setNoteTab} size="small" tabBarStyle=${{ margin: 0 }} style=${{ flex: 1, marginBottom: -1 }}
           items=${[{ key: 'notas', label: html`<${Space} size=${4}><${I.FileTextOutlined} />Notas<//>` }, { key: 'desenho', label: html`<${Space} size=${4}><${I.HighlightOutlined} />Desenho<//>` }, { key: 'historico', label: html`<${Space} size=${4}><${I.HistoryOutlined} />Histórico<//>` }]} />
-        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'CrafyTask/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
+        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'Pamis/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
         ${noteTab === 'historico' ? null : html`<${Tooltip} title="Modo foco (Esc sai)"><${Button} type="text" aria-label="Modo foco" icon=${html`<${I.ExpandOutlined} />`} onClick=${() => setFocus(true)} /><//>`}
       <//>
       <div style=${{ padding: '20px 24px', flex: 1 }}>${noteTab === 'historico' ? historyBody : noteBody}</div>
@@ -1954,7 +2005,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <span className="ct-mono">${fmt(secs)}</span>
         <${Tooltip} title=${running ? 'Pausar' : 'Iniciar'}><${Button} type="text" disabled=${blocked && !running} aria-label=${running ? 'Pausar' : 'Iniciar'} icon=${html`<${running ? I.PauseOutlined : I.CaretRightOutlined} />`} onClick=${() => setRunning(!running)} /><//>
         <${Segmented} size="small" value=${noteTab} onChange=${setNoteTab} options=${[{ value: 'notas', icon: html`<${I.FileTextOutlined} />`, label: screens.sm ? 'Notas' : null }, { value: 'desenho', icon: html`<${I.HighlightOutlined} />`, label: screens.sm ? 'Desenho' : null }]} />
-        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'CrafyTask/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
+        ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'Pamis/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
         <${Tooltip} title="Sair do modo foco (Esc)"><${Button} type="text" aria-label="Sair do modo foco" icon=${html`<${I.CompressOutlined} />`} onClick=${() => setFocus(false)} /><//>
       </div>
       <div className="ct-zen-body">
@@ -2664,7 +2715,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <//>
         <${Card} title="Tipografia" size="small">
           <${Flex} vertical gap=${8}>
-            <span className="ct-logo" style=${{ fontSize: 28 }}>CrafyTask</span><${Text} type="secondary" style=${{ fontSize: 12 }}>Denk One — só o logo<//>
+            <span className="ct-logo" style=${{ fontSize: 28 }}>Pamis</span><${Text} type="secondary" style=${{ fontSize: 12 }}>Denk One — só o logo · Personal Action & Mind Inbox System<//>
             <${Title} level=${3} style=${{ margin: 0 }}>Geist 24/600 — título de tela<//>
             <${Text} style=${{ fontSize: 16, fontWeight: 600 }}>Geist 16/600 — título de seção<//>
             <${Text}>Geist 14/400 — texto de interface e tabela<//>
@@ -2736,7 +2787,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <div style=${{ maxHeight: 44 * 5, overflowY: timers.length > 5 ? 'auto' : 'hidden' }}>
         ${timers.map(t => html`<div key=${t.id} className=${'ct-aux-row' + (t.leak ? ' ct-leak-' + t.leak : '')}>
           <span className="ct-live"></span>
-          <${Tooltip} title="Abrir a tarefa no CrafyTask"><button type="button" className="ct-aux-name" onClick=${() => message.info('Abre o CrafyTask na tarefa #' + t.id)}>${t.name}</button><//>
+          <${Tooltip} title="Abrir a tarefa na Pamis"><button type="button" className="ct-aux-name" onClick=${() => message.info('Abre a Pamis na tarefa #' + t.id)}>${t.name}</button><//>
           <span className="ct-mono" style=${{ fontSize: 14, fontWeight: 600 }}>${fmt(t.secs)}</span>
           <${Tooltip} title="Pausar"><${Button} type="text" size="small" aria-label=${'Pausar ' + t.name} icon=${html`<${I.PauseOutlined} />`} onClick=${() => message.info('Pausa o timer')} /><//>
         </div>`)}
@@ -2744,7 +2795,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <div className="ct-aux-foot">
         <${Text} type="secondary" style=${{ fontSize: 12, flex: 1 }}>${timers.length + ' em andamento'}<//>
         ${timers.length > 1 ? html`<${Button} type="text" size="small" icon=${html`<${I.PauseOutlined} />`} onClick=${() => message.info('Pausa todos')}>Pausar todos<//>` : null}
-        <${Tooltip} title="Abrir CrafyTask"><${Button} type="text" size="small" aria-label="Abrir CrafyTask" icon=${html`<${I.ExpandAltOutlined} />`} onClick=${() => message.info('Mostra a janela principal')} /><//>
+        <${Tooltip} title="Abrir Pamis"><${Button} type="text" size="small" aria-label="Abrir Pamis" icon=${html`<${I.ExpandAltOutlined} />`} onClick=${() => message.info('Mostra a janela principal')} /><//>
       </div>
     </div>`;
 
@@ -2766,6 +2817,22 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Card} size="small" title="Timer flutuante" extra=${html`<${Flex} align="center" gap=${6} wrap="wrap"><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><${Segmented} size="small" value=${floatSample} onChange=${setFloatSample} options=${[{ value: 'carregando', label: 'Carregando' }, { value: 'um', label: '1 timer' }, { value: 'tres', label: '3 timers' }, { value: 'seis', label: '6 timers' }]} /><//>`}>
               <div className="ct-aux-desk" style=${{ placeItems: 'start end' }}>${floatWin}</div>
               <${Paragraph} type="secondary" style=${{ fontSize: 13, margin: '12px 0 0' }}>Aparece quando a janela principal é minimizada ou fechada com timer rodando, no canto superior direito. 300px de largura, 44px por linha, até 5 linhas (depois rola). A linha de time leak ganha o fundo do nível, como na lista. Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões não arrastam.<//>
+            <//>
+          <//>
+          <${Col} xs=${24}>
+            <${Card} size="small" title="Bandeja e notificações">
+              <div className="ct-aux-desk" style=${{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start', justifyContent: 'center', minHeight: 200 }}>
+                <div className="ct-aux-win" style=${{ width: 220 }} aria-label="Menu da bandeja">
+                  <${Menu} selectable=${false} style=${{ borderInlineEnd: 0, background: 'transparent' }} onClick=${e => message.info(e.key === 'sair' ? 'Encerra o app e os timers' : e.key === 'abrir' ? 'Mostra a janela principal' : 'Abre a captura rápida')}
+                    items=${[{ key: 'abrir', label: 'Abrir Pamis' }, { key: 'captura', label: 'Captura rápida' }, { type: 'divider' }, { key: 'sair', label: 'Sair' }]} />
+                </div>
+                <div className="ct-aux-win" style=${{ width: 340, maxWidth: '100%', padding: '12px 14px' }} role="status" aria-label="Notificação do sistema">
+                  <${Text} type="secondary" style=${{ display: 'block', fontSize: 12 }}>Pamis · agora<//>
+                  <${Text} strong style=${{ display: 'block', marginTop: 4 }}>Prazo hoje: Enviar relatório do sprint<//>
+                  <${Text} type="secondary" style=${{ display: 'block', fontSize: 13 }}>Vence às 18:00.<//>
+                </div>
+              </div>
+              <${Paragraph} type="secondary" style=${{ fontSize: 13, margin: '12px 0 0' }}>No sistema o app se chama Pamis: título da janela, menu da bandeja, remetente das notificações, atalho no menu de aplicativos e início automático. A logo em Denk One fica só dentro do app; a bandeja e as notificações usam o texto do sistema.<//>
             <//>
           <//>
         <//>
@@ -2801,15 +2868,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'notion', label: 'Notion', icon: 'BookOutlined', keywords: 'sincronizar banco api key', state: 'ok', stateText: 'Conectado' },
       { key: 'google', label: 'Google', icon: 'CloudOutlined', keywords: 'agenda calendar drive conta login entrar oauth client', state: 'off', stateText: 'Não conectado' },
       { key: 'jira', label: 'Jira', icon: 'ApiOutlined', keywords: 'boards worklog importar token', state: 'ok', stateText: 'Conectado' },
-      { key: 'mcp', label: 'Servidor MCP', icon: 'CloudSyncOutlined', keywords: 'token claude porta', state: 'ok', stateText: 'Rodando' },
+      { key: 'mcp', label: 'Servidor MCP', icon: 'CloudSyncOutlined', keywords: 'token claude porta pamis nome registro migrar', state: 'ok', stateText: 'Rodando' },
       { key: 'ditado', label: 'Ditado (Handy)', icon: 'AudioOutlined', keywords: 'voz fala microfone transcrever handy whisper', state: 'ok', stateText: 'Ligado' }
     ] },
-    { group: '', items: [{ key: 'sobre', label: 'Sobre', icon: 'InfoCircleOutlined', keywords: 'versão electron' }] }
+    { group: '', items: [{ key: 'sobre', label: 'Sobre', icon: 'InfoCircleOutlined', keywords: 'versão electron pamis nome marca' }] }
   ];
   const stateBadge = s => s === 'ok' ? 'success' : s === 'error' ? 'error' : 'default';
 
-  function SettingsPage({ mode, isMobile, screens, themePref, setThemePref, compact, setCompact }) {
+  function SettingsPage({ mode, isMobile, screens, themePref, setThemePref, compact, setCompact, mcpMig, openBrandNotice }) {
     const { message, modal } = AntApp.useApp();
+    const { reg: mcpReg, setReg: setMcpReg, migrating, migrate: migrateMcp, otherClients: mcpOtherClients, setOtherClients: setMcpOtherClients } = mcpMig;
     const [section, setSection] = useState(() => { try { return localStorage.getItem('ct:settings') || 'geral'; } catch (e) { return 'geral'; } });
     const [q, setQ] = useState('');
     const go = k => { setSection(k); try { localStorage.setItem('ct:settings', k); } catch (e) {} };
@@ -2834,7 +2902,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [handySample, setHandySample] = useState('ok');
     const [handyOn, setHandyOn] = useState(true);
     const handyInstalled = handySample === 'ok' || handySample === 'nova';
-    const [backupDir, setBackupDir] = useState('~/Backups/crafytask');
+    const [backupDir, setBackupDir] = useState('~/Backups/pamis');
     const [shortcut, setShortcut] = useState(['Ctrl', 'Shift', 'Space']);
     const [recording, setRecording] = useState(false);
     const [badCombo, setBadCombo] = useState(false);
@@ -2875,13 +2943,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${current.isNew ? html`<${NewTag} />` : null}
         <//>
         <${Text} type="secondary">${{
-          geral: 'Como o CrafyTask abre, fecha e captura.',
+          geral: 'Como a Pamis abre, fecha e captura.',
           aparencia: 'Tema e densidade. Valem para as três janelas.',
           fluxo: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.',
           terminal: 'Shell e comportamento do terminal embutido.',
           backup: 'Cópias do banco, das imagens das notas, dos desenhos e das configurações.',
           notion: 'Envia as tarefas para um banco "GTD APP" no Notion. Só ida: o Notion não altera o app.',
-          google: 'Entre com sua conta Google para usar a agenda e o Drive no CrafyTask.',
+          google: 'Entre com sua conta Google para usar a agenda e o Drive na Pamis.',
           jira: 'Importa as issues atribuídas a você e devolve tempo, descrição e status.',
           mcp: 'Deixa assistentes como o Claude Code lerem e alterarem suas tarefas, só nesta máquina.',
           ditado: 'Fale e o texto aparece no campo em que você está. A transcrição roda no próprio computador.',
@@ -2893,12 +2961,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const sections = {
       geral: html`<${Flex} vertical gap=${16}>
         <${SettingsCard} title="Inicialização">
-          <${SettingRow} title="Iniciar o CrafyTask com o sistema" desc="Abre direto na bandeja, sem janela.">
+          <${SettingRow} title="Iniciar a Pamis com o sistema" desc="Abre direto na bandeja, sem janela.">
             <${Switch} checked=${autostart} onChange=${v => { setAutostart(v); message.success(v ? 'Vai iniciar com o sistema' : 'Não inicia mais com o sistema'); }} aria-label="Iniciar com o sistema" />
           <//>
         <//>
         <${SettingsCard} title="Janela e bandeja" extra=${html`<${Flex} align="center" gap=${6}><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><${Segmented} size="small" value=${shortcutSample} onChange=${setShortcutSample} options=${[{ value: 'ativo', label: 'Atalho ativo' }, { value: 'inativo', label: 'Atalho inativo' }]} /><//>`}>
-          <${SettingRow} title="Fechar a janela não encerra o app" desc="O CrafyTask continua na bandeja, com os timers rodando. Para sair de vez, use Sair no menu da bandeja.">
+          <${SettingRow} title="Fechar a janela não encerra o app" desc="A Pamis continua na bandeja, com os timers rodando. Para sair de vez, use Sair no menu da bandeja.">
             <${Tag} bordered=${false} icon=${html`<${I.InfoCircleOutlined} />`}>Comportamento fixo<//>
           <//>
           <${SettingRow} title="Captura rápida" desc=${html`<span style=${{ color: badCombo ? 'var(--ant-color-error)' : undefined }}>${recording ? (badCombo ? SHORTCUT_RULE + ' Esc cancela.' : 'Pressione a nova combinação. Esc cancela.') : 'Abre de qualquer lugar do sistema e manda direto para o Inbox.'}</span>`}>
@@ -2985,7 +3053,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${SettingsCard} title="Pasta de backup">
           <${SettingRow} title=${html`<span className="ct-mono">${backupDir || 'Nenhuma pasta escolhida'}</span>`} desc="O token do Google não entra no backup: ele é cifrado pelo chaveiro do sistema.">
             <${Space}>
-              <${Button} icon=${html`<${I.FolderOpenOutlined} />`} onClick=${() => { setBackupDir('~/Backups/crafytask'); message.info('Abre o seletor de pasta do sistema'); }}>${backupDir ? 'Trocar' : 'Escolher pasta'}<//>
+              <${Button} icon=${html`<${I.FolderOpenOutlined} />`} onClick=${() => { setBackupDir('~/Backups/pamis'); message.info('Abre o seletor de pasta do sistema'); }}>${backupDir ? 'Trocar' : 'Escolher pasta'}<//>
               <${Button} type="primary" disabled=${!backupDir} onClick=${() => message.success('Backup criado: 2026-11-17_211530')}>Fazer backup agora<//>
             <//>
           <//>
@@ -3037,7 +3105,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${SettingsCard} title="Conta Google">
           ${gAccount
             ? html`<${SettingRow} title=${gAccount} desc="Conectado">
-                <${Popconfirm} title="Desconectar a conta Google?" description="As tarefas já enviadas continuam na agenda TickTask." okText="Desconectar" okButtonProps=${{ danger: true }} cancelText="Cancelar" onConfirm=${() => { setGAccount(null); setGDrive(false); message.success('Conta desconectada'); }}>
+                <${Popconfirm} title="Desconectar a conta Google?" description="As tarefas já enviadas continuam na agenda Pamis." okText="Desconectar" okButtonProps=${{ danger: true }} cancelText="Cancelar" onConfirm=${() => { setGAccount(null); setGDrive(false); message.success('Conta desconectada'); }}>
                   <${Button}>Desconectar<//>
                 <//>
               <//>`
@@ -3046,16 +3114,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
               <//>`}
         <//>
         ${gAccount ? html`<${SettingsCard} title="Permissões">
-          <${SettingRow} title="Agenda" desc='Tarefas marcadas vão para uma agenda "TickTask" criada pelo app.'>
+          <${SettingRow} title="Agenda" desc='Tarefas marcadas vão para uma agenda "Pamis" criada pelo app.'>
             <${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitida<//>
           <//>
-          <${SettingRow} title="Google Drive" desc=${gDrive ? 'Notas de tarefas e cadernos vão para a pasta CrafyTask. O CrafyTask só vê os arquivos que ele mesmo cria.' : 'O CrafyTask só vê os arquivos que ele mesmo cria.'}>
+          <${SettingRow} title="Google Drive" desc=${gDrive ? 'Notas de tarefas e cadernos vão para a pasta Pamis. A Pamis só vê os arquivos que ela mesma cria.' : 'A Pamis só vê os arquivos que ela mesma cria.'}>
             ${gDrive
-              ? html`<${Space} size=${8}><${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitido<//><${Button} size="small" type="link" icon=${html`<${I.ExportOutlined} />`} onClick=${() => message.info('Abre a pasta CrafyTask no Google Drive')}>Abrir pasta<//><//>`
+              ? html`<${Space} size=${8}><${Tag} bordered=${false} color="success" icon=${html`<${I.CheckOutlined} />`} style=${{ margin: 0 }}>Permitido<//><${Button} size="small" type="link" icon=${html`<${I.ExportOutlined} />`} onClick=${() => message.info('Abre a pasta Pamis no Google Drive')}>Abrir pasta<//><//>`
               : html`<${Button} onClick=${() => { setGDrive(true); message.success('Google Drive permitido'); }}>Permitir<//>`}
           <//>
         <//>` : null}
-        ${gAccount ? html`<${SettingsCard} title="Agenda TickTask">
+        ${gAccount ? html`<${SettingsCard} title="Agenda Pamis">
           <${SettingRow} title="Sincronizar automaticamente" desc="Atualiza a agenda a cada mudança nas tarefas marcadas.">
             <${Switch} defaultChecked aria-label="Sincronizar automaticamente" />
           <//>
@@ -3069,7 +3137,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             { title: 'Branding', description: html`<${Flex} vertical gap=${6}><span>Nome e e-mail de suporte.</span><${Alert} type="warning" showIcon message="Não envie logo: com logo o Google exige verificação do app." /><${Button} size="small" style=${{ alignSelf: 'start' }} onClick=${() => setGcalStep(3)}>Marcar como feito<//><//>` },
             { title: 'Publicar o app (Audience → Publish app)', description: 'Em Testing, o acesso expira em 7 dias.' },
             { title: 'Criar o client "Desktop app"', description: html`<${Flex} vertical gap=${6} style=${{ maxWidth: 420 }}><${Input} placeholder="Client ID" /><${Input.Password} placeholder="Client Secret" /><${Button} size="small" style=${{ alignSelf: 'start' }}>Salvar credenciais<//><//>` },
-            { title: 'Conectar com o Google', description: html`<${Flex} vertical gap=${6}><span>No aviso do Google: Avançado → Acessar CrafyTask.</span><${Button} icon=${html`<${I.GoogleOutlined} />`} style=${{ alignSelf: 'start' }} onClick=${connectGoogle}>Conectar com o cliente próprio<//><//>` }
+            { title: 'Conectar com o Google', description: html`<${Flex} vertical gap=${6}><span>No aviso do Google: Avançado → Acessar Pamis.</span><${Button} icon=${html`<${I.GoogleOutlined} />`} style=${{ alignSelf: 'start' }} onClick=${connectGoogle}>Conectar com o cliente próprio<//><//>` }
           ]} />` }]} />
       <//>`,
 
@@ -3120,7 +3188,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
                     ? html`<${Button} type="primary" icon=${html`<${I.DownloadOutlined} />`} onClick=${() => { setHandySample('baixando'); }}>Atualizar<//>`
                     : html`<${Button} icon=${html`<${I.SyncOutlined} />`} onClick=${() => message.info('Nenhuma versão nova')}>Procurar atualização<//>`}
                 <//>`}
-          <${SettingRow} title="Ditado por voz" desc="Liga o Handy junto com o CrafyTask.">
+          <${SettingRow} title="Ditado por voz" desc="Liga o Handy junto com a Pamis.">
             <${Tooltip} title=${handyInstalled ? undefined : 'Instale o Handy primeiro.'}><${Switch} checked=${handyOn && handyInstalled} disabled=${!handyInstalled} onChange=${v => { setHandyOn(v); message.success(v ? 'Ditado ligado' : 'Ditado desligado'); }} aria-label="Ditado por voz" /><//>
           <//>
         <//>
@@ -3140,15 +3208,29 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>`,
 
       mcp: html`<${Flex} vertical gap=${16}>
+        ${mcpReg === 'antigo' ? html`<${Alert} type="info" showIcon
+          message="O Claude Code ainda usa o nome antigo"
+          description=${html`<span>O registro se chama <span className="ct-mono">crafytask</span>. Migrar regrava como <span className="ct-mono">pamis</span>, com a mesma porta e o mesmo token. Em outros clientes MCP, troque o nome na configuração de cada um.</span>`}
+          action=${html`<${Button} type="primary" size="small" loading=${migrating} onClick=${migrateMcp}>Migrar para pamis<//>`} />`
+        : mcpReg === 'erro' ? html`<${Alert} type="error" showIcon
+          message="Não foi possível migrar o registro"
+          description=${html`<span>O Claude Code não respondeu. No terminal, rode <span className="ct-mono">claude mcp remove crafytask --scope user</span> e depois o comando de registro abaixo.</span>`}
+          action=${html`<${Button} size="small" loading=${migrating} onClick=${migrateMcp}>Tentar de novo<//>`} />`
+        : mcpOtherClients ? html`<${Alert} type="success" showIcon closable onClose=${() => setMcpOtherClients(false)}
+          message="Claude Code migrado para pamis"
+          description="Outros clientes MCP continuam com o nome antigo até você trocar na configuração de cada um." />` : null}
         <${SettingsCard} title="Servidor">
           <${SettingRow} title="Servidor MCP" desc=${mcpOn ? html`<span>Rodando em <span className="ct-mono">127.0.0.1:7432</span></span>` : 'Desligado'}>
             <${Switch} checked=${mcpOn} onChange=${setMcpOn} aria-label="Servidor MCP" />
           <//>
+          <${SettingRow} title="Nome do servidor" desc='É como o assistente chama o app: "salve na Pamis".'>
+            <${Tag} bordered=${false} className="ct-mono" style=${{ margin: 0 }}>pamis<//>
+          <//>
         <//>
-        <${SettingsCard} title="Registrar no Claude Code">
+        <${SettingsCard} title="Registrar no Claude Code" extra=${html`<${Flex} align="center" gap=${6} wrap="wrap"><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><${Segmented} size="small" value=${mcpReg} onChange=${v => { setMcpReg(v); setMcpOtherClients(v === 'migrado'); }} options=${[{ value: 'antigo', label: 'Nome antigo' }, { value: 'migrado', label: 'Migrado' }, { value: 'erro', label: 'Falhou' }]} /><//>`}>
           <${SettingRow} title="Comando de registro" desc="Contém o token: não compartilhe." vertical=${true}>
-            <${Typography.Paragraph} copyable=${{ text: 'claude mcp add --transport http crafytask http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"', tooltips: ['Copiar', 'Copiado'] }} className="ct-codeblock">
-              claude mcp add --transport http crafytask http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"
+            <${Typography.Paragraph} copyable=${{ text: 'claude mcp add --transport http pamis http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"', tooltips: ['Copiar', 'Copiado'] }} className="ct-codeblock">
+              claude mcp add --transport http pamis http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"
             <//>
           <//>
           <${SettingRow} title="Regenerar token" desc="Clientes já registrados param de funcionar até rodar o comando de novo.">
@@ -3157,16 +3239,25 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <//>
       <//>`,
 
-      sobre: html`<${SettingsCard} title="Versões">
+      sobre: html`<${Flex} vertical gap=${16}>
+        <${SettingsCard} title="Aplicativo">
+          <div style=${{ padding: '14px 0' }}>
+            <span className="ct-logo" style=${{ fontSize: 28 }}>Pamis</span>
+            <${Text} type="secondary" style=${{ display: 'block', marginTop: 6 }}>Personal Action & Mind Inbox System<//>
+            <${Button} type="link" size="small" style=${{ paddingInline: 0, marginTop: 4 }} onClick=${openBrandNotice}>O que mudou com o nome novo<//>
+          </div>
+        <//>
+        <${SettingsCard} title="Versões">
         <div style=${{ padding: '12px 0' }}>
           <${Descriptions} column=${1} size="small" items=${[
-            { key: 'app', label: 'CrafyTask', children: html`<span className="ct-mono">3.16.0</span>` },
+            { key: 'app', label: 'Pamis', children: html`<span className="ct-mono">3.16.0</span>` },
             { key: 'el', label: 'Electron', children: html`<span className="ct-mono">38.1.2</span>` },
             { key: 'ch', label: 'Chromium', children: html`<span className="ct-mono">140.0</span>` },
             { key: 'node', label: 'Node', children: html`<span className="ct-mono">22.18.0</span>` },
-            { key: 'docs', label: 'Documentação', children: html`<a href="https://uesleinasch.github.io/crafytask/" target="_blank" rel="noopener">uesleinasch.github.io/crafytask</a>` }
+            { key: 'docs', label: 'Documentação', children: html`<a href="https://uesleinasch.github.io/pamis/" target="_blank" rel="noopener">uesleinasch.github.io/pamis</a>` }
           ]} />
         </div>
+        <//>
       <//>`
     };
 
@@ -3187,7 +3278,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { name: 'Aprendizado', emoji: '📚', description: 'Estudo contínuo.' }
   ];
   const GOALS = [
-    { id: 1, horizon: 3, name: 'Lançar o CrafyTask 4.0 com a nova interface', area: 'Produtos pessoais', description: 'Ant Design, tema escuro e app responsivo até março.' },
+    { id: 1, horizon: 3, name: 'Lançar a Pamis 4.0 com a nova interface', area: 'Produtos pessoais', description: 'Ant Design, tema escuro e app responsivo até março.' },
     { id: 2, horizon: 3, name: 'Correr 10 km abaixo de 55 min', area: 'Saúde', description: '' },
     { id: 9, horizon: 3, name: 'Publicar o Day Zero Playbook em inglês', area: 'Carreira', description: 'Tradução revisada e site no ar.', doneAt: '2026-10-30' },
     { id: 3, horizon: 4, name: 'Ser referência em gestão de projetos open source', area: 'Carreira', description: 'Day Zero Playbook adotado por outros times.\nPalestrar duas vezes por ano.' },
@@ -4459,7 +4550,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const blockPop = b => { const t = T(b.task); const len = toMin(b.end) - toMin(b.start);
       return html`<div style=${{ width: 280, display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <${Flex} align="center" gap=${8}><${Tag} bordered=${false}>${b.kind === 'event' ? 'Tarefa com horário' : 'Bloco de tempo'}<//>${b.gcal ? html`<${Tooltip} title="Na agenda TickTask do Google"><${I.GoogleOutlined} style=${{ color: 'var(--ct-text-3)' }} /><//>` : null}<//>
+        <${Flex} align="center" gap=${8}><${Tag} bordered=${false}>${b.kind === 'event' ? 'Tarefa com horário' : 'Bloco de tempo'}<//>${b.gcal ? html`<${Tooltip} title="Na agenda Pamis do Google"><${I.GoogleOutlined} style=${{ color: 'var(--ct-text-3)' }} /><//>` : null}<//>
         <a onClick=${() => go('tarefa')} style=${{ color: 'var(--ct-text)', fontWeight: 600, fontSize: 15 }}>${t.name}</a>
         <${Flex} gap=${10} wrap="wrap" align="center" style=${{ fontSize: 12 }}><${ProjectLabel} id=${t.project} /><${Chip} def=${STATUS[t.status]} mode=${mode} />${t.category !== 'normal' ? html`<${Chip} def=${CATEGORY[t.category]} mode=${mode} />` : null}<//>
         <${Flex} align="center" gap=${8}>
@@ -4842,7 +4933,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       if (key === 'drive') {
         const total = pages.filter(p => sections.some(x => x.id === p.sec && x.nb === n.id)).length;
         const hide = message.loading('Enviando o caderno ao Google Drive…', 0);
-        setTimeout(() => { hide(); message.success({ content: html`<span>${total} páginas enviadas para CrafyTask/Cadernos/${n.name} · <a onClick=${() => message.info('Abre a pasta no Google Drive')}>Abrir no Drive</a></span>` }); }, 1200);
+        setTimeout(() => { hide(); message.success({ content: html`<span>${total} páginas enviadas para Pamis/Cadernos/${n.name} · <a onClick=${() => message.info('Abre a pasta no Google Drive')}>Abrir no Drive</a></span>` }); }, 1200);
       }
       if (key === 'edit') editNotebook(n);
       if (key === 'del') confirmDelete('notebook', n); } });
@@ -4983,7 +5074,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ? html`<div className="ct-note">${page.text ? html`<div><p>${page.text}</p><p style=${{ color: 'var(--ct-text-2)' }}>Mesmo editor das notas da tarefa: barra ao selecionar, menu <code>/</code>, menções com <code>@</code> (tarefas, projetos e páginas) e imagens coladas.</p></div>` : html`<p style=${{ color: 'var(--ct-text-3)' }}>Escreva aqui. Digite <code>/</code> para blocos ou <code>@</code> para citar uma tarefa ou página.</p>`}</div>`
       : html`<div className="ct-draw-area"><${Empty} image=${html`<${I.HighlightOutlined} style=${{ fontSize: 40, color: 'var(--ct-text-3)' }} />`} description="Excalidraw carrega aqui sob demanda" /></div>`) : null;
     const [pageSync, setPageSync] = useState(false);
-    const pagePath = 'CrafyTask/Cadernos/' + (nb ? nb.name : '') + '/' + (sec ? sec.name : '') + '/' + (page ? titleOf(page) : '') + '.md';
+    const pagePath = 'Pamis/Cadernos/' + (nb ? nb.name : '') + '/' + (sec ? sec.name : '') + '/' + (page ? titleOf(page) : '') + '.md';
     const pageActions = html`<${Flex} gap=${2} align="center">
       <${Tooltip} title="Exportar a página em Markdown"><${Button} type="text" aria-label="Exportar a página em Markdown" icon=${html`<${I.DownloadOutlined} />`} onClick=${() => message.success('Página exportada em ~/Documentos/' + (page ? titleOf(page) : '') + '.md')} /><//>
       <${Tooltip} title=${pageSync ? 'Sincronizando…' : 'Salvar e sincronizar com o Notion'}><${Button} type="text" aria-label="Salvar e sincronizar com o Notion" disabled=${pageSync} icon=${html`<${I.SyncOutlined} spin=${pageSync} />`} onClick=${() => { setPageSync(true); setTimeout(() => { setPageSync(false); message.success('Página sincronizada com o Notion'); }, 900); }} /><//>
@@ -5206,7 +5297,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function SourceTag({ source }) {
     return source === 'claude'
       ? html`<${Tooltip} title="Instalado no Claude Code: só leitura aqui"><${Tag} bordered=${false} style=${{ margin: 0 }}><${Lu} n="Lock" /> Claude Code<//><//>`
-      : html`<${Tag} bordered=${false} style=${{ margin: 0 }}>CrafyTask<//>`;
+      : html`<${Tag} bordered=${false} style=${{ margin: 0 }}>Pamis<//>`;
   }
   function ProjectOrigin({ project }) {
     return html`<span className="ct-ellipsis" title=${'Da pasta do projeto ' + project} style=${{ display: 'block', fontSize: 12, color: 'var(--ct-text-2)' }}>Projeto ${project}</span>`;
@@ -5214,19 +5305,19 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const OriginCell = ({ item }) => html`<div style=${{ minWidth: 0, maxWidth: 112 }}><${SourceTag} source=${item.source} />${item.project ? html`<${ProjectOrigin} project=${item.project} />` : null}</div>`;
 
   const WF_AGENTS = [
-    { id: 1, name: 'Executor', team: null, source: 'local', model: 'sonnet', description: 'Implementa a task no repositório seguindo o CLAUDE.md e as notas da task.', tools: ['Read', 'Grep', 'Edit', 'Write', 'Bash', 'mcp__crafytask'], skills: [1], usedIn: [1, 5] },
+    { id: 1, name: 'Executor', team: null, source: 'local', model: 'sonnet', description: 'Implementa a task no repositório seguindo o CLAUDE.md e as notas da task.', tools: ['Read', 'Grep', 'Edit', 'Write', 'Bash', 'mcp__pamis'], skills: [1], usedIn: [1, 5] },
     { id: 2, name: 'Revisor', team: null, source: 'local', model: 'opus', description: 'Confere o diff contra as notas e termina com APROVADO ou REPROVADO.', tools: ['Read', 'Grep', 'Bash(git diff:*)'], skills: [3], usedIn: [1] },
-    { id: 3, name: 'Organizador GTD', team: null, source: 'local', model: 'haiku', description: 'Processa o Inbox: sugere próxima ação, contexto e projeto de cada item.', tools: ['mcp__crafytask'], skills: [4], usedIn: [2] },
-    { id: 4, name: 'Escritor', team: 2, source: 'local', model: 'sonnet', description: 'Escreve o resumo da semana no caderno Diário.', tools: ['mcp__crafytask'], skills: [6], usedIn: [3] },
-    { id: 5, name: 'Analista de issues', team: 1, source: 'local', model: null, description: 'Lê as issues novas do board e anota riscos e dependências em cada task.', tools: ['Read', 'mcp__crafytask'], skills: [7], usedIn: [4] },
-    { id: 6, name: 'design-reviewer', team: null, source: 'claude', project: 'CrafyTask', model: null, external: '.claude/agents/design-reviewer.md', description: 'Revisor de design do CrafyTask: compara o diff com o protótipo e o guia.', tools: ['Read', 'Grep', 'Glob', 'Bash'], skills: [], usedIn: [] },
+    { id: 3, name: 'Organizador GTD', team: null, source: 'local', model: 'haiku', description: 'Processa o Inbox: sugere próxima ação, contexto e projeto de cada item.', tools: ['mcp__pamis'], skills: [4], usedIn: [2] },
+    { id: 4, name: 'Escritor', team: 2, source: 'local', model: 'sonnet', description: 'Escreve o resumo da semana no caderno Diário.', tools: ['mcp__pamis'], skills: [6], usedIn: [3] },
+    { id: 5, name: 'Analista de issues', team: 1, source: 'local', model: null, description: 'Lê as issues novas do board e anota riscos e dependências em cada task.', tools: ['Read', 'mcp__pamis'], skills: [7], usedIn: [4] },
+    { id: 6, name: 'design-reviewer', team: null, source: 'claude', project: 'Pamis', model: null, external: '.claude/agents/design-reviewer.md', description: 'Revisor de design da Pamis: compara o diff com o protótipo e o guia.', tools: ['Read', 'Grep', 'Glob', 'Bash'], skills: [], usedIn: [] },
     { id: 7, name: 'code-reviewer', team: null, source: 'claude', model: 'opus', external: '~/.claude/agents/code-reviewer.md', description: 'Revisa bugs, segurança e convenções com filtro de confiança.', tools: ['Read', 'Grep', 'Glob'], skills: [], usedIn: [] },
-    { id: 8, name: 'Arquiteto', team: 1, source: 'local', model: 'opus', description: 'Planeja a implementação: lê o código, divide em partes e define o critério de pronto.', tools: ['Read', 'Grep', 'Glob', 'mcp__crafytask'], skills: [7], usedIn: [] },
-    { id: 9, name: 'Testador', team: 1, source: 'local', model: 'haiku', description: 'Escreve o teste que falha antes da correção e roda a suíte.', tools: ['Read', 'Edit', 'Bash', 'mcp__crafytask'], skills: [], usedIn: [] }
+    { id: 8, name: 'Arquiteto', team: 1, source: 'local', model: 'opus', description: 'Planeja a implementação: lê o código, divide em partes e define o critério de pronto.', tools: ['Read', 'Grep', 'Glob', 'mcp__pamis'], skills: [7], usedIn: [] },
+    { id: 9, name: 'Testador', team: 1, source: 'local', model: 'haiku', description: 'Escreve o teste que falha antes da correção e roda a suíte.', tools: ['Read', 'Edit', 'Bash', 'mcp__pamis'], skills: [], usedIn: [] }
   ];
   const WF_SKILLS = [
     { id: 1, name: 'conventional-commits', team: null, source: 'local', description: 'Use ao commitar: tipo(escopo): descrição imperativa, minúscula, sem ponto final.' },
-    { id: 2, name: 'design-crafytask', team: null, source: 'claude', project: 'CrafyTask', external: '.claude/skills/design-crafytask', description: 'Direção de design do CrafyTask. Use antes de mexer em qualquer tela.' },
+    { id: 2, name: 'design-pamis', team: null, source: 'claude', project: 'Pamis', external: '.claude/skills/design-pamis', description: 'Direção de design da Pamis. Use antes de mexer em qualquer tela.' },
     { id: 3, name: 'checklist-de-revisao', team: null, source: 'local', description: 'Use ao revisar um diff: testes, nomes, escopo, segurança e o que ficou de fora.' },
     { id: 4, name: 'processar-inbox', team: null, source: 'local', description: 'Use para esclarecer itens do Inbox: próxima ação, contexto, projeto ou someday.' },
     { id: 5, name: 'impeccable', team: null, source: 'claude', external: '~/.claude/skills/impeccable', description: 'Desenho, crítica e polimento de interface.' },
@@ -5383,7 +5474,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const WF_GRAPHS = {
     1: G_REVISAR,
     2: () => lin([
-      { id: 'org', type: 'agente', title: 'Organizador GTD', agent: 3, prompt: 'Para cada task do Inbox, sugira próxima ação, contexto e projeto. Use as tools do CrafyTask.' },
+      { id: 'org', type: 'agente', title: 'Organizador GTD', agent: 3, prompt: 'Para cada task do Inbox, sugira próxima ação, contexto e projeto. Use as tools da Pamis.' },
       { id: 'reg', type: 'instrucao', title: 'Registrar resumo', prompt: 'Crie uma página no caderno Diário com o que foi processado:\n{{anterior}}', model: 'haiku', session: 'nova' },
       { id: 'fim', type: 'fim', title: 'Fim', result: 'ok' }
     ]),
@@ -5417,7 +5508,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ]
     }),
     8: () => lin([
-      { id: 'sec', type: 'membro', title: 'Secretário', member: 7, prompt: 'Esclareça a task {{task.nome}}: próxima ação, contexto e prazo. Use as tools do CrafyTask.' },
+      { id: 'sec', type: 'membro', title: 'Secretário', member: 7, prompt: 'Esclareça a task {{task.nome}}: próxima ação, contexto e prazo. Use as tools da Pamis.' },
       { id: 'fim', type: 'fim', title: 'Fim', result: 'ok' }
     ])
   };
@@ -5646,27 +5737,27 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const parts = ['claude -p --output-format stream-json --verbose', '--model ' + st.model];
     if (a) parts.push(a.source === 'claude' ? '--agent ' + a.name : "--agents '{…}' --agent " + a.name.toLowerCase().replace(/\s+/g, '-'));
     if (mb) parts.push('--append-system-prompt "<você é ' + mb.role + ' do time ' + teamOf(mb.team).name + '…>"');
-    if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__crafytask__delegate_to_member');
+    if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__pamis__delegate_to_member');
     if (st.session.mode === 'continuar') parts.push('--resume ' + st.session.id);
     if (st.session.mode === 'bifurcar') parts.push('--resume ' + st.session.from + ' --fork-session');
-    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__crafytask') + '"');
-    parts.push('--max-budget-usd ' + wf.budget.toFixed(2), mb ? '--mcp-config <token do passo>' : '--mcp-config <crafytask>');
+    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__pamis') + '"');
+    parts.push('--max-budget-usd ' + wf.budget.toFixed(2), mb ? '--mcp-config <token do passo>' : '--mcp-config <pamis>');
     return parts.join(' ');
   }
   function stepLog(st, steps, wf, run) {
     const n = st.n;
-    if (!isExec(n)) return [{ k: 'sys', t: n.type === 'condicao' ? (n.cond.kind === 'ia' ? 'claude -p --model ' + n.cond.model + ' (pergunta curta: “' + n.cond.criterio + '”)' : 'Regra conferida no CrafyTask, sem chamar o Claude Code.') : 'Sem chamada ao Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || '' }];
+    if (!isExec(n)) return [{ k: 'sys', t: n.type === 'condicao' ? (n.cond.kind === 'ia' ? 'claude -p --model ' + n.cond.model + ' (pergunta curta: “' + n.cond.criterio + '”)' : 'Regra conferida na Pamis, sem chamar o Claude Code.') : 'Sem chamada ao Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || '' }];
     const sess = wfSessions(WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().nodes : [], WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().edges : [], wf.session)[n.id];
     const lines = [{ k: 'sys', t: '$ ' + stepCommand(st, wf) }];
     if (sess && sess.agentNote && st.session.mode !== 'nova') lines.push({ k: 'sys', t: '# Agente diferente na mesma sessão: as instruções de ' + n.title + ' vão no início do prompt.' });
     const body = n.type === 'membro' && n.id === 'lead'
-      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__crafytask__read_notes #' + (run.task || '')]].concat((st.deleg || []).reduce((o, d) => o.concat(
+      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__pamis__read_notes #' + (run.task || '')]].concat((st.deleg || []).reduce((o, d) => o.concat(
           d.state === 'recusada' ? [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], ['sys', '⊘ Recusada: ' + d.reason]]
           : [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], d.state === 'rodando' ? ['sys', '  … esperando ' + memberOf(d.member).role] : ['text', '  ← ' + d.output]]), []))
       : n.id === 'rev'
       ? [['text', 'Vou comparar o diff com as notas da task.'], ['tool', '▸ Bash git diff production...HEAD --stat'], ['tool', '▸ Read src/renderer/src/lib/taskGrouping.ts'], ['tool', '▸ Grep "groupTasks" src/'], ['text', 'O agrupamento novo não trata lista vazia.']]
       : n.id === 'org'
-        ? [['tool', '▸ mcp__crafytask__search_tasks status=inbox'], ['text', '6 itens no Inbox.'], ['tool', '▸ mcp__crafytask__update_task #706 status=proximas contexto=@email'], ['tool', '▸ mcp__crafytask__update_task #707 status=someday'], ['tool', '▸ mcp__crafytask__update_task #710 projeto=Saúde 2026']]
+        ? [['tool', '▸ mcp__pamis__search_tasks status=inbox'], ['text', '6 itens no Inbox.'], ['tool', '▸ mcp__pamis__update_task #706 status=proximas contexto=@email'], ['tool', '▸ mcp__pamis__update_task #707 status=someday'], ['tool', '▸ mcp__pamis__update_task #710 projeto=Saúde 2026']]
         : n.id === 'test'
           ? [['tool', '▸ Bash npm run test'], ['text', 'Test Files 41 passed (42)']]
           : [['text', 'Vou ler as notas da task e o CLAUDE.md antes de mexer.'], ['tool', '▸ Read CLAUDE.md'], ['tool', '▸ Read src/renderer/src/lib/taskGrouping.ts'], ['tool', '▸ Edit src/renderer/src/lib/taskGrouping.ts (+18 −4)'], ['tool', '▸ Bash npx vitest run src/renderer/src/lib/taskGrouping.test.ts']];
@@ -6207,7 +6298,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     } else if (n.type === 'instrucao') {
       body = html`<${Form} layout="vertical" component="div">
         ${title}
-        <${Alert} type="info" showIcon icon=${lu('Info')} style=${{ marginBottom: 14 }} message="Sem agente do CrafyTask" description="Use para pedir uma skill ou um subagente que já existem no Claude Code, ou uma ferramenta: “Use a skill ship…”, “Use o subagente code-reviewer…”." />
+        <${Alert} type="info" showIcon icon=${lu('Info')} style=${{ marginBottom: 14 }} message="Sem agente da Pamis" description="Use para pedir uma skill ou um subagente que já existem no Claude Code, ou uma ferramenta: “Use a skill ship…”, “Use o subagente code-reviewer…”." />
         ${prompt}${model}${session}
       <//>`;
     } else if (n.type === 'condicao') {
@@ -6299,7 +6390,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
           <${Section} icon=${lu('Shield')} title="Permissões">
             <${Flex} vertical gap=${8} role="radiogroup" aria-label="Permissões">
-              <${OptCard} on=${wfPerm(wf) !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP do CrafyTask. O resto é recusado, sem perguntar." onClick=${() => setWf({ permission: 'restrita' })} />
+              <${OptCard} on=${wfPerm(wf) !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP da Pamis. O resto é recusado, sem perguntar." onClick=${() => setWf({ permission: 'restrita' })} />
               <${OptCard} on=${wfPerm(wf) === 'total'} icon="ShieldAlert" tone="var(--ct-warning)" title="Acesso total" desc="Sem limite de ferramentas: o agente age em qualquer lugar da máquina." onClick=${() => { if (wfPerm(wf) !== 'total') askTotal(); }} />
               ${wfPerm(wf) === 'total' ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} message="Este workflow roda com acesso total"
                 description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia. A primeira execução pede confirmação." />` : null}
@@ -6323,7 +6414,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
                 ${s.kind === 'intervalo'
                   ? html`<${InputNumber} min=${1} max=${24} value=${s.every} onChange=${v => setS({ every: v || 1 })} addonBefore="A cada" addonAfter="h" style=${{ width: 180 }} />`
                   : html`<${TimePicker} format="HH:mm" value=${dayjs('2026-01-01 ' + s.time)} onChange=${v => { if (v) setS({ time: v.format('HH:mm') }); }} style=${{ width: 120 }} allowClear=${false} />`}
-                <${Text} type="secondary" style=${{ fontSize: 12 }}>Só roda com o CrafyTask aberto (a bandeja conta). Com erro no canvas, a vez é pulada e você é avisado.<//>
+                <${Text} type="secondary" style=${{ fontSize: 12 }}>Só roda com a Pamis aberta (a bandeja conta). Com erro no canvas, a vez é pulada e você é avisado.<//>
               <//></div>` : null}
             <//>
           <//>
@@ -6363,7 +6454,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>` : null}
         <//>
         <div style=${{ border: '1px solid var(--ct-border)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <${Field} label="Pasta"><span className="ct-mono ct-ellipsis" style=${{ fontSize: 12, display: 'block' }}>${task ? '~/Code/pessoal/crafytask · da task' : d.dir + (d.from ? ' · ' + d.from : '')}</span><//>
+          <${Field} label="Pasta"><span className="ct-mono ct-ellipsis" style=${{ fontSize: 12, display: 'block' }}>${task ? '~/Code/pessoal/pamis · da task' : d.dir + (d.from ? ' · ' + d.from : '')}</span><//>
           <${Field} label="Modelo"><span className="ct-mono" style=${{ fontSize: 13 }}>${em}</span><//>
           <${Field} label="Permissão"><${PermLabel} p=${wfPerm(wf)} /><//>
           <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${wf.budget ? usd(wf.budget) + ' e ' : ''}${wf.timeout} min por passo</span><//>
@@ -6747,7 +6838,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const earlier = allDeleg.slice(0, allDeleg.indexOf(allDeleg.find(x => x.id === d.id))).some(x => x.member === d.member && x.sid);
       const last = team && d.depth >= team.maxDepth;
       const log = d.state === 'recusada' ? [{ k: 'sys', t: '▸ delegate_to_member chamado por ' + by.role }, { k: 'tool', t: '⊘ ' + d.reason }, { k: 'sys', t: 'Nenhum processo aberto. O motivo voltou a ' + by.role + ' como resultado da tool.' }]
-        : [{ k: 'sys', t: '$ claude -p --agent ' + ag.name.toLowerCase().replace(/\s+/g, '-') + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__crafytask__delegate_to_member' : '') }, { k: 'text', t: d.instruction }, { k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }].concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' })))
+        : [{ k: 'sys', t: '$ claude -p --agent ' + ag.name.toLowerCase().replace(/\s+/g, '-') + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__pamis__delegate_to_member' : '') }, { k: 'text', t: d.instruction }, { k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }].concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' })))
           .concat(d.state === 'ok' ? [{ k: 'text', t: d.output }, { k: 'sys', t: 'Resultado · ' + fmtSecs(d.dur) + ' · ' + usd(d.cost) + ' · sessão ' + d.sid }] : []);
       return html`<${Flex} vertical gap=${10}>
         <${Flex} align="center" gap=${8} wrap="wrap">
@@ -6760,7 +6851,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Field} label="Agente"><span className="ct-ellipsis">${ag.name}</span><//>
           ${d.sid ? html`<${Field} label="Sessão"><${Flex} align="center" gap=${6} wrap="wrap">
             <span className="ct-mono" style=${{ fontSize: 13 }}>${d.sid}</span><${Text} type="secondary" style=${{ fontSize: 12 }}>${earlier ? 'continua a dele' : 'própria, nova'}<//>
-            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/crafytask && claude --resume ' + d.sid}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal com claude --resume ' + d.sid); }} /><//>
+            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/pamis && claude --resume ' + d.sid}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal com claude --resume ' + d.sid); }} /><//>
           <//><//>` : null}
           <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${d.cost ? usd(d.cost) : '—'}</span><//>
         </div>
@@ -6786,7 +6877,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${sel.session ? html`<${Field} label="Sessão"><${Flex} align="center" gap=${6} wrap="wrap">
             <${Tooltip} title=${sel.session.id}><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.session.id}</span><//>
             <${Text} type="secondary" style=${{ fontSize: 12 }}>${sel.session.own ? (sel.session.mode === 'continuar' ? 'do membro, continua a dele' : 'do membro, nova') : sel.session.mode === 'continuar' ? 'continua a anterior' : sel.session.mode === 'bifurcar' ? 'bifurcada de ' + sel.session.from : 'nova'}<//>
-            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/crafytask && claude --resume ' + sel.session.id}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal na pasta do workflow com claude --resume ' + sel.session.id); }} /><//>
+            <${Tooltip} title=${'Abrir no terminal: cd ~/Code/pamis && claude --resume ' + sel.session.id}><${Button} size="small" type="text" aria-label="Abrir a sessão no terminal" icon=${lu('SquareTerminal')} onClick=${() => { openTerminal(); message.info('Terminal na pasta do workflow com claude --resume ' + sel.session.id); }} /><//>
           <//><//>` : null}
           <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${sel.cost ? usd(sel.cost) : '—'} <${Text} type="secondary" style=${{ fontSize: 12, fontFamily: 'var(--ct-font)' }}>${wf.budget ? 'teto ' + usd(wf.budget) + ' por passo' : ''}<//></span><//>
         </div>` : null}
@@ -6892,7 +6983,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Field} label="Versão">${missing ? '—' : html`<span className="ct-mono" style=${{ fontSize: 13 }}>2.1.337</span>`}<//>
       <${Field} label="Login">${missing ? '—' : state === 'expiring' ? html`<span style=${{ color: 'var(--ct-warning)' }}>acaba em 19/11, em 2 dias</span>` : html`<span>válido até <span className="ct-mono">14/12</span></span>`}<//>
       <${Field} label="MCP">${state === 'mcp-off' ? html`<span style=${{ color: 'var(--ct-warning)' }}>desligado</span>` : html`<span className="ct-mono" style=${{ fontSize: 12 }}>127.0.0.1:7432</span>`}<//>
-      <${Text} type="secondary" style=${{ fontSize: 12 }}>O CrafyTask chama o binário direto, sem passar pelo shell, e confere o login antes de cada execução.<//>
+      <${Text} type="secondary" style=${{ fontSize: 12 }}>A Pamis chama o binário direto, sem passar pelo shell, e confere o login antes de cada execução.<//>
       <${Button} size="small" icon=${lu('RefreshCw')} onClick=${() => message.success(missing ? 'Claude Code ainda não encontrado' : 'Claude Code 2.1.337 pronto')} style=${{ alignSelf: 'start' }}>Verificar de novo<//>
     </div>`;
     return html`<${Popover} trigger="click" placement="bottomRight" title="Claude Code" content=${content}>
@@ -7060,7 +7151,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ].map(t => ({ key: t.key, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><${Lu} n=${t.icon} style=${{ color: 'var(--ct-text-2)' }} />${t.label}${t.key === 'runs' && actives && !empty ? html`<${Tooltip} title=${actives + ' em andamento'}><span className="ct-live" style=${{ width: 6, height: 6 }}></span><//>` : null}${countTag(t.n)}</span>` }));
 
     const search = ph => html`<${Input} allowClear placeholder=${ph} prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 340 }} aria-label=${ph} />`;
-    const srcSeg = html`<${Segmented} value=${src} onChange=${setSrc} options=${[{ value: 'all', label: 'Todos' }, { value: 'local', label: 'CrafyTask' }, { value: 'claude', icon: lu('Lock'), label: 'Claude Code' }]} />`;
+    const srcSeg = html`<${Segmented} value=${src} onChange=${setSrc} options=${[{ value: 'all', label: 'Todos' }, { value: 'local', label: 'Pamis' }, { value: 'claude', icon: lu('Lock'), label: 'Claude Code' }]} />`;
     const discover = what => html`<${Tooltip} title=${'Procura ' + what + ' em ~/.claude, nas pastas dos projetos e nos plugins'}><${Button} icon=${lu('RefreshCw')} onClick=${() => message.success(what === 'agentes' ? '2 agentes do Claude Code encontrados' : '2 skills do Claude Code encontradas')}>${screens.lg ? 'Procurar no Claude Code' : null}<//><//>`;
     let body;
     if (tab === 'workflows') body = html`<div>
@@ -7081,7 +7172,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${discover('agentes')}
         <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'agente', { novo: true })}>${screens.sm ? 'Novo agente' : null}<//>
       <//>
-      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhum agente do CrafyTask ainda" description="Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'agente', { novo: true })}>Novo agente<//>`} />` : null}
+      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhum agente da Pamis ainda" description="Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'agente', { novo: true })}>Novo agente<//>`} />` : null}
       ${table(agentCols, agents, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhum agente com esses filtros."><${Button} onClick=${() => { setQ(''); setSrc('all'); }}>Limpar filtros<//><//>`)}
     </div>`;
     if (tab === 'skills') body = html`<div>
@@ -7091,7 +7182,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${discover('skills')}
         <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'skill', { novo: true })}>${screens.sm ? 'Nova skill' : null}<//>
       <//>
-      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhuma skill do CrafyTask ainda" description="Skills instaladas no Claude Code aparecem aqui, só para leitura. Uma skill diz ao agente quando e como fazer algo." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'skill', { novo: true })}>Nova skill<//>`} />` : null}
+      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhuma skill da Pamis ainda" description="Skills instaladas no Claude Code aparecem aqui, só para leitura. Uma skill diz ao agente quando e como fazer algo." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'skill', { novo: true })}>Nova skill<//>`} />` : null}
       ${table(skillCols, skills, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma skill com esses filtros."><${Button} onClick=${() => { setQ(''); setSrc('all'); }}>Limpar filtros<//><//>`)}
     </div>`;
     if (tab === 'runs') body = html`<div>
@@ -7116,7 +7207,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             action=${html`<${Button} size="small" icon=${lu('Copy')} onClick=${() => message.success('Copiado: claude setup-token')}>Copiar comando<//>`} />`
         : claude === 'mcp-off'
           ? html`<${Alert} type="warning" showIcon style=${{ marginBottom: 12 }} message="Servidor MCP desligado"
-              description="Sem ele, os agentes não leem nem escrevem no CrafyTask (tasks, notas, cadernos). Os workflows rodam, mas só agem na pasta de trabalho."
+              description="Sem ele, os agentes não leem nem escrevem na Pamis (tasks, notas, cadernos). Os workflows rodam, mas só agem na pasta de trabalho."
               action=${html`<${Button} size="small" onClick=${() => go('ajustes')}>Ligar o MCP<//>`} />`
           : null;
 
@@ -7139,7 +7230,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${RunWorkflowModal} open=${!!runWf} wf=${runWf} onClose=${() => setRunWf(null)} onRun=${startRun} blocked=${blocked} />
     </div>`;
   }
-  const TOOL_OPTS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Bash(git diff:*)', 'WebFetch', 'WebSearch', 'mcp__crafytask'].map(v => ({ value: v, label: v }));
+  const TOOL_OPTS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Bash(git diff:*)', 'WebFetch', 'WebSearch', 'mcp__pamis'].map(v => ({ value: v, label: v }));
   function agentDoc(a) {
     if (a.id === 2) return html`<div className="ct-note">
       <h3>Papel</h3><p>Você revisa o diff da branch atual contra as notas da task e o <code>CLAUDE.md</code> do repositório.</p>
@@ -7178,7 +7269,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   function AgentView({ mode, go, screens, sample, setSample, id }) {
     const { message, modal } = AntApp.useApp();
-    const base = id ? agentOf(id) : { id: null, name: '', description: '', team: null, source: 'local', model: null, tools: ['Read', 'Grep', 'mcp__crafytask'], skills: [], usedIn: [] };
+    const base = id ? agentOf(id) : { id: null, name: '', description: '', team: null, source: 'local', model: null, tools: ['Read', 'Grep', 'mcp__pamis'], skills: [], usedIn: [] };
     const [a, setA] = useState(() => ({ ...base, skills: base.skills.slice(), tools: base.tools.slice() }));
     const [save, setSave] = useState(sample === 'mudou' ? 'dirty' : 'saved');
     const [conflict, setConflict] = useState(sample === 'mudou');
@@ -7198,7 +7289,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'agents' })}>Agentes<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Da Pamis' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
       <//>
       <div className="ct-taskhead-main">
         <div style=${{ flex: '1 1 380px', minWidth: 0 }}>
@@ -7235,7 +7326,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           options=${[{ value: 'global', label: html`<${TeamLabel} id=${null} />` }].concat(WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` })))} /><//>
         <${Field} label="Modelo"><${AutoComplete} disabled=${ro} value=${a.model || ''} allowClear options=${[{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]} placeholder="Herdar do workflow" onChange=${v => set({ model: v || null })} style=${{ width: '100%' }} /><//>
         <${Field} label="Ferramentas"><${Select} disabled=${ro} mode="tags" value=${a.tools} onChange=${v => set({ tools: v })} options=${TOOL_OPTS} style=${{ width: '100%' }} aria-label="Ferramentas" /><//>
-        <${Text} type="secondary" style=${{ fontSize: 12 }}>Com permissão restrita, o agente só usa estas ferramentas. mcp__crafytask libera as tools do CrafyTask (tasks, notas, cadernos).<//>
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>Com permissão restrita, o agente só usa estas ferramentas. mcp__pamis libera as tools da Pamis (tasks, notas, cadernos).<//>
       <//>
       <${Section} icon=${lu('Puzzle')} title="Skills vinculadas" extra=${a.skills.length}>
         ${a.skills.map(sid => html`<${Flex} key=${sid} align="center" gap=${8}>
@@ -7260,7 +7351,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>` : null}
     <//><//>`;
     return html`<div className=${narrow && !screens.md ? 'ct-page-narrow' : 'ct-page'}>
-      ${conflict ? html`<${ExternalChangeAlert} subject="Este agente" style=${{ marginBottom: 12 }} onKeep=${() => { setConflict(false); setSave('saving'); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${a.project ? 'Vem de ' + a.external + ', na pasta do projeto ' + a.project + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.' : 'Vem de ' + a.external + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
+      ${conflict ? html`<${ExternalChangeAlert} subject="Este agente" style=${{ marginBottom: 12 }} onKeep=${() => { setConflict(false); setSave('saving'); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${a.project ? 'Vem de ' + a.external + ', na pasta do projeto ' + a.project + '. Para mudar, edite o arquivo; a Pamis relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.' : 'Vem de ' + a.external + '. Para mudar, edite o arquivo; a Pamis relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
       ${head}
       ${narrow ? html`<${Flex} vertical gap=${16} style=${{ marginTop: 16 }}>${workspace}${inspector}<//>`
         : html`<${Row} gutter=${16} wrap=${false} style=${{ marginTop: 16 }}><${Col} flex="1 1 0" style=${{ minWidth: 0 }}>${workspace}<//><${Col} flex=${screens.xxl ? '0 0 420px' : '0 0 380px'} style=${{ minWidth: 0 }}>${inspector}<//><//>`}
@@ -7294,7 +7385,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'skills' })}>Skills<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Nova' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Da Pamis' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Nova' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
       <//>
       <div className="ct-taskhead-main">
         <div style=${{ flex: '1 1 380px', minWidth: 0 }}>
@@ -8204,7 +8295,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>
       <${Card} size="small" title=${html`<span><${Lu} n="Shield" style=${{ color: 'var(--ct-text-3)' }} /> Permissões</span>`}>
         <${Flex} vertical gap=${8} role="radiogroup" aria-label="Permissões" style=${{ maxWidth: 560 }}>
-          <${OptCard} on=${team.permission !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="Cada membro só usa as ferramentas do agente dele e o MCP do CrafyTask." onClick=${() => setTeam({ permission: 'restrita' })} />
+          <${OptCard} on=${team.permission !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="Cada membro só usa as ferramentas do agente dele e o MCP da Pamis." onClick=${() => setTeam({ permission: 'restrita' })} />
           <${OptCard} on=${team.permission === 'total'} icon="ShieldAlert" tone="var(--ct-warning)" title="Acesso total" desc="Sem limite de ferramentas: os membros agem em qualquer lugar da máquina." onClick=${() => { if (team.permission !== 'total') askTotal(); }} />
           ${team.permission === 'total' ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} message="Este time roda com acesso total" description="Workflows novos do time e as delegações rodam sem perguntar. Use só com pastas em que você confia." />` : null}
         <//>
