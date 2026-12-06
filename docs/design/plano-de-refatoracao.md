@@ -244,6 +244,27 @@ em lote depois da W16, da W20 e da W22.
 O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
 `/teams`), e o item W.24 aceita as duas.
 
+## R — Marca Pamis
+
+O nome visível passa de CrafyTask para **Pamis** (*Personal Action & Mind Inbox System*), épico
+CrafyTask #1112. Regras no guia §1.1 "Marca: Pamis" e §8 Configurações (Servidor MCP e Sobre);
+protótipo: logo na sidebar, aviso de migração (abre na primeira visita e pelo link "aviso da marca"
+no rodapé), Configurações → Servidor MCP e Sobre, e `#janelas` (card "Bandeja e notificações").
+Mockup primeiro: as subtarefas de código só começam depois do "aprovado" no artefato. Ordem: R01 →
+R02 → R03 → R04 → R05 → R07 → R06 → validação visual → R08.
+
+| Subtarefa                                  | Entrega                                                                                                                                                                                       | Fecha          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| R01 Mockup da marca (#1126)                | Protótipo e artefato com Pamis em todo texto, aviso de migração, MCP com a migração do registro, Sobre e bandeja/notificação; guia §1.1, este plano e os itens R no checklist (falham até R02/R03) | —              |
+| R02 Texto visível e aviso (#1127)          | Todo texto visível do renderer e do main vira Pamis (janelas, sidebar, bandeja, notificações, diálogos, export, About), aviso de migração único, teste-guarda contra os nomes antigos             | R.1–R.5        |
+| R03 MCP pamis e migração (#1128)           | `McpServer` e comando `pamis`, instructions e textos das tools; Configurações → Servidor MCP detecta o registro `crafytask` e migra; docs do MCP                                                | R.6, R.7       |
+| R04 Pacote Linux (#1129)                   | Sem tela: pacote `pamis` que substitui `ticktask`, arquivos `pamis-<versão>`, pasta de dados mantida                                                                                          | —              |
+| R05 Google e Notion (#1130)                | Sem tela: agenda e raiz dos cadernos renomeadas no lugar, eventos "Pamis #id"                                                                                                                 | —              |
+| R07 Regra no CLAUDE.md e docs (#1132)      | Sem tela: "Rebrand" reescrito, docs e skills do projeto                                                                                                                                       | —              |
+| R06 Repositório e site (#1131)             | Sem tela: repo e site `pamis`; o link Documentação do Sobre aponta para `uesleinasch.github.io/pamis`                                                                                          | —              |
+| Validação visual                           | Usuário confere a marca no app rodando, nos dois temas                                                                                                                                        | R.8            |
+| R08 Release (#1133)                        | Página da release explicando a migração                                                                                                                                                       | —              |
+
 ## Riscos
 
 | Risco                                            | Como tratar                                                                                                          |

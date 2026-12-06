@@ -11,7 +11,8 @@
     "F7": "Cadernos, dashboard, terminal e configurações",
     "F8": "Janelas auxiliares",
     "F9": "Limpeza do legado",
-    "W": "Workflows e Times"
+    "W": "Workflows e Times",
+    "R": "Marca Pamis"
   },
   "itens": [
     {
@@ -1689,7 +1690,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/pages/FloatTimerPage.tsx",
-        "padroes": ["LiveDot", "Pausar todos", "Abrir CrafyTask", "timeLeakBackground", "em andamento"]
+        "padroes": ["LiveDot", "Pausar todos", "Abrir (CrafyTask|Pamis)", "timeLeakBackground", "em andamento"]
       }
     },
     {
@@ -2557,6 +2558,84 @@
         "tipo": "contem-todos",
         "arquivos": ["src/renderer/src/components/workflow/*.{ts,tsx}", "src/renderer/src/pages/WorkflowRunPage.tsx"],
         "padroes": ["export function miniRunColor\\(", "var\\(--ant-color-text-secondary\\)", "runStates=\\{runs\\}", "RUN_STATES\\[state\\]\\.label"]
+      }
+    },
+    {
+      "id": "R.1",
+      "fase": "R",
+      "titulo": "Logo \"Pamis\" em Denk One (font-brand) na sidebar, só \"P\" recolhida, com o nome por extenso no title · R02 #1127",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/*.tsx",
+        "padroes": ["font-brand", "Pamis", "Personal Action & Mind Inbox System"]
+      }
+    },
+    {
+      "id": "R.2",
+      "fase": "R",
+      "titulo": "Nenhum \"CrafyTask\" nem \"TickTask\" no renderer, exceto o título do aviso de migração · R02 #1127",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": ["src/renderer/index.html", "src/renderer/src/**/*.{ts,tsx}"],
+        "padrao": "(?:CrafyTask|TickTask)(?! agora é Pamis)"
+      }
+    },
+    {
+      "id": "R.3",
+      "fase": "R",
+      "titulo": "Bandeja e janelas dizem Pamis: \"Abrir Pamis\" no menu da bandeja e título \"Pamis\" na janela · R02 #1127",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/main/tray.ts", "src/renderer/index.html"],
+        "padroes": ["Abrir Pamis", "<title>Pamis</title>"]
+      }
+    },
+    {
+      "id": "R.4",
+      "fase": "R",
+      "titulo": "Aviso de migração único: Modal \"CrafyTask agora é Pamis\" com nome, MCP (Migrar para pamis), Google e Notion e dados, mostrado uma vez · R02 #1127",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["CrafyTask agora é Pamis", "Só o nome mudou", "Claude Code já usa pamis", "Ver em Servidor MCP"]
+      }
+    },
+    {
+      "id": "R.5",
+      "fase": "R",
+      "titulo": "Configurações → Sobre: card Aplicativo com a logo, o nome por extenso e \"O que mudou com o nome novo\" · R02 #1127",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/settings/AboutSection.tsx",
+        "padroes": ["Personal Action & Mind Inbox System", "O que mudou com o nome novo"]
+      }
+    },
+    {
+      "id": "R.6",
+      "fase": "R",
+      "titulo": "Servidor MCP chamado pamis: nome do McpServer e comando de registro · R03 #1128",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["name: 'pamis'", "mcp add pamis\\b"]
+      }
+    },
+    {
+      "id": "R.7",
+      "fase": "R",
+      "titulo": "Configurações → Servidor MCP: Nome do servidor pamis e Alert do registro antigo com \"Migrar para pamis\", aviso dos outros clientes e falha com Tentar de novo · R03 #1128",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/settings/*.tsx",
+        "padroes": ["Nome do servidor", "O Claude Code ainda usa o nome antigo", "Migrar para pamis", "Claude Code migrado para pamis", "Não foi possível migrar o registro"]
+      }
+    },
+    {
+      "id": "R.8",
+      "fase": "R",
+      "titulo": "Marca Pamis conferida no app nos dois temas: sidebar, Sobre, bandeja, notificação, aviso de migração e Servidor MCP · R02 #1127, R03 #1128",
+      "check": {
+        "tipo": "manual"
       }
     }
   ]

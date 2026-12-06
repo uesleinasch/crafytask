@@ -1,6 +1,6 @@
 # Guia de design
 
-Regras da interface nova do CrafyTask: Ant Design com paleta própria, AppShell que isola falhas,
+Regras da interface nova da Pamis: Ant Design com paleta própria, AppShell que isola falhas,
 responsivo de 400px a monitor largo, com modo escuro. O [protótipo](prototipo/index.html)
 ([versão publicada](https://claude.ai/artifact/Vvt5YdciJdFX6ut1sqfbAm)) mostra as regras juntas; o
 [plano de refatoração](plano-de-refatoracao.md) diz em que ordem elas chegam ao código; a
@@ -11,7 +11,7 @@ Quando código e guia discordarem, o guia vence. Para mudar uma regra, mude o gu
 
 ## 1. Direção: bancada
 
-O CrafyTask é uma bancada de trabalho: fica aberta o dia todo, guarda o que a cabeça não precisa
+A Pamis é uma bancada de trabalho: fica aberta o dia todo, guarda o que a cabeça não precisa
 guardar e mostra o que está rodando agora. Daí três escolhas:
 
 - **Calma por padrão.** Superfícies neutras com um leve tom violeta. A cor aparece só onde existe
@@ -20,6 +20,50 @@ guardar e mostra o que está rodando agora. Daí três escolhas:
   mono com algarismos tabulares, sempre alinhados.
 - **Ofício, não enfeite.** O roxo da marca (`#705EFF`, logo em Denk One) é a assinatura. Ele aparece
   no logo e na ação, nunca como fundo decorativo, gradiente ou faixa.
+
+### 1.1 Marca: Pamis
+
+O nome visível do app é **Pamis**, sigla de *Personal Action & Mind Inbox System*. Ele substitui
+CrafyTask (que já tinha substituído TickTask) em tudo o que o usuário vê; os identificadores de
+código que ficam por compatibilidade estão no "Rebrand" do `CLAUDE.md`. Recurso novo já nasce
+dizendo Pamis.
+
+- **Logo:** a palavra "Pamis" em Denk One, na cor `brand` (`.ct-logo` no protótipo, `font-brand`
+  no app). Recolhida, a sidebar mostra só "P". A logo não ganha ícone, selo nem gradiente.
+- **Nome por extenso:** "Personal Action & Mind Inbox System" aparece onde há espaço para uma
+  linha secundária: Configurações → Sobre, o aviso de migração, a vitrine e o `title` da logo na
+  sidebar. Nunca ao lado da logo na sidebar nem no header.
+- **Fora da janela:** título da janela, menu da bandeja ("Abrir Pamis"), remetente das
+  notificações, atalho no menu de aplicativos e início automático dizem Pamis, com o texto do
+  sistema (a Denk One fica dentro do app). Protótipo: `#janelas`, card "Bandeja e notificações".
+- **Gênero:** "a Pamis" ("salve na Pamis", "Iniciar a Pamis com o sistema", "Abrir a tarefa na
+  Pamis"). Onde o artigo atrapalha, a frase vai sem ele ("Abrir Pamis").
+- **Nomes antigos:** "CrafyTask" e "TickTask" não aparecem na interface. As exceções são o título
+  do aviso de migração ("CrafyTask agora é Pamis") e o nome técnico `crafytask` do registro antigo
+  no Claude Code, mostrado em mono só enquanto a migração do MCP está pendente.
+- **Integrações:** o servidor MCP se chama `pamis`; a agenda do Google e a raiz dos cadernos no
+  Notion passam a se chamar Pamis, sem trocar os ids.
+
+**Aviso de migração** (protótipo: abre sozinho na primeira visita; reabre pelo link "aviso da
+marca" no rodapé e por Configurações → Sobre → "O que mudou com o nome novo"). É um `Modal` de
+520px que aparece **uma vez**, na primeira abertura depois do upgrade, e fecha por "Entendi"
+(primário), `Esc` ou o X. É modal porque o nome do app mudou: a pessoa precisa entender isso antes
+de usar a tela, e o aviso traz uma ação. Uma `notification` não cabe a lista nem a ação, e um
+`Alert` dentro de uma tela ficaria preso a ela. Conteúdo: a logo como título, o nome por extenso, o
+título "CrafyTask agora é Pamis", uma frase ("Só o nome mudou…") e quatro linhas com ícone
+lucide em `textTertiary`, título e descrição:
+
+| Linha          | Ícone          | Diz                                                                                       |
+| -------------- | -------------- | ----------------------------------------------------------------------------------------- |
+| Nome novo      | `Type`         | janela, bandeja, notificações e atalho do menu dizem Pamis                                |
+| Servidor MCP   | `Plug`         | o servidor agora é `pamis`; outros clientes trocam o nome à mão; estado da migração abaixo |
+| Google e Notion| `CalendarDays` | agenda e página dos cadernos renomeadas, sem perder eventos nem páginas                   |
+| Seus dados     | `Database`     | tudo continua na mesma pasta; nada a fazer                                                |
+
+Na linha do MCP: com o registro antigo, o botão "Migrar para pamis" (padrão, pequeno, com
+`loading`); migrado, uma `Tag` neutra com o ponto `success` "Claude Code já usa pamis"; com falha,
+o texto em `error` (`role="alert"`) com o link "Ver em Servidor MCP". O texto quebra linha dentro
+do modal (`overflow-wrap: anywhere`), nunca vaza.
 
 ## 2. Princípios
 
@@ -244,7 +288,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Detalhe da task       | Finalizar `Check` · terminal `SquareTerminal` · campos do Jira `SlidersHorizontal` · painel `PanelRightOpen`/`PanelRightClose` · mais `Ellipsis` · zerar tempo `RotateCcw` · desarquivar `ArchiveRestore` · modo foco `Expand`/`Shrink` · Notas `FileText` · Desenho `PenTool` · bloqueada `Lock` · pílulas: aguardando `Hourglass`, projeto vazio `Folder`, contextos vazios `MapPin`, prazo `Flag`, programado `CalendarClock`, recorrência `Repeat`, tags `Tags`, link `Link` (abrir no navegador `ExternalLink`), + Propriedade `Plus` · editar sessão `Pencil`, excluir sessão `Trash2` · seções do inspetor: sessões `History`, ajustes `PencilLine`, Jira `Plug`, Google Calendar `Calendar`, Ambiente `SquareTerminal`, Subtarefas `ListChecks`, Tarefa pai `CornerLeftUp`, Depende de `Lock`, Issues filhas `ListTree` |
 | Abas do inspetor      | Tempo `Timer` · Detalhes `FileText` · Relações `Network`                                                                                                                                                                                       |
 | `HealthCard`          | em dia `CircleCheck` · Inbox `Inbox` · sem próxima ação `CircleArrowRight` · projetos parados `CirclePause` · aguardando `Hourglass` · próximas paradas `Clock` · prazos vencidos `CalendarX` · revisão `ClipboardCheck` · someday `Lightbulb` |
-| Janelas auxiliares    | Captura `Inbox` · Fechar `X` · Capturado `CircleCheck` · Pausar `Pause` · Abrir CrafyTask `Maximize2` |
+| Janelas auxiliares    | Captura `Inbox` · Fechar `X` · Capturado `CircleCheck` · Pausar `Pause` · Abrir Pamis `Maximize2` |
 | Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Terminal `SquareTerminal` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
 | Passos da revisão     | `collect` `Download` · `inbox` `Inbox` · `mind` `Brain` · `next` `CircleArrowRight` · `past` `History` · `upcoming` `CalendarDays` · `waiting` `Hourglass` · `projects` `FolderKanban` · `someday` `Lightbulb` · `creative` `Rocket`           |
 | Menu da tarefa e ações em massa | Abrir `FileText` · timer `Play`/`Pause` · hoje `CalendarDays` · marcar como `CircleCheck` · categoria `Flag` · projeto `Folder` · marco `Milestone` (só na lista do projeto) · contextos `MapPin` · copiar `Copy` · Jira `Plug` · abrir no Jira `ExternalLink` · campos do Jira `SlidersHorizontal` · arquivar `Archive` · excluir `Trash2` |
@@ -282,7 +326,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
 
   | Região       | Item                                | Ícone (lucide)                     | Ação                                                     | Indicador                                  |
   | ------------ | ----------------------------------- | ---------------------------------- | -------------------------------------------------------- | ------------------------------------------ |
-  | Topo         | Logo "CrafyTask" (só "C" recolhida) | —                                  | —                                                        | —                                          |
+  | Topo         | Logo "Pamis" (só "P" recolhida)     | —                                  | —                                                        | —                                          |
   | Fluxo        | Tarefas                             | `ListTodo`                         | rota `/` (e `/task/:id` fica marcada)                    | contador do Inbox                          |
   | Fluxo        | Hoje                                | `CalendarDays`                     | `/today`                                                 | contador do plano de hoje                  |
   | Fluxo        | Calendário                          | `Calendar`                         | `/calendar`                                              | —                                          |
@@ -377,7 +421,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   │ [Status▾] #711 [Jira]                    ● 02:32:10 [Pausar] [✓]  ⌨ ◧ ⋯ │
   │ Nome da tarefa                                                           │
   │ descrição                                                                │
-  │ (Normal) (● CrafyTask) (💻 @dev) (⚑ Prazo 21/11) (▮▮▮ Energia) (+ Prop.) │
+  │ (Normal) (● Pamis)     (💻 @dev) (⚑ Prazo 21/11) (▮▮▮ Energia) (+ Prop.) │
   │ ⚠ Bloqueada por dependências: …                     [Ver dependências]   │
   ├ Área de trabalho ─────────────────────────────┬ Inspetor (380–420px) ────┤
   │ [Notas | Desenho]                   [Foco]    │ [Tempo|Detalhes|Relações]│
@@ -632,12 +676,22 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
   Google** mostra o e-mail e "Desconectar" (confirma e diz que as tarefas já enviadas ficam na
   agenda), e o card **Permissões** lista Agenda e Google Drive, cada uma com `Tag` "Permitida" ou o
   botão "Permitir" (pede só aquela permissão). Tirar uma permissão é desconectar. Com a agenda
-  permitida, o card **Agenda TickTask** traz "Sincronizar automaticamente" (`Switch`) e
+  permitida, o card **Agenda Pamis** traz "Sincronizar automaticamente" (`Switch`) e
   "Ressincronizar". O guia antigo, com
   cliente próprio, fica num `Collapse` "Avançado: usar um cliente OAuth próprio"; a tela não explica
   OAuth nem o aviso do Google fora dele.
 - **Confirmações** destrutivas (restaurar backup, regenerar token, limpar Notion) dizem o que
   acontece e o que não acontece.
+- **Servidor MCP:** o card Servidor traz o `Switch` e a linha "Nome do servidor" com a `Tag` mono
+  `pamis`; o comando de registro usa `pamis`. Quando o app encontra o registro antigo
+  (`crafytask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
+  antigo", que explica que migrar regrava o registro como `pamis` com a mesma ponte, porta e token,
+  pede para trocar o nome nos outros clientes MCP e traz o primário "Migrar para pamis". Migrado,
+  vira um `Alert` `success` fechável "Claude Code migrado para pamis" lembrando os outros clientes;
+  com falha, um `Alert` `error` com o comando `claude mcp remove crafytask --scope user` e "Tentar
+  de novo". Sem registro antigo, nenhum alerta.
+- **Sobre:** card **Aplicativo** com a logo (28px), "Personal Action & Mind Inbox System" e o link
+  "O que mudou com o nome novo" (reabre o aviso de migração, §1.1), acima do card Versões.
 - **Seções novas:** **Aparência** (tema Sistema/Claro/Escuro com miniaturas montadas dos tokens, sem
   hex, e densidade) e **Fluxo de trabalho** (jornada diária, início da semana, níveis e repetição do
   time leak, faixa de horas do calendário, os quatro avisos de prazo, intervalo do envio das notas
@@ -789,7 +843,7 @@ o que de fato aconteceu (sessões do timer) na mesma grade.
   cabeçalho e faixa "Dia" fixos.
 - **Bloco de tempo:** fundo `calBlock` com borda `calBlockBorder` (§3.1), ponto do projeto, ícone da
   categoria quando não é normal, nome, horário em mono e ícone do Google quando está na agenda
-  TickTask. Time leak usa a escala de time leak de três níveis (a única semântica que pinta fundo).
+  Pamis. Time leak usa a escala de time leak de três níveis (a única semântica que pinta fundo).
   Tarefa concluída fica apagada e riscada; a que está rodando ganha o ponto pulsante. A cor do
   projeto nunca vira fundo.
 - **Tarefa com horário** (`scheduled_time`–`scheduled_end_time`): mesmo formato, fundo `surface`,
@@ -961,7 +1015,7 @@ janela não tem sobra em volta do cartão para desenhá-la; a borda separa do qu
   o tempo em Geist Mono tabular 14/600 e pausar (`Pause`, botão `text` só com ícone, tooltip e
   `aria-label` "Pausar <nome>", sem vermelho, como na pílula do header). A linha de time leak ganha
   o fundo do nível, como na lista. Rodapé de 44px em `surface`: "N em andamento", "Pausar todos"
-  (só com mais de um) e "Abrir CrafyTask" (`Maximize2`). Antes do primeiro dado, uma linha
+  (só com mais de um) e "Abrir Pamis" (`Maximize2`). Antes do primeiro dado, uma linha
   "Carregando os timers…". Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões são
   `no-drag` (no Electron, clique em região de arraste não chega ao elemento).
 
