@@ -11,6 +11,8 @@ import {
   markCopies,
   effectiveModel,
   pasteClip,
+  reconnect,
+  reconnectRefusal,
   removeSelection,
   selectNodes,
   stepSessions
@@ -70,6 +72,56 @@ describe('connect', () => {
     const r = connect(graph(), { source: 'exec', target: 'fim' })
     if (!('graph' in r)) throw new Error(r.error)
     expect(r.graph.edges.filter((e) => e.source === 'exec').map((e) => e.target)).toEqual(['fim'])
+  })
+})
+describe('reconnect', () => {
+  it('troca o destino e mantém o id e a saída', () => {
+    const r = reconnect(graph(), 'e4', 'rev')
+    expect(r).toMatchObject({ newLoop: true })
+    if ('graph' in r)
+      expect(r.graph.edges.find((e) => e.id === 'e4')).toEqual({
+        id: 'e4',
+        source: 'cond',
+        target: 'rev',
+        output: 'sim',
+        max_loops: 3
+      })
+  })
+
+  it('mantém o limite de um laço que continua laço e tira o de quem deixa de ser', () => {
+    const looped = reconnect(graph(), 'e4', 'rev')
+    if (!('graph' in looped)) throw new Error('esperava grafo')
+    const g = {
+      ...looped.graph,
+      edges: looped.graph.edges.map((e) => (e.id === 'e4' ? { ...e, max_loops: 7 } : e))
+    }
+    const again = reconnect(g, 'e4', 'exec')
+    expect(again).toMatchObject({ newLoop: false })
+    if ('graph' in again) expect(again.graph.edges.find((e) => e.id === 'e4')?.max_loops).toBe(7)
+    const out = reconnect(g, 'e4', 'fim')
+    if ('graph' in out)
+      expect(out.graph.edges.find((e) => e.id === 'e4')).not.toHaveProperty('max_loops')
+  })
+
+  it('recusa Início, o próprio nó e laço sem Condição', () => {
+    expect(reconnect(graph(), 'e2', 'inicio')).toEqual({ error: 'Nada liga no Início.' })
+    expect(reconnect(graph(), 'e2', 'exec')).toEqual({ error: 'Um nó não liga nele mesmo.' })
+    expect(reconnect(graph(), 'e3', 'exec')).toEqual({
+      error: 'Um laço precisa passar por uma Condição.'
+    })
+  })
+
+  it('aceita o laço quando um dos caminhos passa por uma Condição', () => {
+    const g = graph()
+    g.edges.push({ id: 'e5', source: 'exec', target: 'cond' })
+    g.edges.push({ id: 'e6', source: 'cond', target: 'rev', output: 'nao' })
+    expect(reconnectRefusal(g, g.edges[2], 'exec')).toBeNull()
+  })
+
+  it('mesmo destino não muda nada nem dá erro', () => {
+    const g = graph()
+    expect(reconnect(g, 'e2', 'rev')).toEqual({ graph: g, newLoop: false })
+    expect(reconnectRefusal(g, g.edges[1], 'rev')).toBeNull()
   })
 })
 

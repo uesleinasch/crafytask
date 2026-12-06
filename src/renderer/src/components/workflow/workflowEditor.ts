@@ -16,6 +16,7 @@ import {
   resolveSessionMode,
   visibleAgentIds,
   type Connection,
+  type ConnectionCheck,
   type ResolvedSession,
   type WorkflowGraphContext
 } from '@shared/workflowGraph'
@@ -130,6 +131,43 @@ export function connect(graph: WorkflowGraph, conn: Connection): ConnectResult {
   }
   const edges = graph.edges.filter((e) => e.id !== check.replaces)
   return { graph: { ...graph, edges: [...edges, edge] }, loop: check.loop }
+}
+
+const relinkCheck = (graph: WorkflowGraph, edge: WorkflowEdge, target: string): ConnectionCheck =>
+  canConnect(graph, {
+    source: edge.source,
+    target,
+    ...(edge.output ? { output: edge.output } : {})
+  })
+
+export function reconnectRefusal(
+  graph: WorkflowGraph,
+  edge: WorkflowEdge,
+  target: string
+): string | null {
+  if (target === edge.target) return null
+  const check = relinkCheck(graph, edge, target)
+  return check.ok ? null : check.reason
+}
+
+export type ReconnectResult = { graph: WorkflowGraph; newLoop: boolean } | { error: string }
+
+export function reconnect(graph: WorkflowGraph, edgeId: string, target: string): ReconnectResult {
+  const edge = graph.edges.find((e) => e.id === edgeId)
+  if (!edge) return { error: 'A ligação não existe mais.' }
+  if (target === edge.target) return { graph, newLoop: false }
+  const check = relinkCheck(graph, edge, target)
+  if (!check.ok) return { error: check.reason }
+  const { max_loops, ...rest } = edge
+  const next: WorkflowEdge = {
+    ...rest,
+    target,
+    ...(check.loop ? { max_loops: max_loops ?? DEFAULT_MAX_LOOPS } : {})
+  }
+  return {
+    graph: { ...graph, edges: graph.edges.map((e) => (e.id === edgeId ? next : e)) },
+    newLoop: check.loop && max_loops === undefined
+  }
 }
 
 export function removeSelection(graph: WorkflowGraph, selection: Selection): WorkflowGraph {
