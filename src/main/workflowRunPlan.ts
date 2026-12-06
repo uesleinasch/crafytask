@@ -253,3 +253,32 @@ export function readRunDirs(
     team: dirOf('agent_teams', workflow.team_id)
   }
 }
+
+export interface RunDirCheck {
+  workflow: string
+  fullAccess: boolean
+  confirmed: string
+  dir: string
+}
+
+export function fullAccessDirChanges(checks: RunDirCheck[]): string[] {
+  const changes = checks
+    .filter((c) => c.fullAccess && c.dir !== c.confirmed)
+    .map((c) => `permissão total na pasta ${c.dir} (workflow "${c.workflow}")`)
+  return [...new Set(changes)]
+}
+
+const ROLLBACK = Symbol('rollback')
+
+export function rolledBack<T>(db: SqliteLike, fn: () => T): T {
+  let result: T | undefined
+  try {
+    db.transaction(() => {
+      result = fn()
+      throw ROLLBACK
+    })()
+  } catch (error) {
+    if (error !== ROLLBACK) throw error
+  }
+  return result as T
+}
