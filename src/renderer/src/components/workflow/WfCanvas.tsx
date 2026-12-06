@@ -1,4 +1,5 @@
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -25,17 +26,19 @@ import {
   type Connection as FlowConnection,
   type Edge,
   type EdgeProps,
+  type MiniMapNodeProps,
   type Node,
   type NodeChangeset,
   type NodeProps,
   type ReactFlowInstance
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Dropdown, Tooltip, type MenuProps } from 'antd'
+import { Dropdown, Popover, Tooltip, type MenuProps } from 'antd'
 import {
   AlignHorizontalDistributeCenter,
   AlignVerticalDistributeCenter,
   Check,
+  CircleSlash,
   Lock,
   LockOpen,
   Maximize,
@@ -45,14 +48,20 @@ import {
   ZoomIn,
   ZoomOut
 } from 'lucide-react'
-import type { WorkflowBranch, WorkflowGraph, WorkflowNode } from '@shared/types'
+import type { WorkflowBranch, WorkflowGraph, WorkflowNode, WorkflowNodeType } from '@shared/types'
+import type { ThemeMode } from '@shared/themePreference'
 import type { Connection } from '@shared/workflowGraph'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { CHART_COLORS, WORKFLOW_NODE_SLOT } from '@renderer/theme/semantic'
+import { NODE_ICONS } from './workflowIcons'
 import {
   GRID,
+  NODE_LABELS,
   PALETTE_DRAG_TYPE,
   SKILL_DRAG_TYPE,
   arrangeGraph,
+  nodeTitle,
+  reconnectRefusal,
   selectedNodeIds,
   type Selection
 } from './workflowEditor'
@@ -74,6 +83,13 @@ const NODE_HEIGHT = 120
 const FIT = { maxZoom: 1, padding: 0.15 }
 const ICON = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const
 const CONTROL_ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const RELINK_TIP = 'Solte sobre um nó para religar · fora de um nó, a ligação fica como estava'
+
+const typeColor = (mode: ThemeMode, type: WorkflowNodeType): string =>
+  CHART_COLORS[mode].categorical[WORKFLOW_NODE_SLOT[type]]
+
+const nodeAtPoint = (x: number, y: number): string | null =>
+  document.elementFromPoint(x, y)?.closest('.react-flow__node')?.getAttribute('data-id') ?? null
 
 const ARIA_LABELS = {
   'controls.ariaLabel': 'Controles do canvas',
@@ -89,6 +105,7 @@ interface CanvasContextValue {
   orientation: Orientation
   selectEdge: (id: string) => void
   renderNode: (node: WorkflowNode, selected: boolean, sides: HandleSides) => ReactNode
+  titleOf: (id: string) => string
 }
 
 const CanvasContext = createContext<CanvasContextValue | null>(null)
@@ -111,7 +128,7 @@ const SIDES: Record<Orientation, HandleSides> = {
 
 type FlowNode = Node<{ node: WorkflowNode }, 'wf'>
 type FlowEdge = Edge<
-  { output?: WorkflowBranch; maxLoops?: number; note?: string; taken?: boolean },
+  { output?: WorkflowBranch; maxLoops?: number; note?: string; taken?: boolean; ghost?: boolean },
   'wf'
 >
 
@@ -156,8 +173,13 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
         id={props.id}
         path={path}
         className={
-          [loop ? 'ct-wf-loop' : '', props.data?.taken ? 'ct-wf-taken' : ''].join(' ').trim() ||
-          undefined
+          [
+            loop ? 'ct-wf-loop' : '',
+            props.data?.taken ? 'ct-wf-taken' : '',
+            props.data?.ghost ? 'ct-wf-ghost' : ''
+          ]
+            .join(' ')
+            .trim() || undefined
         }
       />
       {label && (
@@ -173,6 +195,81 @@ function WfFlowEdge(props: EdgeProps<FlowEdge>): React.JSX.Element {
         </EdgeLabelRenderer>
       )}
     </>
+  )
+}
+
+function MiniNode(p: MiniMapNodeProps): React.JSX.Element {
+  const { titleOf } = useCanvas()
+  return (
+    <rect
+      className={`react-flow__minimap-node${p.selected ? ' selected' : ''}`}
+      x={p.x}
+      y={p.y}
+      width={p.width}
+      height={p.height}
+      rx={p.borderRadius}
+      ry={p.borderRadius}
+      shapeRendering={p.shapeRendering}
+      style={{ fill: p.color, stroke: p.strokeColor, strokeWidth: p.selected ? 2 : 1 }}
+    >
+      <title>{titleOf(p.id)}</title>
+    </rect>
+  )
+}
+
+function TypeLegend({ mode }: { mode: ThemeMode }): React.JSX.Element {
+  return (
+    <div className="ct-wf-legend">
+      {(Object.keys(WORKFLOW_NODE_SLOT) as WorkflowNodeType[]).map((type) => {
+        const Icon = NODE_ICONS[type]
+        return (
+          <Fragment key={type}>
+            <i style={{ background: typeColor(mode, type) }} />
+            <Icon size={14} strokeWidth={1.75} aria-hidden />
+            <span>{NODE_LABELS[type]}</span>
+          </Fragment>
+        )
+      })}
+    </div>
+  )
+}
+
+function RelinkRefusal({
+  wrapper,
+  refusalOf,
+  onOver
+}: {
+  wrapper: RefObject<HTMLDivElement | null>
+  refusalOf: (id: string) => string | null
+  onOver: (id: string | null) => void
+}): React.JSX.Element | null {
+  const [at, setAt] = useState<{ x: number; y: number; id: string | null } | null>(null)
+  useEffect(() => {
+    const move = (e: PointerEvent): void => {
+      const r = wrapper.current?.getBoundingClientRect()
+      if (!r) return
+      const id = nodeAtPoint(e.clientX, e.clientY)
+      onOver(id)
+      setAt({ x: e.clientX - r.left, y: e.clientY - r.top, id })
+    }
+    document.addEventListener('pointermove', move)
+    return () => document.removeEventListener('pointermove', move)
+  }, [wrapper, onOver])
+  const reason = at?.id ? refusalOf(at.id) : null
+  const box = wrapper.current
+  if (!at || !reason || !box) return null
+  return (
+    <div
+      className="ct-wf-refuse"
+      role="status"
+      style={{
+        left: at.x > box.clientWidth - 270 ? at.x - 254 : at.x + 14,
+        top: at.y > box.clientHeight - 80 ? at.y - 64 : at.y + 14
+      }}
+    >
+      <CircleSlash size={14} strokeWidth={1.75} aria-hidden />
+      {reason}
+    </div>
   )
 }
 
@@ -216,9 +313,13 @@ export interface WfCanvasProps {
   onSelect: (selection: Selection) => void
   label: string
   readOnly?: boolean
+  locked?: boolean
+  onLockedChange?: (locked: boolean) => void
   orientation?: Orientation
   onGraph?: (graph: WorkflowGraph, reason: GraphChangeReason) => void
   onConnect?: (connection: Connection) => void
+  onReconnect?: (edgeId: string, target: string) => void
+  typeColors?: boolean
   isValidConnection?: (connection: Connection) => boolean
   onDropItem?: (data: string, at: { x: number; y: number }, nodeId: string | null) => void
   acceptsSkill?: (node: WorkflowNode) => boolean
@@ -244,9 +345,13 @@ function CanvasInner({
   onSelect,
   label,
   readOnly = false,
+  locked: lockedProp,
+  onLockedChange,
   orientation = 'horizontal',
   onGraph,
   onConnect,
+  onReconnect,
+  typeColors = false,
   isValidConnection,
   onDropItem,
   acceptsSkill,
@@ -268,10 +373,21 @@ function CanvasInner({
     return () => observer.disconnect()
   }, [])
   const [sizes, setSizes] = useState(new Map<string, { width: number; height: number }>())
-  const [locked, setLocked] = useState(false)
+  const [ownLocked, setOwnLocked] = useState(false)
+  const locked = lockedProp ?? ownLocked
+  const setLocked = onLockedChange ?? setOwnLocked
   const [dropOn, setDropOn] = useState<string | null>(null)
   const [menuAt, setMenuAt] = useState<{ x: number; y: number; target: CanvasTarget } | null>(null)
   const editable = !readOnly && !locked
+  const canRelink = editable && !!onReconnect
+  const [relinkId, setRelinkId] = useState<string | null>(null)
+  const [relinkOver, setRelinkOver] = useState<string | null>(null)
+  const relinking = useRef(false)
+  const relinkEdge = relinkId ? graph.edges.find((e) => e.id === relinkId) : undefined
+  const refusalOf = useCallback(
+    (id: string) => (relinkEdge ? reconnectRefusal(graph, relinkEdge, id) : null),
+    [graph, relinkEdge]
+  )
 
   const fitNext = useRef(false)
   useEffect(() => {
@@ -326,13 +442,23 @@ function CanvasInner({
       measured: sizes.get(n.id),
       selected: picked.has(n.id),
       deletable: false,
-      ...(dropOn === n.id ? { className: 'ct-wf-drop' } : {})
+      className:
+        [
+          dropOn === n.id ||
+          (relinkOver === n.id && n.id !== relinkEdge?.target && !refusalOf(n.id))
+            ? 'ct-wf-drop'
+            : '',
+          refusalOf(n.id) ? 'ct-wf-refused' : '',
+          relinkEdge && n.id !== relinkEdge.target && !refusalOf(n.id) ? 'ct-wf-relink-ok' : ''
+        ]
+          .join(' ')
+          .trim() || undefined
     }))
-  }, [graph.nodes, selection, sizes, dropOn])
+  }, [graph.nodes, selection, sizes, dropOn, relinkOver, relinkEdge, refusalOf])
 
-  const edges = useMemo<FlowEdge[]>(
-    () =>
-      graph.edges.map((e) => ({
+  const edges = useMemo<FlowEdge[]>(() => {
+    const list = graph.edges.map(
+      (e): FlowEdge => ({
         id: e.id,
         type: 'wf',
         source: e.source,
@@ -345,10 +471,27 @@ function CanvasInner({
           taken: takenEdges?.[e.id]
         },
         selected: selection?.kind === 'edge' && selection.id === e.id,
+        reconnectable: canRelink ? 'target' : false,
         deletable: false
-      })),
-    [graph.edges, selection, loopLabels, takenEdges]
-  )
+      })
+    )
+    if (!relinkEdge) return list
+    return [
+      ...list,
+      {
+        id: `${relinkEdge.id}~ghost`,
+        type: 'wf',
+        source: relinkEdge.source,
+        target: relinkEdge.target,
+        sourceHandle: relinkEdge.output ?? null,
+        data: { output: relinkEdge.output, maxLoops: relinkEdge.max_loops, ghost: true },
+        selectable: false,
+        focusable: false,
+        reconnectable: false,
+        deletable: false
+      }
+    ]
+  }, [graph.edges, selection, loopLabels, takenEdges, canRelink, relinkEdge])
 
   const onNodesChange = useCallback(
     (changeset: NodeChangeset<FlowNode>) => {
@@ -382,9 +525,13 @@ function CanvasInner({
     () => ({
       orientation,
       renderNode,
-      selectEdge: (id) => onSelect({ kind: 'edge', id })
+      selectEdge: (id) => onSelect({ kind: 'edge', id }),
+      titleOf: (id) => {
+        const n = graph.nodes.find((node) => node.id === id)
+        return n ? `${NODE_LABELS[n.type]} · ${nodeTitle(n)}` : ''
+      }
     }),
-    [orientation, renderNode, onSelect]
+    [orientation, renderNode, onSelect, graph.nodes]
   )
 
   const nodeUnder = (e: React.DragEvent): string | null =>
@@ -422,7 +569,7 @@ function CanvasInner({
     <CanvasContext.Provider value={ctx}>
       <div
         ref={wrapper}
-        className="ct-wf-canvas"
+        className={`ct-wf-canvas${relinkEdge ? ' relinking' : ''}`}
         role="application"
         aria-label={label}
         onDragOver={onDragOver}
@@ -448,6 +595,7 @@ function CanvasInner({
           onPaneContextMenu={(e) => openMenu(e, { kind: 'pane' })}
           onConnect={(c) => onConnect?.(toConnection(c))}
           onConnectEnd={(_, state) => {
+            if (relinking.current) return
             if (state.isValid === false && state.fromNode && state.toNode)
               onConnect?.({
                 source: state.fromNode.id,
@@ -455,7 +603,25 @@ function CanvasInner({
                 ...(state.fromHandle?.id ? { output: state.fromHandle.id as WorkflowBranch } : {})
               })
           }}
-          isValidConnection={(c) => isValidConnection?.(toConnection(c)) ?? false}
+          isValidConnection={(c) =>
+            relinkEdge
+              ? !reconnectRefusal(graph, relinkEdge, c.target)
+              : (isValidConnection?.(toConnection(c)) ?? false)
+          }
+          onReconnect={canRelink ? () => undefined : undefined}
+          onReconnectStart={(_, edge) => {
+            relinking.current = true
+            setRelinkId(edge.id)
+            onSelect({ kind: 'edge', id: edge.id })
+          }}
+          onReconnectEnd={(event, edge, _, state) => {
+            relinking.current = false
+            setRelinkId(null)
+            setRelinkOver(null)
+            const p = 'changedTouches' in event ? event.changedTouches[0] : event
+            const target = state.toNode?.id ?? nodeAtPoint(p.clientX, p.clientY)
+            if (target) onReconnect?.(edge.id, target)
+          }}
           nodesDraggable={editable}
           nodesConnectable={editable && !!onConnect}
           deleteKeyCode={null}
@@ -498,24 +664,51 @@ function CanvasInner({
                   aria-label={locked ? 'Destravar edição' : 'Travar edição'}
                   aria-pressed={locked}
                   className={locked ? 'ct-wf-locked' : undefined}
-                  onClick={() => setLocked((v) => !v)}
+                  onClick={() => setLocked(!locked)}
                 >
                   {locked ? <Lock {...CONTROL_ICON} /> : <LockOpen {...CONTROL_ICON} />}
                 </ControlButton>
               </Tooltip>
             )}
           </Controls>
-          {width > 560 && (
-            <MiniMap
-              position="bottom-right"
-              pannable
-              zoomable
-              nodeColor={(n) =>
-                n.selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)'
-              }
-              style={{ width: 168, height: 104 }}
-            />
-          )}
+          {width > 560 &&
+            (typeColors ? (
+              <Popover
+                placement="topRight"
+                trigger={['hover', 'focus']}
+                title="Tipos de nó"
+                content={<TypeLegend mode={mode} />}
+              >
+                <div
+                  className="ct-wf-mini"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar"
+                >
+                  <MiniMap<FlowNode>
+                    position="bottom-right"
+                    pannable
+                    zoomable
+                    nodeColor={(n) => typeColor(mode, n.data.node.type)}
+                    nodeStrokeColor={(n) =>
+                      n.selected ? 'var(--ant-color-text)' : 'var(--ant-color-border)'
+                    }
+                    nodeComponent={MiniNode}
+                    style={{ width: 168, height: 104 }}
+                  />
+                </div>
+              </Popover>
+            ) : (
+              <MiniMap
+                position="bottom-right"
+                pannable
+                zoomable
+                nodeColor={(n) =>
+                  n.selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)'
+                }
+                style={{ width: 168, height: 104 }}
+              />
+            ))}
         </ReactFlow>
         {!readOnly && emptyHint && graph.nodes.length <= 1 && (
           <div className="ct-wf-empty">
@@ -525,8 +718,15 @@ function CanvasInner({
         )}
         {!readOnly && (
           <div className="ct-wf-tip">
-            {locked ? 'Edição travada' : 'Arraste o fundo para mover · roda do mouse para zoom'}
+            {locked
+              ? 'Edição travada'
+              : relinkEdge
+                ? RELINK_TIP
+                : 'Arraste o fundo para mover · roda do mouse para zoom'}
           </div>
+        )}
+        {relinkEdge && (
+          <RelinkRefusal wrapper={wrapper} refusalOf={refusalOf} onOver={setRelinkOver} />
         )}
         {menuAt && menuProps && (
           <Dropdown

@@ -156,7 +156,9 @@ croma, separação para daltonismo (ΔE ≥ 8 entre vizinhas), visão normal (Δ
 sobre `surface`. A paleta categórica anterior (`#2A62D6 #0F6E7A…`) reprovou: laranja e âmbar
 vizinhos com ΔE 4,7 e cinza sem croma. No claro, verde-água, amarelo e rosa ficam abaixo de 3:1,
 então gráfico categórico sempre tem legenda com nome e a visão de tabela. A ordem é fixa: uma
-série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros".
+série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros". Fora
+dos gráficos, o único uso é o tipo de nó no minimapa do editor de workflow (slots 1–6, com
+contorno e legenda; ver §8 "Workflows e Times").
 
 Status, categoria e energia **não** viram cor de série: as cores de status reprovaram como paleta
 categórica (inbox e próximas com ΔE 14,8). Nesses gráficos a barra é da cor única e a identidade
@@ -992,18 +994,46 @@ Concluída e Só marcada.
   permissão e limites, `Kbd` Ctrl+Enter. Modelo e permissão são os efetivos: campo vazio no
   workflow herda do time (`effectiveRunSettings`), e o primário só libera depois que o time carrega. Com
   o workflow já rodando, avisa que entra na fila. Acesso total pede um checkbox explícito ("Entendo
-  e quero rodar com acesso total") antes de liberar o primário.
+  e quero rodar com acesso total") antes de liberar o primário. Se o time do workflow não carrega,
+  um `Alert` de erro "Não foi possível carregar o time deste workflow" ("Sem ele não dá para saber
+  a permissão herdada. Feche e abra de novo.") fica acima do aviso de acesso total e o primário não
+  libera.
 - **Canvas** (editor, execução e organograma são o mesmo componente, em modo editar ou ler e na
   horizontal ou vertical): fundo `bg` com pontos de 1px a cada 16px em `borderStrong` a 50%, borda
   `border` e raio 12; controles de zoom, ajustar, Organizar (`AlignHorizontalDistributeCenter`, ou
   `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
-  e minimapa (168×104, nó selecionado na cor primária) no inferior direito, ambos em `elevated`.
+  e minimapa (168×104) no inferior direito, ambos em `elevated`. No editor, o minimapa pinta cada nó
+  com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
+  Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
+  três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
+  `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
+  focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
+  cada tipo, e cada nó tem a dica "Tipo · título". O nó selecionado mantém a cor do tipo e ganha
+  contorno de 2px em `text`. Na execução e no organograma o minimapa segue como era: selecionado na
+  cor primária, passos que já rodaram em `textSecondary`.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
   Apagar; no fundo Colar, Selecionar tudo, Organizar e
   Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
   na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
   rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
+  **Religar:** a ligação selecionada, ou com o mouse em cima, mostra na ponta de chegada uma alça
+  de 14px (`surface`, borda de 2px na cor primária, cursor de agarrar). Arrastar a alça deixa a
+  ligação original tracejada a 35% e puxa uma provisória da mesma saída até o cursor; os nós que
+  aceitam a ligação acendem a alça de entrada em `primary-soft`, o nó sob o cursor ganha o realce
+  de soltar, e os que recusam ficam a 45% com cursor de proibido. Sobre um nó que recusa aparece
+  junto do cursor um chip `elevated` com borda e texto `warning`, `CircleSlash` e o motivo (as
+  regras de `canConnect`: "Um nó não liga nele mesmo.", "Nada liga no Início.", "Um laço precisa
+  passar por uma Condição.", que basta valer para um dos caminhos de volta); soltar ali mostra o mesmo motivo em `message.warning` e a ligação
+  fica como estava. Soltar no vazio, ou no próprio destino, não muda nada, e a dica do canto
+  avisa isso durante o arrasto ("Solte sobre um nó para religar · fora de um nó, a ligação fica
+  como estava"). Religar mantém a ligação (id, saída e limite de voltas); se passar a fechar um
+  laço por uma Condição, vira laço com "até 3×" e o mesmo aviso de laço criado. Só a ponta de
+  chegada religa: trocar a origem é puxar uma ligação nova da alça de saída. Sem arrastar, o
+  painel da ligação tem o campo Destino, com os nós que recusam desabilitados e o motivo ao lado.
+  Travar ou só leitura escondem a alça e travam o campo Destino junto com o canvas, com a dica
+  "Edição travada: destrave o canvas para mudar o destino."; o organograma não religa por aqui (trocar o chefe é ligar
+  outro).
   Arrastar um nó que faz parte da seleção (Ctrl+A ou o resultado de Duplicar e Colar) leva a
   seleção inteira. Ctrl+C copia a seleção (os nós, menos o Início, e as ligações entre eles; "Nó
   copiado" ou "N nós copiados") e Ctrl+V cola 48px abaixo e à direita, selecionando o que colou;

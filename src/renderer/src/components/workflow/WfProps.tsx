@@ -69,6 +69,7 @@ import {
   effectiveModel,
   isStep,
   nodeTitle,
+  reconnectRefusal,
   updateNode,
   visibleTo,
   type Selection
@@ -100,6 +101,8 @@ export interface WfPropsProps {
   onRemove: () => void
   onDuplicate: () => void
   onOptions: () => void
+  locked: boolean
+  onReconnect: (edgeId: string, target: string) => void
 }
 
 export function Head({
@@ -309,7 +312,18 @@ function Summary({
 }
 
 export function WfProps(props: WfPropsProps): React.JSX.Element | null {
-  const { view, claude, selection, onGraph, onSelect, onRemove, onDuplicate, onOptions } = props
+  const {
+    view,
+    claude,
+    selection,
+    onGraph,
+    onSelect,
+    onRemove,
+    onDuplicate,
+    onOptions,
+    locked,
+    onReconnect
+  } = props
   const navigate = useNavigate()
   const graph = view.workflow.graph
   if (!selection) return <Summary {...props} />
@@ -357,8 +371,43 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
               <ArrowRight {...ICON} />
               <b>{to ? nodeTitle(to) : '?'}</b>
             </Flex>
-            {loop ? (
-              <Form layout="vertical" component="div">
+            <Form layout="vertical" component="div">
+              <F
+                label="Destino"
+                extra={
+                  locked
+                    ? 'Edição travada: destrave o canvas para mudar o destino.'
+                    : 'Arraste a ponta da ligação até outro nó, ou escolha aqui. Uma saída leva a um destino só.'
+                }
+              >
+                <Select
+                  value={edge.target}
+                  disabled={locked}
+                  onChange={(target) => onReconnect(edge.id, target)}
+                  popupMatchSelectWidth={false}
+                  options={graph.nodes.map((n) => {
+                    const why = reconnectRefusal(graph, edge, n.id)
+                    const name = `${NODE_LABELS[n.type]} · ${nodeTitle(n)}`
+                    return {
+                      value: n.id,
+                      title: why ? `${name}: ${why}` : name,
+                      disabled: !!why,
+                      label: (
+                        <span className="ct-ellipsis" style={{ display: 'block', maxWidth: 320 }}>
+                          {name}
+                          {why && (
+                            <span style={{ color: 'var(--ant-color-text-tertiary)' }}>
+                              {' '}
+                              · {why}
+                            </span>
+                          )}
+                        </span>
+                      )
+                    }
+                  })}
+                />
+              </F>
+              {loop && (
                 <F
                   label="Limite de voltas"
                   extra={`De 1 a ${MAX_LOOPS_LIMIT}. No limite, a execução pausa e avisa você: liberar mais voltas, seguir pela outra saída da Condição ou encerrar.`}
@@ -379,12 +428,8 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
                     }
                   />
                 </F>
-              </Form>
-            ) : (
-              <Typography.Text type="secondary">
-                Puxe a alça de saída para outro nó para religar. Uma saída leva a um destino só.
-              </Typography.Text>
-            )}
+              )}
+            </Form>
             <Button
               danger
               icon={<Trash2 {...ICON} />}

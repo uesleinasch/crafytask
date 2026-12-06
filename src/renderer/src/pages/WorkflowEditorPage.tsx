@@ -94,6 +94,7 @@ import {
   PASTE_OFFSET,
   addSkill,
   connect,
+  reconnect,
   copySelection,
   createNode,
   graphContext,
@@ -112,6 +113,8 @@ import { errorMessage } from '@renderer/components/settings/settingsStatus'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const AUTOSAVE_MS = 1500
+const LOOP_CREATED =
+  'Laço criado: volta até 3 vezes. Clique na ligação tracejada para mudar o limite.'
 const NO_CONTEXT: WorkflowEditorContext = { teams: [], members: [] }
 
 let clipboard: Clip | null = null
@@ -226,6 +229,7 @@ function WorkflowEditor({
   const save = useSaveState()
   const [wf, setWf] = useState(initial)
   const [selection, setSelection] = useState<Selection>(null)
+  const [locked, setLocked] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [propsOpen, setPropsOpen] = useState(false)
@@ -442,10 +446,15 @@ function WorkflowEditor({
     const result = connect(wf.graph, conn)
     if ('error' in result) return void message.warning(result.error)
     setGraph(() => result.graph)
-    if (result.loop)
-      message.info(
-        'Laço criado: volta até 3 vezes. Clique na ligação tracejada para mudar o limite.'
-      )
+    if (result.loop) message.info(LOOP_CREATED)
+  }
+
+  const onReconnect = (edgeId: string, target: string): void => {
+    const result = reconnect(wf.graph, edgeId, target)
+    if ('error' in result) return void message.warning(result.error)
+    if (result.graph === wf.graph) return
+    setGraph(() => result.graph)
+    if (result.newLoop) message.info(LOOP_CREATED)
   }
 
   const remove = (target: Selection = selection): void => {
@@ -701,6 +710,8 @@ function WorkflowEditor({
         onRemove={() => remove()}
         onDuplicate={() => duplicate()}
         onOptions={() => setOptionsOpen(true)}
+        locked={locked || !canEdit}
+        onReconnect={onReconnect}
       />
     </RegionBoundary>
   )
@@ -712,9 +723,13 @@ function WorkflowEditor({
         selection={selection}
         onSelect={setSelection}
         readOnly={!canEdit}
+        locked={locked}
+        onLockedChange={setLocked}
+        typeColors
         label={canEdit ? 'Canvas do workflow' : 'Canvas do workflow, só leitura'}
         onGraph={(g, reason) => setGraph(() => g, reason === 'move' ? 'move' : undefined)}
         onConnect={onConnect}
+        onReconnect={onReconnect}
         isValidConnection={(c) => canConnect(wf.graph, c).ok}
         onDropItem={onDropItem}
         acceptsSkill={(n) => n.type === 'agente' || n.type === 'membro'}
