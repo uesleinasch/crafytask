@@ -1194,7 +1194,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (kind === 'archive') { removeTasks(ids); message.success(plural(n, 'tarefa arquivada', 'tarefas arquivadas')); }
         if (kind === 'delete') modal.confirm({
           title: 'Excluir ' + plural(n, 'tarefa', 'tarefas') + '?',
-          content: 'Apaga também sessões, notas e desenho. No Notion e no Google também, se a sincronização estiver ligada.',
+          content: 'Apaga também sessões, notas e desenho. No Notion e no Google também, se a sincronização estiver ligada. A issue no Jira continua.' + runsNotice(ids),
           okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar',
           onOk: () => { removeTasks(ids); message.success(plural(n, 'tarefa excluída', 'tarefas excluídas')); }
         });
@@ -1613,7 +1613,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (key === 'copy') { try { navigator.clipboard.writeText(String(t.id)).catch(() => {}); } catch (e) {} message.success('#' + t.id + ' copiado'); }
         if (key === 'archive') { setArchived(!archived); message.success(archived ? 'Tarefa desarquivada' : 'Tarefa arquivada'); }
         if (key === 'reset') modal.confirm({ title: 'Zerar o tempo da tarefa?', content: 'Todas as sessões são apagadas e o total volta a zero.', okText: 'Zerar', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { setRunning(false); setSecs(0); setSessions([]); message.success('Tempo zerado'); } });
-        if (key === 'delete') modal.confirm({ title: 'Excluir esta tarefa?', content: 'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => go('tarefas') });
+        if (key === 'delete') modal.confirm({ title: 'Excluir esta tarefa?', content: 'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.' + runsNotice([t.id]), okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => go('tarefas') });
       }
     };
 
@@ -3991,7 +3991,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const bump = k => setRv(r => ({ ...r, counters: { ...r.counters, [k]: r.counters[k] + 1 } }));
     const capture = name => { setTasks(ts => [{ id: Date.now(), name, status: 'inbox', category: 'normal', project: null, contexts: [], due: null, secs: 0, energy: null }].concat(ts)); setRv(r => ({ ...r, collected: r.collected.concat([name]) })); };
     const move = (t, status, msg) => { setTasks(ts => ts.map(x => x.id === t.id ? { ...x, status } : x)); message.success(msg || `${t.name} → ${STATUS[status].label}`); };
-    const remove = (t, counter = 'cleaned') => modal.confirm({ title: 'Excluir "' + t.name + '"?', content: 'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { setTasks(ts => ts.filter(x => x.id !== t.id)); bump(counter); message.success('Excluída: ' + t.name); } });
+    const remove = (t, counter = 'cleaned') => modal.confirm({ title: 'Excluir "' + t.name + '"?', content: 'Apaga a tarefa, as sessões, as notas e o desenho. No Notion e no Google também, se estiverem ligados.' + runsNotice([t.id]), okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { setTasks(ts => ts.filter(x => x.id !== t.id)); bump(counter); message.success('Excluída: ' + t.name); } });
     const markStep = (key, val) => setRv(r => { const state = { ...r.state, [key]: val }; const nextKey = REVIEW_ORDER.find(k => !state[k]) || 'finish'; return { ...r, state, current: nextKey }; });
 
     useEffect(() => {
@@ -5063,7 +5063,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       message.success({ key: 'rest', duration: 5, content: html`<span>${plural(ids.length, 'tarefa voltou', 'tarefas voltaram')} para as listas · <a onClick=${() => { setRows(rs => rs.concat(back)); message.destroy('rest'); }}>Desfazer</a></span>` }); };
     const destroy = ids => { const ts = rows.filter(t => ids.includes(t.id)); const secs = ts.reduce((a, t) => a + t.secs, 0);
       modal.confirm({ title: ids.length === 1 ? `Excluir "${ts[0].name}" de vez?` : `Excluir ${ids.length} tarefas de vez?`,
-        content: `Apaga ${ids.length === 1 ? 'a tarefa' : 'as tarefas'}, ${secs ? fmtHM(secs) + ' de sessões, ' : ''}notas e desenhos. No Notion e no Google também, se estiverem ligados. Não dá para desfazer.`,
+        content: `Apaga ${ids.length === 1 ? 'a tarefa' : 'as tarefas'}, ${secs ? fmtHM(secs) + ' de sessões, ' : ''}notas e desenhos. No Notion e no Google também, se estiverem ligados.${runsNotice(ids)} Não dá para desfazer.`,
         okText: 'Excluir de vez', okButtonProps: { danger: true }, cancelText: 'Cancelar',
         onOk: () => { setRows(rs => rs.filter(t => !ids.includes(t.id))); setSel(s => s.filter(x => !ids.includes(x))); message.success(plural(ids.length, 'tarefa excluída', 'tarefas excluídas')); } }); };
     const openArchived = () => { try { sessionStorage.setItem('ct:detailSample', 'arquivada'); } catch (e) {} go('tarefa'); };
@@ -5101,7 +5101,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const total = rows.length;
     const oldCount = rows.filter(t => dayjs(t.archivedAt).isBefore(dayjs(TODAY).subtract(1, 'year'))).length;
-    const purgeCount = purge ? rows.filter(t => dayjs(t.archivedAt).isBefore(dayjs(TODAY).subtract(purge, 'month'))).length : 0;
+    const purgeIds = purge ? rows.filter(t => dayjs(t.archivedAt).isBefore(dayjs(TODAY).subtract(purge, 'month'))).map(t => t.id) : [];
+    const purgeCount = purgeIds.length;
 
     const toolbar = html`<${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
       <${Input} allowClear placeholder="Buscar por nome ou #id" prefix=${html`<${I.SearchOutlined} />`} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 320 }} aria-label="Buscar no arquivo" />
@@ -5146,7 +5147,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         onOk=${() => { const ids = rows.filter(t => dayjs(t.archivedAt).isBefore(dayjs(TODAY).subtract(purge, 'month'))).map(t => t.id); setRows(rs => rs.filter(t => !ids.includes(t.id))); setPurge(null); message.success(plural(ids.length, 'tarefa excluída', 'tarefas excluídas') + ' de vez'); }}>
         ${purge ? html`<${Flex} vertical gap=${12}>
           <${Field} label="Arquivadas há"><${Select} value=${purge} onChange=${setPurge} style=${{ width: '100%' }} options=${[[3, 'mais de 3 meses'], [6, 'mais de 6 meses'], [12, 'mais de 1 ano'], [24, 'mais de 2 anos']].map(([v, l]) => ({ value: v, label: l }))} /><//>
-          <${Text}>${purgeCount ? html`<span><b>${plural(purgeCount, 'tarefa', 'tarefas')}</b> ${purgeCount === 1 ? 'vai ser apagada' : 'vão ser apagadas'} de vez, com sessões, notas e desenhos.</span>` : 'Nenhuma tarefa arquivada há tanto tempo.'}<//>
+          <${Text}>${purgeCount ? html`<span><b>${plural(purgeCount, 'tarefa', 'tarefas')}</b> ${purgeCount === 1 ? 'vai ser apagada' : 'vão ser apagadas'} de vez, com sessões, notas e desenhos.${runsNotice(purgeIds)}</span>` : 'Nenhuma tarefa arquivada há tanto tempo.'}<//>
           <${Text} type="secondary" style=${{ fontSize: 12 }}>Faça um backup antes se quiser guardar o histórico de tempo (Configurações → Backup).<//>
         <//>` : null}
       <//>
@@ -5308,12 +5309,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const WF_LIST = [
     { id: 1, name: 'Revisar PR', description: 'O executor implementa, o revisor confere e o PR só abre com aprovação.', team: null, project: 13, task: true, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '', runs7: 9, cost7: 4.12 },
     { id: 2, name: 'Processar Inbox', description: 'Sugere próxima ação, contexto e projeto para cada item do Inbox.', team: null, project: null, task: false, schedule: { on: true, kind: 'diario', time: '06:00', days: [1, 2, 3, 4, 5], every: 2 }, model: 'haiku', session: 'unica', permission: 'restrita', budget: 0.5, timeout: 15, dir: '', runs7: 7, cost7: 0.38 },
-    { id: 3, name: 'Resumo da semana', description: 'Escreve no caderno Diário o tempo e as entregas da semana.', team: 2, project: null, task: false, schedule: { on: true, kind: 'dias', time: '17:00', days: [5], every: 2 }, model: null, session: 'unica', permission: 'restrita', budget: 1, timeout: 15, dir: '', runs7: 1, cost7: 0.21 },
+    { id: 3, name: 'Resumo da semana', description: 'Escreve no caderno Diário o tempo e as entregas da semana.', team: 2, project: null, task: false, schedule: { on: true, kind: 'dias', time: '17:00', days: [5], every: 2 }, model: null, session: 'unica', permission: null, budget: 1, timeout: 15, dir: '', runs7: 1, cost7: 0.21 },
     { id: 4, name: 'Triagem de issues do Jira', description: 'Lê as issues novas do board e anota riscos em cada task importada.', team: 1, project: 4, task: true, schedule: { on: false, kind: 'dias', time: '08:30', days: [1, 2, 3, 4, 5], every: 2 }, model: null, session: 'nova', permission: 'total', budget: 1, timeout: 20, dir: '', runs7: 3, cost7: 1.05 },
     { id: 5, name: 'Corrigir bug com teste', description: 'O executor corrige, os testes rodam e o laço volta até passarem.', team: 1, project: 4, task: true, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '~/Code/squad/erp-sync', runs7: 4, cost7: 2.87 },
-    { id: 6, name: 'Planejar a task', description: 'O Tech Lead lê a task e escreve o plano nas notas: partes, quem faz e critério de pronto.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: 'restrita', budget: 1, timeout: 20, dir: '', runs7: 6, cost7: 1.32 },
-    { id: 7, name: 'Implementar com o time', description: 'O Tech Lead delega aos engenheiros, o revisor confere e o laço volta até aprovar.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: 'restrita', budget: 2, timeout: 40, dir: '', runs7: 5, cost7: 7.9 },
-    { id: 8, name: 'Organizar a task', description: 'O Secretário esclarece a task: próxima ação, contexto e prazo.', team: 2, project: null, task: false, schedule: null, model: null, session: 'unica', permission: 'restrita', budget: 0.5, timeout: 10, dir: '', runs7: 0, cost7: 0 }
+    { id: 6, name: 'Planejar a task', description: 'O Tech Lead lê a task e escreve o plano nas notas: partes, quem faz e critério de pronto.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 1, timeout: 20, dir: '', runs7: 6, cost7: 1.32 },
+    { id: 7, name: 'Implementar com o time', description: 'O Tech Lead delega aos engenheiros, o revisor confere e o laço volta até aprovar.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 2, timeout: 40, dir: '', runs7: 5, cost7: 7.9 },
+    { id: 8, name: 'Organizar a task', description: 'O Secretário esclarece a task: próxima ação, contexto e prazo.', team: 2, project: null, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 0.5, timeout: 10, dir: '', runs7: 0, cost7: 0 }
   ];
   const wfOf = id => WF_LIST.find(w => w.id === id);
   const lin = steps => {
@@ -5423,6 +5424,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 64, wf: 7, status: 'pausada', origin: 'time', team: 1, task: 740, recv: { pos: 2, of: 3, mode: 'cadeia' }, start: '17/11 15:31', dur: 2410, cost: 4.17, deleg: DELEG_64, sampleOnly: true }
   ];
   const ACTIVE = ['rodando', 'pausada', 'fila'];
+  const runsNotice = ids => { const n = WF_RUNS.filter(r => !r.sampleOnly && ACTIVE.includes(r.status) && ids.includes(r.task)).length; return n ? ' ' + plural(n, 'execução de workflow ainda não encerrada é cancelada', 'execuções de workflow ainda não encerradas são canceladas') + '.' : ''; };
   const lastRun = wfId => WF_RUNS.find(r => r.wf === wfId && !r.sampleOnly);
   const activeRun = wfId => WF_RUNS.find(r => r.wf === wfId && !r.sampleOnly && ACTIVE.includes(r.status));
   function wfStartRun(wfId, extra) {
@@ -5623,7 +5625,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__crafytask__delegate_to_member');
     if (st.session.mode === 'continuar') parts.push('--resume ' + st.session.id);
     if (st.session.mode === 'bifurcar') parts.push('--resume ' + st.session.from + ' --fork-session');
-    parts.push(wf.permission === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__crafytask') + '"');
+    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__crafytask') + '"');
     parts.push('--max-budget-usd ' + wf.budget.toFixed(2), mb ? '--mcp-config <token do passo>' : '--mcp-config <crafytask>');
     return parts.join(' ');
   }
@@ -5788,16 +5790,20 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const onNodeDown = (e, n) => {
       if (e.button !== 0 || e.target.closest('.ct-wf-handle.out')) return;
       e.stopPropagation(); setMenu(null);
-      setSelected({ kind: 'node', id: n.id });
+      const inSel = !!selected && (selected.kind === 'all' || (selected.kind === 'nodes' && selected.ids.includes(n.id)));
+      if (!inSel) setSelected({ kind: 'node', id: n.id });
+      const g0 = graphRef.current;
+      const group = inSel ? g0.nodes.filter(m => selected.kind === 'all' || selected.ids.includes(m.id)) : [n];
+      const origin = {}; group.forEach(m => { origin[m.id] = { x: m.x, y: m.y }; });
+      const start = { x: e.clientX, y: e.clientY }; let moved = false;
       if (ro) return;
-      const start = { x: e.clientX, y: e.clientY, nx: n.x, ny: n.y }; let moved = false;
       track(ev => {
         const k = viewRef.current.k; const dx = (ev.clientX - start.x) / k, dy = (ev.clientY - start.y) / k;
         if (!moved && Math.abs(dx) + Math.abs(dy) < 4) return;
         if (!moved) { moved = true; checkpoint(); }
-        const x = Math.round((start.nx + dx) / 16) * 16, y = Math.round((start.ny + dy) / 16) * 16;
-        setGraph(g => ({ ...g, nodes: g.nodes.map(m => m.id === n.id ? { ...m, x, y } : m) }));
-      });
+        const sx = Math.round((origin[n.id].x + dx) / 16) * 16 - origin[n.id].x, sy = Math.round((origin[n.id].y + dy) / 16) * 16 - origin[n.id].y;
+        setGraph(g => ({ ...g, nodes: g.nodes.map(m => origin[m.id] ? { ...m, x: origin[m.id].x + sx, y: origin[m.id].y + sy } : m) }));
+      }, () => { if (!moved && inSel) setSelected({ kind: 'node', id: n.id }); });
     };
     const connect = (from, out, to) => {
       const g = graphRef.current; const tn = g.nodes.find(x => x.id === to);
@@ -5931,9 +5937,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   let WF_DRAG = null;
   const lu = (n, p) => createElement(Lu, { n, ...(p || {}) });
-  const WF_CLIP = { node: null };
+  const WF_CLIP = { clip: null };
   const PERM = { restrita: { label: 'Restrita', icon: 'ShieldCheck' }, total: { label: 'Acesso total', icon: 'ShieldAlert' } };
   const wfDir = wf => wf.dir ? { dir: wf.dir, from: null } : wf.project && P[wf.project] && P[wf.project].workingDir ? { dir: P[wf.project].workingDir, from: 'do projeto' } : teamOf(wf.team) ? { dir: teamOf(wf.team).dir, from: 'do time' } : { dir: '~', from: 'padrão' };
+  const wfPerm = wf => wf.permission || (teamOf(wf.team) || {}).permission || 'restrita';
   const KBD = keys => html`<${Space} size=${4}>${keys.split('+').map(k => html`<kbd key=${k} className="ct-kbd">${k}</kbd>`)}<//>`;
   const PermLabel = ({ p }) => p === 'total'
     ? html`<span style=${{ color: 'var(--ct-warning)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><${Lu} n="ShieldAlert" />Acesso total</span>`
@@ -5996,13 +6003,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             <${Field} label="Pasta"><${Tooltip} title=${d.dir}><span className="ct-mono ct-ellipsis" style=${{ fontSize: 12, display: 'block' }}>${d.dir}${d.from ? html` <${Text} type="secondary" style=${{ fontFamily: 'var(--ct-font)', fontSize: 12 }}>${d.from}<//>` : null}</span><//><//>
             <${Field} label="Modelo"><span className="ct-mono" style=${{ fontSize: 13 }}>${em}</span><//>
             <${Field} label="Sessão">${wf.session === 'nova' ? 'Nova sessão por passo' : 'Sessão única'}<//>
-            <${Field} label="Permissão"><${PermLabel} p=${wf.permission} /><//>
+            <${Field} label="Permissão"><${PermLabel} p=${wfPerm(wf)} /><//>
             <${Field} label="Gatilho">${[wf.schedule && wf.schedule.on ? schedLabel(wf.schedule) : null, wf.task ? 'Pela task' : null, 'Manual'].filter(Boolean).join(' · ')}<//>
             <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${wf.budget ? usd(wf.budget) + ' · ' : ''}${wf.timeout} min por passo</span><//>
             <${Button} icon=${lu('Settings2')} onClick=${openOptions} style=${{ alignSelf: 'start' }}>Opções do workflow<//>
           <//>
           <${Section} icon=${lu('Keyboard')} title="Atalhos">
-            ${[['Delete', 'Apaga a seleção'], ['Ctrl+Z', 'Desfaz'], ['Ctrl+Shift+Z', 'Refaz'], ['Ctrl+C', 'Copia o nó'], ['Ctrl+V', 'Cola'], ['Ctrl+D', 'Duplica'], ['Ctrl+A', 'Seleciona tudo'], ['Ctrl+S', 'Salva agora'], ['Ctrl+Enter', 'Roda'], ['Shift+1', 'Ajusta à tela'], ['Esc', 'Limpa a seleção']].map(([k, t]) => html`<${Flex} key=${k} justify="space-between" align="center" gap=${8}><${Text} type="secondary" style=${{ fontSize: 13 }}>${t}<//>${KBD(k)}<//>`)}
+            ${[['Delete', 'Apaga a seleção'], ['Ctrl+Z', 'Desfaz'], ['Ctrl+Shift+Z', 'Refaz'], ['Ctrl+C', 'Copia'], ['Ctrl+V', 'Cola'], ['Ctrl+D', 'Duplica'], ['Ctrl+A', 'Seleciona tudo'], ['Ctrl+S', 'Salva agora'], ['Ctrl+Enter', 'Roda'], ['Shift+1', 'Ajusta à tela'], ['Esc', 'Limpa a seleção']].map(([k, t]) => html`<${Flex} key=${k} justify="space-between" align="center" gap=${8}><${Text} type="secondary" style=${{ fontSize: 13 }}>${t}<//>${KBD(k)}<//>`)}
           <//>
         <//></div>`;
     }
@@ -6203,9 +6210,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
           <${Section} icon=${lu('Shield')} title="Permissões">
             <${Flex} vertical gap=${8} role="radiogroup" aria-label="Permissões">
-              <${OptCard} on=${wf.permission !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP do CrafyTask. O resto é recusado, sem perguntar." onClick=${() => setWf({ permission: 'restrita' })} />
-              <${OptCard} on=${wf.permission === 'total'} icon="ShieldAlert" tone="var(--ct-warning)" title="Acesso total" desc="Sem limite de ferramentas: o agente age em qualquer lugar da máquina." onClick=${() => { if (wf.permission !== 'total') askTotal(); }} />
-              ${wf.permission === 'total' ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} message="Este workflow roda com acesso total"
+              <${OptCard} on=${wfPerm(wf) !== 'total'} icon="ShieldCheck" title="Restrita (padrão)" desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP do CrafyTask. O resto é recusado, sem perguntar." onClick=${() => setWf({ permission: 'restrita' })} />
+              <${OptCard} on=${wfPerm(wf) === 'total'} icon="ShieldAlert" tone="var(--ct-warning)" title="Acesso total" desc="Sem limite de ferramentas: o agente age em qualquer lugar da máquina." onClick=${() => { if (wfPerm(wf) !== 'total') askTotal(); }} />
+              ${wfPerm(wf) === 'total' ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} message="Este workflow roda com acesso total"
                 description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia. A primeira execução pede confirmação." />` : null}
             <//>
           <//>
@@ -6243,7 +6250,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     useEffect(() => { if (open) { setInput(''); setTask(presetTask || null); setAck(false); } }, [open]);
     if (!wf) return null;
     const act = activeRun(wf.id);
-    const total = wf.permission === 'total';
+    const total = wfPerm(wf) === 'total';
     const d = wfDir(wf);
     const em = wf.model || (teamOf(wf.team) && teamOf(wf.team).model) || 'padrão do Claude Code';
     const ok = !blocked && (!total || ack);
@@ -6266,7 +6273,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <div style=${{ border: '1px solid var(--ct-border)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <${Field} label="Pasta"><span className="ct-mono ct-ellipsis" style=${{ fontSize: 12, display: 'block' }}>${task ? '~/Code/pessoal/crafytask · da task' : d.dir + (d.from ? ' · ' + d.from : '')}</span><//>
           <${Field} label="Modelo"><span className="ct-mono" style=${{ fontSize: 13 }}>${em}</span><//>
-          <${Field} label="Permissão"><${PermLabel} p=${wf.permission} /><//>
+          <${Field} label="Permissão"><${PermLabel} p=${wfPerm(wf)} /><//>
           <${Field} label="Limites"><span className="ct-mono" style=${{ fontSize: 13 }}>${wf.budget ? usd(wf.budget) + ' e ' : ''}${wf.timeout} min por passo</span><//>
         </div>
         ${act ? html`<${Alert} type="info" showIcon style=${{ marginTop: 12 }} message=${'Já há uma execução de ' + wf.name + ' em andamento (#' + act.id + ', ' + RUN_STATE[act.status].label.toLowerCase() + ').'} description="Uma execução por workflow de cada vez: esta entra na fila e começa quando a outra terminar." />` : null}
@@ -6277,6 +6284,18 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>
     <//>`;
   }
+
+  function LoadErrorAlert({ title, error, onRetry, style }) {
+    return html`<${Alert} type="warning" showIcon icon=${lu('TriangleAlert')} message=${title} style=${style}
+      description=${html`<span style=${{ overflowWrap: 'anywhere' }}>${error}</span>`}
+      action=${html`<${Button} size="small" icon=${lu('RotateCcw')} onClick=${onRetry}>Tentar de novo<//>`} />`;
+  }
+  function ExternalChangeAlert({ subject, onKeep, onReload, style }) {
+    return html`<${Alert} type="warning" showIcon icon=${lu('TriangleAlert')} style=${style} message=${subject + ' mudou fora desta tela e você tem mudanças não salvas.'}
+      action=${html`<${Space} wrap><${Button} size="small" type="primary" onClick=${onKeep}>Manter as minhas<//><${Button} size="small" type="text" onClick=${onReload}>Carregar a versão nova<//><//>`} />`;
+  }
+  const sampleBar = (value, onChange, options) => html`<div className="ct-wf-row"><span style=${{ flex: 1 }}></span><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><div className="ct-hscroll"><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div></div>`;
+  const LOAD_ERROR = 'database is locked';
 
   function SaveIndicator({ save }) {
     return save === 'saving' ? html`<${Text} type="secondary" style=${{ fontSize: 12, whiteSpace: 'nowrap' }}><${Lu} n="LoaderCircle" spin /> Salvando…<//>`
@@ -6303,7 +6322,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [intent] = useState(() => takeIntent('workflow'));
     const first = intent && intent.sample ? intent.sample : intent && intent.wf ? (intent.wf === 1 ? 'revisar' : intent.wf === 5 ? 'bug' : intent.wf === 7 ? 'time' : 'wf' + intent.wf) : 'revisar';
     const load = s => {
-      const id = s === 'revisar' || s === 'erros' ? 1 : s === 'bug' ? 5 : s === 'time' ? 7 : s === 'novo' ? null : Number(String(s).slice(2));
+      const id = ['revisar', 'erros', 'mudou', 'sumiu', 'falha'].includes(s) ? 1 : s === 'bug' ? 5 : s === 'time' ? 7 : s === 'novo' ? null : Number(String(s).slice(2));
       const base = id ? wfOf(id) : { id: null, name: 'Workflow sem nome', description: '', team: null, project: null, task: false, schedule: null, model: null, session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '' };
       const graph = s === 'erros' ? G_ERROS() : s === 'novo' ? { nodes: [{ id: 'inicio', type: 'inicio', x: 64, y: 160, title: 'Início' }], edges: [] } : WF_GRAPHS[id]();
       return { wf: { ...base, schedule: base.schedule ? { ...base.schedule } : null }, graph };
@@ -6313,7 +6332,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const { wf, graph } = state;
     const [past, setPast] = useState([]);
     const [future, setFuture] = useState([]);
-    const [save, setSave] = useState('saved');
+    const [save, setSave] = useState(first === 'mudou' ? 'dirty' : 'saved');
+    const [conflict, setConflict] = useState(first === 'mudou');
     const [selected, setSelected] = useState(null);
     const [fitKey, setFitKey] = useState(0);
     const [optsOpen, setOptsOpen] = useState(false);
@@ -6325,14 +6345,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const selRef = React.useRef(selected); selRef.current = selected;
     const wide = screens.xl, canEdit = screens.md;
 
-    const setSample = s => { setSampleRaw(s); setState(load(s)); setPast([]); setFuture([]); setSave('saved'); setSelected(null); setFitKey(k => k + 1); };
+    const setSample = s => { setSampleRaw(s); setState(load(s)); setPast([]); setFuture([]); setSave(s === 'mudou' ? 'dirty' : 'saved'); setConflict(s === 'mudou'); setSelected(null); setFitKey(k => k + 1); };
     const setGraph = fn => { setState(st => ({ ...st, graph: typeof fn === 'function' ? fn(st.graph) : fn })); setSave('dirty'); };
     const setWf = patch => { setState(st => ({ ...st, wf: { ...st.wf, ...patch } })); setSave('dirty'); };
     const checkpoint = () => { const g = graphRef.current; setPast(p => p.concat([g]).slice(-50)); setFuture([]); };
     const undo = () => { if (!past.length) return; const prev = past[past.length - 1]; setFuture(f => [graphRef.current].concat(f)); setPast(p => p.slice(0, -1)); setState(st => ({ ...st, graph: prev })); setSave('dirty'); };
     const redo = () => { if (!future.length) return; const nx = future[0]; setPast(p => p.concat([graphRef.current])); setFuture(f => f.slice(1)); setState(st => ({ ...st, graph: nx })); setSave('dirty'); };
     const saveNow = () => setSave('saving');
-    useEffect(() => { if (save !== 'dirty') return; const t = setTimeout(() => setSave('saving'), 1500); return () => clearTimeout(t); }, [save, state]);
+    useEffect(() => { if (save !== 'dirty' || conflict) return; const t = setTimeout(() => setSave('saving'), 1500); return () => clearTimeout(t); }, [save, state, conflict]);
     useEffect(() => { if (save !== 'saving') return; const t = setTimeout(() => setSave('saved'), 700); return () => clearTimeout(t); }, [save]);
 
     const problems = useMemo(() => wfValidate(graph.nodes, graph.edges, wf), [graph, wf]);
@@ -6368,25 +6388,30 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       updateNode(nodeId, { skills: (n.skills || []).concat(skillId) });
       message.success(skillOf(skillId).name + ' só neste passo');
     };
-    const duplicate = id => {
-      const n = graphRef.current.nodes.find(z => z.id === id);
-      if (!n || n.type === 'inicio') return;
-      checkpoint();
-      const c = { ...n, id: nid(), x: n.x + 32, y: n.y + 32, title: n.title + ' (cópia)' };
-      setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id });
+    const clipOf = sel => {
+      const g0 = graphRef.current;
+      const ids = !sel ? [] : sel.kind === 'node' ? [sel.id] : sel.kind === 'nodes' ? sel.ids : sel.kind === 'all' ? g0.nodes.map(n => n.id) : [];
+      const nodes = g0.nodes.filter(n => ids.includes(n.id) && n.type !== 'inicio');
+      if (!nodes.length) return null;
+      const kept = nodes.map(n => n.id);
+      return { nodes, edges: g0.edges.filter(e => kept.includes(e.from) && kept.includes(e.to)) };
     };
-    const duplicateAll = () => {
-      const g0 = graphRef.current; const s = selRef.current;
-      const src = g0.nodes.filter(n => n.type !== 'inicio' && (!s || s.kind !== 'nodes' || s.ids.includes(n.id)));
-      if (!src.length) return;
+    const pasteClip = (clip, offset, copies) => {
+      if (!clip) return;
       checkpoint();
-      const map = {}; src.forEach(n => { map[n.id] = nid(); });
-      const nodes = src.map(n => ({ ...n, id: map[n.id], x: n.x + 32, y: n.y + 32, title: n.title ? n.title + ' (cópia)' : n.title }));
-      const edges = g0.edges.filter(e => map[e.from] && map[e.to]).map(e => ({ ...e, id: 'e' + nid(), from: map[e.from], to: map[e.to] }));
-      setGraph(g => ({ nodes: g.nodes.concat(nodes), edges: g.edges.concat(edges) })); setSelected({ kind: 'nodes', ids: nodes.map(n => n.id) });
+      const taken = new Set(graphRef.current.nodes.map(n => n.x + ',' + n.y));
+      let shift = offset;
+      while (clip.nodes.some(n => taken.has((n.x + shift) + ',' + (n.y + shift)))) shift += offset;
+      const map = {}; clip.nodes.forEach(n => { map[n.id] = nid(); });
+      const nodes = clip.nodes.map(n => ({ ...n, id: map[n.id], x: n.x + shift, y: n.y + shift, title: copies && n.title ? n.title + ' (cópia)' : n.title }));
+      const edges = clip.edges.map(e => ({ ...e, id: 'e' + nid(), from: map[e.from], to: map[e.to] }));
+      setGraph(g => ({ ...g, nodes: g.nodes.concat(nodes), edges: g.edges.concat(edges) }));
+      setSelected(nodes.length === 1 ? { kind: 'node', id: nodes[0].id } : { kind: 'nodes', ids: nodes.map(n => n.id) });
     };
-    const copy = id => { const n = graphRef.current.nodes.find(z => z.id === id); if (n && n.type !== 'inicio') { WF_CLIP.node = n; message.success('Nó copiado'); } };
-    const paste = () => { if (!WF_CLIP.node) return; checkpoint(); const c = { ...WF_CLIP.node, id: nid(), x: WF_CLIP.node.x + 48, y: WF_CLIP.node.y + 48 }; setGraph(g => ({ ...g, nodes: g.nodes.concat([c]) })); setSelected({ kind: 'node', id: c.id }); };
+    const duplicate = id => pasteClip(clipOf({ kind: 'node', id }), 32, true);
+    const duplicateAll = () => { const s = selRef.current; pasteClip(clipOf(s && s.kind === 'nodes' ? s : { kind: 'all' }), 32, true); };
+    const copy = sel => { const clip = clipOf(sel); if (!clip) return; WF_CLIP.clip = clip; message.success(clip.nodes.length === 1 ? 'Nó copiado' : clip.nodes.length + ' nós copiados'); };
+    const paste = () => pasteClip(WF_CLIP.clip, 48);
     const removeSel = () => {
       const s = selRef.current; if (!s) return;
       if (s.kind === 'edge') { checkpoint(); setGraph(g => ({ ...g, edges: g.edges.filter(e => e.id !== s.id) })); setSelected(null); return; }
@@ -6421,7 +6446,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) c.redo(); else c.undo(); }
         else if (mod && k === 'y') { e.preventDefault(); c.redo(); }
         else if (mod && k === 'd') { e.preventDefault(); if (s && s.kind === 'node') c.duplicate(s.id); else if (s && (s.kind === 'all' || s.kind === 'nodes')) c.duplicateAll(); }
-        else if (mod && k === 'c') { if (s && s.kind === 'node') c.copy(s.id); }
+        else if (mod && k === 'c') { if (s && s.kind !== 'edge' && !String(window.getSelection() || '')) c.copy(s); }
         else if (mod && k === 'v') { c.paste(); }
         else if (mod && k === 'a') { e.preventDefault(); c.all(); }
         else if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); c.fit(); }
@@ -6448,14 +6473,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         { key: 'del-edge', icon: lu('Trash2'), label: 'Apagar', extra: 'Delete', danger: true }
       ],
       bgItems: [
-        { key: 'paste', icon: lu('ClipboardPaste'), label: 'Colar', extra: 'Ctrl+V', disabled: !WF_CLIP.node },
+        { key: 'paste', icon: lu('ClipboardPaste'), label: 'Colar', extra: 'Ctrl+V', disabled: !WF_CLIP.clip },
         { key: 'all', icon: lu('SquareDashedMousePointer'), label: 'Selecionar tudo', extra: 'Ctrl+A' },
         { key: 'layout', icon: lu('AlignHorizontalDistributeCenter'), label: 'Organizar' },
         { key: 'fit', icon: lu('Maximize'), label: 'Ajustar à tela', extra: 'Shift+1' }
       ],
       run: (key, id) => {
         if (key === 'dup') duplicate(id);
-        if (key === 'copy') copy(id);
+        if (key === 'copy') copy({ kind: 'node', id });
         if (key === 'del') { selRef.current = { kind: 'node', id }; removeSel(); }
         if (key === 'del-edge') { selRef.current = { kind: 'edge', id }; removeSel(); }
         if (key === 'agent') goWith(go, 'agente', { id: graph.nodes.find(x => x.id === id).agent });
@@ -6476,20 +6501,21 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const palette = html`<${WfPalette} wf=${wf} onAdd=${addCenter} />`;
     const runTip = errs.length ? 'Corrija ' + errs.length + (errs.length === 1 ? ' erro' : ' erros') + ' para rodar' : act ? 'Já há uma execução em andamento: esta entra na fila (Ctrl+Enter)' : 'Rodar (Ctrl+Enter)';
 
+    const WF_SAMPLES = [{ value: 'revisar', label: 'Revisar PR' }, { value: 'bug', label: 'Laço com regra' }, { value: 'time', label: 'Com membros' }, { value: 'erros', label: 'Com erros' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
     const head = html`<div className="ct-wf-head">
       <div className="ct-wf-row">
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => go('workflows')}>Workflows<//>
         ${wf.project ? html`<${Text} type="secondary">/<//><a onClick=${() => go('projeto')} style=${{ color: 'var(--ct-text-2)' }}><${ProjectLabel} id=${wf.project} /></a>` : null}
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'revisar', label: 'Revisar PR' }, { value: 'bug', label: 'Laço com regra' }, { value: 'time', label: 'Com membros' }, { value: 'erros', label: 'Com erros' }, { value: 'novo', label: 'Novo' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${WF_SAMPLES} /></div>
       </div>
       <div className="ct-wf-row">
         <div className="ct-wf-title">
           <span className="ct-autow" data-value=${wf.name}><${Input} variant="borderless" value=${wf.name} onChange=${e => setWf({ name: e.target.value })} aria-label="Nome do workflow" title=${wf.name} className="ct-wf-name ct-inline-edit" /></span>
           <span style=${{ maxWidth: 280, minWidth: 0, display: 'inline-flex', flex: '0 1 auto' }}><${TeamLabel} id=${wf.team} /></span>
         </div>
-        ${wf.permission === 'total' ? html`<${Tooltip} title="Roda com --dangerously-skip-permissions. Mude em Opções."><span style=${{ color: 'var(--ct-warning)', fontSize: 13, display: 'inline-flex', gap: 4, alignItems: 'center' }}><${Lu} n="ShieldAlert" />Acesso total</span><//>` : null}
+        ${wfPerm(wf) === 'total' ? html`<${Tooltip} title="Roda com --dangerously-skip-permissions. Mude em Opções."><span style=${{ color: 'var(--ct-warning)', fontSize: 13, display: 'inline-flex', gap: 4, alignItems: 'center' }}><${Lu} n="ShieldAlert" />Acesso total</span><//>` : null}
         ${act ? html`<${Tooltip} title="Ver a execução em andamento"><button className="ct-timer-pill" style=${{ cursor: 'pointer', color: 'var(--ct-text)', font: 'inherit', fontSize: 13, paddingRight: 10 }} onClick=${() => goWith(go, 'execucao', { run: act.id })}>
           ${act.status === 'rodando' ? html`<span className="ct-live"></span>` : html`<${Lu} n=${RUN_STATE[act.status].icon} />`}<span className="ct-mono">#${act.id}</span>${RUN_STATE[act.status].label.toLowerCase()}</button><//>` : null}
         <span style=${{ flex: 1 }}></span>
@@ -6505,8 +6531,17 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>
     </div>`;
 
+    if (sample === 'sumiu' || sample === 'falha') return html`<div className="ct-wf">
+      ${sampleBar(sample, setSample, WF_SAMPLES)}
+      <${Flex} vertical align="center" justify="center" gap=${12} style=${{ flex: 1, minHeight: 240 }}>
+        ${sample === 'sumiu'
+          ? html`<${Empty} description="Este workflow não existe mais." /><${Button} icon=${lu('ArrowLeft')} onClick=${() => go('workflows')}>Workflows<//>`
+          : html`<${LoadErrorAlert} title="Não deu para carregar o workflow" error=${LOAD_ERROR} onRetry=${() => setSample('revisar')} style=${{ maxWidth: 480, marginInline: 16 }} />`}
+      <//>
+    </div>`;
     return html`<div className=${screens.md ? 'ct-wf' : 'ct-wf ct-wf-narrow'} style=${wide ? undefined : { height: 'auto' }}>
       ${head}
+      ${conflict ? html`<${ExternalChangeAlert} subject="Este workflow" onKeep=${() => { setConflict(false); saveNow(); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : null}
       ${wide
         ? html`<div className="ct-wf-body">
             <div className="ct-wf-panel ct-wf-palette">${palette}</div>
@@ -6695,13 +6730,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (run.status === 'cancelada') alerts.push(html`<${Alert} key="c" type="info" showIcon icon=${lu('Ban')} message="Execução cancelada" description="Os passos que já rodaram e as transcrições ficam guardados por 7 dias." />`);
 
     const origin = ORIGIN[run.origin];
+    const RUN_SAMPLES = [{ value: 59, label: 'Rodando' }, { value: 58, label: 'Pausada no limite' }, { value: 56, label: 'Falhou' }, { value: 57, label: 'Concluída' }, { value: 60, label: 'Na fila' }, { value: 62, label: 'Time: delegação' }, { value: 64, label: 'Time: pausada' }, { value: 63, label: 'Time: na fila' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
     const head = html`<div className="ct-wf-head">
       <div className="ct-wf-row">
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'runs' })}>Execuções<//>
         <${Text} type="secondary">/<//><a onClick=${() => goWith(go, 'workflow', { wf: wf.id })} style=${{ color: 'var(--ct-text-2)' }}>${wf.name}</a>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${runId} onChange=${setRunId} options=${[{ value: 59, label: 'Rodando' }, { value: 58, label: 'Pausada no limite' }, { value: 56, label: 'Falhou' }, { value: 57, label: 'Concluída' }, { value: 60, label: 'Na fila' }, { value: 62, label: 'Time: delegação' }, { value: 64, label: 'Time: pausada' }, { value: 63, label: 'Time: na fila' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${runId} onChange=${setRunId} options=${RUN_SAMPLES} /></div>
       </div>
       <div className="ct-wf-row" style=${{ rowGap: 6 }}>
         <span style=${{ fontSize: 16, fontWeight: 600 }}>Execução <span className="ct-mono">#${run.id}</span></span>
@@ -6739,6 +6775,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>
     </div>`;
 
+    if (runId === 'sumiu' || runId === 'falha') return html`<div className="ct-wf">
+      ${sampleBar(runId, setRunId, RUN_SAMPLES)}
+      <${Flex} vertical align="center" justify="center" gap=${12} style=${{ flex: 1, minHeight: 240 }}>
+        ${runId === 'sumiu'
+          ? html`<${Empty} description="Esta execução não existe mais. Execuções terminadas ficam 7 dias." /><${Button} icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'runs' })}>Execuções<//>`
+          : html`<${LoadErrorAlert} title="Não deu para carregar a execução" error=${LOAD_ERROR} onRetry=${() => setRunId(59)} style=${{ maxWidth: 480, marginInline: 16 }} />`}
+      <//>
+    </div>`;
     return html`<div className=${screens.md ? 'ct-wf' : 'ct-wf ct-wf-narrow'} style=${wide ? undefined : { height: 'auto' }}>
       ${head}
       ${alerts}
@@ -7033,7 +7077,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   function AgentPage(props) {
     const [intent] = useState(() => takeIntent('agente'));
-    const pickFor = s => s === 'novo' ? null : s === 'claude' ? (intent && intent.id && agentOf(intent.id).source === 'claude' ? intent.id : 7) : (intent && intent.id && agentOf(intent.id).source === 'local' ? intent.id : 2);
+    const pickFor = s => s === 'novo' ? null : s === 'claude' || s === 'erro' ? (intent && intent.id && agentOf(intent.id).source === 'claude' ? intent.id : 7) : (intent && intent.id && agentOf(intent.id).source === 'local' ? intent.id : 2);
     const [sample, setSample] = useState(intent && intent.novo ? 'novo' : intent && intent.id ? (agentOf(intent.id).source === 'claude' ? 'claude' : 'local') : 'local');
     const id = pickFor(sample);
     return html`<${AgentView} key=${sample + ':' + id} ...${props} sample=${sample} setSample=${setSample} id=${id} />`;
@@ -7042,8 +7086,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const { message, modal } = AntApp.useApp();
     const base = id ? agentOf(id) : { id: null, name: '', description: '', team: null, source: 'local', model: null, tools: ['Read', 'Grep', 'mcp__crafytask'], skills: [], usedIn: [] };
     const [a, setA] = useState(() => ({ ...base, skills: base.skills.slice(), tools: base.tools.slice() }));
-    const [save, setSave] = useState('saved');
-    useAutosave(save, setSave, a);
+    const [save, setSave] = useState(sample === 'mudou' ? 'dirty' : 'saved');
+    const [conflict, setConflict] = useState(sample === 'mudou');
+    useAutosave(conflict ? 'held' : save, setSave, a);
     const ro = a.source === 'claude';
     const isNew = !a.id;
     const set = patch => { setA(x => ({ ...x, ...patch })); if (!isNew) setSave('dirty'); };
@@ -7059,7 +7104,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'agents' })}>Agentes<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Novo' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
       <//>
       <div className="ct-taskhead-main">
         <div style=${{ flex: '1 1 380px', minWidth: 0 }}>
@@ -7088,7 +7133,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <span style=${{ flex: 1 }}></span>
         ${ro ? null : html`<${Text} type="secondary" style=${{ fontSize: 12 }}>/ blocos · @ menciona<//>`}
       <//>
-      <div style=${{ padding: '20px 24px', flex: 1 }}>${agentDoc(a)}</div>
+      <div style=${{ padding: '20px 24px', flex: 1 }}>${sample === 'erro' ? html`<${LoadErrorAlert} title="Não deu para carregar o arquivo do Claude Code" error=${'ENOENT: no such file or directory, open \'' + a.external + '\''} onRetry=${() => setSample('claude')} />` : agentDoc(a)}</div>
     <//>`;
     const inspector = html`<${Card} size="small"><${Flex} vertical gap=${20}>
       <${Section} icon=${lu('SlidersHorizontal')} title="Configuração">
@@ -7121,7 +7166,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>` : null}
     <//><//>`;
     return html`<div className=${narrow && !screens.md ? 'ct-page-narrow' : 'ct-page'}>
-      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${a.project ? 'Vem de ' + a.external + ', na pasta do projeto ' + a.project + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.' : 'Vem de ' + a.external + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
+      ${conflict ? html`<${ExternalChangeAlert} subject="Este agente" style=${{ marginBottom: 12 }} onKeep=${() => { setConflict(false); setSave('saving'); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Agente do Claude Code · só leitura" description=${a.project ? 'Vem de ' + a.external + ', na pasta do projeto ' + a.project + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.' : 'Vem de ' + a.external + '. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.'} />` : null}
       ${head}
       ${narrow ? html`<${Flex} vertical gap=${16} style=${{ marginTop: 16 }}>${workspace}${inspector}<//>`
         : html`<${Row} gutter=${16} wrap=${false} style=${{ marginTop: 16 }}><${Col} flex="1 1 0" style=${{ minWidth: 0 }}>${workspace}<//><${Col} flex=${screens.xxl ? '0 0 420px' : '0 0 380px'} style=${{ minWidth: 0 }}>${inspector}<//><//>`}
@@ -7130,7 +7175,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   function SkillPage(props) {
     const [intent] = useState(() => takeIntent('skill'));
-    const pickFor = s => s === 'novo' ? null : s === 'claude' ? (intent && intent.id && skillOf(intent.id).source === 'claude' ? intent.id : 2) : (intent && intent.id && skillOf(intent.id).source === 'local' ? intent.id : 3);
+    const pickFor = s => s === 'novo' ? null : s === 'claude' || s === 'erro' ? (intent && intent.id && skillOf(intent.id).source === 'claude' ? intent.id : 2) : (intent && intent.id && skillOf(intent.id).source === 'local' ? intent.id : 3);
     const [sample, setSample] = useState(intent && intent.novo ? 'novo' : intent && intent.id ? (skillOf(intent.id).source === 'claude' ? 'claude' : 'local') : 'local');
     const id = pickFor(sample);
     return html`<${SkillView} key=${sample + ':' + id} ...${props} sample=${sample} setSample=${setSample} id=${id} />`;
@@ -7139,8 +7184,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const { message, modal } = AntApp.useApp();
     const base = id ? skillOf(id) : { id: null, name: '', description: '', team: null, source: 'local' };
     const [s, setS] = useState(() => ({ ...base }));
-    const [save, setSave] = useState('saved');
-    useAutosave(save, setSave, s);
+    const [save, setSave] = useState(sample === 'mudou' ? 'dirty' : 'saved');
+    const [conflict, setConflict] = useState(sample === 'mudou');
+    useAutosave(conflict ? 'held' : save, setSave, s);
     const ro = s.source === 'claude';
     const isNew = !s.id;
     const set = patch => { setS(x => ({ ...x, ...patch })); if (!isNew) setSave('dirty'); };
@@ -7154,7 +7200,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'skills' })}>Skills<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Nova' }]} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Do CrafyTask' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Nova' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
       <//>
       <div className="ct-taskhead-main">
         <div style=${{ flex: '1 1 380px', minWidth: 0 }}>
@@ -7183,7 +7229,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <span style=${{ flex: 1 }}></span>
         ${ro ? null : html`<${Text} type="secondary" style=${{ fontSize: 12 }}>/ blocos · @ menciona<//>`}
       <//>
-      <div style=${{ padding: '20px 24px', flex: 1 }}>${skillDoc(s)}</div>
+      <div style=${{ padding: '20px 24px', flex: 1 }}>${sample === 'erro' ? html`<${LoadErrorAlert} title="Não deu para carregar o arquivo do Claude Code" error=${'ENOENT: no such file or directory, open \'' + s.external + '/SKILL.md\''} onRetry=${() => setSample('claude')} />` : skillDoc(s)}</div>
     <//>`;
     const inspector = html`<${Card} size="small"><${Flex} vertical gap=${20}>
       <${Section} icon=${lu('SlidersHorizontal')} title="Configuração">
@@ -7200,7 +7246,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>` : null}
     <//><//>`;
     return html`<div className=${narrow && !screens.md ? 'ct-page-narrow' : 'ct-page'}>
-      ${ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Skill do Claude Code · só leitura" description=${s.project ? 'Vem de ' + s.external + ', na pasta do projeto ' + s.project + '. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.' : 'Vem de ' + s.external + '. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.'} />` : null}
+      ${conflict ? html`<${ExternalChangeAlert} subject="Esta skill" style=${{ marginBottom: 12 }} onKeep=${() => { setConflict(false); setSave('saving'); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : ro ? html`<${Alert} type="info" showIcon icon=${lu('Lock')} style=${{ marginBottom: 12 }} message="Skill do Claude Code · só leitura" description=${s.project ? 'Vem de ' + s.external + ', na pasta do projeto ' + s.project + '. Para mudar, edite a pasta da skill. O Claude Code só acha esta skill quando o passo roda na pasta do projeto.' : 'Vem de ' + s.external + '. Para mudar, edite a pasta da skill. Dá para vincular a agentes e usar em qualquer passo.'} />` : null}
       ${head}
       ${narrow ? html`<${Flex} vertical gap=${16} style=${{ marginTop: 16 }}>${workspace}${inspector}<//>`
         : html`<${Row} gutter=${16} wrap=${false} style=${{ marginTop: 16 }}><${Col} flex="1 1 0" style=${{ minWidth: 0 }}>${workspace}<//><${Col} flex=${screens.xxl ? '0 0 420px' : '0 0 380px'} style=${{ minWidth: 0 }}>${inspector}<//><//>`}
@@ -7289,7 +7335,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   function SendToTeamModal({ open, ids, findTask, mode, onClose, onSend }) {
     const [teamId, setTeamId] = useState(null);
-    useEffect(() => { if (open) setTeamId(null); }, [open]);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => { if (open) { setTeamId(null); setFailed(false); } }, [open]);
     const team = teamOf(teamId);
     const entries = team ? (team.entry || []).filter(e => e.on) : [];
     const list = ids.map(findTask).filter(Boolean);
@@ -7298,7 +7345,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const moving = team ? list.filter(x => TASK_TEAM[x.id] && TASK_TEAM[x.id].team !== team.id && !x.blocked) : [];
     const fresh = list.length - same.length - blocked.length;
     const busy = team && teamTaskIds(team.id).some(k => TASK_TEAM[k].q === 'andando');
-    const ok = !!team && fresh > 0;
+    const ok = !!team && fresh > 0 && !failed;
     const send = () => { if (ok) onSend(team.id, list.filter(x => !x.blocked).map(x => x.id)); };
     const n = v => html`<span className="ct-mono">${v}</span>`;
     return html`<${Modal} open=${open} onCancel=${onClose} title="Enviar ao time" width=${560} destroyOnClose
@@ -7307,6 +7354,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Tooltip} title="Ctrl+Enter"><${Button} type="primary" icon=${lu('SendHorizontal')} disabled=${!ok} onClick=${send}>${team ? 'Enviar ' + plural(fresh, 'tarefa', 'tarefas') : 'Enviar'}<//><//>
       <//>`}>
       <div onKeyDown=${e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); send(); } }}>
+        <${Flex} align="center" justify="end" gap=${6} style=${{ marginBottom: 8 }}><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><div className="ct-hscroll"><${Segmented} size="small" value=${failed ? 'erro' : 'normal'} onChange=${v => setFailed(v === 'erro')} options=${[{ value: 'normal', label: 'Normal' }, { value: 'erro', label: 'Erro ao carregar' }]} /></div><//>
         <${Form} layout="vertical" component="div">
           <${Form.Item} label="Time" style=${{ marginBottom: 14 }}>
             <${Select} autoFocus showSearch placeholder="Escolha o time" value=${teamId || undefined} onChange=${setTeamId} style=${{ width: '100%' }} aria-label="Time" optionFilterProp="title"
@@ -7323,7 +7371,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             </div>
           <//>
         <//>
-        ${team ? (entries.length
+        ${team && failed ? html`<${LoadErrorAlert} title="Não deu para carregar a entrada do time" error=${LOAD_ERROR} onRetry=${() => setFailed(false)} />` : null}
+        ${team && !failed ? (entries.length
           ? html`<div style=${{ border: '1px solid var(--ct-border)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <${Text} style=${{ fontSize: 13 }}>Cada tarefa roda estes workflows, um por vez:<//>
               <ol style=${{ margin: 0, paddingInlineStart: 20, fontSize: 13 }}>${entries.map(e => html`<li key=${e.wf}><span style=${{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0 }}><span className="ct-ellipsis" style=${{ flex: '0 1 auto' }} title=${wfOf(e.wf).name}>${wfOf(e.wf).name}</span><${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>· ${ENTRY_MODE[e.mode].label.toLowerCase()}<//></span></li>`)}</ol>
@@ -7333,7 +7382,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${same.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>${plural(same.length, 'tarefa já está', 'tarefas já estão')} neste time e ${same.length === 1 ? 'fica' : 'ficam'} como ${same.length === 1 ? 'está' : 'estão'}. Para rodar de novo, use Enviar de novo ao time na tarefa.<//>` : null}
         ${blocked.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>${plural(blocked.length, 'tarefa bloqueada fica', 'tarefas bloqueadas ficam')} de fora: conclua as dependências antes de enviar ao time.<//>` : null}
         ${moving.length ? html`<${Alert} type="warning" showIcon style=${{ marginTop: 10 }} message=${plural(moving.length, 'tarefa troca', 'tarefas trocam') + ' de time'} description=${(moving.length === 1 ? 'A fila pendente dela' : 'A fila pendente delas') + ' no time antigo é cancelada; a execução em andamento termina e fica no histórico.'} />` : null}
-        ${team && entries.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>Esta confirmação vale para o lote. A que está em curso fica em Executando; pausada, em Aguardando; ao fim, volta para Próximas.<//>` : null}
+        ${team && !failed && entries.length ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginTop: 10 }}>Esta confirmação vale para o lote. A que está em curso fica em Executando; pausada, em Aguardando; ao fim, volta para Próximas.<//>` : null}
       </div>
     <//>`;
   }
@@ -7355,7 +7404,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function TaskTeamSection({ mode, go, teamId, setTeamId, st, setSt }) {
     const { message, modal } = AntApp.useApp();
     const team = teamOf(teamId);
-    const runs = team && st !== 'sem' ? recvRuns(team, st) : [];
+    const runs = team && st !== 'sem' && st !== 'erro' ? recvRuns(team, st) : [];
     const active = runs.some(r => ACTIVE.includes(r.state));
     const waiting = runs.filter(r => r.state === 'fila').length;
     const cur = runs.find(r => r.state !== 'ok' && r.state !== 'cancelada');
@@ -7396,11 +7445,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Field} label="Time"><${Select} allowClear showSearch optionFilterProp="title" placeholder="Sem time" value=${teamId || undefined} onChange=${change} style=${{ width: '100%' }} aria-label="Time da tarefa"
         options=${WF_TEAMS.map(t => ({ value: t.id, title: t.name, label: html`<${TeamLabel} id=${t.id} />` }))} /><//>
       ${!team ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Entregue a tarefa a um time: os workflows de entrada dele rodam em fila, com esta tarefa como entrada.<//>`
+        : st === 'erro' ? html`<${LoadErrorAlert} title="Não deu para carregar o time da tarefa" error=${LOAD_ERROR} onRetry=${() => setSt('andando')} />`
         : !entries(team).length ? html`<${Alert} type="info" showIcon message="O time não tem workflow de entrada" description="A tarefa fica só marcada no time. Escolha os workflows na aba Entrada do time." action=${html`<${Button} size="small" onClick=${() => goWith(go, 'time', { team: team.id, tab: 'entrada' })}>Abrir<//>`} />`
         : html`<${Flex} vertical gap=${10}>
           <${Flex} align="center" gap=${6} wrap="wrap">
             <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-            <div className="ct-hscroll"><${Segmented} size="small" value=${st} onChange=${setSt} options=${[{ value: 'andando', label: 'Andando' }, { value: 'parada', label: 'Pausada' }, { value: 'concluida', label: 'Concluída' }]} /></div>
+            <div className="ct-hscroll"><${Segmented} size="small" value=${st} onChange=${setSt} options=${[{ value: 'andando', label: 'Andando' }, { value: 'parada', label: 'Pausada' }, { value: 'concluida', label: 'Concluída' }, { value: 'erro', label: 'Erro ao carregar' }]} /></div>
           <//>
           <${Field} label="Status"><${Flex} align="center" gap=${6} wrap="wrap">
             <${Chip} def=${STATUS[taskStatus]} mode=${mode} />
@@ -7695,15 +7745,21 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function TeamPage(props) {
     const [intent] = useState(() => takeIntent('time'));
     const [teamId, setTeamId] = useState(intent && intent.team || 1);
+    if (teamId === 'sumiu') return html`<div className="ct-wf">
+      ${sampleBar(teamId, setTeamId, teamSamples())}
+      <${Result} status="404" title="Time não encontrado" subTitle="Ele pode ter sido excluído." extra=${html`<${Button} type="primary" onClick=${() => props.go('times')}>Ir para Times<//>`} />
+    </div>`;
     return html`<${TeamView} key=${teamId} ...${props} teamId=${teamId} setTeamId=${setTeamId} intent=${intent} />`;
   }
+  const teamSamples = () => WF_TEAMS.map(t => ({ value: t.id, label: t.name })).concat([{ value: 'mudou', label: 'Mudou fora' }, { value: 'sumiu', label: 'Não existe mais' }]);
   function TeamView({ mode, go, screens, teamId, setTeamId, intent }) {
     const { message, modal } = AntApp.useApp();
     const base = teamOf(teamId) || WF_TEAMS[0];
     const [team, setTeamRaw] = useState(() => ({ ...base, entry: (base.entry || []).map(e => ({ ...e })) }));
     const [tab, setTab] = useState(intent && intent.tab || 'org');
-    const [save, setSave] = useState('saved');
-    useAutosave(save, setSave, team);
+    const [save, setSave] = useState(teamId === 'mudou' ? 'dirty' : 'saved');
+    const [conflict, setConflict] = useState(teamId === 'mudou');
+    useAutosave(conflict ? 'held' : save, setSave, team);
     const setTeam = patch => { setTeamRaw(t => ({ ...t, ...patch })); setSave('dirty'); };
     const toGraph = () => {
       const ms = WF_MEMBERS.filter(m => m.team === team.id);
@@ -7831,7 +7887,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => go('times')}>Times<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
-        <div className="ct-hscroll"><${Segmented} size="small" value=${teamId} onChange=${setTeamId} options=${WF_TEAMS.map(t => ({ value: t.id, label: t.name }))} /></div>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${teamId} onChange=${setTeamId} options=${teamSamples()} /></div>
       </div>
       <div className="ct-wf-row">
         <div className="ct-wf-title">
@@ -7877,7 +7933,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         : html`<${TeamConfigTab} team=${team} setTeam=${setTeam} onDelete=${delTeam} />`;
       body = html`<div style=${{ flex: 1, minHeight: 0, overflow: 'auto' }}>${inner}</div>`;
     }
-    return html`<div className=${(screens.md ? 'ct-wf' : 'ct-wf ct-wf-narrow') + (tab === 'org' ? '' : ' ct-page')} style=${wide && tab === 'org' ? undefined : { height: 'auto' }}>${head}${body}</div>`;
+    return html`<div className=${(screens.md ? 'ct-wf' : 'ct-wf ct-wf-narrow') + (tab === 'org' ? '' : ' ct-page')} style=${wide && tab === 'org' ? undefined : { height: 'auto' }}>${head}${conflict ? html`<${ExternalChangeAlert} subject="Este time" onKeep=${() => { setConflict(false); setSave('saving'); }} onReload=${() => { setConflict(false); setSave('saved'); }} />` : null}${body}</div>`;
   }
 
   function TeamTasksTab({ mode, go, screens, team }) {

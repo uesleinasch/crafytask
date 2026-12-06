@@ -339,7 +339,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   opções ficam em Configurações → Aparência.
 - **Paleta de comandos (`Ctrl+K`):** navegar, buscar tasks, projetos (abre o projeto) e páginas,
   abrir as execuções de workflow ativas e recentes, iniciar timer, mudar tema e densidade.
-  Componente próprio sobre `Modal` + `Input` + `List` (o antd não tem um).
+  Componente próprio sobre `Modal` + `Input` e uma lista própria (`role="listbox"`, um `option`
+  por resultado); o antd não tem um.
 - **Barra de status (28px):** indicadores passivos de integração. Substitui o banner
   `SyncNotification`. Erro de sync vira ponto vermelho com tooltip e ação, não toast.
 - **RegionBoundary:** fallback com `Result` do antd: "Esta área falhou: {região}", "O resto do app
@@ -988,7 +989,8 @@ Concluída e Só marcada.
   novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
   (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
 - **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
-  permissão e limites, `Kbd` Ctrl+Enter. Com
+  permissão e limites, `Kbd` Ctrl+Enter. Modelo e permissão são os efetivos: campo vazio no
+  workflow herda do time (`effectiveRunSettings`), e o primário só libera depois que o time carrega. Com
   o workflow já rodando, avisa que entra na fila. Acesso total pede um checkbox explícito ("Entendo
   e quero rodar com acesso total") antes de liberar o primário.
 - **Canvas** (editor, execução e organograma são o mesmo componente, em modo editar ou ler e na
@@ -1002,6 +1004,11 @@ Concluída e Só marcada.
   Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
   na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
   rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
+  Arrastar um nó que faz parte da seleção (Ctrl+A ou o resultado de Duplicar e Colar) leva a
+  seleção inteira. Ctrl+C copia a seleção (os nós, menos o Início, e as ligações entre eles; "Nó
+  copiado" ou "N nós copiados") e Ctrl+V cola 48px abaixo e à direita, selecionando o que colou;
+  Duplicar faz o mesmo a 32px, com "(cópia)" no título. Se o lugar já tem nó, a cópia anda mais um
+  passo até achar espaço livre.
 - **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
   48px com o ícone do tipo, o rótulo do tipo em eyebrow (11/600 maiúsculas) e o título 14/600 numa
   linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
@@ -1023,7 +1030,10 @@ Concluída e Só marcada.
   (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
   de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
   com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
-  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…").
+  Workflow apagado mostra no centro o `Empty` "Este workflow não existe mais." com o botão
+  Workflows; execução apagada, "Esta execução não existe mais. Execuções terminadas ficam 7 dias."
+  com Execuções; time apagado, o `Result` 404 "Time não encontrado" com Ir para Times. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
   selecionados" com Duplicar e Apagar os passos. As propriedades do nó Agente e do nó Membro
   terminam no mesmo campo Skills: as do agente (no Membro, o agente do cargo) em `Tag` sem borda,
   só leitura, e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só

@@ -2424,6 +2424,85 @@
           "<SkillsField[\\s\\S]*<SkillsField"
         ]
       }
+    },
+    {
+      "id": "W.56",
+      "fase": "W",
+      "titulo": "Modal Rodar com modelo e permissão efetivos: campo vazio no workflow herda do time · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/workflow/RunWorkflowModal.tsx",
+        "padrao": "runModalSettings\\(workflow, team\\)"
+      }
+    },
+    {
+      "id": "W.57",
+      "fase": "W",
+      "titulo": "Confirmações de exclusão de tarefa (detalhe, lista, Arquivo, Limpar o arquivo e revisão semanal) dizem quantas execuções de workflow ainda não encerradas são canceladas · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": [
+          "src/renderer/src/components/tasks/TaskHeader.tsx",
+          "src/renderer/src/components/tasks/useTaskBulkActions.ts",
+          "src/renderer/src/components/review/ReviewStepBody.tsx",
+          "src/renderer/src/pages/ArchivePage.tsx"
+        ],
+        "padrao": "countTaskActiveRuns\\(",
+        "minimo": 5
+      }
+    },
+    {
+      "id": "W.58",
+      "fase": "W",
+      "titulo": "Editor: Ctrl+C e Ctrl+V levam a seleção inteira com as ligações entre os nós, a cópia desvia de nó ocupado e arrastar um nó da seleção leva a seleção toda · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/{workflowEditor.ts,WfCanvas.tsx}",
+        "padroes": [
+          "export function copySelection\\(",
+          "while \\(clip\\.nodes\\.some\\(",
+          "if \\(!selectedNodeIds\\(selection\\)\\.includes\\(n\\.id\\)\\)"
+        ]
+      }
+    },
+    {
+      "id": "W.59",
+      "fase": "W",
+      "titulo": "Aviso de mudança externa (Manter as minhas · Carregar a versão nova) no editor de workflow, no time, no agente e na skill, e o estado \"não existe mais\" do workflow, da execução e do time · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "subject=\"Este workflow\"",
+          "subject=\"Este time\"",
+          "subject=\"Este agente\"",
+          "subject=\"Esta skill\"",
+          "Este workflow não existe mais\\.",
+          "Esta execução não existe mais\\.",
+          "title=\"Time não encontrado\""
+        ]
+      }
+    },
+    {
+      "id": "W.60",
+      "fase": "W",
+      "titulo": "Erro de carga com Tentar de novo (LoadErrorAlert) no bloco Time da tarefa, no Enviar ao time, na execução, no editor de workflow e no arquivo do Claude Code · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Não deu para carregar o time da tarefa",
+          "Não deu para carregar a entrada do time",
+          "Não deu para carregar a execução",
+          "Não deu para carregar o workflow",
+          "Não deu para carregar o arquivo do Claude Code"
+        ]
+      }
     }
   ]
 }

@@ -237,6 +237,7 @@ em lote depois da W16, da W20 e da W22.
 | C12 Padrão visual das paletas (#1107) | Busca das paletas do editor e do organograma no tamanho padrão dos inputs (ícone 16, largura toda), corpo com 8px nas laterais, Novo membro fora dos grupos e a ajuda com `padding: 0 4px`; o Select de time da tarefa busca pelo nome | W.52 |
 | C14 Itens menores do plano (#1109) | Problemas do organograma avisa quando os níveis passam do limite de delegação do time; o Select de time da Nova tarefa busca pelo nome também no protótipo | W.53, W.54 |
 | C20 Skills extras no nó Membro (#1116) | O painel do nó Membro ganha o campo Skills do nó Agente (as do agente do cargo só leitura, as extras do passo tracejadas e removíveis, só as que o time enxerga) e a skill solta da paleta vale também sobre o nó Membro; o plano e o MCP já têm `skill_ids` (C13) | W.55 |
+| C17 Funções do código no protótipo (#1113) | Protótipo e artefato passam a mostrar o que o código já faz: modelo e permissão efetivos no Rodar (campo vazio herda do time), o aviso das execuções canceladas nas confirmações de exclusão de tarefa (detalhe, lista, Arquivo, Limpar o arquivo, revisão semanal), Ctrl+C/Ctrl+V da seleção inteira com cópia que desvia de nó ocupado e arrasto da seleção, o aviso de mudança externa e o "não existe mais" (workflow, execução, time) e o `LoadErrorAlert` nos blocos que carregam; o guia deixa de citar `List` na paleta de comandos | W.56–W.60 (guardas) |
 
 O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
 `/teams`), e o item W.24 aceita as duas.
