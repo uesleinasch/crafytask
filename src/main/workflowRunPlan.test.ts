@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgentSkill } from '@shared/types'
 import {
   findClaudeBinary,
+  fullAccessDirChanges,
   guardLaunch,
   isClaudeVersionOutput,
   LOGIN_SHELL_PATH_MARKER,
@@ -14,6 +15,7 @@ import {
   pausedInLane,
   readRunDirs,
   resumeRefusal,
+  rolledBack,
   runWorkingDir,
   runsToStart,
   skillPluginDir,
@@ -276,6 +278,70 @@ describe('readRunDirs', () => {
       project: null,
       team: null
     })
+  })
+})
+
+describe('fullAccessDirChanges', () => {
+  it('só aponta workflow com permissão total cuja pasta muda, sem repetir', () => {
+    const check = { workflow: 'Deploy', fullAccess: true, confirmed: '/a', dir: '/b' }
+    expect(
+      fullAccessDirChanges([
+        check,
+        { ...check },
+        { ...check, workflow: 'Leitura', fullAccess: false },
+        { ...check, workflow: 'Mesma', dir: '/a' }
+      ])
+    ).toEqual(['permissão total na pasta /b (workflow "Deploy")'])
+    expect(fullAccessDirChanges([])).toEqual([])
+  })
+})
+
+describe('rolledBack', () => {
+  const setup = (): { raw: DatabaseSync; db: Parameters<typeof rolledBack>[0] } => {
+    const raw = new DatabaseSync(':memory:')
+    raw.exec(`
+      CREATE TABLE projects (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE tasks (id INTEGER PRIMARY KEY, working_dir TEXT, project_id INTEGER);
+      INSERT INTO projects VALUES (1, '/velha');
+      INSERT INTO tasks VALUES (10, NULL, 1);
+    `)
+    const db = {
+      prepare: (sql: string) => raw.prepare(sql),
+      transaction: (fn: () => void) => () => {
+        raw.exec('BEGIN')
+        try {
+          fn()
+          raw.exec('COMMIT')
+        } catch (error) {
+          raw.exec('ROLLBACK')
+          throw error
+        }
+      }
+    }
+    return { raw, db }
+  }
+  const workflow = { working_dir: null, project_id: 1, team_id: null }
+
+  it('lê a pasta depois da escrita e desfaz a escrita', () => {
+    const { db } = setup()
+    const after = rolledBack(db, () => {
+      db.prepare("UPDATE projects SET working_dir = '/nova' WHERE id = 1").run()
+      return [readRunDirs(db, workflow, 10).task, readRunDirs(db, workflow, null).project]
+    })
+    expect(after).toEqual(['/nova', '/nova'])
+    expect(readRunDirs(db, workflow, 10).task).toBe('/velha')
+  })
+
+  it('repassa outro erro, também desfazendo', () => {
+    const { db } = setup()
+    expect(() =>
+      rolledBack(db, () => {
+        db.prepare("UPDATE projects SET working_dir = '/nova' WHERE id = 1").run()
+        throw new Error('falhou')
+      })
+    ).toThrow('falhou')
+    expect(readRunDirs(db, workflow, null).project).toBe('/velha')
   })
 })
 

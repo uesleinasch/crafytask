@@ -40,6 +40,7 @@ import { afterProjectDeleted, afterTagChange, broadcastRefresh } from '../effect
 import { fail, ok } from '../reply'
 import { resolveByName } from '../resolve'
 import type { ToolContext } from '../toolContext'
+import { confirmRisky, service } from './workflows'
 
 const ENTITY = z.enum(['project', 'context', 'tag', 'area', 'goal'])
 type Entity = z.infer<typeof ENTITY>
@@ -377,7 +378,7 @@ export function registerStructureTools(server: McpServer, ctx: ToolContext): voi
     {
       title: 'Gerenciar estrutura',
       description:
-        'Cria, renomeia ou remove projeto, contexto, tag, área ou meta. Projeto aceita fields.goal_id (id ou nome da meta a que serve; null remove). Meta aceita fields.done no update: true conclui (grava done_at), false reabre; list_structure mostra done_at. Remover e mesclar tag exigem confirm_token.',
+        'Cria, renomeia ou remove projeto, contexto, tag, área ou meta. Projeto aceita fields.goal_id (id ou nome da meta a que serve; null remove). Meta aceita fields.done no update: true conclui (grava done_at), false reabre; list_structure mostra done_at. Remover e mesclar tag exigem confirm_token, e também mudar fields.working_dir de um projeto quando isso muda a pasta de um workflow com permissão total (do projeto ou na fila por uma task dele).',
       inputSchema: {
         entity: ENTITY,
         action: z.enum(['create', 'update', 'delete', 'merge_tag']),
@@ -535,6 +536,20 @@ export function registerStructureTools(server: McpServer, ctx: ToolContext): voi
             )
             if (Object.keys(patch).length === 0) {
               return fail('validation', 'Informe name ou fields para atualizar.')
+            }
+            if (patch.working_dir !== undefined) {
+              const workingDir = patch.working_dir
+              const changes = (await service()).projectDirChanges(targetId, () =>
+                updateProject(targetId, { working_dir: workingDir })
+              )
+              const refusal = confirmRisky(
+                ctx,
+                changes,
+                { kind: 'project_run_dir', payload: { project: targetId, patch, changes } },
+                args.confirm_token,
+                `Com a pasta nova do projeto "${rows.find((r) => r.id === targetId)?.name}", o CrafyTask`
+              )
+              if (refusal) return refusal
             }
             updateProject(targetId, patch)
             break

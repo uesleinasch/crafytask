@@ -28,6 +28,7 @@ import type {
   WorkflowUsage
 } from '@shared/types'
 import { newMemberPosition, teamLeader } from '@shared/teamTree'
+import { effectiveRunSettings } from '@shared/workflowGraph'
 import { discoverInstalledClaude, isDiscoveredFile } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
 import { isMcpRunning, mcpAddress } from './mcp/transport'
@@ -44,7 +45,14 @@ import {
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
 import { readStepLogTail } from './stepLog'
-import { isClaudeVersionOutput, pausedInLane, readRunDirs, runWorkingDir } from './workflowRunPlan'
+import {
+  fullAccessDirChanges,
+  isClaudeVersionOutput,
+  pausedInLane,
+  readRunDirs,
+  rolledBack,
+  runWorkingDir
+} from './workflowRunPlan'
 import { writeClaudeBinaryPref } from './workflowPrefsStore'
 import * as wq from './workflowQueries'
 import * as tq from './teamQueries'
@@ -148,6 +156,77 @@ export const workflowRunDir = (
   workflow: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
   taskId: number | null = null
 ): string => runWorkingDir(readRunDirs(workflowDb(), workflow, taskId), homedir())
+
+interface DirTarget {
+  workflow: Workflow
+  teamId: number | null
+  taskId: number | null
+}
+
+const targetDir = (t: DirTarget): string =>
+  workflowRunDir({ ...t.workflow, team_id: t.teamId }, t.taskId)
+
+const targetFullAccess = (t: DirTarget): boolean =>
+  effectiveRunSettings(t.workflow, t.teamId == null ? null : tq.getTeam(workflowDb(), t.teamId))
+    .fullAccess
+
+/** Pastas de workflow com permissão total que mudariam se `write` mudar a pasta do projeto. */
+export function projectDirChanges(projectId: number, write: () => void): string[] {
+  const db = workflowDb()
+  const queued = db
+    .prepare(
+      `SELECT r.workflow_id, r.team_id, r.task_id FROM workflow_runs r
+       JOIN tasks t ON t.id = r.task_id WHERE r.status = 'fila' AND t.project_id = ?`
+    )
+    .all(projectId) as { workflow_id: number; team_id: number | null; task_id: number }[]
+  const targets: DirTarget[] = [
+    ...wq
+      .listWorkflows(db)
+      .filter((w) => w.project_id === projectId)
+      .map((workflow) => ({ workflow, teamId: workflow.team_id, taskId: null })),
+    ...queued.map((r) => ({
+      workflow: getWorkflow(r.workflow_id),
+      teamId: r.team_id,
+      taskId: r.task_id
+    }))
+  ].filter(targetFullAccess)
+  if (targets.length === 0) return []
+  const before = targets.map(targetDir)
+  const after = rolledBack(db, () => {
+    write()
+    return targets.map(targetDir)
+  })
+  return fullAccessDirChanges(
+    targets.map((t, i) => ({
+      workflow: t.workflow.name,
+      fullAccess: true,
+      confirmed: before[i],
+      dir: after[i]
+    }))
+  )
+}
+
+/**
+ * Pastas de workflow de entrada com permissão total diferentes da pasta do próprio workflow, se
+ * a tarefa que `prepare` devolve (gravada e desfeita) for entregue ao time.
+ */
+export function teamIntakeDirChanges(teamId: number, prepare: () => number): string[] {
+  return rolledBack(workflowDb(), () => {
+    const task = getTask(prepare())
+    if (!task || task.team_id === teamId || it.teamAssignmentRefusal(task, teamId)) return []
+    return fullAccessDirChanges(
+      intakePreview(teamId).map((e) => {
+        const target = { workflow: getWorkflow(e.workflow_id), teamId, taskId: task.id }
+        return {
+          workflow: target.workflow.name,
+          fullAccess: targetFullAccess(target),
+          confirmed: targetDir({ ...target, taskId: null }),
+          dir: targetDir(target)
+        }
+      })
+    )
+  })
+}
 
 // ===================== TIMES =====================
 

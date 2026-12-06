@@ -59,6 +59,7 @@ import { MAX_SUBTASKS, planSubtasks, type SubtaskDraft } from '../subtaskPlan'
 import { compactTask, fullTask, viewTask, type CompactTask } from '../taskView'
 import type { ToolContext } from '../toolContext'
 import { notesToMarkdown } from './notes'
+import { confirmRisky } from './workflows'
 
 const STATUS = z.enum(['inbox', 'aguardando', 'proximas', 'executando', 'finalizada', 'someday'])
 const CATEGORY = z.enum(['urgente', 'prioridade', 'normal', 'time_leak'])
@@ -143,6 +144,27 @@ const TEAM_ARG = z
   .describe(
     'Time que recebe a task (nome ou id): os workflows de entrada dele entram na fila do time. Task bloqueada por dependência é recusada.'
   )
+async function confirmTeamIntake(
+  ctx: ToolContext,
+  teamId: number,
+  prepare: () => number,
+  payload: Record<string, unknown>,
+  confirmToken: string | undefined
+): Promise<ReturnType<typeof fail> | null> {
+  const svc = await teamService()
+  const changes = svc.teamIntakeDirChanges(teamId, prepare)
+  return confirmRisky(
+    ctx,
+    changes,
+    { kind: 'team_run_dir', payload: { ...payload, team: teamId, changes } },
+    confirmToken,
+    `O time "${svc.getTeam(teamId).name}"`
+  )
+}
+
+const TEAM_CONFIRM =
+  ' Se um workflow de entrada com permissão total rodar numa pasta diferente da dele, exige confirm_token.'
+
 const WORKFLOW_ARG = z
   .union([z.string(), z.number()])
   .describe('Workflow da tarefa (nome ou id), o que "Rodar workflow" usa.')
@@ -340,9 +362,10 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         waiting_for: WAITING_FOR.optional().describe(
           'Quem ou o quê a task aguarda (ex.: "Revisor externo"), até 120 caracteres. Aparece na lista de tarefas.'
         ),
-        team: TEAM_ARG.optional(),
+        team: TEAM_ARG.optional().describe(`${TEAM_ARG.description}${TEAM_CONFIRM}`),
         workflow: WORKFLOW_ARG.optional(),
-        detail: DETAIL.optional()
+        detail: DETAIL.optional(),
+        confirm_token: z.string().optional()
       }
     },
     async (args) => {
@@ -426,6 +449,26 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
           draft.project_id = project.id
         }
         drafts.push(draft)
+      }
+
+      if (teamId !== undefined) {
+        const refusal = await confirmTeamIntake(
+          ctx,
+          teamId,
+          () => {
+            const { parent } = createTaskWithSubtasks(
+              { name: input.name, project_id: input.project_id },
+              []
+            )
+            if (args.working_dir !== undefined) {
+              setTaskWorkspace(parent.id, { working_dir: args.working_dir })
+            }
+            return parent.id
+          },
+          { project: input.project_id, working_dir: args.working_dir },
+          args.confirm_token
+        )
+        if (refusal) return refusal
       }
 
       const { parent: task, subtasks } = createTaskWithSubtasks(input, planSubtasks(input, drafts))
@@ -536,10 +579,11 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
           .union([TEAM_ARG, z.null()])
           .optional()
           .describe(
-            'Time que recebe a task (nome ou id); trocar ou null cancela o que ela ainda tem na fila do time antigo (a execução em curso termina). O mesmo time não dispara de novo. Task bloqueada por dependência é recusada.'
+            `Time que recebe a task (nome ou id); trocar ou null cancela o que ela ainda tem na fila do time antigo (a execução em curso termina). O mesmo time não dispara de novo. Task bloqueada por dependência é recusada.${TEAM_CONFIRM}`
           ),
         workflow: z.union([WORKFLOW_ARG, z.null()]).optional().describe('null remove.'),
-        detail: DETAIL.optional()
+        detail: DETAIL.optional(),
+        confirm_token: z.string().optional()
       }
     },
     async (args) => {
@@ -614,6 +658,22 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
           const team = resolveTeam(args.team)
           if (!team.ok) return team.response
           teamId = team.id
+          const refusal = await confirmTeamIntake(
+            ctx,
+            teamId,
+            () => {
+              if (patch.project_id !== undefined) {
+                updateTask(args.id, { project_id: patch.project_id })
+              }
+              if (args.working_dir !== undefined) {
+                setTaskWorkspace(args.id, { working_dir: args.working_dir })
+              }
+              return args.id
+            },
+            { task: args.id, project: patch.project_id, working_dir: args.working_dir },
+            args.confirm_token
+          )
+          if (refusal) return refusal
         }
         const { assignTaskToTeam } = await teamService()
         try {
