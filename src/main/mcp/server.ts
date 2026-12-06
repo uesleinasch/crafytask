@@ -1,8 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { McpCaller } from './auth'
 import type { ConfirmStore } from './confirmGuard'
 import { MCP_INSTRUCTIONS } from './instructions'
 import { registerPrompts } from './prompts'
 import { ok } from './reply'
+import { guardStepTools } from './stepPolicy'
 import { registerAppTools } from './tools/app'
 import { registerBriefingTools } from './tools/briefing'
 import { registerDrawingTools } from './tools/drawing'
@@ -15,15 +17,23 @@ import { registerPlanningTools } from './tools/planning'
 import { registerSearchTools } from './tools/search'
 import { registerStructureTools } from './tools/structure'
 import { registerTaskTools } from './tools/tasks'
+import { registerTeamTools } from './tools/teams'
 import { registerTimerTools } from './tools/timer'
 import { registerWorkSessionTools } from './tools/workSession'
+import { registerWorkflowCatalogTools } from './tools/workflowCatalog'
+import { registerWorkflowTools } from './tools/workflows'
 
-export function createMcpServer(bulkThreshold: number, confirmStore: ConfirmStore): McpServer {
+export function createMcpServer(
+  bulkThreshold: number,
+  confirmStore: ConfirmStore,
+  caller: McpCaller
+): McpServer {
   const server = new McpServer(
     { name: 'crafytask', version: '1.0.0' },
     { instructions: MCP_INSTRUCTIONS }
   )
-  const ctx = { confirmStore, bulkThreshold }
+  const ctx = { confirmStore, bulkThreshold, caller }
+  if (caller.kind === 'step') guardStepTools(server)
 
   server.registerTool(
     'server_info',
@@ -48,6 +58,9 @@ export function createMcpServer(bulkThreshold: number, confirmStore: ConfirmStor
   registerAppTools(server)
   registerBriefingTools(server)
   registerSearchTools(server)
+  registerWorkflowTools(server, ctx)
+  registerWorkflowCatalogTools(server, ctx)
+  registerTeamTools(server, ctx)
   registerPrompts(server)
 
   return server

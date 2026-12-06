@@ -10,7 +10,8 @@
     "F6": "Rótulos e arquivo",
     "F7": "Cadernos, dashboard, terminal e configurações",
     "F8": "Janelas auxiliares",
-    "F9": "Limpeza do legado"
+    "F9": "Limpeza do legado",
+    "W": "Workflows e Times"
   },
   "itens": [
     {
@@ -1789,6 +1790,773 @@
         "tipo": "ausente",
         "arquivos": "docs/ui/*.md",
         "padrao": "\\b(bg|text|border)-slate-\\d|<Toaster|@renderer/components/ui/"
+      }
+    },
+    {
+      "id": "W.1",
+      "fase": "W",
+      "titulo": "Grupo Automação na sidebar com Workflows (Waypoints) e a rota /workflows · W11 #1072",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/{navigation.ts,SiderNav.tsx}",
+        "padroes": ["Automação", "'/workflows'", "Waypoints"]
+      }
+    },
+    {
+      "id": "W.2",
+      "fase": "W",
+      "titulo": "Central de Workflows com abas Workflows, Agentes, Skills e Execuções e seletor de time (\"Todos os times\") · W11 #1072",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["listWorkflows\\(", "Todos os times", "History"]
+      }
+    },
+    {
+      "id": "W.3",
+      "fase": "W",
+      "titulo": "Aba Workflows em Cards e Tabela: gatilho, última execução, 7 dias, Rodar e menu Abrir, Rodar…, Duplicar, Excluir… · W11 #1072",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["duplicateWorkflow\\(", "Nunca rodou", "CopyPlus"]
+      }
+    },
+    {
+      "id": "W.4",
+      "fase": "W",
+      "titulo": "Modal Rodar: entrada, task, pasta, modelo, limites, Ctrl+Enter, fila quando já roda e confirmação de acesso total · W11 #1072",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["runWorkflow\\(", "Entendo e quero rodar com acesso total"]
+      }
+    },
+    {
+      "id": "W.5",
+      "fase": "W",
+      "titulo": "Estado do Claude Code: popover e alertas de não instalado, login acabando e MCP desligado · W11 #1072",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "getClaudeStatus\\(",
+          "Claude Code não encontrado",
+          "Procurar o binário…",
+          "Procurar de novo",
+          "Servidor MCP desligado"
+        ]
+      }
+    },
+    {
+      "id": "W.6",
+      "fase": "W",
+      "titulo": "Abas Agentes e Skills: do CrafyTask e do Claude Code (só leitura, Lock, Procurar no Claude Code), Usado em e Agentes que usam · W12 #1073",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "listAgents\\(",
+          "listSkills\\(",
+          "Agentes que usam",
+          "discoverClaude\\("
+        ]
+      }
+    },
+    {
+      "id": "W.7",
+      "fase": "W",
+      "titulo": "Tela do agente: instruções em Markdown, modelo (Herdar do workflow), ferramentas, skills vinculadas, Usado pelos membros · W12 #1073",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["getAgent\\(", "Herdar do workflow", "Usado pelos membros"]
+      }
+    },
+    {
+      "id": "W.8",
+      "fase": "W",
+      "titulo": "Tela da skill: corpo que vira SKILL.md, Quando usar e Agentes que usam · W12 #1073",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["getSkill\\(", "SKILL\\.md"]
+      }
+    },
+    {
+      "id": "W.9",
+      "fase": "W",
+      "titulo": "Excluir agente ou skill em uso é recusado com a lista de onde é usado · W12 #1073",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Não dá para excluir"]
+      }
+    },
+    {
+      "id": "W.10",
+      "fase": "W",
+      "titulo": "Editor /workflows/:id: canvas pontilhado com zoom e minimapa, paleta à esquerda, propriedades à direita · W13 #1074",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["@xyflow/react", "getWorkflow\\(", "updateWorkflow\\("]
+      }
+    },
+    {
+      "id": "W.11",
+      "fase": "W",
+      "titulo": "Cartão de nó (232px): ícone do tipo, rótulo, título com reticências, linhas de agente, modelo e sessão, chips de skill, alças; Condição com saídas Sim/Não · W13 #1074",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "MessageSquareText",
+          "FlagTriangleRight",
+          "'instrucao'",
+          "'condicao'"
+        ]
+      }
+    },
+    {
+      "id": "W.12",
+      "fase": "W",
+      "titulo": "Opções do workflow: Geral, Execução (sessão única ou nova por passo), Permissões (Restrita ou Acesso total com confirmação) · W13 #1074",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Sessão única", "Nova sessão por passo", "Dar acesso total"]
+      }
+    },
+    {
+      "id": "W.13",
+      "fase": "W",
+      "titulo": "Problemas (erro impede rodar, aviso não; clique leva ao nó) e indicador Salvo / Salvando / Não salvo com Ctrl+S · W13 #1074",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["validateWorkflowGraph", "Não salvo"]
+      }
+    },
+    {
+      "id": "W.14",
+      "fase": "W",
+      "titulo": "Abaixo de 768px o canvas só mostra; paleta e propriedades em gaveta · W13 #1074",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["pelo menos 768px"]
+      }
+    },
+    {
+      "id": "W.15",
+      "fase": "W",
+      "titulo": "Desfazer e refazer (Ctrl+Z, Ctrl+Shift+Z), copiar, colar, duplicar (Ctrl+D) e selecionar tudo · W14 #1075",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Undo2",
+          "Redo2",
+          "ClipboardPaste",
+          "SquareDashedMousePointer"
+        ]
+      }
+    },
+    {
+      "id": "W.16",
+      "fase": "W",
+      "titulo": "Menu do botão direito no nó, na ligação e no fundo; Organizar, Ajustar à tela e travar edição · W14 #1075",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "@dagrejs/dagre",
+          "AlignHorizontalDistributeCenter",
+          "LockOpen"
+        ]
+      }
+    },
+    {
+      "id": "W.17",
+      "fase": "W",
+      "titulo": "Execução /workflows/runs/:id: canvas só leitura com estado em cada nó, painel de passos com log, prompt, saída, custo e sessão · W15 #1076",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "getWorkflowRun\\(",
+          "getWorkflowRunLog\\(",
+          "onWorkflowRunEvent\\("
+        ]
+      }
+    },
+    {
+      "id": "W.18",
+      "fase": "W",
+      "titulo": "Estados da execução e do passo com ícone e texto (Na fila, Rodando, Pausada, Concluída, Falhou, Cancelada, Não chegou, Recusada), nas cores dos status de tarefa · W15 #1076",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Não chegou", "Recusada", "CircleSlash"]
+      }
+    },
+    {
+      "id": "W.19",
+      "fase": "W",
+      "titulo": "Pausa no limite do laço (Voltas a mais, Seguir pela outra saída, Encerrar), Cancelar, Rodar de novo e Abrir no terminal · W15 #1076",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "resumeWorkflowRunLoop\\(",
+          "cancelWorkflowRun\\(",
+          "Voltas a mais"
+        ]
+      }
+    },
+    {
+      "id": "W.20",
+      "fase": "W",
+      "titulo": "Delegação sob o nó Membro: árvore de passos filhos, Delegado por, recusa com o motivo e custo · W15 #1076",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Delegado por", "Delegação recusada"]
+      }
+    },
+    {
+      "id": "W.21",
+      "fase": "W",
+      "titulo": "Aba Execuções em tabela: estado, workflow, origem, task, início, duração e custo, com filtros por workflow, estado, time e task · W16 #1077",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["listWorkflowRuns\\(", "Todos os estados"]
+      }
+    },
+    {
+      "id": "W.22",
+      "fase": "W",
+      "titulo": "StatusBar com as execuções (Waypoints) que leva à aba Execuções, e contador de pausadas no item Workflows · W16 #1077",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/StatusBar.tsx",
+        "padroes": ["Waypoints", "(onWorkflowRunEvent\\(|subscribeLive\\(\\{[^}]*runs: true)"]
+      }
+    },
+    {
+      "id": "W.23",
+      "fase": "W",
+      "titulo": "Workflows conferidos no app (central, agente, skill, editor, execução), claro e escuro, de 400px a monitor largo; nomes cortam com reticências e tooltip · W16 #1077",
+      "check": { "tipo": "manual" }
+    },
+    {
+      "id": "W.24",
+      "fase": "W",
+      "titulo": "Item Times (UsersRound) no grupo Automação, acima de Workflows, com a rota da lista de times · W17 #1078",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/{navigation.ts,SiderNav.tsx}",
+        "padroes": ["UsersRound", "'/(times|teams)'"]
+      }
+    },
+    {
+      "id": "W.25",
+      "fase": "W",
+      "titulo": "Lista de times em Cards e Tabela (líder, membros, entrada, fila, em curso, 7 dias) e vazio que explica o time · W17 #1078",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Nenhum time ainda"]
+      }
+    },
+    {
+      "id": "W.26",
+      "fase": "W",
+      "titulo": "Tela do time: nome editável e Salvar, abas Organograma, Tarefas, Entrada, Fila e Configuração · W17 #1078",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Organograma", "ArrowDownToLine", "ListOrdered"]
+      }
+    },
+    {
+      "id": "W.27",
+      "fase": "W",
+      "titulo": "Aba Configuração: cor, pasta, modelo, permissões com confirmação de acesso total, limites com Voltar aos de fábrica, excluir time · W17 #1078",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Voltar aos de fábrica",
+          "Dar acesso total ao time",
+          "Não dá para excluir o time"
+        ]
+      }
+    },
+    {
+      "id": "W.28",
+      "fase": "W",
+      "titulo": "Organograma no canvas de cima para baixo: cartão do membro com cargo, agente e coroa do líder; paleta de agentes; Organizar em árvore; Desfazer e Refazer · W18 #1079",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padroes": [
+          "<WfCanvas",
+          "orientation=\"vertical\"",
+          "<Crown",
+          "AlignVerticalDistributeCenter",
+          "Organizar em árvore",
+          "useEditHistory",
+          "saveTeamOrg"
+        ]
+      }
+    },
+    {
+      "id": "W.29",
+      "fase": "W",
+      "titulo": "Painel do membro (cargo, agente, reporta a, pode delegar, workflows que dispara, Tornar líder, Apagar com recusa quando usado) e Problemas do organograma · W18 #1079",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Tornar líder",
+          "Pode delegar",
+          "O que o Claude Code recebe",
+          "O time não tem líder"
+        ]
+      }
+    },
+    {
+      "id": "W.30",
+      "fase": "W",
+      "titulo": "Aba Entrada: workflows de entrada em ordem (arrastar, subir, descer), Em cadeia ou Isolado, vazio \"Sem workflow de entrada\" · W20 #1081",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Em cadeia", "Isolado", "Sem workflow de entrada"]
+      }
+    },
+    {
+      "id": "W.31",
+      "fase": "W",
+      "titulo": "Aba Fila: um recebimento por vez, Fila parada com Resolver, Tirar da fila · W20 #1081",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Fila parada", "Tirar da fila"]
+      }
+    },
+    {
+      "id": "W.32",
+      "fase": "W",
+      "titulo": "Aba Tarefas do time: status, fila, workflow em curso, membro agora, Tirar do time e vazio · W20 #1081",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Membro agora", "Tirar do time"]
+      }
+    },
+    {
+      "id": "W.33",
+      "fase": "W",
+      "titulo": "Times conferidos no app (lista, organograma e as cinco abas), claro e escuro; cargo, agente e nome do time não vazam do cartão · W20 #1081",
+      "check": { "tipo": "manual" }
+    },
+    {
+      "id": "W.34",
+      "fase": "W",
+      "titulo": "Selo do time no cabeçalho da tarefa: cor, nome com reticências e estado da fila com ícone e texto; \"Sem time\" tracejado · W21 #1082",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Sem time", "Só marcada", "Fila parada"]
+      }
+    },
+    {
+      "id": "W.35",
+      "fase": "W",
+      "titulo": "Botão Rodar workflow no cabeçalho da tarefa, com seta para escolher o workflow · W21 #1082",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Rodar workflow", "Escolher o workflow"]
+      }
+    },
+    {
+      "id": "W.36",
+      "fase": "W",
+      "titulo": "Blocos Time e Workflow em Detalhes: Entregar ao time, em curso, membro, Enviar de novo ao time, Cancelar fila, última execução · W21 #1082",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Entregar ao time",
+          "Enviar de novo ao time",
+          "Cancelar fila",
+          "Workflow da tarefa"
+        ]
+      }
+    },
+    {
+      "id": "W.37",
+      "fase": "W",
+      "titulo": "Nova tarefa: propriedade Time com os workflows de entrada que vão rodar · W21 #1082",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Vai para a fila do time"]
+      }
+    },
+    {
+      "id": "W.38",
+      "fase": "W",
+      "titulo": "Selo do time colado ao nome na lista, no projeto e em Hoje, e filtro Time com \"Sem time\" e etiqueta removível · W22 #1083",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Filtrando por", "Sem time", "TeamChip|teamChip"]
+      }
+    },
+    {
+      "id": "W.39",
+      "fase": "W",
+      "titulo": "Enviar ao time… no lote e no menu da linha: modal com time, tarefas, workflows de entrada e uma confirmação só · W22 #1083",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Enviar ao time", "Cada tarefa roda estes workflows"]
+      }
+    },
+    {
+      "id": "W.40",
+      "fase": "W",
+      "titulo": "Tarefa e lista conferidas no app (selo, Rodar workflow, blocos Time e Workflow, filtro, lote, Nova tarefa), claro e escuro · W22 #1083",
+      "check": { "tipo": "manual" },
+      "validado": "2026-12-05"
+    },
+    {
+      "id": "W.41",
+      "fase": "W",
+      "titulo": "Gatilho nas Opções: Pela task e Agenda (Diário, Dias da semana, Intervalo); Início mostra o gatilho; Pausar e Retomar agenda na central · W23 #1084",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Dias da semana",
+          "Pausar agenda",
+          "Retomar agenda",
+          "Pela task"
+        ]
+      }
+    },
+    {
+      "id": "W.42",
+      "fase": "W",
+      "titulo": "Opções: pasta de trabalho com o botão Escolher pasta (seletor do sistema); a run usa a pasta da task, do workflow, do projeto ou do time · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Escolher pasta",
+          "workflow:pickDirectory",
+          "runWorkingDir\\("
+        ]
+      }
+    },
+    {
+      "id": "W.43",
+      "fase": "W",
+      "titulo": "Opções: Teto de gasto por passo em US$ (--max-budget-usd, o menor entre ele e o que sobra da run); Limites no resumo e no Rodar · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Teto de gasto por passo",
+          "stepUsd: workflow\\.step_budget_usd",
+          "Limites"
+        ]
+      }
+    },
+    {
+      "id": "W.44",
+      "fase": "W",
+      "titulo": "Condição por IA com o campo Modelo (vazio usa haiku) · W26 #1087",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/**/*.{ts,tsx}",
+        "padroes": [
+          "Vazio usa haiku",
+          "node\\.model\\?\\.trim\\(\\) \\|\\| CONDITION_MODEL"
+        ]
+      }
+    },
+    {
+      "id": "W.45",
+      "fase": "W",
+      "titulo": "Desligar a ligação \"reporta a\" (painel, menu e Delete) e Desligar do chefe no membro; sem chefe vira líder do próprio ramo · W28 #1089",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padroes": [
+          "<Unplug",
+          ">\\s*Desligar\\s*<",
+          "Desligar do chefe",
+          "unlinkMember\\("
+        ]
+      }
+    },
+    {
+      "id": "W.46",
+      "fase": "W",
+      "titulo": "Times: \"+N\" com os outros líderes na coluna Líder; \"delegado pelo X · nível N\" no membro da Fila e das Tarefas; nota da cadeia interrompida nos Recebimentos recentes; clique direito na linha das Tarefas · W29 #1090",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padroes": [
+          "Outros líderes",
+          "delegado pelo \\$\\{by\\} · nível",
+          "chainNote\\(intake\\)"
+        ]
+      }
+    },
+    {
+      "id": "W.47",
+      "fase": "W",
+      "titulo": "Workflows: texto e Abrir pasta do agente/skill do Claude Code; endereço do MCP no popover; Copiar comando em toda falha com sessão; pasta herdada no Rodar; aviso das tasks ao excluir · W29 #1090",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "readClaudeItem\\(",
+          "showClaudeItem\\(",
+          "mcp_address",
+          "failureCommand\\(",
+          "inheritedDirText\\(",
+          "ficam sem workflow"
+        ]
+      }
+    },
+    {
+      "id": "W.48",
+      "fase": "W",
+      "titulo": "Agentes e Skills: itens do Claude Code da pasta dos projetos, com a origem \"Projeto <nome>\" e o aviso de que só valem na pasta do projeto · W30 #1091",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "<ProjectOrigin",
+          "Da pasta do projeto",
+          "quando o passo roda na pasta do projeto"
+        ]
+      }
+    },
+    {
+      "id": "W.49",
+      "fase": "W",
+      "titulo": "Tarefa com time conferida no app, claro e escuro: selo no cabeçalho (também estreito), destaque do bloco Time, blocos Time e Workflow e a Nova tarefa com time; nome do time e do workflow não vazam · W21 #1082",
+      "check": { "tipo": "manual" }
+    },
+    {
+      "id": "W.50",
+      "fase": "W",
+      "titulo": "Membro e nó Agente escolhem agente descoberto no Claude Code (grupo \"Do Claude Code\" e paleta), com aviso de agente de projeto no painel e em Problemas · W33 #1094",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["claude\\.pending", "claudeAgentOptions\\(", "projectAgentIssues\\("]
+      }
+    },
+    {
+      "id": "W.51",
+      "fase": "W",
+      "titulo": "Editor: clique direito na ligação (Apagar), \"N nós selecionados\" com Duplicar e Apagar os passos, e o nome no title dos itens da paleta · W25 #1086",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["target\\.kind === 'edge'", "nós selecionados", "\\$\\{e\\.title\\}: arraste"]
+      },
+      "guarda": true
+    },
+    {
+      "id": "W.52",
+      "fase": "W",
+      "titulo": "Busca das paletas (editor e organograma) no tamanho padrão dos inputs, ícone Search 16; corpo com 8px nas laterais; Novo membro fora dos grupos; ajuda com padding 0 4px · C12 #1107",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/components/{teams,workflow}/*Palette.tsx",
+        "padrao": "size=\"small\"\\s+placeholder=\"Buscar|<Search size=\\{14\\}|ct-wf-pal-group\">\\s*\\{item\\(\\{\\s*key: 'new'|ct-wf-panel-body\">\\s*<Input|fontSize: 12, display: 'block' \\}\\}"
+      }
+    },
+    {
+      "id": "W.53",
+      "fase": "W",
+      "titulo": "Organograma: aviso em Problemas quando os níveis abaixo do líder passam do limite de delegação do time · C14 #1109",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/orgChart.ts",
+        "padroes": ["maxDepth", "nunca recebe tarefa"]
+      }
+    },
+    {
+      "id": "W.54",
+      "fase": "W",
+      "titulo": "Nova tarefa: o Select de time busca pelo nome · C14 #1109",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/tasks/propertyPills.tsx",
+        "padrao": "placeholder=\"Sem time\"[\\s\\S]{0,120}showSearch=\\{\\{ optionFilterProp: 'title' \\}\\}"
+      }
+    },
+    {
+      "id": "W.55",
+      "fase": "W",
+      "titulo": "Nó Membro com o campo Skills do nó Agente (as do agente do cargo e as extras do passo) e skill solta da paleta sobre o nó Membro · C20 #1116",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages/WorkflowEditorPage.tsx,components/workflow/*.{ts,tsx}}",
+        "padroes": [
+          "acceptsSkill=\\{[^\\n]*'membro'",
+          "Solte a skill em cima de um nó Agente ou Membro",
+          "Selecione um nó Agente ou Membro",
+          "export function addSkill\\([\\s\\S]{0,400}'membro'",
+          "<SkillsField[\\s\\S]*<SkillsField"
+        ]
+      }
+    },
+    {
+      "id": "W.56",
+      "fase": "W",
+      "titulo": "Modal Rodar com modelo e permissão efetivos: campo vazio no workflow herda do time · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/workflow/RunWorkflowModal.tsx",
+        "padrao": "runModalSettings\\(workflow, team\\)"
+      }
+    },
+    {
+      "id": "W.57",
+      "fase": "W",
+      "titulo": "Confirmações de exclusão de tarefa (detalhe, lista, Arquivo, Limpar o arquivo e revisão semanal) dizem quantas execuções de workflow ainda não encerradas são canceladas · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": [
+          "src/renderer/src/components/tasks/TaskHeader.tsx",
+          "src/renderer/src/components/tasks/useTaskBulkActions.ts",
+          "src/renderer/src/components/review/ReviewStepBody.tsx",
+          "src/renderer/src/pages/ArchivePage.tsx"
+        ],
+        "padrao": "countTaskActiveRuns\\(",
+        "minimo": 5
+      }
+    },
+    {
+      "id": "W.58",
+      "fase": "W",
+      "titulo": "Editor: Ctrl+C e Ctrl+V levam a seleção inteira com as ligações entre os nós, a cópia desvia de nó ocupado e arrastar um nó da seleção leva a seleção toda · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/{workflowEditor.ts,WfCanvas.tsx}",
+        "padroes": [
+          "export function copySelection\\(",
+          "while \\(clip\\.nodes\\.some\\(",
+          "if \\(!selectedNodeIds\\(selection\\)\\.includes\\(n\\.id\\)\\)"
+        ]
+      }
+    },
+    {
+      "id": "W.59",
+      "fase": "W",
+      "titulo": "Aviso de mudança externa (Manter as minhas · Carregar a versão nova) no editor de workflow, no time, no agente e na skill, e o estado \"não existe mais\" do workflow, da execução e do time · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "subject=\"Este workflow\"",
+          "subject=\"Este time\"",
+          "subject=\"Este agente\"",
+          "subject=\"Esta skill\"",
+          "Este workflow não existe mais\\.",
+          "Esta execução não existe mais\\.",
+          "title=\"Time não encontrado\""
+        ]
+      }
+    },
+    {
+      "id": "W.60",
+      "fase": "W",
+      "titulo": "Erro de carga com Tentar de novo (LoadErrorAlert) no bloco Time da tarefa, no Enviar ao time, na execução, no editor de workflow e no arquivo do Claude Code · C17 #1113",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": [
+          "Não deu para carregar o time da tarefa",
+          "Não deu para carregar a entrada do time",
+          "Não deu para carregar a execução",
+          "Não deu para carregar o workflow",
+          "Não deu para carregar o arquivo do Claude Code"
+        ]
+      }
+    },
+    {
+      "id": "W.61",
+      "fase": "W",
+      "titulo": "Minimapa do editor pinta cada nó com a cor do tipo (paleta categórica, slots 1–6), contorno em borderStrong, selecionado com contorno em text e Popover \"Tipos de nó\" com amostra, ícone e nome · C22 #1118",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/*.{ts,tsx}",
+        "padroes": ["nodeStrokeColor=", "categorical\\[", "Tipos de nó"]
+      }
+    },
+    {
+      "id": "W.62",
+      "fase": "W",
+      "titulo": "Religar ligação: alça na ponta de chegada, alvos válidos realçados, recusa com o motivo de canConnect, soltar no vazio mantém a ligação, e o campo Destino no painel da ligação · C22 #1118",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/renderer/src/components/workflow/*.{ts,tsx}", "src/renderer/src/pages/WorkflowEditorPage.tsx"],
+        "padroes": ["onReconnect=", "export function reconnect\\(", "Solte sobre um nó para religar", "label=\"Destino\""]
+      }
+    },
+    {
+      "id": "W.63",
+      "fase": "W",
+      "titulo": "Modal Rodar: erro \"Não foi possível carregar o time deste workflow\" e o primário travado quando o time não carrega · C22 #1118",
+      "guarda": true,
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/workflow/RunWorkflowModal.tsx",
+        "padrao": "Não foi possível carregar o time deste workflow"
+      }
+    },
+    {
+      "id": "W.64",
+      "fase": "W",
+      "titulo": "Campo Destino do painel da ligação trava junto com o canvas (Travar ou só leitura), com a dica \"Edição travada: destrave o canvas para mudar o destino.\" · C22 #1118",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/WfProps.tsx",
+        "padroes": [
+          "disabled=\\{locked\\}",
+          "Edição travada: destrave o canvas para mudar o destino."
+        ]
+      }
+    },
+    {
+      "id": "W.65",
+      "fase": "W",
+      "titulo": "Minimapa da execução: selecionado na cor primária, passos que já rodaram em textSecondary e a dica \"Tipo · título · estado\" em cada nó · C23 #1119",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/renderer/src/components/workflow/*.{ts,tsx}", "src/renderer/src/pages/WorkflowRunPage.tsx"],
+        "padroes": ["export function miniRunColor\\(", "var\\(--ant-color-text-secondary\\)", "runStates=\\{runs\\}", "RUN_STATES\\[state\\]\\.label"]
       }
     }
   ]

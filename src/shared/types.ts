@@ -305,6 +305,9 @@ export interface Task {
   jira_issue_kind?: JiraIssueKind | null
   jira_parent_key?: string | null
   jira_parent_summary?: string | null
+  team_id?: number | null
+  workflow_id?: number | null
+  team_badge?: TaskTeamBadge | null
 }
 
 export type JiraIssueKind = 'epic' | 'story' | 'task' | 'bug' | 'subtask'
@@ -347,6 +350,8 @@ export interface CreateTaskInput {
   due_time?: string | null
   external_url?: string | null
   waiting_for?: string | null
+  team_id?: number | null
+  workflow_id?: number | null
 }
 
 export interface UpdateTaskInput {
@@ -373,6 +378,8 @@ export interface UpdateTaskInput {
   external_url?: string | null
   waiting_for?: string | null
   milestone_id?: number | null
+  team_id?: number | null
+  workflow_id?: number | null
 }
 
 export type GoogleClientMode = 'builtin' | 'custom'
@@ -543,6 +550,7 @@ export interface TaskListFilters {
   status?: TaskStatus | 'all'
   category?: TaskCategory | 'all'
   projectId?: number | 'none' | null
+  teamId?: number | 'none' | null
   tagId?: number | null
   contextId?: number | null
   search?: string
@@ -955,4 +963,483 @@ export interface MovePageInput {
   section_id: number
   parent_page_id: number | null
   index: number
+}
+
+// ===================== WORKFLOW (grafo) =====================
+
+export type WorkflowNodeType = 'inicio' | 'membro' | 'agente' | 'instrucao' | 'condicao' | 'fim'
+
+export type WorkflowSessionChoice = 'padrao' | 'continuar' | 'nova' | 'bifurcar'
+
+export type WorkflowSessionMode = 'unica' | 'nova'
+
+export type WorkflowConditionRule = 'deu_certo' | 'falhou' | 'contem' | 'regex'
+
+export type WorkflowCondition =
+  | { type: 'regra'; rule: WorkflowConditionRule | null; value?: string }
+  | { type: 'ia'; criterion: string }
+
+export type WorkflowEndResult = 'ok' | 'falhou'
+
+export type WorkflowBranch = 'sim' | 'nao'
+
+export interface WorkflowNode {
+  id: string
+  type: WorkflowNodeType
+  position: { x: number; y: number }
+  title?: string
+  prompt?: string
+  model?: string | null
+  session?: WorkflowSessionChoice
+  member_id?: number | null
+  agent_id?: number | null
+  skill_ids?: number[]
+  can_delegate?: boolean
+  condition?: WorkflowCondition
+  result?: WorkflowEndResult
+}
+
+export interface WorkflowEdge {
+  id: string
+  source: string
+  target: string
+  output?: WorkflowBranch
+  max_loops?: number
+}
+
+export interface WorkflowGraph {
+  nodes: WorkflowNode[]
+  edges: WorkflowEdge[]
+}
+
+// ===================== AGENTES, SKILLS, WORKFLOWS E RUNS =====================
+
+export type AgentSource = 'local' | 'claude'
+
+export interface Agent {
+  id: number
+  team_id: number | null
+  name: string
+  description: string
+  instructions: string
+  model: string | null
+  allowed_tools: string[]
+  source: AgentSource
+  external_name: string | null
+  skill_ids: number[]
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateAgentInput {
+  name: string
+  team_id?: number | null
+  description?: string
+  instructions?: string
+  model?: string | null
+  allowed_tools?: string[]
+  source?: AgentSource
+  external_name?: string | null
+  skill_ids?: number[]
+}
+
+export type UpdateAgentInput = Partial<CreateAgentInput>
+
+export interface AgentSkill {
+  id: number
+  team_id: number | null
+  name: string
+  description: string
+  body: string
+  source: AgentSource
+  external_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateAgentSkillInput {
+  name: string
+  team_id?: number | null
+  description?: string
+  body?: string
+  source?: AgentSource
+  external_name?: string | null
+}
+
+export type UpdateAgentSkillInput = Partial<CreateAgentSkillInput>
+
+export type WorkflowSchedule =
+  | { type: 'diario'; time: string }
+  | { type: 'semanal'; days: number[]; time: string }
+  | { type: 'intervalo'; minutes: number }
+
+export interface Workflow {
+  id: number
+  team_id: number | null
+  project_id: number | null
+  name: string
+  description: string
+  graph: WorkflowGraph
+  default_model: string | null
+  session_mode: WorkflowSessionMode
+  working_dir: string | null
+  permission_mode: string | null
+  step_timeout_seconds: number
+  step_budget_usd: number | null
+  schedule: WorkflowSchedule | null
+  schedule_enabled: boolean
+  last_scheduled_at: string | null
+  by_task: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateWorkflowInput {
+  name: string
+  team_id?: number | null
+  project_id?: number | null
+  description?: string
+  graph?: WorkflowGraph
+  default_model?: string | null
+  session_mode?: WorkflowSessionMode
+  working_dir?: string | null
+  permission_mode?: string | null
+  step_timeout_seconds?: number
+  step_budget_usd?: number | null
+  schedule?: WorkflowSchedule | null
+  schedule_enabled?: boolean
+  by_task?: boolean
+}
+
+export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {
+  last_scheduled_at?: string | null
+}
+
+export type WorkflowRunStatus = 'fila' | 'rodando' | 'pausada' | 'ok' | 'falhou' | 'cancelada'
+
+export type WorkflowRunOrigin = 'manual' | 'agenda' | 'task' | 'time' | 'mcp' | 'membro'
+
+export type TeamIntakeMode = 'cadeia' | 'isolado'
+
+export interface WorkflowRunSummary {
+  id: number
+  workflow_id: number
+  workflow_name: string
+  origin: WorkflowRunOrigin
+  task_id: number | null
+  team_id: number | null
+  intake_id: number | null
+  intake_position: number | null
+  intake_mode: TeamIntakeMode | null
+  parent_step_id: number | null
+  input: string | null
+  output: string | null
+  status: WorkflowRunStatus
+  pause_reason: string | null
+  created_at: string
+  started_at: string | null
+  ended_at: string | null
+  error: string | null
+  cost_usd: number
+  working_dir: string | null
+}
+
+export interface TeamSnapshotMember extends TeamMember {
+  agent_name: string | null
+  agent_instructions: string | null
+}
+
+export interface TeamSnapshot {
+  members: TeamSnapshotMember[]
+}
+
+export interface WorkflowRun extends WorkflowRunSummary {
+  graph_snapshot: WorkflowGraph
+  team_snapshot: TeamSnapshot | null
+}
+
+export interface CreateWorkflowRunInput {
+  workflow_id: number
+  origin: WorkflowRunOrigin
+  task_id?: number | null
+  team_id?: number | null
+  intake_id?: number | null
+  intake_position?: number | null
+  intake_mode?: TeamIntakeMode | null
+  parent_step_id?: number | null
+  input?: string | null
+}
+
+export interface UpdateWorkflowRunInput {
+  status?: WorkflowRunStatus
+  input?: string | null
+  pause_reason?: string | null
+  output?: string | null
+  error?: string | null
+  cost_usd?: number
+  working_dir?: string
+}
+
+export interface WorkflowRunFilters {
+  workflow_id?: number
+  team_id?: number
+  task_id?: number
+  intake_id?: number
+  parent_run_id?: number
+  status?: WorkflowRunStatus[]
+  limit?: number
+  offset?: number
+}
+
+export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada' | 'recusada'
+
+export type WorkflowStepNodeType = WorkflowNodeType | 'delegacao'
+
+export type WorkflowStepSessionMode = 'nova' | 'continuar' | 'bifurcar'
+
+export interface WorkflowRunStep {
+  id: number
+  run_id: number
+  node_id: string | null
+  node_type: WorkflowStepNodeType
+  member_id: number | null
+  parent_step_id: number | null
+  delegated_by_member_id: number | null
+  depth: number
+  instruction: string | null
+  iteration: number
+  status: WorkflowStepStatus
+  model: string | null
+  claude_session_id: string | null
+  session_mode: WorkflowStepSessionMode | null
+  output: string | null
+  error: string | null
+  cost_usd: number
+  started_at: string
+  ended_at: string | null
+}
+
+export interface CreateWorkflowRunStepInput {
+  run_id: number
+  node_id?: string | null
+  node_type: WorkflowStepNodeType
+  member_id?: number | null
+  parent_step_id?: number | null
+  delegated_by_member_id?: number | null
+  depth?: number
+  instruction?: string | null
+  iteration?: number
+  model?: string | null
+  claude_session_id?: string | null
+  session_mode?: WorkflowStepSessionMode | null
+}
+
+export interface UpdateWorkflowRunStepInput {
+  status?: WorkflowStepStatus
+  claude_session_id?: string | null
+  output?: string | null
+  error?: string | null
+  cost_usd?: number
+}
+
+/** Evento `workflow:runEvent`: a run ou um passo dela mudou; `text` é o texto novo do passo. */
+export interface WorkflowRunEvent {
+  run_id: number
+  status: WorkflowRunStatus
+  step_id?: number
+  text?: string
+}
+
+export type WorkflowPermissionMode = 'restrito' | 'total'
+
+export interface WorkflowRunInput {
+  workflow_id: number
+  task_id?: number | null
+  input?: string | null
+}
+
+export interface WorkflowRunStepNode extends WorkflowRunStep {
+  children: WorkflowRunStepNode[]
+}
+
+export interface WorkflowRunDetail extends WorkflowRun {
+  steps: WorkflowRunStepNode[]
+  parent_run_id: number | null
+  sub_runs: WorkflowRunSummary[]
+}
+
+export type ClaudeItemSource = 'usuario' | 'projeto' | 'plugin'
+
+/** Agente ou skill já instalado no Claude Code; `name` é o que vai em `--agent` ou no prompt. */
+export interface ClaudeItem {
+  name: string
+  description: string
+  model: string | null
+  source: ClaudeItemSource
+  plugin: string | null
+  project: string | null
+  path: string
+}
+
+export interface ClaudeDiscovery {
+  agents: ClaudeItem[]
+  skills: ClaudeItem[]
+}
+
+export interface ClaudeStatus {
+  binary: string | null
+  version: string | null
+  logged_in: boolean
+  login_expires_at: string | null
+  mcp_running: boolean
+  mcp_address: string | null
+  error: string | null
+}
+
+export interface WorkflowUsage {
+  workflow_id: number
+  workflow_name: string
+  node_id: string
+}
+
+// ===================== TIMES =====================
+
+export interface Team {
+  id: number
+  name: string
+  color: string | null
+  working_dir: string | null
+  default_model: string | null
+  permission_mode: string | null
+  max_delegation_depth: number
+  max_delegations_per_run: number
+  run_budget_usd: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateTeamInput {
+  name: string
+  color?: string | null
+  working_dir?: string | null
+  default_model?: string | null
+  permission_mode?: string | null
+  max_delegation_depth?: number
+  max_delegations_per_run?: number
+  run_budget_usd?: number
+}
+
+export type UpdateTeamInput = Partial<CreateTeamInput>
+
+export interface TeamMember {
+  id: number
+  team_id: number
+  role: string
+  responsibility: string
+  agent_id: number | null
+  reports_to_member_id: number | null
+  can_delegate: boolean
+  pos_x: number
+  pos_y: number
+  workflow_ids: number[]
+  created_at: string
+  updated_at: string
+}
+
+export interface TeamSummary extends Team {
+  member_count: number
+  leader_role: string | null
+  leader_agent: string | null
+  other_leaders: string[]
+  task_count: number
+  entry: Pick<TeamEntryWorkflow, 'workflow_id' | 'workflow_name' | 'mode' | 'enabled'>[]
+  running_runs: number
+  paused_runs: number
+  running_task_id: number | null
+  cost_7d: number
+}
+
+export interface WorkflowEditorContext {
+  teams: Team[]
+  members: TeamMember[]
+}
+
+export interface CreateTeamMemberInput {
+  team_id: number
+  role: string
+  responsibility?: string
+  agent_id?: number | null
+  reports_to_member_id?: number | null
+  can_delegate?: boolean
+  pos_x?: number
+  pos_y?: number
+  workflow_ids?: number[]
+}
+
+export type UpdateTeamMemberInput = Partial<Omit<CreateTeamMemberInput, 'team_id'>>
+
+/** O organograma inteiro de um time. Id negativo é membro novo. */
+export type TeamOrgMemberInput = Omit<TeamMember, 'team_id' | 'created_at' | 'updated_at'>
+
+/** Pares [id enviado, id gravado] dos membros novos. */
+export type TeamOrgSaved = [number, number][]
+
+export interface TeamEntryWorkflow {
+  id: number
+  team_id: number
+  workflow_id: number
+  workflow_name: string
+  position: number
+  mode: TeamIntakeMode
+  enabled: boolean
+}
+
+export interface TeamEntryWorkflowInput {
+  workflow_id: number
+  mode?: TeamIntakeMode
+  enabled?: boolean
+}
+
+export interface TeamQueueRun extends WorkflowRunSummary {
+  task_name: string | null
+  /** Membro do passo mais fundo rodando agora (inclui o subordinado numa delegação). */
+  current_member_id: number | null
+  current_delegated_by_member_id: number | null
+  current_depth: number | null
+}
+
+export interface TeamQueueCount {
+  team_id: number
+  team_name: string
+  working_tasks: number
+  waiting_tasks: number
+}
+
+export interface TaskTeamState {
+  team_id: number
+  team_name: string
+  team_color: string | null
+  /** Runs do recebimento mais recente da tarefa, na ordem da fila. */
+  intake: TeamQueueRun[]
+}
+
+export interface TaskTeamBadge {
+  name: string
+  color: string | null
+  intake: (Pick<WorkflowRunSummary, 'status' | 'intake_position' | 'workflow_name'> & {
+    member_role?: string | null
+  })[]
+}
+
+export interface AgentMemberUsage {
+  member_id: number
+  role: string
+  team_id: number
+  team_name: string
+}
+
+export interface AgentUsage {
+  agent_id: number
+  workflows: { workflow_id: number; workflow_name: string }[]
+  members: AgentMemberUsage[]
 }

@@ -78,8 +78,41 @@ import type {
   TaskHistoryView,
   ProjectMilestone,
   CreateMilestoneInput,
-  UpdateMilestoneInput
+  UpdateMilestoneInput,
+  Agent,
+  AgentSkill,
+  AgentUsage,
+  CreateAgentInput,
+  UpdateAgentInput,
+  CreateAgentSkillInput,
+  UpdateAgentSkillInput,
+  Workflow,
+  CreateWorkflowInput,
+  UpdateWorkflowInput,
+  WorkflowRun,
+  WorkflowRunInput,
+  WorkflowRunSummary,
+  WorkflowRunFilters,
+  WorkflowRunDetail,
+  WorkflowRunEvent,
+  WorkflowEditorContext,
+  Team,
+  TeamMember,
+  TeamOrgMemberInput,
+  TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamEntryWorkflowInput,
+  TeamQueueCount,
+  TeamQueueRun,
+  TaskTeamState,
+  TeamSummary,
+  WorkflowUsage,
+  CreateTeamInput,
+  UpdateTeamInput,
+  ClaudeStatus,
+  ClaudeDiscovery
 } from '../shared/types'
+import type { ResumeAction } from '../main/workflowEngine'
 import type { ThemePreference } from '../shared/themePreference'
 import type { WorkflowPrefs, WorkflowPrefsPatch } from '../shared/workflowPrefs'
 import type { AppPrefsStatus } from '../shared/appPrefs'
@@ -144,6 +177,86 @@ const api = {
     return () => ipcRenderer.removeListener('notebooks:refresh', handler)
   },
 
+  // Workflows
+  listAgents: (): Promise<Agent[]> => ipcRenderer.invoke('agent:list'),
+  getAgent: (id: number): Promise<Agent> => ipcRenderer.invoke('agent:get', id),
+  createAgent: (input: CreateAgentInput): Promise<Agent> =>
+    ipcRenderer.invoke('agent:create', input),
+  updateAgent: (id: number, input: UpdateAgentInput): Promise<Agent> =>
+    ipcRenderer.invoke('agent:update', id, input),
+  listAgentUsage: (): Promise<AgentUsage[]> => ipcRenderer.invoke('agent:usage'),
+  deleteAgent: (id: number): Promise<void> => ipcRenderer.invoke('agent:delete', id),
+  listSkills: (): Promise<AgentSkill[]> => ipcRenderer.invoke('skill:list'),
+  getSkill: (id: number): Promise<AgentSkill> => ipcRenderer.invoke('skill:get', id),
+  createSkill: (input: CreateAgentSkillInput): Promise<AgentSkill> =>
+    ipcRenderer.invoke('skill:create', input),
+  updateSkill: (id: number, input: UpdateAgentSkillInput): Promise<AgentSkill> =>
+    ipcRenderer.invoke('skill:update', id, input),
+  deleteSkill: (id: number): Promise<void> => ipcRenderer.invoke('skill:delete', id),
+  listTeams: (): Promise<TeamSummary[]> => ipcRenderer.invoke('team:list'),
+  getTeam: (id: number): Promise<Team> => ipcRenderer.invoke('team:get', id),
+  createTeam: (input: CreateTeamInput): Promise<Team> => ipcRenderer.invoke('team:create', input),
+  updateTeam: (id: number, input: UpdateTeamInput): Promise<Team> =>
+    ipcRenderer.invoke('team:update', id, input),
+  deleteTeam: (id: number): Promise<void> => ipcRenderer.invoke('team:delete', id),
+  listMembers: (teamId: number): Promise<TeamMember[]> => ipcRenderer.invoke('member:list', teamId),
+  saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]): Promise<TeamOrgSaved> =>
+    ipcRenderer.invoke('member:saveOrg', teamId, members),
+  memberUsage: (id: number): Promise<WorkflowUsage[]> => ipcRenderer.invoke('member:usage', id),
+  listTeamEntry: (teamId: number): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('teamEntry:list', teamId),
+  setTeamEntry: (teamId: number, entries: TeamEntryWorkflowInput[]): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('teamEntry:set', teamId, entries),
+  teamIntakePreview: (teamId: number): Promise<TeamEntryWorkflow[]> =>
+    ipcRenderer.invoke('team:intakePreview', teamId),
+  teamQueue: (teamId: number): Promise<TeamQueueRun[]> => ipcRenderer.invoke('team:queue', teamId),
+  teamQueueCounts: (): Promise<TeamQueueCount[]> => ipcRenderer.invoke('team:queueCounts'),
+  cancelTeamQueue: (teamId: number, taskId?: number): Promise<number> =>
+    ipcRenderer.invoke('team:cancelQueue', teamId, taskId),
+  taskTeamState: (taskId: number): Promise<TaskTeamState | null> =>
+    ipcRenderer.invoke('team:taskState', taskId),
+  resendToTeam: (taskId: number): Promise<TaskTeamState> =>
+    ipcRenderer.invoke('team:resend', taskId),
+  listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
+  getWorkflow: (id: number): Promise<Workflow> => ipcRenderer.invoke('workflow:get', id),
+  getWorkflowEditorContext: (): Promise<WorkflowEditorContext> =>
+    ipcRenderer.invoke('workflow:editorContext'),
+  pickWorkflowDirectory: (current: string | null): Promise<string | null> =>
+    ipcRenderer.invoke('workflow:pickDirectory', current),
+  createWorkflow: (input: CreateWorkflowInput): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:create', input),
+  updateWorkflow: (id: number, input: UpdateWorkflowInput): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:update', id, input),
+  deleteWorkflow: (id: number): Promise<void> => ipcRenderer.invoke('workflow:delete', id),
+  duplicateWorkflow: (id: number): Promise<Workflow> =>
+    ipcRenderer.invoke('workflow:duplicate', id),
+  runWorkflow: (input: WorkflowRunInput): Promise<WorkflowRun> =>
+    ipcRenderer.invoke('workflow:run', input),
+  listWorkflowRuns: (filters?: WorkflowRunFilters): Promise<WorkflowRunSummary[]> =>
+    ipcRenderer.invoke('workflowRun:list', filters),
+  getWorkflowRun: (id: number): Promise<WorkflowRunDetail> =>
+    ipcRenderer.invoke('workflowRun:get', id),
+  getWorkflowRunLog: (runId: number, stepId: number): Promise<string | null> =>
+    ipcRenderer.invoke('workflowRun:log', runId, stepId),
+  cancelWorkflowRun: (id: number): Promise<void> => ipcRenderer.invoke('workflowRun:cancel', id),
+  resumeWorkflowRunLoop: (id: number, action: ResumeAction): Promise<void> =>
+    ipcRenderer.invoke('workflowRun:resumeLoop', id, action),
+  getClaudeStatus: (): Promise<ClaudeStatus> => ipcRenderer.invoke('claude:status'),
+  pickClaudeBinary: (): Promise<ClaudeStatus | null> => ipcRenderer.invoke('claude:pickBinary'),
+  discoverClaude: (): Promise<ClaudeDiscovery> => ipcRenderer.invoke('claude:discover'),
+  readClaudeItem: (path: string): Promise<string> => ipcRenderer.invoke('claude:readItem', path),
+  showClaudeItem: (path: string): Promise<void> => ipcRenderer.invoke('claude:showItem', path),
+  onWorkflowsRefresh: (callback: () => void): (() => void) => {
+    const handler = (): void => callback()
+    ipcRenderer.on('workflows:refresh', handler)
+    return () => ipcRenderer.removeListener('workflows:refresh', handler)
+  },
+  onWorkflowRunEvent: (callback: (event: WorkflowRunEvent) => void): (() => void) => {
+    const handler = (_: unknown, event: WorkflowRunEvent): void => callback(event)
+    ipcRenderer.on('workflow:runEvent', handler)
+    return () => ipcRenderer.removeListener('workflow:runEvent', handler)
+  },
+
   // Task CRUD
   createTask: (data: CreateTaskInput): Promise<Task> => ipcRenderer.invoke('task:create', data),
   listTasks: (filters?: TaskListFilters): Promise<Task[]> =>
@@ -183,6 +296,8 @@ const api = {
     ipcRenderer.invoke('task:countArchivedBefore', cutoff),
   deleteArchivedBefore: (cutoff: string): Promise<number> =>
     ipcRenderer.invoke('task:deleteArchivedBefore', cutoff),
+  countTaskActiveRuns: (target: number[] | string): Promise<number> =>
+    ipcRenderer.invoke('task:countActiveRuns', target),
   bulkUpdateStatus: (ids: number[], status: TaskStatus): Promise<void> =>
     ipcRenderer.invoke('task:bulkUpdateStatus', ids, status),
   bulkMoveToProject: (ids: number[], projectId: number | null): Promise<void> =>

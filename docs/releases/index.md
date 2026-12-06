@@ -7,6 +7,7 @@ instaladores (`.deb` e AppImage) e a lista de commits da versão.
 
 | Versão | Data | Resumo |
 | --- | --- | --- |
+| [v3.24.0](v3.24.0.md) | 06/12/2026 | Workflows e Times: grafos de passos do Claude Code, times com organograma, fila e delegação, agenda, MCP |
 | [v3.23.0](v3.23.0.md) | 03/12/2026 | importação do Jira por consulta JQL, para projetos sem board |
 | [v3.22.0](v3.22.0.md) | 03/12/2026 | timer só em executando, tela acompanha o MCP, subtarefa mostra a tarefa pai |
 | [v3.21.0](v3.21.0.md) | 26/11/2026 | ditado por voz com o Handy: instalar, atualizar com assinatura conferida, atalho próprio, texto no campo em foco |

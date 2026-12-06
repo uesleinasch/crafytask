@@ -39,6 +39,7 @@ import {
   shutdownHandy
 } from './handy'
 import { isAutostartEnabled, setAutostartEnabled } from './autostart'
+import { initWorkflowRunner, shutdownWorkflowRunner } from './workflowRunner'
 import { isSafeHttpUrl } from '@shared/externalUrl'
 import { isThemePreference } from '@shared/themePreference'
 import type { RendererErrorReport } from '@shared/rendererError'
@@ -256,6 +257,7 @@ import {
 import type { AppPrefsStatus } from '../shared/appPrefs'
 import { readMcpConfig, writeMcpConfig } from './mcp/store'
 import { isMcpRunning, startMcpServer, stopMcpServer } from './mcp/transport'
+import { mcpStartSettled } from './mcp/startGate'
 import { generateToken } from './mcp/config'
 import { registerWriteEffects } from './mcp/effects'
 import { createDrawingRenderBridge } from './drawingRenderBridge'
@@ -274,6 +276,15 @@ import {
   registerTerminalIpc
 } from './terminal'
 import { registerNotebookIpc } from './notebookIpc'
+import { registerWorkflowIpc } from './workflowIpc'
+import {
+  assignTaskToTeam,
+  cancelRunsOfTasks,
+  countRunsOfTasks,
+  getTeam as getWorkflowTeam,
+  startWorkflowScheduler,
+  stopWorkflowScheduler
+} from './workflowService'
 import { resolveUserDataOverride } from './devUserData'
 import type {
   CreateTaskInput,
@@ -441,10 +452,20 @@ async function afterJiraIssueChange(taskId: number): Promise<void> {
   await autoSyncTask(taskId)
 }
 
+function withSubtasks(taskIds: number[]): number[] {
+  return [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+}
+
+function releaseDeletedTasks(taskIds: number[]): void {
+  cancelRunsOfTasks(taskIds)
+  disposeTerminalsForTasks(taskIds)
+}
+
 async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
   if (taskIds.length === 0) return
 
-  const allIds = [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+  const allIds = withSubtasks(taskIds)
+  releaseDeletedTasks(allIds)
   const calendarIds = filterGcalSyncedIds(allIds)
   const config = getNotionConfig()
   if (config?.autoSync && config.databaseId) {
@@ -459,7 +480,6 @@ async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
     )
   }
 
-  disposeTerminalsForTasks(allIds)
   deleteTasks(taskIds)
   pushToGoogle(calendarIds)
 }
@@ -781,7 +801,7 @@ function sendHandyStatus(status: HandyStatus): void {
 // O Electron não segura a Notification: sem esta referência ela pode ser coletada antes do clique.
 const liveNotifications = new Set<Notification>()
 
-function showNotification(title: string, body: string, taskId?: number): void {
+function showNotification(title: string, body: string, route?: string): void {
   if (!Notification.isSupported()) {
     throw new Error('Este sistema não aceita notificações.')
   }
@@ -794,7 +814,7 @@ function showNotification(title: string, body: string, taskId?: number): void {
   notification.on('failed', release)
   notification.on('click', () => {
     release()
-    if (taskId !== undefined) navigateMainWindow(`/task/${taskId}`)
+    if (route) navigateMainWindow(route)
   })
   notification.show()
 }
@@ -983,6 +1003,7 @@ function removeTimeEntry(id: number): number {
 function setupIpcHandlers(): void {
   registerTerminalIpc(() => mainWindow)
   registerNotebookIpc(() => mainWindow)
+  registerWorkflowIpc()
   // Window controls
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:maximize', () => {
@@ -995,11 +1016,13 @@ function setupIpcHandlers(): void {
   ipcMain.handle('window:close', () => mainWindow?.close())
 
   // Task CRUD
-  ipcMain.handle('task:create', (_, data: CreateTaskInput) => {
+  ipcMain.handle('task:create', (_, { team_id, ...data }: CreateTaskInput) => {
+    if (team_id != null) getWorkflowTeam(team_id)
     const task = createTask(data)
+    if (team_id != null) assignTaskToTeam(task.id, team_id, 'app')
     autoSyncTask(task.id)
     mainWindow?.webContents.send('tasks:refresh')
-    return task
+    return getTask(task.id) ?? task
   })
   ipcMain.handle('task:list', (_, filters?: TaskListFilters) => listTasks(filters))
   ipcMain.handle('task:count', (_, filters?: TaskListFilters) => countTasks(filters))
@@ -1007,7 +1030,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:listActiveLight', () => listActiveTasksLight())
   ipcMain.handle('task:listRunning', () => listRunningTasks())
   ipcMain.handle('task:get', (_, id: number) => getTask(id))
-  ipcMain.handle('task:update', (_, id: number, { status, ...data }: UpdateTaskInput) => {
+  ipcMain.handle('task:update', (_, id: number, { status, team_id, ...data }: UpdateTaskInput) => {
+    if (team_id !== undefined) assignTaskToTeam(id, team_id, 'app')
     if (status !== undefined) applyStatusChange(id, status)
     updateTask(id, data)
     autoSyncTask(id)
@@ -1071,7 +1095,7 @@ function setupIpcHandlers(): void {
         console.error('Erro ao deletar do Notion:', error)
       })
     }
-    disposeTerminalsForTasks([id, ...getChildTaskIds(id)])
+    releaseDeletedTasks(withSubtasks([id]))
     deleteTask(id)
     pushToGoogle(calendarIds)
   })
@@ -1081,6 +1105,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:countArchivedBefore', (_, cutoff: string) =>
     isIsoDate(cutoff) ? countTasks({ archived: true, archivedBefore: cutoff }) : 0
   )
+  ipcMain.handle('task:countActiveRuns', (_, target: number[] | string) => {
+    if (typeof target !== 'string') return countRunsOfTasks(withSubtasks(normalizeTaskIds(target)))
+    if (!isIsoDate(target)) return 0
+    return countRunsOfTasks(withSubtasks(listTaskIds({ archived: true, archivedBefore: target })))
+  })
   ipcMain.handle('task:deleteArchivedBefore', async (_, cutoff: string) => {
     if (!isIsoDate(cutoff)) throw new Error('Data de corte inválida.')
     const taskIds = listTaskIds({ archived: true, archivedBefore: cutoff })
@@ -1616,6 +1645,8 @@ function setupIpcHandlers(): void {
     destroyTray()
     if (notificationInterval) clearInterval(notificationInterval)
     stopAutoBackupScheduler()
+    stopWorkflowScheduler()
+    shutdownWorkflowRunner()
     await stopMcpServer()
     closeDatabase()
     try {
@@ -1746,7 +1777,7 @@ app.whenReady().then(() => {
     },
     syncTagChange: (ids) => syncTasksAfterTagChange(ids),
     syncCalendar: (ids) => pushToGoogle(ids),
-    disposeTerminals: (ids) => disposeTerminalsForTasks(ids),
+    releaseTasks: (ids) => releaseDeletedTasks(ids),
     disposeProjectTerminals: (ids) => disposeTerminalsForProjects(ids),
     showNotification,
     navigate: navigateMainWindow,
@@ -1756,14 +1787,15 @@ app.whenReady().then(() => {
   })
 
   // Nenhuma falha do MCP pode impedir createWindow(): esta promise não tem .catch.
+  let mcpSettled = Promise.resolve()
   try {
     ensureBridgeScript()
     const mcpConfig = readMcpConfig()
-    if (mcpConfig.enabled) {
-      startMcpServer(mcpConfig).catch((error) => {
-        console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
-      })
-    }
+    mcpSettled = mcpStartSettled(
+      mcpConfig.enabled,
+      () => startMcpServer(mcpConfig),
+      (error) => console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
+    )
   } catch (error) {
     console.error('[mcp] falha ao inicializar na abertura do app:', error)
   }
@@ -1772,6 +1804,10 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   startNotificationScheduler()
   startAutoBackupScheduler()
+  initWorkflowRunner(mcpSettled)
+  startWorkflowScheduler((title, body) => {
+    if (Notification.isSupported()) showNotification(title, body)
+  })
   startJiraScheduler(() => {
     runJiraImport().catch(() => undefined)
   })
@@ -1831,6 +1867,8 @@ app.on('before-quit', () => {
   destroyTray()
   killAllTerminals()
   shutdownHandy()
+  stopWorkflowScheduler()
+  shutdownWorkflowRunner()
   if (notificationInterval) clearInterval(notificationInterval)
   stopAutoBackupScheduler()
   void stopMcpServer()

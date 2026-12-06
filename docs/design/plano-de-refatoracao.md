@@ -49,6 +49,7 @@ ids que elas fecham. Itens marcados como manuais só fecham quando o usuário co
 | `components/health/`                                                     | `HealthCard`, compartilhado entre Dashboard e Revisão semanal                                                                                          |
 | `components/projects/`, `horizons/`, `labels/`, `settings/`, `calendar/` | Partes das telas de mesmo nome                                                                                                                         |
 | `components/editor/`, `terminal/`, `notebooks/`, `jira/`                 | Continuam onde estão, ganham boundary e tokens                                                                                                         |
+| `components/workflow/`, `components/teams/`                              | Fase W: canvas (`WfCanvas`), nós, paleta, painéis, selo do time; páginas `WorkflowsPage`, `WorkflowEditorPage`, `WorkflowRunPage`, `AgentPage`, `SkillPage`, `TeamsPage`, `TeamPage` |
 
 Não existe `components/task/` (singular): tudo de tarefa fica em `components/tasks/`.
 
@@ -197,6 +198,51 @@ Sem mudança visível nas telas atuais, exceto a fonte.
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | F9-a Remover o legado | Sai shadcn, Radix, `class-variance-authority`, `sonner`, `components/ui/`, `Timer.tsx` e `Versions.tsx`; nenhuma classe de cor do Tailwind e nenhum hex solto em componente. | F9.1–F9.6 |
 | F9-b Documentação     | `docs/ui/` reescrito para a interface nova, `docs/ui/14-design-tokens.md` passa a apontar para `theme/`, guias do site sem texto do legado (não têm capturas), notas na próxima release.                 | F9.7      |
+
+## W — Workflows e Times
+
+Telas novas do épico de orquestração de agentes (CrafyTask #1061), sobre o backend das subtarefas
+W01–W09 (IPC `agent:*`, `skill:*`, `workflow:*`, `workflowRun:*`, `claude:*`; eventos
+`workflows:refresh` e `workflow:runEvent`). O resto do backend vem com as telas: IPC `team:*` na
+W17, `member:*` na W18, recebimento e fila do time na W19 (#1080, sem tela), agendador na W23. O
+canvas usa `@xyflow/react` (W13) e o Organizar usa `@dagrejs/dagre` (W14), como decidido nas notas
+dessas subtarefas; os itens W.10 e W.16 conferem as duas dependências. Guia §8 "Workflows e Times"; protótipo `#workflows`,
+`#workflow`, `#execucao`, `#agente`, `#skill`, `#times`, `#time` e `#wf-icones`. Validação visual
+em lote depois da W16, da W20 e da W22.
+
+| Subtarefa                                            | Entrega                                                                                           | Fecha     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------- |
+| W11 Central /workflows (#1072)                       | Grupo Automação, rota, abas, Cards/Tabela, modal Rodar, estado do Claude Code                       | W.1–W.5   |
+| W12 Agentes e Skills (#1073)                         | Abas Agentes e Skills, telas do agente e da skill, exclusão recusada em uso                         | W.6–W.9   |
+| W13 Editor: canvas e nós (#1074)                     | `WfCanvas`, cartão de nó, paleta, propriedades, opções, Problemas, salvar, janela estreita          | W.10–W.14 |
+| W14 Editor: desfazer, copiar, organizar (#1075)      | Pilha de desfazer, copiar/colar/duplicar, menu do botão direito, Organizar, travar                  | W.15–W.16 |
+| W15 Execução ao vivo (#1076)                         | Tela da execução, estados, pausa no laço, delegação                                                 | W.17–W.20 |
+| W16 Aba Execuções e StatusBar (#1077)                | Tabela de execuções com filtros, StatusBar, paleta, contador na sidebar; conferir Workflows         | W.21–W.23 |
+| W17 Times e configuração (#1078)                     | Item Times, lista, tela do time com abas, aba Configuração                                          | W.24–W.27 |
+| W18 Organograma (#1079)                              | Canvas em árvore, cartão e painel do membro, Desfazer e Refazer                                     | W.28–W.29 |
+| W20 Abas Entrada, Fila e Tarefas (#1081)             | As três abas; conferir Times                                                                       | W.30–W.33 |
+| W21 Tarefa: selo, Rodar workflow, Nova tarefa (#1082) | Selo no cabeçalho, botão Rodar workflow, blocos Time e Workflow, propriedade Time na Nova tarefa   | W.34–W.37, W.49 |
+| W22 Lista: selo, filtro, lote (#1083)                | Selo na lista, filtro Time, Enviar ao time…; conferir tarefa e lista                               | W.38–W.40 |
+| W23 Agendamento (#1084)                              | Gatilho nas opções (Pela task, Agenda), Mudar gatilho no Início, Pausar e Retomar agenda na central | W.41      |
+| W24 MCP de escrita (#1085)                           | Sem tela: tools de catálogo, times, agentes e escrita de workflows (`docs/mcp-server.md`)          | —         |
+| W25 Documentação e checklist (#1086)                 | Docs do recurso; protótipo do repo e artefato do mockup (link em `checklist.json`) com o menu da ligação, "N nós selecionados" com Duplicar e o nome no title da paleta | W.51 (guarda) |
+| W26 Pasta, teto e modelo da Condição (#1087)         | Escolher pasta e Teto de gasto por passo nas opções, Modelo na Condição por IA                     | W.42–W.44 |
+| W27 Binário do Claude Code (#1088)                   | Detecção automática do binário, alerta "Claude Code não encontrado" com Como instalar, Procurar o binário… e Procurar de novo; `cd <pasta> &&` no Copiar comando do passo (ajusta o W.5 da W11) | —         |
+| W28 Desligar membro (#1089)                          | Desligar a ligação "reporta a" e o membro do chefe; sem chefe = líder do próprio ramo              | W.45      |
+| W29 Funções do mockup que ficaram fora (#1090)       | Times: líderes "+N", delegado pelo, cadeia interrompida, clique direito; Workflows: arquivo do Claude Code, MCP, Copiar comando, pasta herdada | W.46–W.47 |
+| W30 Agentes e skills da pasta do projeto (#1091) | Itens de `<pasta>/.claude` dos projetos ativos nas abas Agentes e Skills, origem "Projeto <nome>", só leitura | W.48 |
+| W31 Pasta real da execução (#1092) | Sem mudança visual: coluna `workflow_runs.working_dir` gravada pelo runner; `runResumeDir` no Copiar comando, Abrir no terminal e detalhe do passo | —     |
+| W32 Ajustes do lote W22 (#1093) | Props depreciadas do antd 6 trocadas no renderer; nome do time e do workflow na largura do texto (`.ct-autow`); conferir o lote W22 | W.40 |
+| W33 Agente do Claude Code no membro (#1094) | Seletor do membro e do nó Agente e as duas paletas com os agentes descobertos no Claude Code; escolher cria o registro (`source = 'claude'`); agente de projeto com aviso, e o runner recusa o passo fora da pasta (ADR 0003) | W.50 |
+| C12 Padrão visual das paletas (#1107) | Busca das paletas do editor e do organograma no tamanho padrão dos inputs (ícone 16, largura toda), corpo com 8px nas laterais, Novo membro fora dos grupos e a ajuda com `padding: 0 4px`; o Select de time da tarefa busca pelo nome | W.52 |
+| C14 Itens menores do plano (#1109) | Problemas do organograma avisa quando os níveis passam do limite de delegação do time; o Select de time da Nova tarefa busca pelo nome também no protótipo | W.53, W.54 |
+| C20 Skills extras no nó Membro (#1116) | O painel do nó Membro ganha o campo Skills do nó Agente (as do agente do cargo só leitura, as extras do passo tracejadas e removíveis, só as que o time enxerga) e a skill solta da paleta vale também sobre o nó Membro; o plano e o MCP já têm `skill_ids` (C13) | W.55 |
+| C17 Funções do código no protótipo (#1113) | Protótipo e artefato passam a mostrar o que o código já faz: modelo e permissão efetivos no Rodar (campo vazio herda do time), o aviso das execuções canceladas nas confirmações de exclusão de tarefa (detalhe, lista, Arquivo, Limpar o arquivo, revisão semanal), Ctrl+C/Ctrl+V da seleção inteira com cópia que desvia de nó ocupado e arrasto da seleção, o aviso de mudança externa e o "não existe mais" (workflow, execução, time) e o `LoadErrorAlert` nos blocos que carregam; o guia deixa de citar `List` na paleta de comandos | W.56–W.60 (guardas) |
+| C22 Minimapa por tipo e religar ligação (#1118) | Mockup primeiro: o minimapa do editor pinta cada nó com a cor do tipo (paleta categórica, contorno `borderStrong`, Popover "Tipos de nó"); a ponta de chegada da ligação ganha alça para religar, com alvos válidos realçados, recusa com o motivo de `canConnect`, soltar no vazio sem mudança e o campo Destino no painel, que trava junto com o canvas; o Rodar ganha no protótipo o erro "Não foi possível carregar o time deste workflow" | W.61, W.62, W.63 e W.64 (guardas) |
+| C23 Minimapa da execução pinta os passos já rodados (#1119) | O minimapa da execução pinta o nó selecionado na cor primária e os passos que já rodaram em `textSecondary` (`miniRunColor`, com o estado por nó vindo do `WorkflowRunPage`); cada nó leva a dica "Tipo · título · estado" (`MiniNode`); o organograma segue como era | W.65 |
+
+O protótipo diz `/teams` e as notas da W17 dizem `/times`; vale o protótipo (o guia fixa
+`/teams`), e o item W.24 aceita as duas.
 
 ## Riscos
 

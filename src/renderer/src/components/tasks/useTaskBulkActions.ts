@@ -3,7 +3,7 @@ import { App } from 'antd'
 import { CATEGORY_LABELS, STATUS_LABELS, type TaskCategory, type TaskStatus } from '@shared/types'
 import { localDateString } from '@shared/dueState'
 import { TaskMenuChangedContext } from '@renderer/components/taskMenuContext'
-import { plural, todayToggle } from './bulkActionText'
+import { plural, runsCancelNotice, todayToggle } from './bulkActionText'
 
 export interface TaskBulkActions {
   setStatus: (ids: number[], status: TaskStatus) => Promise<void>
@@ -65,19 +65,23 @@ export function useTaskBulkActions(onDone?: () => void): TaskBulkActions {
         plural(ids.length, 'tarefa arquivada', 'tarefas arquivadas')
       ),
     confirmDelete: (ids) => {
-      modal.confirm({
-        title: `Excluir ${plural(ids.length, 'tarefa', 'tarefas')}?`,
-        content:
-          'Apaga também sessões, notas e desenho. No Notion e no Google também, se a sincronização estiver ligada. A issue no Jira continua.',
-        okText: 'Excluir',
-        okButtonProps: { danger: true },
-        cancelText: 'Cancelar',
-        onOk: () =>
-          run(
-            () => window.api.bulkDeleteTasks(ids),
-            plural(ids.length, 'tarefa excluída', 'tarefas excluídas')
-          )
-      })
+      void window.api
+        .countTaskActiveRuns(ids)
+        .catch(() => 0)
+        .then((runs) => {
+          modal.confirm({
+            title: `Excluir ${plural(ids.length, 'tarefa', 'tarefas')}?`,
+            content: `Apaga também sessões, notas e desenho. No Notion e no Google também, se a sincronização estiver ligada. A issue no Jira continua.${runsCancelNotice(runs)}`,
+            okText: 'Excluir',
+            okButtonProps: { danger: true },
+            cancelText: 'Cancelar',
+            onOk: () =>
+              run(
+                () => window.api.bulkDeleteTasks(ids),
+                plural(ids.length, 'tarefa excluída', 'tarefas excluídas')
+              )
+          })
+        })
     }
   }
 }

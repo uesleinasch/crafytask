@@ -1,0 +1,658 @@
+import { execFile } from 'node:child_process'
+import { accessSync, constants, readFileSync, rmSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { BrowserWindow } from 'electron'
+import type {
+  Agent,
+  AgentUsage,
+  AgentSkill,
+  ClaudeDiscovery,
+  ClaudeStatus,
+  Team,
+  TeamMember,
+  TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamQueueCount,
+  TeamQueueRun,
+  TeamSummary,
+  TaskHistoryOrigin,
+  TaskTeamState,
+  Workflow,
+  WorkflowEditorContext,
+  WorkflowRun,
+  WorkflowRunDetail,
+  WorkflowRunOrigin,
+  WorkflowRunSummary,
+  WorkflowUsage
+} from '@shared/types'
+import { newMemberPosition, teamLeader } from '@shared/teamTree'
+import { effectiveRunSettings } from '@shared/workflowGraph'
+import { discoverInstalledClaude, isDiscoveredFile } from './claudeDiscovery'
+import { addTaskHistory, getTask, workflowDb } from './database'
+import { isMcpRunning, mcpAddress } from './mcp/transport'
+import {
+  cancelRun,
+  enqueueRun,
+  queueCancelled,
+  queueChanged,
+  resolveClaudeBinary,
+  resumeLoop,
+  runsDir,
+  stopRuns,
+  workflowGraphError
+} from './workflowRunner'
+import { scheduleRestarts, scheduleTick } from './workflowSchedule'
+import { readStepLogTail } from './stepLog'
+import {
+  fullAccessDirChanges,
+  isClaudeVersionOutput,
+  pausedInLane,
+  readRunDirs,
+  rolledBack,
+  runWorkingDir
+} from './workflowRunPlan'
+import { writeClaudeBinaryPref } from './workflowPrefsStore'
+import * as wq from './workflowQueries'
+import * as tq from './teamQueries'
+import * as it from './teamIntake'
+import {
+  CREATE_AGENT,
+  CREATE_MEMBER,
+  CREATE_SKILL,
+  CREATE_TEAM,
+  CREATE_WORKFLOW,
+  ID,
+  parseInput,
+  RESUME_ACTION,
+  RUN_FILTERS,
+  RUN_INPUT,
+  TEAM_ENTRY,
+  TEAM_ORG,
+  UPDATE_AGENT,
+  UPDATE_MEMBER,
+  UPDATE_SKILL,
+  UPDATE_TEAM,
+  UPDATE_WORKFLOW
+} from './workflowSchemas'
+
+const CLI_TIMEOUT_MS = 15_000
+const run = promisify(execFile)
+
+function send(channel: string): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send(channel)
+  }
+}
+
+export const refreshWorkflows = (): void => send('workflows:refresh')
+
+function required<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`${what} não encontrado.`)
+  return value
+}
+
+export const runRoute = it.runRoute
+
+// ===================== AGENTES E SKILLS =====================
+
+export const listAgents = (): Agent[] => wq.listAgents(workflowDb())
+
+export const getAgent = (id: unknown): Agent =>
+  required(wq.getAgent(workflowDb(), parseInput(ID, id)), 'Agente')
+
+export function createAgent(input: unknown): Agent {
+  const agent = wq.createAgent(workflowDb(), parseInput(CREATE_AGENT, input))
+  refreshWorkflows()
+  return agent
+}
+
+export function updateAgent(id: unknown, input: unknown): Agent {
+  const agent = getAgent(id)
+  wq.updateAgent(workflowDb(), agent.id, parseInput(UPDATE_AGENT, input))
+  refreshWorkflows()
+  return getAgent(agent.id)
+}
+
+export const listAgentUsage = (): AgentUsage[] => wq.listAgentUsage(workflowDb())
+
+export function deleteAgent(id: unknown): void {
+  wq.deleteAgent(workflowDb(), getAgent(id).id)
+  refreshWorkflows()
+}
+
+export const listSkills = (): AgentSkill[] => wq.listSkills(workflowDb())
+
+export const getSkill = (id: unknown): AgentSkill =>
+  required(wq.getSkill(workflowDb(), parseInput(ID, id)), 'Skill')
+
+export function createSkill(input: unknown): AgentSkill {
+  const skill = wq.createSkill(workflowDb(), parseInput(CREATE_SKILL, input))
+  refreshWorkflows()
+  return skill
+}
+
+export function updateSkill(id: unknown, input: unknown): AgentSkill {
+  const skill = getSkill(id)
+  wq.updateSkill(workflowDb(), skill.id, parseInput(UPDATE_SKILL, input))
+  refreshWorkflows()
+  return getSkill(skill.id)
+}
+
+export function deleteSkill(id: unknown): void {
+  wq.deleteSkill(workflowDb(), getSkill(id).id)
+  refreshWorkflows()
+}
+
+// ===================== WORKFLOWS =====================
+
+export const listWorkflows = (): Workflow[] => wq.listWorkflows(workflowDb())
+
+export const getWorkflow = (id: unknown): Workflow =>
+  required(wq.getWorkflow(workflowDb(), parseInput(ID, id)), 'Workflow')
+
+export const workflowRunDir = (
+  workflow: Pick<Workflow, 'working_dir' | 'project_id' | 'team_id'>,
+  taskId: number | null = null
+): string => runWorkingDir(readRunDirs(workflowDb(), workflow, taskId), homedir())
+
+interface DirTarget {
+  workflow: Workflow
+  teamId: number | null
+  taskId: number | null
+}
+
+const targetDir = (t: DirTarget): string =>
+  workflowRunDir({ ...t.workflow, team_id: t.teamId }, t.taskId)
+
+const targetFullAccess = (t: DirTarget): boolean =>
+  effectiveRunSettings(t.workflow, t.teamId == null ? null : tq.getTeam(workflowDb(), t.teamId))
+    .fullAccess
+
+/** Pastas de workflow com permissão total que mudariam se `write` mudar a pasta do projeto. */
+export function projectDirChanges(projectId: number, write: () => void): string[] {
+  const db = workflowDb()
+  const queued = db
+    .prepare(
+      `SELECT r.workflow_id, r.team_id, r.task_id FROM workflow_runs r
+       JOIN tasks t ON t.id = r.task_id WHERE r.status = 'fila' AND t.project_id = ?`
+    )
+    .all(projectId) as { workflow_id: number; team_id: number | null; task_id: number }[]
+  const targets: DirTarget[] = [
+    ...wq
+      .listWorkflows(db)
+      .filter((w) => w.project_id === projectId)
+      .map((workflow) => ({ workflow, teamId: workflow.team_id, taskId: null })),
+    ...queued.map((r) => ({
+      workflow: getWorkflow(r.workflow_id),
+      teamId: r.team_id,
+      taskId: r.task_id
+    }))
+  ].filter(targetFullAccess)
+  if (targets.length === 0) return []
+  const before = targets.map(targetDir)
+  const after = rolledBack(db, () => {
+    write()
+    return targets.map(targetDir)
+  })
+  return fullAccessDirChanges(
+    targets.map((t, i) => ({
+      workflow: t.workflow.name,
+      fullAccess: true,
+      confirmed: before[i],
+      dir: after[i]
+    }))
+  )
+}
+
+/**
+ * Pastas de workflow de entrada com permissão total diferentes da pasta do próprio workflow, se
+ * a tarefa que `prepare` devolve (gravada e desfeita) for entregue ao time.
+ */
+export function teamIntakeDirChanges(teamId: number, prepare: () => number): string[] {
+  return rolledBack(workflowDb(), () => {
+    const task = getTask(prepare())
+    if (!task || task.team_id === teamId || it.teamAssignmentRefusal(task, teamId)) return []
+    return fullAccessDirChanges(
+      intakePreview(teamId).map((e) => {
+        const target = { workflow: getWorkflow(e.workflow_id), teamId, taskId: task.id }
+        return {
+          workflow: target.workflow.name,
+          fullAccess: targetFullAccess(target),
+          confirmed: targetDir({ ...target, taskId: null }),
+          dir: targetDir(target)
+        }
+      })
+    )
+  })
+}
+
+// ===================== TIMES =====================
+
+export const listTeams = (): TeamSummary[] => tq.listTeamSummaries(workflowDb())
+
+export const getTeam = (id: unknown): Team =>
+  required(tq.getTeam(workflowDb(), parseInput(ID, id)), 'Time')
+
+export function createTeam(input: unknown): Team {
+  const team = tq.createTeam(workflowDb(), parseInput(CREATE_TEAM, input))
+  refreshWorkflows()
+  return team
+}
+
+export function updateTeam(id: unknown, input: unknown): Team {
+  const team = getTeam(id)
+  tq.updateTeam(workflowDb(), team.id, parseInput(UPDATE_TEAM, input))
+  refreshWorkflows()
+  return getTeam(team.id)
+}
+
+export function deleteTeam(id: unknown): void {
+  tq.deleteTeam(workflowDb(), getTeam(id).id)
+  refreshWorkflows()
+}
+
+export const listMembers = (teamId: unknown): TeamMember[] =>
+  tq.listMembers(workflowDb(), getTeam(teamId).id)
+
+export function saveTeamOrg(teamId: unknown, input: unknown): TeamOrgSaved {
+  const saved = tq.saveOrg(workflowDb(), getTeam(teamId).id, parseInput(TEAM_ORG, input))
+  refreshWorkflows()
+  return saved
+}
+
+function assertMemberRefs(data: { agent_id?: number | null; workflow_ids?: number[] }): void {
+  if (data.agent_id != null) getAgent(data.agent_id)
+  for (const workflowId of data.workflow_ids ?? []) getWorkflow(workflowId)
+}
+
+export function createMember(input: unknown): TeamMember {
+  const data = parseInput(CREATE_MEMBER, input)
+  assertMemberRefs(data)
+  const members = listMembers(data.team_id)
+  const bossId =
+    data.reports_to_member_id === undefined
+      ? (teamLeader(members, data.team_id)?.id ?? null)
+      : data.reports_to_member_id
+  const position =
+    data.pos_x === undefined || data.pos_y === undefined ? newMemberPosition(members, bossId) : {}
+  const member = tq.createMember(workflowDb(), { ...data, ...position })
+  refreshWorkflows()
+  return member
+}
+
+export const getMember = (id: unknown): TeamMember =>
+  required(tq.getMember(workflowDb(), parseInput(ID, id)), 'Membro')
+
+export function updateMember(id: unknown, input: unknown): TeamMember {
+  const member = getMember(id)
+  const data = parseInput(UPDATE_MEMBER, input)
+  assertMemberRefs(data)
+  tq.updateMember(workflowDb(), member.id, data)
+  refreshWorkflows()
+  return getMember(member.id)
+}
+
+export function deleteMember(id: unknown): void {
+  tq.deleteMember(workflowDb(), getMember(id).id)
+  refreshWorkflows()
+}
+
+export function makeTeamLeader(id: unknown): TeamMember {
+  const member = getMember(id)
+  tq.setTeamLeader(workflowDb(), member.id)
+  refreshWorkflows()
+  return getMember(member.id)
+}
+
+export const memberUsage = (id: unknown): WorkflowUsage[] =>
+  tq.memberUsage(workflowDb(), parseInput(ID, id))
+
+export function workflowEditorContext(): WorkflowEditorContext {
+  const db = workflowDb()
+  const teams = tq.listTeams(db)
+  return { teams, members: teams.flatMap((t) => tq.listMembers(db, t.id)) }
+}
+
+export function createWorkflow(input: unknown): Workflow {
+  const data = parseInput(CREATE_WORKFLOW, input)
+  const workflow = wq.createWorkflow(workflowDb(), data)
+  if (scheduleRestarts({ schedule: null, schedule_enabled: false }, data))
+    wq.updateWorkflow(workflowDb(), workflow.id, { last_scheduled_at: new Date().toISOString() })
+  refreshWorkflows()
+  return getWorkflow(workflow.id)
+}
+
+export function updateWorkflow(id: unknown, input: unknown): Workflow {
+  const workflow = getWorkflow(id)
+  const patch = parseInput(UPDATE_WORKFLOW, input)
+  wq.updateWorkflow(
+    workflowDb(),
+    workflow.id,
+    scheduleRestarts(workflow, patch)
+      ? { ...patch, last_scheduled_at: new Date().toISOString() }
+      : patch
+  )
+  refreshWorkflows()
+  return getWorkflow(workflow.id)
+}
+
+export function deleteWorkflow(id: unknown): void {
+  const runIds = wq.deleteWorkflow(workflowDb(), getWorkflow(id).id)
+  for (const runId of runIds)
+    rmSync(join(runsDir(), String(runId)), { recursive: true, force: true })
+  refreshWorkflows()
+}
+
+/** A cópia nasce com a agenda desligada, para não disparar duas vezes. */
+export function duplicateWorkflow(id: unknown): Workflow {
+  const source = getWorkflow(id)
+  const copy = wq.createWorkflow(workflowDb(), {
+    name: `${source.name} (cópia)`,
+    team_id: source.team_id,
+    project_id: source.project_id,
+    description: source.description,
+    graph: source.graph,
+    default_model: source.default_model,
+    session_mode: source.session_mode,
+    working_dir: source.working_dir,
+    permission_mode: source.permission_mode,
+    step_timeout_seconds: source.step_timeout_seconds,
+    step_budget_usd: source.step_budget_usd,
+    schedule: source.schedule,
+    schedule_enabled: false,
+    by_task: source.by_task
+  })
+  refreshWorkflows()
+  return copy
+}
+
+// ===================== RUNS =====================
+
+/** Põe a run na fila. Com task, grava no histórico dela o link da execução. */
+export function runWorkflow(
+  input: unknown,
+  origin: WorkflowRunOrigin,
+  historyOrigin: TaskHistoryOrigin
+): WorkflowRun {
+  const { workflow_id, task_id, input: text } = parseInput(RUN_INPUT, input)
+  const workflow = getWorkflow(workflow_id)
+  if (task_id != null && !getTask(task_id)) throw new Error(`Task ${task_id} não existe.`)
+  const created = enqueueRun({ workflow_id, origin, task_id, input: text })
+  if (task_id != null) {
+    addTaskHistory(
+      {
+        task_id,
+        kind: 'operation',
+        summary: `Workflow "${workflow.name}" disparado: execução #${created.id} (${runRoute(created.id)}).`
+      },
+      historyOrigin
+    )
+    send('tasks:refresh')
+  }
+  return created
+}
+
+// ===================== AGENDA =====================
+
+const SCHEDULE_CHECK_MS = 60_000
+let scheduleTimer: NodeJS.Timeout | null = null
+
+const pauseNotified = new Set<string>()
+
+function checkSchedules(notify: (title: string, body: string) => void): void {
+  const db = workflowDb()
+  const now = new Date()
+  const workflows = wq.listWorkflows(db)
+  const active = wq.listRuns(db, { status: wq.ACTIVE_RUN_STATUSES })
+  const busy = new Set(active.map((r) => r.workflow_id))
+  const tick = scheduleTick(workflows, now, busy)
+  for (const id of tick.stamp) wq.updateWorkflow(db, id, { last_scheduled_at: now.toISOString() })
+  for (const id of tick.skipped) {
+    const workflow = workflows.find((w) => w.id === id) as Workflow
+    const paused = pausedInLane({ workflow_id: id, team_id: workflow.team_id }, active)
+    if (!paused || pauseNotified.has(`${id}:${paused.id}`)) continue
+    pauseNotified.add(`${id}:${paused.id}`)
+    notify(
+      `Workflow "${workflow.name}" não rodou na agenda`,
+      `Vez pulada: a execução #${paused.id} está pausada esperando você. As próximas vezes também são puladas até ela seguir.`
+    )
+  }
+  for (const id of tick.run) {
+    const workflow = workflows.find((w) => w.id === id) as Workflow
+    const error = workflowGraphError(workflow.graph, workflow.team_id)
+    if (error) {
+      notify(`Workflow "${workflow.name}" não rodou na agenda`, `Vez pulada: ${error}`)
+      continue
+    }
+    enqueueRun({ workflow_id: id, origin: 'agenda' })
+  }
+  if (tick.stamp.length) refreshWorkflows()
+}
+
+/** Só roda com o app aberto; a regra de quando vencer está em workflowSchedule.ts. */
+export function startWorkflowScheduler(notify: (title: string, body: string) => void): void {
+  const check = (): void => {
+    try {
+      checkSchedules(notify)
+    } catch (err) {
+      console.error('[workflows] falha na agenda:', err)
+    }
+  }
+  check()
+  scheduleTimer = setInterval(check, SCHEDULE_CHECK_MS)
+}
+
+export function stopWorkflowScheduler(): void {
+  if (scheduleTimer) clearInterval(scheduleTimer)
+  scheduleTimer = null
+}
+
+export const listRuns = (filters: unknown = {}): WorkflowRunSummary[] =>
+  wq.listRuns(workflowDb(), parseInput(RUN_FILTERS, filters))
+
+export function getRunDetail(id: unknown): WorkflowRunDetail {
+  const db = workflowDb()
+  const found = required(wq.getRun(db, parseInput(ID, id)), 'Execução')
+  return {
+    ...found,
+    steps: wq.runStepTree(wq.listRunSteps(db, found.id)),
+    parent_run_id:
+      found.parent_step_id !== null
+        ? (wq.getRunStep(db, found.parent_step_id)?.run_id ?? null)
+        : null,
+    sub_runs: wq.listRuns(db, { parent_run_id: found.id })
+  }
+}
+
+/** O stream-json do passo, como o Claude Code escreveu; null se o log não existe (ou foi podado). */
+export function readStepLog(runId: unknown, stepId: unknown): Promise<string | null> {
+  const step = wq.getRunStep(workflowDb(), parseInput(ID, stepId))
+  if (!step || step.run_id !== parseInput(ID, runId)) throw new Error('Passo não encontrado.')
+  return readStepLogTail(join(runsDir(), String(step.run_id), `${step.id}.jsonl`))
+}
+
+export function cancelWorkflowRun(id: unknown): void {
+  cancelRun(parseInput(ID, id))
+}
+
+export function resumeWorkflowRun(id: unknown, action: unknown): void {
+  resumeLoop(parseInput(ID, id), parseInput(RESUME_ACTION, action))
+}
+
+// ===================== RECEBIMENTO DO TIME =====================
+
+export const listEntryWorkflows = (teamId: unknown): TeamEntryWorkflow[] =>
+  tq.listEntryWorkflows(workflowDb(), getTeam(teamId).id)
+
+export function setEntryWorkflows(teamId: unknown, entries: unknown): TeamEntryWorkflow[] {
+  const team = getTeam(teamId)
+  const parsed = parseInput(TEAM_ENTRY, entries)
+  for (const e of parsed) getWorkflow(e.workflow_id)
+  tq.setEntryWorkflows(workflowDb(), team.id, parsed)
+  refreshWorkflows()
+  return tq.listEntryWorkflows(workflowDb(), team.id)
+}
+
+export const intakePreview = (teamId: unknown): TeamEntryWorkflow[] =>
+  listEntryWorkflows(teamId).filter((e) => e.enabled)
+
+export const teamQueue = (teamId: unknown): TeamQueueRun[] =>
+  it.teamQueue(workflowDb(), getTeam(teamId).id)
+
+export const teamQueueCounts = (): TeamQueueCount[] => it.teamQueueCounts(workflowDb())
+
+export const taskTeamState = (taskId: unknown): TaskTeamState | null =>
+  it.taskTeamState(workflowDb(), parseInput(ID, taskId))
+
+function afterQueueChange(runIds: number[]): void {
+  queueChanged(runIds)
+  send('tasks:refresh')
+  refreshWorkflows()
+}
+
+function taskOf(taskId: unknown): NonNullable<ReturnType<typeof getTask>> {
+  return required(getTask(parseInput(ID, taskId)), 'Tarefa')
+}
+
+/** Único caminho que troca tasks.team_id. Gravar o mesmo time não faz nada. */
+export function assignTaskToTeam(
+  taskId: unknown,
+  teamId: unknown,
+  origin: TaskHistoryOrigin
+): TaskTeamState | null {
+  const task = taskOf(taskId)
+  const to = parseInput(ID.nullable(), teamId)
+  const from = task.team_id ?? null
+  if (to === from) return it.taskTeamState(workflowDb(), task.id)
+  const team = to === null ? null : getTeam(to)
+  const refusal = it.teamAssignmentRefusal(task, to)
+  if (refusal) throw new Error(refusal)
+  const db = workflowDb()
+  const oldName = from === null ? null : (tq.getTeam(db, from)?.name ?? null)
+  const { cancelled, runs } = it.assignTeam(db, task.id, from, to)
+  if (oldName !== null) {
+    addTaskHistory(
+      {
+        task_id: task.id,
+        kind: 'operation',
+        summary: it.leftTeamSummary(oldName, cancelled.length)
+      },
+      origin
+    )
+  }
+  if (team) {
+    addTaskHistory(
+      { task_id: task.id, kind: 'operation', summary: it.receivedSummary(team.name, runs.length) },
+      origin
+    )
+  }
+  afterQueueChange([...cancelled, ...runs.map((r) => r.id)])
+  return it.taskTeamState(db, task.id)
+}
+
+export function resendToTeam(taskId: unknown, origin: TaskHistoryOrigin): TaskTeamState {
+  const task = taskOf(taskId)
+  if (task.team_id == null) throw new Error('A tarefa não está com nenhum time.')
+  const refusal = it.teamAssignmentRefusal(task, task.team_id)
+  if (refusal) throw new Error(refusal)
+  const team = getTeam(task.team_id)
+  const db = workflowDb()
+  const runs = it.resendIntake(db, task.id, team.id)
+  if (runs.length === 0) throw new Error(it.NO_ENTRY_WORKFLOWS)
+  addTaskHistory(
+    { task_id: task.id, kind: 'operation', summary: it.receivedSummary(team.name, runs.length) },
+    origin
+  )
+  afterQueueChange(runs.map((r) => r.id))
+  return required(it.taskTeamState(db, task.id) ?? undefined, 'Time da tarefa')
+}
+
+/** Cancela o que espera a vez no time (só da task, se informada); a run em curso termina. */
+export function cancelTeamQueue(teamId: unknown, taskId?: unknown): number {
+  const team = getTeam(teamId)
+  const db = workflowDb()
+  const ids = it.queuedRunIds(db, {
+    team_id: team.id,
+    task_id: taskId == null ? undefined : parseInput(ID, taskId)
+  })
+  it.cancelQueuedRuns(db, ids, it.QUEUE_CANCELLED)
+  queueCancelled(ids)
+  afterQueueChange(ids)
+  return ids.length
+}
+
+const TASK_DELETED = 'A tarefa foi apagada.'
+
+/** Recebe as tarefas já com as subtarefas; chamar antes de apagar. */
+export function cancelRunsOfTasks(taskIds: number[]): number {
+  const { cancelled, running } = wq.cancelTaskRuns(workflowDb(), taskIds, TASK_DELETED)
+  if (cancelled.length + running.length === 0) return 0
+  stopRuns(cancelled, running)
+  refreshWorkflows()
+  return cancelled.length + running.length
+}
+
+export const countRunsOfTasks = (taskIds: number[]): number =>
+  wq.activeTaskRuns(workflowDb(), taskIds).length
+
+// ===================== CLAUDE CODE =====================
+
+export async function claudeStatus(): Promise<ClaudeStatus> {
+  const status: ClaudeStatus = {
+    binary: await resolveClaudeBinary(true),
+    version: null,
+    logged_in: false,
+    login_expires_at: null,
+    mcp_running: isMcpRunning(),
+    mcp_address: mcpAddress(),
+    error: null
+  }
+  if (!status.binary) {
+    status.error = 'Não achei o Claude Code nesta máquina.'
+    return status
+  }
+  try {
+    const opts = { timeout: CLI_TIMEOUT_MS, cwd: homedir() }
+    const version = await run(status.binary, ['--version'], opts)
+    status.version = version.stdout.trim().split(/\s/)[0] || null
+    const auth = await run(status.binary, ['auth', 'status'], opts).catch(
+      (err: { stdout?: string }) => {
+        if (!err.stdout) throw err
+        return { stdout: err.stdout }
+      }
+    )
+    const parsed = JSON.parse(auth.stdout) as { loggedIn?: unknown; loginExpiresAt?: unknown }
+    status.logged_in = parsed.loggedIn === true
+    status.login_expires_at =
+      typeof parsed.loginExpiresAt === 'string' ? parsed.loginExpiresAt : null
+  } catch (err) {
+    status.error = err instanceof Error ? err.message : String(err)
+  }
+  return status
+}
+
+export async function chooseClaudeBinary(path: string): Promise<ClaudeStatus> {
+  const invalid = new Error('Esse arquivo não é o Claude Code. Escolha o executável claude.')
+  try {
+    accessSync(path, constants.X_OK)
+    const { stdout } = await run(path, ['--version'], { timeout: CLI_TIMEOUT_MS, cwd: homedir() })
+    if (!isClaudeVersionOutput(stdout)) throw invalid
+  } catch {
+    throw invalid
+  }
+  writeClaudeBinaryPref(workflowDb(), path)
+  return claudeStatus()
+}
+
+export const discoverClaudeItems = (): ClaudeDiscovery =>
+  discoverInstalledClaude(wq.listClaudeProjectDirs(workflowDb()))
+
+export function claudeItemFile(path: unknown): string {
+  if (!isDiscoveredFile(discoverClaudeItems(), path))
+    throw new Error('Este arquivo não é um agente nem uma skill do Claude Code.')
+  return path
+}
+
+export const readClaudeItem = (path: unknown): string => readFileSync(claudeItemFile(path), 'utf8')

@@ -21,7 +21,8 @@ const FIELD_LABELS: Record<string, string> = {
   working_dir: 'pasta de trabalho',
   start_command: 'comando inicial',
   git_branch: 'branch',
-  pr_url: 'PR'
+  pr_url: 'PR',
+  workflow: 'workflow'
 }
 
 function shortName(name: string): string {

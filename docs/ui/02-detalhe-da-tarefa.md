@@ -45,7 +45,11 @@ na aba Desenho) e cresce com o conteúdo.
   desce para a linha de baixo e encolhe; nunca passa da borda. Nome e status da pai vêm de
   `hooks/useParentTask.ts`, chamado uma vez em `SingleTaskPage` e passado ao cabeçalho e a Relações; ele relê a pai a cada `tasks:refresh`.
 - **Identidade:** **Status** (`Select` do antd, pequeno e preenchido, cada opção com o ícone e a
-  cor do status; Executando desabilitado quando a tarefa está bloqueada), `#id` em `Tag` mono (clique
+  cor do status; Executando desabilitado quando a tarefa está bloqueada), o **selo do time**
+  (`teams/TaskTeamChip`, classe `ct-teamchip`: ponto na cor do time, nome com reticências até 220px e
+  o estado da fila com ícone e texto — Trabalhando, Na fila, Fila parada, Concluída, Só marcada —; sem
+  time, borda tracejada com `UsersRound` e "Sem time"; o clique abre Detalhes, rola até o bloco Time
+  e o destaca com `ct-flash`), `#id` em `Tag` mono (clique
   ou Enter copia), etiqueta do Jira com tipo · chave · status Jira (só task do Jira), "Arquivada"
   (só arquivada), o **nome** (`Input` sem borda, 22px/600; grava ao sair do campo ou com Enter; vazio volta
   ao nome anterior) e a **descrição** (`TextArea` sem borda, 1 a 4 linhas, grava ao sair).
@@ -54,13 +58,17 @@ na aba Desenho) e cresce com o conteúdo.
   limite —, **Iniciar/Pausar** (primário; o texto aparece a partir de `lg`; desabilitado com o
   tooltip "Bloqueada: depende de #id" quando há dependência aberta) e **Finalizar** (para o timer e
   muda o status para Finalizada).
+- **Rodar workflow:** `Space.Compact` com o botão `Play` (texto a partir de `lg`) e a seta
+  "Escolher o workflow". Com workflow na tarefa, o botão abre o `RunWorkflowModal` com ele e a
+  tarefa já escolhida; sem, abre o menu "Rodar com esta tarefa" (workflows com o gatilho "Pela
+  task" ligado, `taskWorkflows`; o da tarefa marcado "· da tarefa"). Desabilitado na tarefa arquivada.
 - **Ações:** **Terminal** (`TerminalTaskButton`: sem diretório de trabalho, próprio ou herdado do
   projeto, abre o seletor de pasta e depois o terminal; com diretório, alterna o painel de terminal
   na sessão desta task; fica primário quando o painel mostra esta task; ver
   [16-terminal.md](16-terminal.md)), **Campos do Jira** (só task do Jira, abre o `JiraFieldsSheet`),
   **Painel** (de `md` para cima) e o menu **⋯**: Copiar `#id`, Zerar tempo… (confirmação), Arquivar
   (fica na tela; o menu passa a oferecer Desarquivar) ou Desarquivar, Excluir tarefa… (confirmação que cita notas, desenho, Notion e
-  Google).
+  Google e, se houver, quantas execuções de workflow ainda não encerradas são canceladas).
 
 ### Barra de propriedades — `TaskPropertyBar`
 
@@ -194,6 +202,24 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
     por tipo (`Input`, `TextArea`, `InputNumber`, `DatePicker`, `Select` simples, múltiplo, de tags e
     de pessoa com busca e "Atribuir a mim"); cada campo grava ao sair ou escolher; erro do Jira volta
     por `message` e o campo retorna ao valor anterior.
+- **Time** (`TaskTeamSection`, âncora `#ct-task-team`; dados de `teams/useTaskTeam`, que relê no
+  `tasks:refresh` e nos eventos de workflow; se a leitura falha, o bloco mostra "Não deu para carregar
+  o time da tarefa" com Tentar de novo) — `Select` do time, com busca pelo nome ("Sem time" limpa). A primeira
+  entrega a cada time pede confirmação com a lista dos workflows de entrada; quem já confirmou fica
+  em `localStorage` (`ticktask:teamIntakeConfirmed`, `teams/teamIntakeConfirm.ts`; a Nova tarefa
+  também marca). Trocar ou tirar o time com a fila andando confirma antes ("Trocar de time" /
+  "Tirar do time"), avisando quantas execuções esperando são canceladas e que a em curso termina.
+  Tarefa bloqueada não entra: o aviso `BLOCKED_FOR_TEAM` aparece no bloco e nada é gravado. Sem
+  workflow de entrada, um `Alert` leva à aba Entrada do time. Com fila: Status (chip, "muda sozinho
+  pela fila"), Em curso ("2 de 3 · workflow" ou "Fila concluída"), Membro (o que roda agora,
+  inclusive o subordinado numa delegação, "delegado pelo X · nível N"; "Esperando a vez" ou
+  "Ninguém: a execução espera você"), aviso de execução pausada com Ver, as execuções do
+  recebimento (posição, modo, estado, custo e `#id`, cada uma abre a execução), **Enviar de novo ao
+  time**, **Cancelar fila** (com a fila andando; `Popconfirm`, só cancela o que espera) e Abrir time.
+- **Workflow** (`TaskWorkflowSection`) — `Select` "Workflow da tarefa" (grava `workflow_id`),
+  **Rodar workflow** (dica diz quando já há execução em andamento e a nova entra na fila) e Abrir
+  (editor). Última execução desta tarefa com esse workflow: chip de estado, `#id` e hora, que
+  abrem a execução; pausada, um aviso com Ver.
 - **Google Calendar** — só com a conta Google conectada e a agenda permitida: `Switch` que grava `gcal_sync` e sincroniza na
   hora (desligar apaga os eventos da task), o texto "Na agenda TickTask" / "Fora do Google
   Calendar" e, ligado, o botão de ressincronizar (`RefreshCw`).

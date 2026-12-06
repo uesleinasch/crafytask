@@ -1,4 +1,10 @@
-import type { EnergyLevel, ProjectStatus, TaskCategory, TaskStatus } from '@shared/types'
+import type {
+  EnergyLevel,
+  ProjectStatus,
+  TaskCategory,
+  TaskStatus,
+  WorkflowNodeType
+} from '@shared/types'
 import { DEFAULT_WORKFLOW_PREFS, timeLeakThresholds } from '@shared/workflowPrefs'
 import { PALETTE, type ThemeMode } from './tokens'
 
@@ -97,6 +103,15 @@ export const CHART_COLORS: ByMode<ChartColors> = {
       '#E66767'
     ]
   }
+}
+
+export const WORKFLOW_NODE_SLOT: Record<WorkflowNodeType, number> = {
+  inicio: 0,
+  agente: 1,
+  membro: 2,
+  instrucao: 3,
+  condicao: 4,
+  fim: 5
 }
 
 export const HORIZON_COLORS: ByMode<readonly ChipColors[]> = {

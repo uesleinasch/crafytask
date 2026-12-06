@@ -14,6 +14,8 @@ import {
   Settings,
   SquareTerminal,
   Tags,
+  UsersRound,
+  Waypoints,
   type LucideIcon
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -34,6 +36,8 @@ const ICONS: Record<NavKey, LucideIcon> = {
   labels: Tags,
   notebooks: NotebookTabs,
   dashboard: BarChart3,
+  teams: UsersRound,
+  workflows: Waypoints,
   archived: Archive,
   settings: Settings
 }
@@ -60,6 +64,15 @@ function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
   if (key === 'projects' && counts.activeProjects > 0)
     return { count: counts.activeProjects, hint: `${counts.activeProjects} projetos ativos` }
   if (key === 'review' && counts.reviewOverdue) return { dot: true, hint: 'Revisão atrasada' }
+  if (key === 'teams' && counts.teamQueue) return counts.teamQueue
+  if (key === 'workflows' && counts.pausedRuns > 0)
+    return {
+      count: counts.pausedRuns,
+      hint:
+        counts.pausedRuns === 1
+          ? '1 execução pausada esperando você'
+          : `${counts.pausedRuns} execuções pausadas esperando você`
+    }
   return null
 }
 

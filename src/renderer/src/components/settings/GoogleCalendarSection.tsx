@@ -275,7 +275,7 @@ export function GoogleCalendarSection({
   ]
 
   const allowed = (label: string): React.ReactNode => (
-    <Tag bordered={false} color="success" icon={<Check {...ICON} />} style={{ margin: 0 }}>
+    <Tag variant="filled" color="success" icon={<Check {...ICON} />} style={{ margin: 0 }}>
       {label}
     </Tag>
   )

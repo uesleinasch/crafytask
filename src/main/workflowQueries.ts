@@ -1,0 +1,921 @@
+import { join } from 'node:path'
+import type {
+  Agent,
+  AgentMemberUsage,
+  AgentUsage,
+  AgentSkill,
+  CreateAgentInput,
+  CreateAgentSkillInput,
+  CreateWorkflowInput,
+  CreateWorkflowRunInput,
+  CreateWorkflowRunStepInput,
+  TeamMember,
+  TeamSnapshot,
+  UpdateAgentInput,
+  UpdateAgentSkillInput,
+  UpdateWorkflowInput,
+  UpdateWorkflowRunInput,
+  UpdateWorkflowRunStepInput,
+  Workflow,
+  WorkflowGraph,
+  WorkflowRun,
+  WorkflowRunFilters,
+  WorkflowRunStatus,
+  WorkflowRunStep,
+  WorkflowRunStepNode,
+  WorkflowRunSummary,
+  WorkflowStepStatus,
+  WorkflowUsage
+} from '@shared/types'
+import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
+import type { SqliteLike, SqliteParam } from './tagQueries'
+import { insertId, setFields } from './notebookQueries'
+
+export const DEFAULT_STEP_TIMEOUT_SECONDS = 30 * 60
+
+// team_id e member_id ficam sem FOREIGN KEY: agent_teams e team_members ainda não existem quando
+// este schema roda, e o SQLite recusa qualquer INSERT na filha se a tabela pai não existe.
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS agents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id INTEGER,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    instructions TEXT NOT NULL DEFAULT '',
+    model TEXT,
+    allowed_tools TEXT NOT NULL DEFAULT '[]',
+    source TEXT NOT NULL DEFAULT 'local',
+    external_name TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS agent_skills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id INTEGER,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'local',
+    external_name TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS agent_skill_links (
+    agent_id INTEGER NOT NULL,
+    skill_id INTEGER NOT NULL,
+    PRIMARY KEY (agent_id, skill_id),
+    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE,
+    FOREIGN KEY (skill_id) REFERENCES agent_skills(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS workflows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_id INTEGER,
+    project_id INTEGER,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    graph TEXT NOT NULL,
+    default_model TEXT,
+    session_mode TEXT NOT NULL DEFAULT 'unica',
+    working_dir TEXT,
+    permission_mode TEXT,
+    step_timeout_seconds INTEGER NOT NULL DEFAULT ${DEFAULT_STEP_TIMEOUT_SECONDS},
+    step_budget_usd REAL,
+    schedule TEXT,
+    schedule_enabled INTEGER NOT NULL DEFAULT 0,
+    last_scheduled_at DATETIME,
+    by_task INTEGER NOT NULL DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS workflow_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    workflow_id INTEGER NOT NULL,
+    graph_snapshot TEXT NOT NULL,
+    team_snapshot TEXT,
+    origin TEXT NOT NULL,
+    task_id INTEGER,
+    team_id INTEGER,
+    intake_id INTEGER,
+    intake_position INTEGER,
+    intake_mode TEXT,
+    parent_step_id INTEGER,
+    input TEXT,
+    output TEXT,
+    status TEXT NOT NULL DEFAULT 'fila',
+    pause_reason TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    started_at DATETIME,
+    ended_at DATETIME,
+    error TEXT,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    working_dir TEXT,
+    FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE SET NULL,
+    FOREIGN KEY (parent_step_id) REFERENCES workflow_run_steps(id) ON DELETE SET NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_runs_workflow ON workflow_runs(workflow_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_runs_task ON workflow_runs(task_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_runs_team ON workflow_runs(team_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_runs_status ON workflow_runs(status, ended_at)`,
+  `CREATE TABLE IF NOT EXISTS workflow_run_steps (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL,
+    node_id TEXT,
+    node_type TEXT NOT NULL,
+    member_id INTEGER,
+    parent_step_id INTEGER,
+    delegated_by_member_id INTEGER,
+    depth INTEGER NOT NULL DEFAULT 0,
+    instruction TEXT,
+    iteration INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'rodando',
+    model TEXT,
+    claude_session_id TEXT,
+    session_mode TEXT,
+    output TEXT,
+    error TEXT,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    ended_at DATETIME,
+    FOREIGN KEY (run_id) REFERENCES workflow_runs(id) ON DELETE CASCADE,
+    FOREIGN KEY (parent_step_id) REFERENCES workflow_run_steps(id) ON DELETE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_workflow_run_steps_run ON workflow_run_steps(run_id, id)`
+]
+
+export function ensureWorkflowSchema(db: SqliteLike): void {
+  for (const sql of SCHEMA) db.prepare(sql).run()
+  const columns = db.prepare("PRAGMA table_info('tasks')").all() as { name: string }[]
+  if (!columns.some((c) => c.name === 'workflow_id')) {
+    db.prepare(
+      'ALTER TABLE tasks ADD COLUMN workflow_id INTEGER REFERENCES workflows(id) ON DELETE SET NULL'
+    ).run()
+  }
+  const wfColumns = db.prepare("PRAGMA table_info('workflows')").all() as { name: string }[]
+  if (!wfColumns.some((c) => c.name === 'step_budget_usd')) {
+    db.prepare('ALTER TABLE workflows ADD COLUMN step_budget_usd REAL').run()
+  }
+  if (!wfColumns.some((c) => c.name === 'by_task')) {
+    db.prepare('ALTER TABLE workflows ADD COLUMN by_task INTEGER NOT NULL DEFAULT 0').run()
+    const rows = db.prepare('SELECT id, graph FROM workflows').all() as WorkflowRow[]
+    const setByTask = db.prepare('UPDATE workflows SET by_task = 1 WHERE id = ?')
+    for (const row of rows) if (/\{\{\s*task\./.test(row.graph)) setByTask.run(row.id)
+  }
+  const runColumns = db.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
+  if (!runColumns.some((c) => c.name === 'working_dir')) {
+    db.prepare('ALTER TABLE workflow_runs ADD COLUMN working_dir TEXT').run()
+  }
+  const stepColumns = db.prepare("PRAGMA table_info('workflow_run_steps')").all() as {
+    name: string
+  }[]
+  if (!stepColumns.some((c) => c.name === 'pid')) {
+    db.prepare('ALTER TABLE workflow_run_steps ADD COLUMN pid INTEGER').run()
+  }
+}
+
+function requireName(name: string, what: string): string {
+  const trimmed = name.trim()
+  if (!trimmed) throw new Error(`O nome do ${what} não pode ficar vazio.`)
+  return trimmed
+}
+
+function optionalName(name: string | undefined, what: string): string | undefined {
+  return name === undefined ? undefined : requireName(name, what)
+}
+
+function json(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined
+  return value === null ? null : JSON.stringify(value)
+}
+
+export function usageNames(usage: WorkflowUsage[]): string {
+  return [...new Set(usage.map((u) => u.workflow_name))].join(', ')
+}
+
+// ===================== AGENTES =====================
+
+type AgentRow = Omit<Agent, 'allowed_tools' | 'skill_ids'> & {
+  allowed_tools: string
+  skill_ids: string | null
+}
+
+const AGENT_SELECT = `SELECT a.*, (
+    SELECT group_concat(skill_id) FROM agent_skill_links WHERE agent_id = a.id
+  ) AS skill_ids FROM agents a`
+
+function toAgent(row: AgentRow): Agent {
+  return {
+    ...row,
+    allowed_tools: JSON.parse(row.allowed_tools),
+    skill_ids: row.skill_ids
+      ? row.skill_ids
+          .split(',')
+          .map(Number)
+          .sort((a, b) => a - b)
+      : []
+  }
+}
+
+export function listClaudeProjectDirs(db: SqliteLike): { name: string; dir: string }[] {
+  return db
+    .prepare(
+      `SELECT name, trim(working_dir) AS dir FROM projects
+       WHERE status IN ('active', 'someday') AND trim(coalesce(working_dir, '')) <> ''
+       ORDER BY name COLLATE NOCASE, id`
+    )
+    .all() as { name: string; dir: string }[]
+}
+
+export function listAgents(db: SqliteLike): Agent[] {
+  return (db.prepare(`${AGENT_SELECT} ORDER BY a.name, a.id`).all() as AgentRow[]).map(toAgent)
+}
+
+export function getAgent(db: SqliteLike, id: number): Agent | undefined {
+  const row = db.prepare(`${AGENT_SELECT} WHERE a.id = ?`).get(id) as AgentRow | undefined
+  return row && toAgent(row)
+}
+
+function writeAgentSkills(db: SqliteLike, agentId: number, skillIds: number[]): void {
+  db.prepare('DELETE FROM agent_skill_links WHERE agent_id = ?').run(agentId)
+  const stmt = db.prepare(
+    'INSERT OR IGNORE INTO agent_skill_links (agent_id, skill_id) VALUES (?, ?)'
+  )
+  for (const skillId of skillIds) stmt.run(agentId, skillId)
+}
+
+export function createAgent(db: SqliteLike, input: CreateAgentInput): Agent {
+  const name = requireName(input.name, 'agente')
+  const external = input.source === 'claude' ? input.external_name?.trim() : undefined
+  let id = 0
+  db.transaction(() => {
+    const existing = external
+      ? (db
+          .prepare(
+            `SELECT id FROM agents WHERE source = 'claude' AND external_name = ? ORDER BY id LIMIT 1`
+          )
+          .get(external) as { id: number } | undefined)
+      : undefined
+    if (existing) {
+      id = existing.id
+      return
+    }
+    id = insertId(
+      db
+        .prepare(
+          `INSERT INTO agents (team_id, name, description, instructions, model, allowed_tools,
+             source, external_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          input.team_id ?? null,
+          name,
+          input.description ?? '',
+          input.instructions ?? '',
+          input.model ?? null,
+          JSON.stringify(input.allowed_tools ?? []),
+          input.source ?? 'local',
+          input.external_name ?? null
+        )
+    )
+    writeAgentSkills(db, id, input.skill_ids ?? [])
+  })()
+  return getAgent(db, id) as Agent
+}
+
+export function updateAgent(db: SqliteLike, id: number, input: UpdateAgentInput): void {
+  db.transaction(() => {
+    setFields(db, 'agents', id, {
+      team_id: input.team_id,
+      name: optionalName(input.name, 'agente'),
+      description: input.description,
+      instructions: input.instructions,
+      model: input.model,
+      allowed_tools: json(input.allowed_tools),
+      source: input.source,
+      external_name: input.external_name
+    })
+    if (input.skill_ids) writeAgentSkills(db, id, input.skill_ids)
+  })()
+}
+
+/** Nós de workflow que usam o agente. Cópias de grafo nas runs não contam. */
+export function agentUsage(db: SqliteLike, agentId: number): WorkflowUsage[] {
+  return db
+    .prepare(
+      `SELECT w.id AS workflow_id, w.name AS workflow_name, json_extract(n.value, '$.id') AS node_id
+       FROM workflows w, json_each(w.graph, '$.nodes') n
+       WHERE json_extract(n.value, '$.agent_id') = ?
+       ORDER BY w.name, w.id`
+    )
+    .all(agentId) as WorkflowUsage[]
+}
+
+export function agentMembers(db: SqliteLike, agentId: number): AgentMemberUsage[] {
+  return db
+    .prepare(
+      `SELECT m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
+       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
+       WHERE m.agent_id = ?
+       ORDER BY t.name, m.role, m.id`
+    )
+    .all(agentId) as AgentMemberUsage[]
+}
+
+export function listAgentUsage(db: SqliteLike): AgentUsage[] {
+  const byAgent = new Map<number, AgentUsage>()
+  const entry = (agentId: number): AgentUsage => {
+    let usage = byAgent.get(agentId)
+    if (!usage) {
+      usage = { agent_id: agentId, workflows: [], members: [] }
+      byAgent.set(agentId, usage)
+    }
+    return usage
+  }
+  const workflows = db
+    .prepare(
+      `SELECT DISTINCT json_extract(n.value, '$.agent_id') AS agent_id, w.id AS workflow_id,
+              w.name AS workflow_name
+       FROM workflows w, json_each(w.graph, '$.nodes') n
+       WHERE json_extract(n.value, '$.agent_id') IS NOT NULL
+       ORDER BY w.name, w.id`
+    )
+    .all() as { agent_id: number; workflow_id: number; workflow_name: string }[]
+  for (const { agent_id, ...workflow } of workflows) entry(agent_id).workflows.push(workflow)
+  const members = db
+    .prepare(
+      `SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
+       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
+       WHERE m.agent_id IS NOT NULL
+       ORDER BY t.name, m.role, m.id`
+    )
+    .all() as (AgentMemberUsage & { agent_id: number })[]
+  for (const { agent_id, ...member } of members) entry(agent_id).members.push(member)
+  return [...byAgent.values()]
+}
+
+export function deleteAgent(db: SqliteLike, id: number): void {
+  const usage = agentUsage(db, id)
+  if (usage.length > 0) {
+    throw new Error(`O agente está em uso nos workflows: ${usageNames(usage)}.`)
+  }
+  const members = agentMembers(db, id)
+  if (members.length > 0) {
+    const names = members.map((m) => `${m.role} (${m.team_name})`).join(', ')
+    throw new Error(`O agente está em uso pelos membros: ${names}.`)
+  }
+  db.prepare('DELETE FROM agents WHERE id = ?').run(id)
+}
+
+// ===================== SKILLS =====================
+
+export function listSkills(db: SqliteLike): AgentSkill[] {
+  return db.prepare('SELECT * FROM agent_skills ORDER BY name, id').all() as AgentSkill[]
+}
+
+export function getSkill(db: SqliteLike, id: number): AgentSkill | undefined {
+  return db.prepare('SELECT * FROM agent_skills WHERE id = ?').get(id) as AgentSkill | undefined
+}
+
+export function createSkill(db: SqliteLike, input: CreateAgentSkillInput): AgentSkill {
+  const id = insertId(
+    db
+      .prepare(
+        `INSERT INTO agent_skills (team_id, name, description, body, source, external_name)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.team_id ?? null,
+        requireName(input.name, 'skill'),
+        input.description ?? '',
+        input.body ?? '',
+        input.source ?? 'local',
+        input.external_name ?? null
+      )
+  )
+  return getSkill(db, id) as AgentSkill
+}
+
+export function updateSkill(db: SqliteLike, id: number, input: UpdateAgentSkillInput): void {
+  setFields(db, 'agent_skills', id, {
+    team_id: input.team_id,
+    name: optionalName(input.name, 'skill'),
+    description: input.description,
+    body: input.body,
+    source: input.source,
+    external_name: input.external_name
+  })
+}
+
+export function skillUsage(db: SqliteLike, skillId: number): WorkflowUsage[] {
+  return db
+    .prepare(
+      `SELECT w.id AS workflow_id, w.name AS workflow_name, json_extract(n.value, '$.id') AS node_id
+       FROM workflows w, json_each(w.graph, '$.nodes') n, json_each(n.value, '$.skill_ids') s
+       WHERE s.value = ?
+       ORDER BY w.name, w.id`
+    )
+    .all(skillId) as WorkflowUsage[]
+}
+
+export function deleteSkill(db: SqliteLike, id: number): void {
+  const usage = skillUsage(db, id)
+  if (usage.length > 0) {
+    throw new Error(`A skill está em uso nos workflows: ${usageNames(usage)}.`)
+  }
+  db.prepare('DELETE FROM agent_skills WHERE id = ?').run(id)
+}
+
+// ===================== WORKFLOWS =====================
+
+export function emptyWorkflowGraph(): WorkflowGraph {
+  return { nodes: [{ id: 'inicio', type: 'inicio', position: { x: 0, y: 0 } }], edges: [] }
+}
+
+type WorkflowRow = Omit<Workflow, 'graph' | 'schedule' | 'schedule_enabled' | 'by_task'> & {
+  graph: string
+  schedule: string | null
+  schedule_enabled: number
+  by_task: number
+}
+
+function toWorkflow(row: WorkflowRow): Workflow {
+  return {
+    ...row,
+    graph: JSON.parse(row.graph),
+    schedule: row.schedule ? JSON.parse(row.schedule) : null,
+    schedule_enabled: row.schedule_enabled === 1,
+    by_task: row.by_task === 1
+  }
+}
+
+export function listWorkflows(db: SqliteLike): Workflow[] {
+  return (db.prepare('SELECT * FROM workflows ORDER BY name, id').all() as WorkflowRow[]).map(
+    toWorkflow
+  )
+}
+
+export function getWorkflow(db: SqliteLike, id: number): Workflow | undefined {
+  const row = db.prepare('SELECT * FROM workflows WHERE id = ?').get(id) as WorkflowRow | undefined
+  return row && toWorkflow(row)
+}
+
+export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Workflow {
+  const id = insertId(
+    db
+      .prepare(
+        `INSERT INTO workflows (team_id, project_id, name, description, graph, default_model,
+           session_mode, working_dir, permission_mode, step_timeout_seconds, step_budget_usd,
+           schedule, schedule_enabled, by_task) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.team_id ?? null,
+        input.project_id ?? null,
+        requireName(input.name, 'workflow'),
+        input.description ?? '',
+        JSON.stringify(input.graph ?? emptyWorkflowGraph()),
+        input.default_model ?? null,
+        input.session_mode ?? 'unica',
+        input.working_dir ?? null,
+        input.permission_mode ?? null,
+        input.step_timeout_seconds ?? DEFAULT_STEP_TIMEOUT_SECONDS,
+        input.step_budget_usd ?? null,
+        json(input.schedule ?? null) as string | null,
+        input.schedule_enabled ? 1 : 0,
+        input.by_task ? 1 : 0
+      )
+  )
+  return getWorkflow(db, id) as Workflow
+}
+
+export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflowInput): void {
+  setFields(db, 'workflows', id, {
+    team_id: input.team_id,
+    project_id: input.project_id,
+    name: optionalName(input.name, 'workflow'),
+    description: input.description,
+    graph: input.graph === undefined ? undefined : JSON.stringify(input.graph),
+    default_model: input.default_model,
+    session_mode: input.session_mode,
+    working_dir: input.working_dir,
+    permission_mode: input.permission_mode,
+    step_timeout_seconds: input.step_timeout_seconds,
+    step_budget_usd: input.step_budget_usd,
+    schedule: json(input.schedule),
+    schedule_enabled:
+      input.schedule_enabled === undefined ? undefined : input.schedule_enabled ? 1 : 0,
+    by_task: input.by_task === undefined ? undefined : input.by_task ? 1 : 0,
+    last_scheduled_at: input.last_scheduled_at
+  })
+}
+
+export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+export const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
+
+export function placeholders(values: unknown[]): string {
+  return values.map(() => '?').join(', ')
+}
+
+/** Apaga o workflow e as runs dele. Devolve os ids das runs, para apagar as pastas de log. */
+export function deleteWorkflow(db: SqliteLike, id: number): number[] {
+  const active = db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM workflow_runs
+       WHERE workflow_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
+    )
+    .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
+  if (active.n > 0) throw new Error('O workflow tem execução na fila, rodando ou pausada.')
+  const runIds = (
+    db.prepare('SELECT id FROM workflow_runs WHERE workflow_id = ?').all(id) as { id: number }[]
+  ).map((r) => r.id)
+  db.prepare('DELETE FROM workflows WHERE id = ?').run(id)
+  return runIds
+}
+
+// ===================== RUNS =====================
+
+const RUN_TRANSITIONS: Record<WorkflowRunStatus, WorkflowRunStatus[]> = {
+  fila: ['rodando', 'falhou', 'cancelada'],
+  rodando: ['pausada', 'ok', 'falhou', 'cancelada'],
+  pausada: ['rodando', 'falhou', 'cancelada'],
+  ok: [],
+  falhou: [],
+  cancelada: []
+}
+
+export const RUN_SUMMARY_COLUMNS = `r.id, r.workflow_id, w.name AS workflow_name, r.origin, r.task_id,
+  r.team_id, r.intake_id, r.intake_position, r.intake_mode, r.parent_step_id, r.input, r.output,
+  r.status, r.pause_reason, r.created_at, r.started_at, r.ended_at, r.error, r.cost_usd,
+  r.working_dir`
+
+type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
+  graph_snapshot: string
+  team_snapshot: string | null
+}
+
+export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids'> & {
+  can_delegate: number
+  workflow_ids: string | null
+}
+
+export const MEMBER_SELECT = `SELECT m.*, (
+    SELECT group_concat(workflow_id) FROM team_member_workflows WHERE member_id = m.id
+  ) AS workflow_ids FROM team_members m`
+
+export function toMember(row: MemberRow): TeamMember {
+  return {
+    ...row,
+    can_delegate: row.can_delegate === 1,
+    workflow_ids: row.workflow_ids
+      ? row.workflow_ids
+          .split(',')
+          .map(Number)
+          .sort((a, b) => a - b)
+      : []
+  }
+}
+
+function teamSnapshot(db: SqliteLike, teamId: number): TeamSnapshot {
+  const rows = db
+    .prepare(
+      `SELECT m.*, a.name AS agent_name, a.instructions AS agent_instructions
+       FROM (${MEMBER_SELECT} WHERE m.team_id = ?) m LEFT JOIN agents a ON a.id = m.agent_id
+       ORDER BY m.id`
+    )
+    .all(teamId) as (MemberRow & { agent_name: string | null; agent_instructions: string | null })[]
+  return {
+    members: rows.map(({ agent_name, agent_instructions, ...row }) => ({
+      ...toMember(row),
+      agent_name,
+      agent_instructions
+    }))
+  }
+}
+
+/** A run guarda uma cópia do grafo e do organograma do time no momento da criação. Nasce na fila. */
+export function createRun(db: SqliteLike, input: CreateWorkflowRunInput): WorkflowRun {
+  const workflow = db
+    .prepare('SELECT COALESCE(?, team_id) AS team_id FROM workflows WHERE id = ?')
+    .get(input.team_id ?? null, input.workflow_id) as { team_id: number | null } | undefined
+  if (!workflow) throw new Error('Workflow não encontrado.')
+  const result = db
+    .prepare(
+      `INSERT INTO workflow_runs (workflow_id, graph_snapshot, team_snapshot, origin, task_id,
+         team_id, intake_id, intake_position, intake_mode, parent_step_id, input)
+       SELECT id, graph, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM workflows WHERE id = ?`
+    )
+    .run(
+      workflow.team_id == null ? null : JSON.stringify(teamSnapshot(db, workflow.team_id)),
+      input.origin,
+      input.task_id ?? null,
+      workflow.team_id,
+      input.intake_id ?? null,
+      input.intake_position ?? null,
+      input.intake_mode ?? null,
+      input.parent_step_id ?? null,
+      input.input ?? null,
+      input.workflow_id
+    ) as { changes: number | bigint }
+  if (Number(result.changes) === 0) throw new Error('Workflow não encontrado.')
+  return getRun(db, insertId(result)) as WorkflowRun
+}
+
+export function getRun(db: SqliteLike, id: number): WorkflowRun | undefined {
+  const row = db
+    .prepare(
+      `SELECT ${RUN_SUMMARY_COLUMNS}, r.graph_snapshot, r.team_snapshot
+       FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE r.id = ?`
+    )
+    .get(id) as RunRow | undefined
+  if (!row) return undefined
+  return {
+    ...row,
+    graph_snapshot: JSON.parse(row.graph_snapshot),
+    team_snapshot: row.team_snapshot ? JSON.parse(row.team_snapshot) : null
+  }
+}
+
+export function listRuns(db: SqliteLike, filters: WorkflowRunFilters = {}): WorkflowRunSummary[] {
+  const where: string[] = []
+  const params: SqliteParam[] = []
+  for (const key of ['workflow_id', 'team_id', 'task_id', 'intake_id'] as const) {
+    if (filters[key] === undefined) continue
+    where.push(`r.${key} = ?`)
+    params.push(filters[key])
+  }
+  if (filters.parent_run_id !== undefined) {
+    where.push('r.parent_step_id IN (SELECT id FROM workflow_run_steps WHERE run_id = ?)')
+    params.push(filters.parent_run_id)
+  }
+  if (filters.status?.length) {
+    where.push(`r.status IN (${placeholders(filters.status)})`)
+    params.push(...filters.status)
+  }
+  let sql = `SELECT ${RUN_SUMMARY_COLUMNS} FROM workflow_runs r
+    JOIN workflows w ON w.id = r.workflow_id
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY r.created_at DESC, r.id DESC`
+  if (filters.limit !== undefined) {
+    sql += ' LIMIT ? OFFSET ?'
+    params.push(filters.limit, filters.offset ?? 0)
+  }
+  return db.prepare(sql).all(...params) as WorkflowRunSummary[]
+}
+
+/**
+ * Muda o estado conforme RUN_TRANSITIONS: entrar em `rodando` marca o início (só na primeira vez),
+ * um estado final marca o fim, e sair de `pausada` limpa o motivo da pausa.
+ */
+export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunInput): void {
+  const current = db.prepare('SELECT status FROM workflow_runs WHERE id = ?').get(id) as
+    | { status: WorkflowRunStatus }
+    | undefined
+  if (!current) throw new Error('Execução não encontrada.')
+  const status = input.status ?? current.status
+  if (status !== current.status && !RUN_TRANSITIONS[current.status].includes(status)) {
+    throw new Error(`A execução não pode ir de ${current.status} para ${status}.`)
+  }
+  const sets: string[] = ['status = ?']
+  const params: SqliteParam[] = [status]
+  const fields = {
+    input: input.input,
+    output: input.output,
+    error: input.error,
+    cost_usd: input.cost_usd,
+    working_dir: input.working_dir,
+    pause_reason: status === 'pausada' ? input.pause_reason : null
+  }
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue
+    sets.push(`${key} = ?`)
+    params.push(value)
+  }
+  if (status === 'rodando') sets.push('started_at = COALESCE(started_at, CURRENT_TIMESTAMP)')
+  if (status !== current.status && ENDED_RUN_STATUSES.includes(status)) {
+    sets.push('ended_at = CURRENT_TIMESTAMP')
+  }
+  db.prepare(`UPDATE workflow_runs SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+/** Encerra de uma vez as runs nesses estados e os passos ainda rodando delas. Devolve os ids. */
+export function closeRuns(
+  db: SqliteLike,
+  from: WorkflowRunStatus[],
+  status: 'falhou' | 'cancelada',
+  error: string | null
+): number[] {
+  const ids = (
+    db
+      .prepare(`SELECT id FROM workflow_runs WHERE status IN (${placeholders(from)}) ORDER BY id`)
+      .all(...from) as { id: number }[]
+  ).map((r) => r.id)
+  if (ids.length === 0) return []
+  db.prepare(
+    `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
+     WHERE status = 'rodando' AND run_id IN (${placeholders(ids)})`
+  ).run(status, ...ids)
+  db.prepare(
+    `UPDATE workflow_runs SET status = ?, error = COALESCE(?, error), pause_reason = NULL,
+       ended_at = CURRENT_TIMESTAMP WHERE id IN (${placeholders(ids)})`
+  ).run(status, error, ...ids)
+  return ids
+}
+
+export function activeTaskRuns(
+  db: SqliteLike,
+  taskIds: number[]
+): Pick<WorkflowRun, 'id' | 'status'>[] {
+  if (taskIds.length === 0) return []
+  return db
+    .prepare(
+      `SELECT id, status FROM workflow_runs
+       WHERE task_id IN (${placeholders(taskIds)}) AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})
+       ORDER BY id`
+    )
+    .all(...taskIds, ...ACTIVE_RUN_STATUSES) as Pick<WorkflowRun, 'id' | 'status'>[]
+}
+
+/**
+ * Antes de apagar tarefas: cancela no banco as runs delas na fila ou pausadas e devolve as que
+ * estão rodando, que param pelo sinal do runner.
+ */
+export function cancelTaskRuns(
+  db: SqliteLike,
+  taskIds: number[],
+  reason: string
+): { cancelled: number[]; running: number[] } {
+  const runs = activeTaskRuns(db, taskIds)
+  const cancelled = runs.filter((r) => r.status !== 'rodando').map((r) => r.id)
+  for (const id of cancelled) updateRun(db, id, { status: 'cancelada', error: reason })
+  return { cancelled, running: runs.filter((r) => r.status === 'rodando').map((r) => r.id) }
+}
+
+export function deleteRuns(db: SqliteLike, ids: number[]): void {
+  if (ids.length === 0) return
+  db.prepare(`DELETE FROM workflow_runs WHERE id IN (${placeholders(ids)})`).run(...ids)
+}
+
+/**
+ * Runs encerradas há mais de RUN_RETENTION_DAYS e os logs dos passos delas, no formato
+ * `<runsDir>/<run>/<passo>.jsonl` que o runner grava.
+ */
+export function prunableRuns(
+  db: SqliteLike,
+  runsDir: string,
+  now: Date = new Date()
+): { run_ids: number[]; log_paths: string[] } {
+  const rows = db
+    .prepare(
+      `SELECT r.id AS run_id, s.id AS step_id FROM workflow_runs r
+       LEFT JOIN workflow_run_steps s ON s.run_id = r.id
+       WHERE r.status IN (${placeholders(ENDED_RUN_STATUSES)})
+         AND r.ended_at < datetime(?, '-${RUN_RETENTION_DAYS} days')
+       ORDER BY r.id, s.id`
+    )
+    .all(...ENDED_RUN_STATUSES, now.toISOString().slice(0, 19).replace('T', ' ')) as {
+    run_id: number
+    step_id: number | null
+  }[]
+  return {
+    run_ids: [...new Set(rows.map((r) => r.run_id))],
+    log_paths: rows
+      .filter((r) => r.step_id !== null)
+      .map((r) => join(runsDir, String(r.run_id), `${r.step_id}.jsonl`))
+  }
+}
+
+// ===================== PASSOS =====================
+
+const ENDED_STEP_STATUSES: WorkflowStepStatus[] = ['ok', 'falhou', 'cancelada', 'recusada']
+
+export function getRunStep(db: SqliteLike, id: number): WorkflowRunStep | undefined {
+  return db.prepare('SELECT * FROM workflow_run_steps WHERE id = ?').get(id) as
+    | WorkflowRunStep
+    | undefined
+}
+
+export function listRunSteps(db: SqliteLike, runId: number): WorkflowRunStep[] {
+  return db
+    .prepare('SELECT * FROM workflow_run_steps WHERE run_id = ? ORDER BY id')
+    .all(runId) as WorkflowRunStep[]
+}
+
+/** Conta na árvore inteira da execução raiz: sub-run de run_workflow não ganha um limite novo. */
+export function countDelegations(db: SqliteLike, runId: number): number {
+  const row = db
+    .prepare(
+      `WITH RECURSIVE up(id, parent_step_id, level) AS (
+         SELECT id, parent_step_id, 0 FROM workflow_runs WHERE id = ?
+         UNION ALL
+         SELECT r.id, r.parent_step_id, up.level + 1 FROM up
+           JOIN workflow_run_steps s ON s.id = up.parent_step_id
+           JOIN workflow_runs r ON r.id = s.run_id
+       ),
+       tree(id) AS (
+         SELECT * FROM (SELECT id FROM up ORDER BY level DESC LIMIT 1)
+         UNION ALL
+         SELECT r.id FROM tree
+           JOIN workflow_run_steps s ON s.run_id = tree.id
+           JOIN workflow_runs r ON r.parent_step_id = s.id
+       )
+       SELECT COUNT(*) AS n FROM workflow_run_steps
+       WHERE run_id IN (SELECT id FROM tree) AND node_type = 'delegacao' AND status != 'recusada'`
+    )
+    .get(runId) as { n: number }
+  return row.n
+}
+
+/** O passo nasce rodando, com a hora de início. */
+export function createRunStep(db: SqliteLike, input: CreateWorkflowRunStepInput): WorkflowRunStep {
+  const id = insertId(
+    db
+      .prepare(
+        `INSERT INTO workflow_run_steps (run_id, node_id, node_type, member_id, parent_step_id,
+           delegated_by_member_id, depth, instruction, iteration, model, claude_session_id,
+           session_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        input.run_id,
+        input.node_id ?? null,
+        input.node_type,
+        input.member_id ?? null,
+        input.parent_step_id ?? null,
+        input.delegated_by_member_id ?? null,
+        input.depth ?? 0,
+        input.instruction ?? null,
+        input.iteration ?? 0,
+        input.model ?? null,
+        input.claude_session_id ?? null,
+        input.session_mode ?? null
+      )
+  )
+  return getRunStep(db, id) as WorkflowRunStep
+}
+
+/** Passo encerrado não volta a rodar; encerrar marca o fim. */
+export function setStepPid(db: SqliteLike, id: number, pid: number): void {
+  db.prepare('UPDATE workflow_run_steps SET pid = ? WHERE id = ?').run(pid, id)
+}
+
+export interface LiveStepProcess {
+  id: number
+  run_id: number
+  pid: number
+}
+
+/** Passos que o banco ainda dá como rodando e que tinham processo. */
+export function liveStepProcesses(db: SqliteLike): LiveStepProcess[] {
+  return db
+    .prepare(
+      `SELECT id, run_id, pid FROM workflow_run_steps
+       WHERE status = 'rodando' AND pid IS NOT NULL ORDER BY id`
+    )
+    .all() as LiveStepProcess[]
+}
+
+export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowRunStepInput): void {
+  const current = getRunStep(db, id)
+  if (!current) throw new Error('Passo não encontrado.')
+  const status = input.status ?? current.status
+  if (status !== current.status && current.status !== 'rodando') {
+    throw new Error(`O passo não pode ir de ${current.status} para ${status}.`)
+  }
+  const sets: string[] = ['status = ?']
+  const params: SqliteParam[] = [status]
+  const fields = {
+    claude_session_id: input.claude_session_id,
+    output: input.output,
+    error: input.error,
+    cost_usd: input.cost_usd
+  }
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue
+    sets.push(`${key} = ?`)
+    params.push(value)
+  }
+  if (status !== current.status && ENDED_STEP_STATUSES.includes(status)) {
+    sets.push('ended_at = CURRENT_TIMESTAMP')
+  }
+  db.prepare(`UPDATE workflow_run_steps SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+export function recordRefusedDelegation(
+  db: SqliteLike,
+  input: Omit<CreateWorkflowRunStepInput, 'node_type'>,
+  reason: string
+): WorkflowRunStep {
+  const step = createRunStep(db, { ...input, node_type: 'delegacao' })
+  updateRunStep(db, step.id, { status: 'recusada', error: reason })
+  return getRunStep(db, step.id) as WorkflowRunStep
+}
+
+/** Passos em árvore: os filhos (delegação) ficam sob o passo pai, na ordem de criação. */
+export function runStepTree(steps: WorkflowRunStep[]): WorkflowRunStepNode[] {
+  const nodes = new Map(steps.map((s) => [s.id, { ...s, children: [] as WorkflowRunStepNode[] }]))
+  const roots: WorkflowRunStepNode[] = []
+  for (const node of nodes.values()) {
+    const parent = node.parent_step_id !== null ? nodes.get(node.parent_step_id) : undefined
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  }
+  return roots
+}

@@ -1,0 +1,306 @@
+import { describe, expect, it } from 'vitest'
+import type { Agent, TeamMember, WorkflowNode } from '@shared/types'
+import {
+  DELEGATE_TOOL,
+  MAX_ARG_BYTES,
+  buildClaudeArgs,
+  memberIdentity,
+  oversizedAgentsJson,
+  stepIdentity,
+  stepMcpConfig,
+  type ClaudeStepInput,
+  type MemberContext
+} from './claudeArgs'
+
+const agent = (over: Partial<Agent> = {}): Agent => ({
+  id: 7,
+  team_id: null,
+  name: 'Engenheiro',
+  description: 'Escreve código',
+  instructions: 'Você escreve código limpo.',
+  model: null,
+  allowed_tools: [],
+  source: 'local',
+  external_name: null,
+  skill_ids: [],
+  created_at: '',
+  updated_at: '',
+  ...over
+})
+
+const member = (over: Partial<TeamMember> = {}): TeamMember => ({
+  id: 1,
+  team_id: 1,
+  role: 'CEO',
+  responsibility: 'Define prioridades',
+  agent_id: 7,
+  reports_to_member_id: null,
+  can_delegate: true,
+  pos_x: 0,
+  pos_y: 0,
+  workflow_ids: [],
+  created_at: '',
+  updated_at: '',
+  ...over
+})
+
+const node = (over: Partial<WorkflowNode> = {}): WorkflowNode => ({
+  id: 'n1',
+  type: 'agente',
+  position: { x: 0, y: 0 },
+  ...over
+})
+
+const base: ClaudeStepInput = { mcpConfigPath: '/run/1/mcp.json' }
+
+const flag = (args: string[], name: string): string | undefined => {
+  const i = args.indexOf(name)
+  return i === -1 ? undefined : args[i + 1]
+}
+
+const leader = member()
+const engineer = member({
+  id: 2,
+  role: 'Engenheiro',
+  responsibility: 'Implementa',
+  reports_to_member_id: 1
+})
+const ctx = (over: Partial<MemberContext> = {}): MemberContext => ({
+  member: leader,
+  teamName: 'Produto',
+  boss: null,
+  reports: [engineer],
+  ...over
+})
+
+describe('buildClaudeArgs', () => {
+  it('roda sem interface e lê eventos', () => {
+    const args = buildClaudeArgs(base)
+    expect(args.slice(0, 4)).toEqual(['-p', '--output-format', 'stream-json', '--verbose'])
+  })
+
+  it('o prompt vai por stdin: nenhum argumento posicional', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      team: { default_model: null, permission_mode: null }
+    })
+    expect(args).not.toContain('--')
+    expect(args.at(-1)).toBe(DELEGATE_TOOL)
+  })
+
+  it('modelo do nó vence agente, workflow e time; sem nenhum, não passa --model', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      node: node({ model: 'opus' }),
+      agent: agent({ model: 'sonnet' }),
+      workflow: { default_model: 'haiku', permission_mode: null },
+      team: { default_model: 'haiku', permission_mode: null }
+    })
+    expect(flag(args, '--model')).toBe('opus')
+    expect(flag(buildClaudeArgs({ ...base, agent: agent({ model: 'sonnet' }) }), '--model')).toBe(
+      'sonnet'
+    )
+    expect(buildClaudeArgs(base)).not.toContain('--model')
+  })
+
+  it('agente local vai por --agents com --agent', () => {
+    const args = buildClaudeArgs({ ...base, agent: agent() })
+    expect(flag(args, '--agent')).toBe('crafytask-agent-7')
+    expect(JSON.parse(flag(args, '--agents')!)).toEqual({
+      'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' }
+    })
+  })
+
+  it('agente local grande demais para um argumento vai por arquivo', () => {
+    expect(oversizedAgentsJson(agent())).toBeNull()
+    expect(oversizedAgentsJson(agent({ source: 'claude', external_name: 'x' }))).toBeNull()
+    const big = agent({ instructions: 'ação '.repeat(MAX_ARG_BYTES / 6) })
+    const json = oversizedAgentsJson(big)
+    expect(json && JSON.parse(json)['crafytask-agent-7'].prompt).toBe(big.instructions)
+    const args = buildClaudeArgs({ ...base, agent: big, agentsFile: '/run/1/5.agents.json' })
+    expect(flag(args, '--agents')).toBe('/run/1/5.agents.json')
+    expect(flag(args, '--agent')).toBe('crafytask-agent-7')
+  })
+
+  it('agente instalado no Claude Code vai só por --agent', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ source: 'claude', external_name: 'code-reviewer' })
+    })
+    expect(flag(args, '--agent')).toBe('code-reviewer')
+    expect(args).not.toContain('--agents')
+  })
+
+  it('skills locais por --plugin-dir', () => {
+    const args = buildClaudeArgs({ ...base, pluginDir: '/data/workflow-plugin/3' })
+    expect(flag(args, '--plugin-dir')).toBe('/data/workflow-plugin/3')
+    expect(buildClaudeArgs(base)).not.toContain('--plugin-dir')
+  })
+
+  it('MCP do passo com --strict-mcp-config', () => {
+    const args = buildClaudeArgs(base)
+    expect(flag(args, '--mcp-config')).toBe('/run/1/mcp.json')
+    expect(args[args.indexOf('--mcp-config') + 2]).toBe('--strict-mcp-config')
+  })
+
+  it('identidade do membro por --append-system-prompt', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      member: ctx({ member: engineer, boss: leader, reports: [] })
+    })
+    expect(flag(args, '--append-system-prompt')).toBe(
+      'Você é Engenheiro do time Produto.\nSua responsabilidade: Implementa\nVocê responde a CEO.'
+    )
+    expect(buildClaudeArgs(base)).not.toContain('--append-system-prompt')
+  })
+
+  it('tira a tool de delegação de quem não pode delegar', () => {
+    const blocked = (input: ClaudeStepInput): boolean =>
+      flag(buildClaudeArgs(input), '--disallowedTools') === DELEGATE_TOOL
+    expect(blocked({ ...base, member: ctx() })).toBe(false)
+    expect(blocked(base)).toBe(true)
+    expect(blocked({ ...base, member: ctx({ reports: [] }) })).toBe(true)
+    expect(blocked({ ...base, member: ctx({ member: member({ can_delegate: false }) }) })).toBe(
+      true
+    )
+    expect(blocked({ ...base, member: ctx({ delegationBlocked: true }) })).toBe(true)
+    expect(
+      blocked({ ...base, member: ctx(), node: node({ type: 'membro', can_delegate: false }) })
+    ).toBe(true)
+  })
+
+  it('permissão restrita libera o MCP e as ferramentas do agente', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ allowed_tools: ['Read', 'Bash(git log:*)'] }),
+      team: { default_model: null, permission_mode: null }
+    })
+    expect(flag(args, '--permission-mode')).toBe('default')
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, from + 3)).toEqual(['mcp__crafytask', 'Read', 'Bash(git log:*)'])
+    expect(args).not.toContain('--dangerously-skip-permissions')
+  })
+
+  it('item de allowed_tools que começa com "-" nunca vira flag', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ allowed_tools: ['--dangerously-skip-permissions', ' -p', 'Read'] })
+    })
+    expect(args).not.toContain('--dangerously-skip-permissions')
+    expect(args).not.toContain(' -p')
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from)).toEqual([
+      'mcp__crafytask',
+      'Read',
+      '--disallowedTools',
+      'mcp__crafytask__delegate_to_member'
+    ])
+  })
+
+  it('acesso total usa --dangerously-skip-permissions; o workflow vence o time', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      workflow: { default_model: null, permission_mode: 'total' },
+      team: { default_model: null, permission_mode: 'restrita' }
+    })
+    expect(args).toContain('--dangerously-skip-permissions')
+    expect(args).not.toContain('--allowedTools')
+    expect(args).not.toContain('--permission-mode')
+  })
+
+  it('teto de gasto é o menor entre o do passo e o que sobra da run', () => {
+    expect(
+      flag(
+        buildClaudeArgs({ ...base, budget: { stepUsd: 2, runRemainingUsd: 0.5 } }),
+        '--max-budget-usd'
+      )
+    ).toBe('0.5')
+    expect(flag(buildClaudeArgs({ ...base, budget: { stepUsd: 1.25 } }), '--max-budget-usd')).toBe(
+      '1.25'
+    )
+    expect(buildClaudeArgs(base)).not.toContain('--max-budget-usd')
+  })
+
+  it('sessão continuar: --resume, e só --resume com a mesma identidade', () => {
+    const input: ClaudeStepInput = { ...base, agent: agent() }
+    const same = buildClaudeArgs({
+      ...input,
+      session: { mode: 'continuar', id: 'abc', previousIdentity: stepIdentity(input) }
+    })
+    expect(flag(same, '--resume')).toBe('abc')
+    expect(same).not.toContain('--fork-session')
+    expect(same).not.toContain('--system-prompt-snapshot')
+  })
+
+  it('sessão continuar com agente ou identidade diferente desliga o snapshot', () => {
+    const previousIdentity = stepIdentity({ ...base, agent: agent() })
+    const otherAgent = buildClaudeArgs({
+      ...base,
+      agent: agent({ id: 8 }),
+      session: { mode: 'continuar', id: 'abc', previousIdentity }
+    })
+    expect(flag(otherAgent, '--system-prompt-snapshot')).toBe('off')
+    const otherRole = buildClaudeArgs({
+      ...base,
+      agent: agent(),
+      member: ctx(),
+      session: { mode: 'continuar', id: 'abc', previousIdentity }
+    })
+    expect(flag(otherRole, '--system-prompt-snapshot')).toBe('off')
+  })
+
+  it('sessão bifurcar: --resume com --fork-session', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      session: { mode: 'bifurcar', id: 'abc', previousIdentity: stepIdentity(base) }
+    })
+    expect(flag(args, '--resume')).toBe('abc')
+    expect(args).toContain('--fork-session')
+  })
+
+  it('sessão nova, ou sem sessão anterior: nenhuma flag de sessão', () => {
+    for (const session of [
+      { mode: 'nova' as const, id: 'abc' },
+      { mode: 'continuar' as const, id: null }
+    ]) {
+      const args = buildClaudeArgs({ ...base, session })
+      expect(args).not.toContain('--resume')
+      expect(args).not.toContain('--fork-session')
+      expect(args).not.toContain('--system-prompt-snapshot')
+    }
+  })
+})
+
+describe('memberIdentity', () => {
+  it('líder com subordinados e direito de delegar', () => {
+    expect(memberIdentity(ctx(), true)).toBe(
+      [
+        'Você é CEO do time Produto.',
+        'Sua responsabilidade: Define prioridades',
+        'Você é o líder do time.',
+        'Abaixo de você:',
+        '- Engenheiro (membro 2): Implementa',
+        'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
+      ].join('\n')
+    )
+  })
+})
+
+describe('stepMcpConfig', () => {
+  it('aponta o servidor crafytask para o MCP embutido com o token e o timeout do passo', () => {
+    expect(
+      JSON.parse(
+        stepMcpConfig({ url: 'http://127.0.0.1:3845/mcp', token: 'tk', timeoutMs: 400000 })
+      )
+    ).toEqual({
+      mcpServers: {
+        crafytask: {
+          type: 'http',
+          url: 'http://127.0.0.1:3845/mcp',
+          headers: { Authorization: 'Bearer tk' },
+          timeout: 400000
+        }
+      }
+    })
+  })
+})

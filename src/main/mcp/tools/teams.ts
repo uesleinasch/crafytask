@@ -1,0 +1,86 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js'
+import type { ServerNotification, ServerRequest } from '@modelcontextprotocol/sdk/types.js'
+import { z } from 'zod'
+import { fail, ok } from '../reply'
+import type { ToolContext } from '../toolContext'
+
+type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>
+
+// Import dinâmico: o runner importa electron e mcp/transport (ciclo server → tools → transport).
+export const runner = (): Promise<typeof import('../../workflowRunner')> =>
+  import('../../workflowRunner')
+
+/** Opções para esperar um filho: cancela se o cliente desistir e manda progresso contra o limite de ociosidade. */
+export function childCallOptions(extra: Extra): {
+  signal: AbortSignal
+  onProgress: (message: string) => void
+} {
+  const token = extra._meta?.progressToken
+  let progress = 0
+  return {
+    signal: extra.signal,
+    onProgress: (message) => {
+      if (token === undefined) return
+      progress += 1
+      extra
+        .sendNotification({
+          method: 'notifications/progress',
+          params: { progressToken: token, progress, message }
+        })
+        .catch(() => undefined)
+    }
+  }
+}
+
+export const errorText = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error)
+
+export function registerTeamTools(server: McpServer, ctx: ToolContext): void {
+  const caller = ctx.caller
+  if (caller.kind !== 'step') return
+
+  server.registerTool(
+    'my_team',
+    {
+      title: 'Meu time',
+      description:
+        'Quem você é no time (cargo e responsabilidade), seu chefe, seus subordinados diretos, se este passo pode delegar, a profundidade atual e a máxima, as delegações usadas na execução, o gasto e o que resta do teto, e os workflows da sua lista (para run_workflow).'
+    },
+    async () => {
+      try {
+        const { teamOverview } = await runner()
+        return ok(teamOverview(caller))
+      } catch (error) {
+        return fail('app_state', errorText(error))
+      }
+    }
+  )
+
+  server.registerTool(
+    'delegate_to_member',
+    {
+      title: 'Delegar a um subordinado',
+      description:
+        'Passa trabalho a um subordinado direto seu (id ou cargo, veja my_team) e espera a resposta: devolve a saída final dele. Ele não vê a sua conversa, então a instrução precisa trazer o contexto. Uma delegação por vez. Uma segunda delegação ao mesmo membro continua a sessão dele. Cada delegação conta no limite da execução; se recusada, entregue o resultado com o que você tem.',
+      inputSchema: {
+        member: z.union([z.number().int().positive(), z.string().min(1)]),
+        instruction: z.string().min(1).max(100_000)
+      }
+    },
+    async ({ member, instruction }, extra) => {
+      try {
+        const { delegateToMember } = await runner()
+        const result = await delegateToMember(caller, member, instruction, childCallOptions(extra))
+        if (result.ok) return ok(result)
+        return fail(
+          'app_state',
+          `${result.role} não concluiu: ${result.error ?? 'sem detalhe'}. Tentar de novo conta no limite de delegações; ou entregue o resultado com o que você tem.`,
+          { step_id: result.step_id, output: result.output, cost_usd: result.cost_usd }
+        )
+      } catch (error) {
+        return fail('app_state', errorText(error))
+      }
+    }
+  )
+}

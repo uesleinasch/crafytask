@@ -156,7 +156,9 @@ croma, separação para daltonismo (ΔE ≥ 8 entre vizinhas), visão normal (Δ
 sobre `surface`. A paleta categórica anterior (`#2A62D6 #0F6E7A…`) reprovou: laranja e âmbar
 vizinhos com ΔE 4,7 e cinza sem croma. No claro, verde-água, amarelo e rosa ficam abaixo de 3:1,
 então gráfico categórico sempre tem legenda com nome e a visão de tabela. A ordem é fixa: uma
-série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros".
+série nova pega o próximo slot, nunca uma cor gerada; acima de oito, o resto vira "Outros". Fora
+dos gráficos, o único uso é o tipo de nó no minimapa do editor de workflow (slots 1–6, com
+contorno e legenda; ver §8 "Workflows e Times").
 
 Status, categoria e energia **não** viram cor de série: as cores de status reprovaram como paleta
 categórica (inbox e próximas com ΔE 14,8). Nesses gráficos a barra é da cor única e a identidade
@@ -255,6 +257,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Dashboard             | Agora `Gauge` · tarefas abertas `ListTodo` · No período `CalendarRange` · Exportar PDF `FileDown` · alternar gráfico e tabela `ChartColumn`/`Table2` · Tempo focado `Timer` · concluídas `CircleCheck` · sessões `Zap` · média por sessão `History` · para onde foi o tempo `FolderOpen` (área `TrendingUp`) · tarefas com mais tempo `ListOrdered` · categoria `Flag` · energia `Zap` · quando você foca `Clock` · constância `CalendarDays` · diferença `ArrowUp`/`ArrowDown`/`Minus` |
 | Aparência             | Seguir o sistema `Monitor` · Claro `Sun` · Escuro `Moon` · densidade `Rows4` (ir para compacta) / `Rows3` (ir para confortável) |
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
+| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -263,13 +266,14 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionBoundary raiz
 └─ Layout
    ├─ Sider ............ RegionBoundary "navegação"
-   │   logo · Fluxo · Organizar · Conhecimento · (rodapé) Terminais, Arquivo, Configurações, Recolher
+   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Terminais, Arquivo, Configurações, Recolher
    └─ Layout
       ├─ Header ........ RegionBoundary "barra superior"
       │   menu · título · captura · timers · Ctrl+K · aparência · Nova tarefa
       ├─ Content ....... RegionBoundary por rota (reset ao trocar de rota ou de id)
-      │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos
-      └─ StatusBar ..... Notion · Google · Jira · MCP · dica da bandeja
+      │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos, canvas de workflow,
+      │      execução e organograma
+      └─ StatusBar ..... Notion · Google · Jira · MCP · execuções · dica da bandeja
 ```
 
 - **Navegação** em todas as rotas. Substitui os doze botões do `TitleBar` (só na home) e os quatro
@@ -288,6 +292,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Organizar    | Contextos e tags                    | `Tags`                             | `/contexts` (abas Contextos e Tags; `/tags` redireciona) | —                                          |
   | Conhecimento | Cadernos                            | `NotebookTabs`                     | `/notebooks`                                             | —                                          |
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
+  | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
+  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas esperando você          |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
   | Rodapé       | Configurações                       | `Settings`                         | `/settings`                                              | —                                          |
@@ -334,8 +340,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   troca de densidade (confortável ou compacta). O ícone do botão segue o tema escolhido. As mesmas
   opções ficam em Configurações → Aparência.
 - **Paleta de comandos (`Ctrl+K`):** navegar, buscar tasks, projetos (abre o projeto) e páginas,
-  iniciar timer, mudar tema e densidade.
-  Componente próprio sobre `Modal` + `Input` + `List` (o antd não tem um).
+  abrir as execuções de workflow ativas e recentes, iniciar timer, mudar tema e densidade.
+  Componente próprio sobre `Modal` + `Input` e uma lista própria (`role="listbox"`, um `option`
+  por resultado); o antd não tem um.
 - **Barra de status (28px):** indicadores passivos de integração. Substitui o banner
   `SyncNotification`. Erro de sync vira ponto vermelho com tooltip e ação, não toast.
 - **RegionBoundary:** fallback com `Result` do antd: "Esta área falhou: {região}", "O resto do app
@@ -344,6 +351,12 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   (`react-error-boundary`); `createRoot` registra `onCaughtError`/`onUncaughtError`; o main trata
   `render-process-gone` e `unresponsive`. Detalhes em
   [resiliência](pesquisa/05-resiliencia-e-responsividade.md).
+- **Falha de carga dentro da tela:** quando só um bloco não carrega (o time da tarefa, a entrada
+  do time no envio, a execução, o workflow no editor, o arquivo do Claude Code no agente e na skill), ele mostra `LoadErrorAlert` (`Alert` de
+  aviso com `TriangleAlert`, "Não deu para carregar …", a mensagem do erro e "Tentar de novo"), sem
+  derrubar a rota; "Tentar de novo" volta ao `Spin` enquanto tenta. Recarga por evento que falha
+  mantém o dado na tela e avisa por `message` (um aviso por vez, sem empilhar): "Não deu para
+  atualizar …".
 - **Feedback:** sempre por `App.useApp()` (`message`, `modal`, `notification`). Os métodos
   estáticos ignoram o tema.
 - **Modo foco (zen):** uma camada de tela cheia dentro do app (`FocusOverlay`, `position: fixed`
@@ -708,7 +721,9 @@ barra flutuante (`FloatingActionBar`), com as colunas próprias do arquivo abaix
   (Iniciar e Finalizar desabilitados); continuam ativos voltar, as abas, o menu `⋯` (Desarquivar,
   Copiar `#id`, Excluir) e exportar as notas. Desarquivar libera a tela na hora.
 - **Desarquivar** devolve a tarefa ao status que tinha e mostra "Desfazer" na mensagem. **Excluir
-  de vez** confirma com o tempo de sessões que vai junto e avisa do Notion e do Google.
+  de vez** confirma com o tempo de sessões que vai junto e avisa do Notion e do Google. Toda
+  confirmação de exclusão de tarefa (aqui, no detalhe, na lista e na revisão) e o Limpar o arquivo dizem
+  quantas execuções de workflow ainda não encerradas serão canceladas, só quando há alguma.
 - **Ações em massa:** a mesma barra flutuante da lista, com Desarquivar e Excluir de vez.
 - **Limpar o arquivo** (novo, no `⋯` da barra e num `Alert` quando há tarefas arquivadas há mais de
   um ano): `Modal` com "arquivadas há mais de 3 / 6 / 12 / 24 meses", a contagem que vai sair e a
@@ -830,8 +845,8 @@ as ações para resolver ali mesmo (E5).
     manda para o Inbox) e a lista do que foi capturado nesta revisão. Semana que passou mostra
     também as sessões, as tarefas concluídas e os eventos dos últimos 7 dias (usa a consulta por
     intervalo da F4-b1);
-  - Processar o Inbox: cada item com Próxima, Aguardando, Someday, Feito (< 2 min) e Excluir;
-    vazio vira "Inbox zero" em tom positivo;
+  - Processar o Inbox: cada item com Próxima, Aguardando, Someday, Feito (< 2 min) e Excluir
+    (que confirma antes, como nos outros passos); vazio vira "Inbox zero" em tom positivo;
   - Próximas ações e Aguardando: ordenadas pela mais parada, com chip âmbar "parada há N dias"
     acima do limiar (14 e 7 dias); Aguardando mostra de quem se espera e tem "Recebi" e "Cobrar"
     (cria a ação de cobrança no Inbox);
@@ -949,6 +964,179 @@ janela não tem sobra em volta do cartão para desenhá-la; a borda separa do qu
   (só com mais de um) e "Abrir CrafyTask" (`Maximize2`). Antes do primeiro dado, uma linha
   "Carregando os timers…". Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões são
   `no-drag` (no Electron, clique em região de arraste não chega ao elemento).
+
+### Workflows e Times
+
+Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#workflow`, `#execucao`,
+`#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e `#tarefas`). O
+grupo **Automação** da sidebar traz Times e Workflows. Os itens que cada subtarefa entrega estão na
+fase W do `checklist.json`.
+
+**Estados.** Execução e passo usam um chip de ícone + texto com as cores dos status de tarefa, sem
+cor nova: Na fila `Clock` e Cancelada `Ban` (cor do Inbox), Rodando `CirclePlay` (Executando, com o
+ponto ao vivo), Pausada `CirclePause` (Aguardando), Concluída `CircleCheck` (Finalizada), Falhou
+`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox).
+O estado da fila do time numa tarefa segue a mesma regra: Trabalhando, Na fila, Fila parada,
+Concluída e Só marcada.
+
+- **Central `/workflows`:** abas Workflows (`Waypoints`), Agentes (`Bot`), Skills (`Puzzle`) e
+  Execuções (`History`), com o seletor de time no topo ("Todos os times", global ou um time) e o
+  atalho para Times. Workflows em Cards ou Tabela (padrão Tabela, preferência persistida): nome,
+  time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir, Rodar…, Duplicar,
+  Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
+  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`), de `~/.claude`, dos plugins e
+  da pasta dos projetos; os de projeto levam "Projeto <nome>" sob o selo, com reticências. O estado do Claude Code fica
+  num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
+  encontrado (comando de instalação para copiar, Como instalar, Procurar o binário…, Procurar de
+  novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
+  (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
+- **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
+  permissão e limites, `Kbd` Ctrl+Enter. Modelo e permissão são os efetivos: campo vazio no
+  workflow herda do time (`effectiveRunSettings`), e o primário só libera depois que o time carrega. Com
+  o workflow já rodando, avisa que entra na fila. Acesso total pede um checkbox explícito ("Entendo
+  e quero rodar com acesso total") antes de liberar o primário. Se o time do workflow não carrega,
+  um `Alert` de erro "Não foi possível carregar o time deste workflow" ("Sem ele não dá para saber
+  a permissão herdada. Feche e abra de novo.") fica acima do aviso de acesso total e o primário não
+  libera.
+- **Canvas** (editor, execução e organograma são o mesmo componente, em modo editar ou ler e na
+  horizontal ou vertical): fundo `bg` com pontos de 1px a cada 16px em `borderStrong` a 50%, borda
+  `border` e raio 12; controles de zoom, ajustar, Organizar (`AlignHorizontalDistributeCenter`, ou
+  `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
+  e minimapa (168×104) no inferior direito, ambos em `elevated`. No editor, o minimapa pinta cada nó
+  com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
+  Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
+  três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
+  `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
+  focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
+  cada tipo, e cada nó tem a dica "Tipo · título". O nó selecionado mantém a cor do tipo e ganha
+  contorno de 2px em `text`. Na execução e no organograma o minimapa não usa a cor do tipo: o
+  selecionado fica na cor primária e os passos que já rodaram em `textSecondary`. Na execução, cada nó
+  do minimapa tem a dica "Tipo · título · estado", para a cor não ser a única pista.
+  Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
+  `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
+  Apagar; no fundo Colar, Selecionar tudo, Organizar e
+  Ajustar à tela. Ligações em `borderStrong` 1,5px; selecionada
+  na cor primária; laço tracejado com rótulo "até N×" e as saídas da Condição com "Sim" ou "Não";
+  rótulo da ligação num chip `elevated` de 22px. Arrastar no fundo move; a alça de saída fica em `primary-soft` ao ligar.
+  **Religar:** a ligação selecionada, ou com o mouse em cima, mostra na ponta de chegada uma alça
+  de 14px (`surface`, borda de 2px na cor primária, cursor de agarrar). Arrastar a alça deixa a
+  ligação original tracejada a 35% e puxa uma provisória da mesma saída até o cursor; os nós que
+  aceitam a ligação acendem a alça de entrada em `primary-soft`, o nó sob o cursor ganha o realce
+  de soltar, e os que recusam ficam a 45% com cursor de proibido. Sobre um nó que recusa aparece
+  junto do cursor um chip `elevated` com borda e texto `warning`, `CircleSlash` e o motivo (as
+  regras de `canConnect`: "Um nó não liga nele mesmo.", "Nada liga no Início.", "Um laço precisa
+  passar por uma Condição.", que basta valer para um dos caminhos de volta); soltar ali mostra o mesmo motivo em `message.warning` e a ligação
+  fica como estava. Soltar no vazio, ou no próprio destino, não muda nada, e a dica do canto
+  avisa isso durante o arrasto ("Solte sobre um nó para religar · fora de um nó, a ligação fica
+  como estava"). Religar mantém a ligação (id, saída e limite de voltas); se passar a fechar um
+  laço por uma Condição, vira laço com "até 3×" e o mesmo aviso de laço criado. Só a ponta de
+  chegada religa: trocar a origem é puxar uma ligação nova da alça de saída. Sem arrastar, o
+  painel da ligação tem o campo Destino, com os nós que recusam desabilitados e o motivo ao lado.
+  Travar ou só leitura escondem a alça e travam o campo Destino junto com o canvas, com a dica
+  "Edição travada: destrave o canvas para mudar o destino."; o organograma não religa por aqui (trocar o chefe é ligar
+  outro).
+  Arrastar um nó que faz parte da seleção (Ctrl+A ou o resultado de Duplicar e Colar) leva a
+  seleção inteira. Ctrl+C copia a seleção (os nós, menos o Início, e as ligações entre eles; "Nó
+  copiado" ou "N nós copiados") e Ctrl+V cola 48px abaixo e à direita, selecionando o que colou;
+  Duplicar faz o mesmo a 32px, com "(cópia)" no título. Se o lugar já tem nó, a cópia anda mais um
+  passo até achar espaço livre.
+- **Cartão de nó** (232px de largura, `surface`, borda `border`, raio 12, sem sombra): cabeçalho de
+  48px com o ícone do tipo, o rótulo do tipo em eyebrow (11/600 maiúsculas) e o título 14/600 numa
+  linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
+  onde vem, sessão, delega ou não), cada uma com ícone e reticências; chips de skill de 20px
+  (tracejado quando a skill vale só naquele passo); prompt da Instrução em até 2 linhas. A Condição
+  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. Selecionado:
+  borda e anel de 1px na cor primária. Erro: borda `error` e `CircleX` com a lista na dica; aviso:
+  `TriangleAlert` em `warning`. Na execução o chip de estado fica sobre a borda superior direita, o
+  nó que não chegou fica tracejado e esmaecido, a borda dos demais ganha a cor do estado, e o corpo
+  ganha volta, duração e custo em mono.
+- **Editor `/workflows/:id`:** paleta (Nós, Membros só em workflow de time, Agentes, Skills, busca)
+  à esquerda, com o nome no início da dica de cada item (o texto da linha pode cortar), canvas no meio e propriedades à direita; três colunas a partir de 1200px, gavetas
+  abaixo. A busca da paleta (e a do organograma) tem o tamanho padrão dos inputs, como as barras
+  de Tarefas, Projetos e Workflows: altura padrão do antd (nunca `size="small"`), ícone `Search`
+  16 e a largura toda do painel; o corpo da paleta tem 8px nas laterais e a ajuda do rodapé
+  `padding: 0 4px`, alinhada aos títulos dos grupos. Cabeçalho: voltar, trilha do projeto, nome editável no lugar, pílula da execução em
+  andamento, indicador Salvo / Salvando / Não salvo, Desfazer, Refazer (a partir de 768px, onde o
+  canvas edita), Problemas, Opções, Salvar
+  (Ctrl+S) e Rodar. Mudança de fora com edição pendente põe entre o cabeçalho e o corpo um `Alert`
+  de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
+  com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
+  recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…").
+  Workflow apagado mostra no centro o `Empty` "Este workflow não existe mais." com o botão
+  Workflows; execução apagada, "Esta execução não existe mais. Execuções terminadas ficam 7 dias."
+  com Execuções; time apagado, o `Result` 404 "Time não encontrado" com Ir para Times. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
+  selecionados" com Duplicar e Apagar os passos. As propriedades do nó Agente e do nó Membro
+  terminam no mesmo campo Skills: as do agente (no Membro, o agente do cargo) em `Tag` sem borda,
+  só leitura, e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
+  neste passo" (só as skills que o time enxerga); soltar uma skill da paleta sobre um nó Agente ou
+  Membro faz o mesmo. O selo "Acesso total" (`ShieldAlert`)
+  aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
+  nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
+  descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única
+  ou nova por passo, modelo, tempo limite e teto de gasto por passo em US$; vazio, sem teto por
+  passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
+  A Condição por IA tem o campo Modelo (vazio usa haiku). Abaixo de 768px o canvas só mostra: dá para
+  ver, rodar e mudar as opções.
+- **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
+  passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
+  por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
+  trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
+  duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
+  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera. O aviso de falha tem Ver
+  nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
+- **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
+  vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
+  workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
+  Os do Claude Code abrem só para leitura: o texto lido do arquivo, o caminho dele e Abrir pasta
+  (`FolderOpen`); os de projeto dizem que só valem quando o passo roda na pasta do projeto.
+- **Times:** lista em Cards ou Tabela (só cards abaixo de `md`) com líder (com mais de um, "+N" em
+  mono e os outros na dica), membros, entrada, fila, em curso e 7 dias; vazio que explica o que é
+  um time. O cabeçalho da tela do time tem o nome
+  editável, o chip da fila do time (Trabalhando, Fila parada, Sem fila), Desfazer, Refazer, o
+  indicador de salvamento, Problemas do organograma (sem líder, mais de um líder, cargo vazio, sem agente, níveis acima do limite de delegação),
+  Salvar e `⋯` (Ver workflows do time, Excluir time…, recusado com tarefas ou workflows do time). A
+  cor fica na aba Configuração, na paleta fixa de dez dos cadernos, cada amostra com nome. Abas Organograma (`Network`), Tarefas (`ListTodo`), Entrada
+  (`ArrowDownToLine`), Fila (`ListOrdered`) e Configuração (`Settings2`); as abas que não são canvas
+  ficam no contêiner de página com largura máxima.
+- **Organograma:** o canvas na vertical. O cartão do membro mostra cargo, agente, modelo, quantos
+  abaixo e quantos workflows; o líder tem a coroa (`Crown`). A ligação "reporta a" sai da base do
+  chefe para o topo do subordinado; cada membro tem um chefe só (trocar o chefe é ligar outro) e
+  membro novo nasce sob o líder. **Desligar** (`Unplug`: no painel e no menu da ligação, Delete com
+  a ligação selecionada, e "Desligar do chefe" no painel e no menu do membro) tira o chefe: quem
+  fica sem chefe é líder do próprio ramo, com a coroa, e leva quem está abaixo dele. Com mais de um
+  líder, Problemas avisa que a delegação de um não chega ao ramo do outro, e Tornar líder junta os
+  ramos sob o escolhido. A paleta tem a busca no tamanho padrão (a mesma regra da paleta do
+  editor), Novo membro solto logo abaixo dela, fora dos grupos, e os agentes (arrastar um agente
+  cria o membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
+  workflows que dispara, Tornar líder, Desligar do chefe e Apagar (recusado com a lista quando o
+  membro é usado).
+- **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
+  Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
+  atual ("delegado pelo X · nível N" numa delegação), quem espera a vez (Tirar da fila), "Fila
+  parada" com Resolver quando uma execução pausou e, nos recebimentos recentes, a nota da cadeia
+  interrompida. Tarefas é a tabela das tarefas do time (status, fila, workflow em curso, membro
+  agora com "· delegado pelo X", Tirar do time), com o menu `⋯` também no clique direito da linha.
+- **Selo do time** (`TeamChip`): 24px, borda `border`, raio 6; à esquerda o ponto na cor do time e
+  o nome (reticências, 160px por padrão, 220px no cabeçalho da tarefa e 96px na tabela; nome inteiro
+  na dica), à direita o estado da fila com ícone e texto no fundo do status correspondente (só o
+  ícone na versão compacta da tabela). Sem time: borda tracejada, `UsersRound` e "Sem time" em
+  `textTertiary`. No cabeçalho da tarefa o clique abre o bloco Time; na lista e em Hoje, abre a
+  tela do time na aba Tarefas.
+- **Na tarefa:** o selo ao lado do status no cabeçalho e o botão "Rodar workflow" (`Play`, com a
+  seta para escolher o workflow) junto do timer. Em Detalhes, os blocos Time (entregar, com busca pelo nome no seletor; em curso "2
+  de 3", membro atual, execuções do recebimento, Enviar de novo ao time, Cancelar fila) e Workflow
+  (seletor, Rodar, última execução). Na lista, o selo colado ao nome, o filtro Time (com "Sem
+  time", etiqueta removível "Filtrando por") e "Enviar ao time…" (`SendHorizontal`) no lote e no
+  menu da linha, com uma confirmação só. Na Nova tarefa, a propriedade Time diz que a tarefa vai
+  para a fila do time e quais workflows de entrada rodam. O status da tarefa segue a fila sozinho:
+  fila andando = Executando, execução pausada = Aguardando, tudo concluído = Próximas, para revisar.
+- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N na fila") levam à
+  aba Execuções; o item Workflows da sidebar conta as pausadas que esperam você.
+- **Texto nunca vaza:** nome de workflow, agente, skill, time, membro, cargo e título de nó cortam
+  com reticências e mostram o texto inteiro no tooltip, em card, chip, célula, nó e item de paleta
+  (onde o `title` do protótipo é a dica de arrastar, o código mostra o nome inteiro). O protótipo
+  faz isso com um tooltip global sobre qualquer texto cortado; no código, `Typography` com
+  `ellipsis={{ tooltip: true }}` ou `Tooltip` no elemento.
 
 ## 9. Modo escuro
 

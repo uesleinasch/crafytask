@@ -14,6 +14,13 @@ import { TodayPage } from './pages/TodayPage'
 import { HorizonsPage } from './pages/HorizonsPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { NotebooksPage } from './pages/NotebooksPage'
+import { WorkflowEditorPage } from './pages/WorkflowEditorPage'
+import { WorkflowRunPage } from './pages/WorkflowRunPage'
+import { WorkflowsPage } from './pages/WorkflowsPage'
+import { TeamsPage } from './pages/TeamsPage'
+import { TeamPage } from './pages/TeamPage'
+import { AgentPage } from './pages/AgentPage'
+import { SkillPage } from './pages/SkillPage'
 import { AppShell } from './components/shell/AppShell'
 
 function App(): React.JSX.Element {
@@ -37,6 +44,13 @@ function App(): React.JSX.Element {
           <Route path="/horizons" element={<HorizonsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/notebooks" element={<NotebooksPage />} />
+          <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/teams/:id" element={<TeamPage />} />
+          <Route path="/workflows" element={<WorkflowsPage />} />
+          <Route path="/workflows/agents/:id" element={<AgentPage />} />
+          <Route path="/workflows/skills/:id" element={<SkillPage />} />
+          <Route path="/workflows/runs/:id" element={<WorkflowRunPage />} />
+          <Route path="/workflows/:id" element={<WorkflowEditorPage />} />
         </Route>
       </Routes>
     </HashRouter>
