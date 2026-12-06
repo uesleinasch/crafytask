@@ -685,7 +685,7 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
 - **Servidor MCP:** o card Servidor traz o `Switch` e a linha "Nome do servidor" com a `Tag` mono
   `pamis`; o comando de registro usa `pamis`. Quando o app encontra o registro antigo
   (`crafytask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
-  antigo", que explica que migrar regrava o registro como `pamis` com a mesma ponte, porta e token,
+  antigo", que explica que migrar regrava o registro como `pamis` com a mesma porta e o mesmo token,
   pede para trocar o nome nos outros clientes MCP e traz o primário "Migrar para pamis". Migrado,
   vira um `Alert` `success` fechável "Claude Code migrado para pamis" lembrando os outros clientes;
   com falha, um `Alert` `error` com o comando `claude mcp remove crafytask --scope user` e "Tentar

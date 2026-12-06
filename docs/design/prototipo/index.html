@@ -2871,7 +2871,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'mcp', label: 'Servidor MCP', icon: 'CloudSyncOutlined', keywords: 'token claude porta pamis nome registro migrar', state: 'ok', stateText: 'Rodando' },
       { key: 'ditado', label: 'Ditado (Handy)', icon: 'AudioOutlined', keywords: 'voz fala microfone transcrever handy whisper', state: 'ok', stateText: 'Ligado' }
     ] },
-    { group: '', items: [{ key: 'sobre', label: 'Sobre', icon: 'InfoCircleOutlined', keywords: 'versão electron' }] }
+    { group: '', items: [{ key: 'sobre', label: 'Sobre', icon: 'InfoCircleOutlined', keywords: 'versão electron pamis nome marca' }] }
   ];
   const stateBadge = s => s === 'ok' ? 'success' : s === 'error' ? 'error' : 'default';
 
@@ -3210,7 +3210,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       mcp: html`<${Flex} vertical gap=${16}>
         ${mcpReg === 'antigo' ? html`<${Alert} type="info" showIcon
           message="O Claude Code ainda usa o nome antigo"
-          description=${html`<span>O registro se chama <span className="ct-mono">crafytask</span>. Migrar regrava como <span className="ct-mono">pamis</span>, com a mesma ponte, porta e token. Em outros clientes MCP, troque o nome na configuração de cada um.</span>`}
+          description=${html`<span>O registro se chama <span className="ct-mono">crafytask</span>. Migrar regrava como <span className="ct-mono">pamis</span>, com a mesma porta e o mesmo token. Em outros clientes MCP, troque o nome na configuração de cada um.</span>`}
           action=${html`<${Button} type="primary" size="small" loading=${migrating} onClick=${migrateMcp}>Migrar para pamis<//>`} />`
         : mcpReg === 'erro' ? html`<${Alert} type="error" showIcon
           message="Não foi possível migrar o registro"

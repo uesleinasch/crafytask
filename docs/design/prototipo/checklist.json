@@ -2617,7 +2617,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/main/**/*.ts",
-        "padroes": ["name: 'pamis'", "mcp add pamis\\b"]
+        "padroes": ["name: 'pamis'", "mcp add\\b[^\\n]*\\bpamis\\b"]
       }
     },
     {
