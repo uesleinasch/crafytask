@@ -2408,6 +2408,22 @@
         "arquivos": "src/renderer/src/components/tasks/propertyPills.tsx",
         "padrao": "placeholder=\"Sem time\"[\\s\\S]{0,120}showSearch=\\{\\{ optionFilterProp: 'title' \\}\\}"
       }
+    },
+    {
+      "id": "W.55",
+      "fase": "W",
+      "titulo": "Nó Membro com o campo Skills do nó Agente (as do agente do cargo e as extras do passo) e skill solta da paleta sobre o nó Membro · C20 #1116",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages/WorkflowEditorPage.tsx,components/workflow/*.{ts,tsx}}",
+        "padroes": [
+          "acceptsSkill=\\{[^\\n]*'membro'",
+          "Solte a skill em cima de um nó Agente ou Membro",
+          "Selecione um nó Agente ou Membro",
+          "export function addSkill\\([\\s\\S]{0,400}'membro'",
+          "<SkillsField[\\s\\S]*<SkillsField"
+        ]
+      }
     }
   ]
 }

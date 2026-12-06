@@ -5838,14 +5838,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         const el = e.target.closest && e.target.closest('[data-node-id]');
         const id = el && el.getAttribute('data-node-id');
         const n = id && graphRef.current.nodes.find(x => x.id === id);
-        setDrop(n && n.type === 'agente' ? id : null);
+        setDrop(n && (n.type === 'agente' || n.type === 'membro') ? id : null);
       }
     };
     const onDrop = e => {
       e.preventDefault();
       const it = WF_DRAG; WF_DRAG = null; const target = drop; setDrop(null);
       if (!it || ro) return;
-      if (it.kind === 'skill') { if (target) onSkill(target, it.id); else message.info('Solte a skill em cima de um nó Agente.'); return; }
+      if (it.kind === 'skill') { if (target) onSkill(target, it.id); else message.info('Solte a skill em cima de um nó Agente ou Membro.'); return; }
       const p = toGraph(e.clientX, e.clientY);
       onAdd(it, p.x - 40, p.y - 24);
     };
@@ -5954,7 +5954,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const start = (e, it) => { WF_DRAG = it; try { e.dataTransfer.setData('text/plain', it.label); e.dataTransfer.effectAllowed = 'copy'; } catch (x) {} };
     const item = (it, icon, title, sub, muted) => html`<button key=${it.key} type="button" className="ct-wf-pal-item" draggable="true"
         onDragStart=${e => start(e, it)} onDragEnd=${() => { WF_DRAG = null; }} onDoubleClick=${() => onAdd(it)} onKeyDown=${e => { if (e.key === 'Enter') { e.preventDefault(); onAdd(it); } }}
-        title=${it.kind === 'skill' ? title + ': arraste para cima de um nó Agente (Enter adiciona no nó selecionado)' : title + ': arraste para o canvas ou dê duplo clique'}>
+        title=${it.kind === 'skill' ? title + ': arraste para cima de um nó Agente ou Membro (Enter adiciona no nó selecionado)' : title + ': arraste para o canvas ou dê duplo clique'}>
       <span className=${'ct-wf-ico' + (muted ? ' muted' : '')}><${Lu} n=${icon} /></span>
       <span style=${{ minWidth: 0, flex: 1 }}>
         <span className="ct-ellipsis" style=${{ display: 'block', fontWeight: 500 }}>${title}</span>
@@ -6055,6 +6055,18 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { label: 'Do Claude Code', options: WF_AGENTS.filter(x => x.source === 'claude') }
     ].filter(g => g.options.length).map(g => ({ label: g.label, options: g.options.map(x => ({ value: x.id, label: x.name })) }));
 
+    const skillsField = ag => {
+      const extras = n.skills || [];
+      const skillOpts = WF_SKILLS.filter(s => visibleTo(s, wf.team) && !extras.includes(s.id) && !(ag && ag.skills.includes(s.id))).map(s => ({ value: s.id, label: s.name }));
+      return F('Skills', html`<${Flex} vertical gap=${8}>
+          <${Flex} gap=${4} wrap="wrap">
+            ${(ag ? ag.skills : []).map(id => html`<${Tooltip} key=${'a' + id} title="Do agente: mude no editor do agente"><${Tag} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//><//>`)}
+            ${extras.map(id => html`<${Tag} key=${'x' + id} closable style=${{ margin: 0, borderStyle: 'dashed', display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }} onClose=${e => { e.preventDefault(); set({ skills: extras.filter(x => x !== id) }); }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//>`)}
+            ${!(ag && ag.skills.length) && !extras.length ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Nenhuma skill<//>` : null}
+          <//>
+          <${Select} size="small" placeholder="Adicionar skill só neste passo" value=${null} options=${skillOpts} onChange=${v => set({ skills: extras.concat(v) })} style=${{ width: '100%' }} />
+        <//>`, 'Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó.');
+    };
     let body = null;
     if (n.type === 'inicio') {
       const tr = triggerOf(wf);
@@ -6067,22 +6079,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <//>
       <//>`;
     } else if (n.type === 'agente') {
-      const extras = n.skills || [];
-      const skillOpts = WF_SKILLS.filter(s => visibleTo(s, wf.team) && !extras.includes(s.id) && !(a && a.skills.includes(s.id))).map(s => ({ value: s.id, label: s.name }));
       body = html`<${Form} layout="vertical" component="div">
         ${title}
         ${F('Agente', html`<div><${Select} showSearch optionFilterProp="label" placeholder="Escolha o agente" value=${n.agent || undefined} status=${a ? '' : 'error'} options=${agOpts} style=${{ width: '100%' }}
             onChange=${v => set({ agent: v, title: !n.title || n.title === 'Agente' || (a && n.title === a.name) ? agentOf(v).name : n.title })} />
           ${a ? html`<a style=${{ fontSize: 12, display: 'inline-block', marginTop: 6 }} onClick=${() => goWith(go, 'agente', { id: a.id })}><${Lu} n="ExternalLink" /> Abrir agente${a.source === 'claude' ? ' (só leitura)' : ''}</a>` : null}</div>`)}
         ${prompt}${model}${session}${agentNote}
-        ${F('Skills', html`<${Flex} vertical gap=${8}>
-          <${Flex} gap=${4} wrap="wrap">
-            ${(a ? a.skills : []).map(id => html`<${Tooltip} key=${'a' + id} title="Do agente: mude no editor do agente"><${Tag} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//><//>`)}
-            ${extras.map(id => html`<${Tag} key=${'x' + id} closable style=${{ margin: 0, borderStyle: 'dashed', display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }} onClose=${e => { e.preventDefault(); set({ skills: extras.filter(x => x !== id) }); }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//>`)}
-            ${!(a && a.skills.length) && !extras.length ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Nenhuma skill<//>` : null}
-          <//>
-          <${Select} size="small" placeholder="Adicionar skill só neste passo" value=${null} options=${skillOpts} onChange=${v => set({ skills: extras.concat(v) })} style=${{ width: '100%' }} />
-        <//>`, 'Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó.')}
+        ${skillsField(a)}
       <//>`;
     } else if (n.type === 'membro') {
       const mb = memberOf(n.member);
@@ -6103,6 +6106,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>` : null}
         ${title}${prompt}${model}
         ${F('Sessão do Claude Code', html`<${Text} type="secondary" style=${{ fontSize: 13 }}><${Lu} n="MessagesSquare" /> Cada membro tem a própria sessão na execução. Numa volta do laço, ele continua a dele; o contexto entre membros passa pelo texto.<//>`)}
+        ${skillsField(mb ? agentOf(mb.agent) : null)}
       <//>`;
     } else if (n.type === 'instrucao') {
       body = html`<${Form} layout="vertical" component="div">
@@ -6341,7 +6345,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const addNode = (it, x, y) => {
       if (it.kind === 'skill') {
         const s = selRef.current; const n = s && s.kind === 'node' && graphRef.current.nodes.find(z => z.id === s.id);
-        if (n && n.type === 'agente') addSkill(n.id, it.id); else message.info('Selecione um nó Agente ou arraste a skill para cima dele.');
+        if (n && (n.type === 'agente' || n.type === 'membro')) addSkill(n.id, it.id); else message.info('Selecione um nó Agente ou Membro, ou arraste a skill para cima dele.');
         return;
       }
       checkpoint();
@@ -6359,7 +6363,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     };
     const addCenter = it => { const c = api.current ? api.current.center() : { x: 400, y: 200 }; addNode(it, c.x, c.y); };
     const addSkill = (nodeId, skillId) => {
-      const n = graphRef.current.nodes.find(z => z.id === nodeId); const a = agentOf(n.agent);
+      const n = graphRef.current.nodes.find(z => z.id === nodeId); const mb = n.type === 'membro' ? memberOf(n.member) : null; const a = mb ? agentOf(mb.agent) : agentOf(n.agent);
       if ((a && a.skills.includes(skillId)) || (n.skills || []).includes(skillId)) { message.info('Este passo já usa ' + skillOf(skillId).name + '.'); return; }
       updateNode(nodeId, { skills: (n.skills || []).concat(skillId) });
       message.success(skillOf(skillId).name + ' só neste passo');

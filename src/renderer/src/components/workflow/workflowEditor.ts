@@ -230,11 +230,14 @@ export function addSkill(
   graph: WorkflowGraph,
   nodeId: string,
   skillId: number,
-  agents: readonly Agent[]
+  agents: readonly Agent[],
+  members: readonly TeamMember[]
 ): WorkflowGraph | null {
   const node = graph.nodes.find((n) => n.id === nodeId)
-  if (node?.type !== 'agente') return null
-  const agent = agents.find((a) => a.id === node.agent_id)
+  if (node?.type !== 'agente' && node?.type !== 'membro') return null
+  const agentId =
+    node.type === 'membro' ? members.find((m) => m.id === node.member_id)?.agent_id : node.agent_id
+  const agent = agents.find((a) => a.id === agentId)
   const extras = node.skill_ids ?? []
   if (extras.includes(skillId) || agent?.skill_ids.includes(skillId)) return null
   return updateNode(graph, nodeId, { skill_ids: [...extras, skillId] })

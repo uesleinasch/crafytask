@@ -398,15 +398,15 @@ function WorkflowEditor({
         target !== undefined ? target : selection?.kind === 'node' ? selection.id : null
       const node = wf.graph.nodes.find((n) => n.id === nodeId)
       const name = skills.find((s) => s.id === item.id)?.name ?? 'A skill'
-      if (node?.type !== 'agente') {
+      if (node?.type !== 'agente' && node?.type !== 'membro') {
         message.info(
           target === undefined
-            ? 'Selecione um nó Agente ou arraste a skill para cima dele.'
-            : 'Solte a skill em cima de um nó Agente.'
+            ? 'Selecione um nó Agente ou Membro, ou arraste a skill para cima dele.'
+            : 'Solte a skill em cima de um nó Agente ou Membro.'
         )
         return
       }
-      const next = addSkill(wf.graph, node.id, item.id, agents)
+      const next = addSkill(wf.graph, node.id, item.id, agents, members)
       if (!next) return void message.info(`Este passo já usa ${name}.`)
       setGraph(() => next)
       message.success(`${name} só neste passo`)
@@ -717,7 +717,7 @@ function WorkflowEditor({
         onConnect={onConnect}
         isValidConnection={(c) => canConnect(wf.graph, c).ok}
         onDropItem={onDropItem}
-        acceptsSkill={(n) => n.type === 'agente'}
+        acceptsSkill={(n) => n.type === 'agente' || n.type === 'membro'}
         menu={canEdit ? menuFor : undefined}
         apiRef={canvas}
         emptyHint="Arraste um nó da paleta para o canvas e ligue o Início a ele"

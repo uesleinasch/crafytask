@@ -1024,7 +1024,11 @@ Concluída e Só marcada.
   de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
   com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
   recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…"). Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
-  selecionados" com Duplicar e Apagar os passos. O selo "Acesso total" (`ShieldAlert`)
+  selecionados" com Duplicar e Apagar os passos. As propriedades do nó Agente e do nó Membro
+  terminam no mesmo campo Skills: as do agente (no Membro, o agente do cargo) em `Tag` sem borda,
+  só leitura, e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
+  neste passo" (só as skills que o time enxerga); soltar uma skill da paleta sobre um nó Agente ou
+  Membro faz o mesmo. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única

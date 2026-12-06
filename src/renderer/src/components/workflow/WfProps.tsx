@@ -49,6 +49,7 @@ import { useNavigate } from 'react-router-dom'
 import type { UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
 import type {
   Agent,
+  AgentSkill,
   Project,
   WorkflowCondition,
   WorkflowEndResult,
@@ -141,6 +142,75 @@ export function PermissionLabel({ total }: { total: boolean }): React.JSX.Elemen
     <span>
       <ShieldCheck {...ICON} style={{ verticalAlign: -2 }} /> Restrita
     </span>
+  )
+}
+
+function SkillsField({
+  own,
+  extras,
+  skills,
+  teamId,
+  onChange
+}: {
+  own: number[]
+  extras: number[]
+  skills: AgentSkill[]
+  teamId: number | null
+  onChange: (ids: number[]) => void
+}): React.JSX.Element {
+  const skillName = (id: number): string => skills.find((s) => s.id === id)?.name ?? `#${id}`
+  return (
+    <F
+      label="Skills"
+      extra="Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó."
+    >
+      <Flex vertical gap={8}>
+        <Flex gap={4} wrap="wrap">
+          {own.map((id) => (
+            <Tooltip key={`a${id}`} title="Do agente: mude no editor do agente">
+              <Tag
+                variant="filled"
+                className="ct-wf-skill-tag"
+                icon={<Puzzle {...ICON} size={12} />}
+              >
+                <span className="ct-wf-tag-text">{skillName(id)}</span>
+              </Tag>
+            </Tooltip>
+          ))}
+          {extras.map((id) => (
+            <Tag
+              key={`x${id}`}
+              closable
+              className="ct-wf-skill-tag extra"
+              icon={<Puzzle {...ICON} size={12} />}
+              onClose={(e) => {
+                e.preventDefault()
+                onChange(extras.filter((x) => x !== id))
+              }}
+            >
+              <Tooltip title={skillName(id)}>
+                <span className="ct-wf-tag-text">{skillName(id)}</span>
+              </Tooltip>
+            </Tag>
+          ))}
+          {own.length + extras.length === 0 && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              Nenhuma skill
+            </Typography.Text>
+          )}
+        </Flex>
+        <Select
+          size="small"
+          placeholder="Adicionar skill só neste passo"
+          value={null}
+          options={skills
+            .filter((s) => visibleTo(s, teamId) && !extras.includes(s.id) && !own.includes(s.id))
+            .map((s) => ({ value: s.id, label: s.name }))}
+          onChange={(id: number) => onChange([...extras, id])}
+          style={{ width: '100%' }}
+        />
+      </Flex>
+    </F>
   )
 }
 
@@ -555,9 +625,6 @@ function NodeForm({
   )
 
   if (node.type === 'agente') {
-    const extras = node.skill_ids ?? []
-    const own = agent?.skill_ids ?? []
-    const skillName = (id: number): string => skills.find((s) => s.id === id)?.name ?? `#${id}`
     const option = (a: Agent): AgentOption => ({ value: a.id, label: a.name })
     const groups = [
       {
@@ -619,59 +686,13 @@ function NodeForm({
         {model}
         {sessionField}
         {agentNote}
-        <F
-          label="Skills"
-          extra="Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó."
-        >
-          <Flex vertical gap={8}>
-            <Flex gap={4} wrap="wrap">
-              {own.map((id) => (
-                <Tooltip key={`a${id}`} title="Do agente: mude no editor do agente">
-                  <Tag
-                    variant="filled"
-                    className="ct-wf-skill-tag"
-                    icon={<Puzzle {...ICON} size={12} />}
-                  >
-                    <span className="ct-wf-tag-text">{skillName(id)}</span>
-                  </Tag>
-                </Tooltip>
-              ))}
-              {extras.map((id) => (
-                <Tag
-                  key={`x${id}`}
-                  closable
-                  className="ct-wf-skill-tag extra"
-                  icon={<Puzzle {...ICON} size={12} />}
-                  onClose={(e) => {
-                    e.preventDefault()
-                    set({ skill_ids: extras.filter((x) => x !== id) })
-                  }}
-                >
-                  <Tooltip title={skillName(id)}>
-                    <span className="ct-wf-tag-text">{skillName(id)}</span>
-                  </Tooltip>
-                </Tag>
-              ))}
-              {own.length + extras.length === 0 && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  Nenhuma skill
-                </Typography.Text>
-              )}
-            </Flex>
-            <Select
-              size="small"
-              placeholder="Adicionar skill só neste passo"
-              value={null}
-              options={skills
-                .filter(
-                  (s) => visibleTo(s, wf.team_id) && !extras.includes(s.id) && !own.includes(s.id)
-                )
-                .map((s) => ({ value: s.id, label: s.name }))}
-              onChange={(id: number) => set({ skill_ids: [...extras, id] })}
-              style={{ width: '100%' }}
-            />
-          </Flex>
-        </F>
+        <SkillsField
+          own={agent?.skill_ids ?? []}
+          extras={node.skill_ids ?? []}
+          skills={skills}
+          teamId={wf.team_id}
+          onChange={(ids) => set({ skill_ids: ids })}
+        />
       </Form>
     )
   }
@@ -774,6 +795,13 @@ function NodeForm({
             passa pelo texto.
           </Typography.Text>
         </F>
+        <SkillsField
+          own={agent?.skill_ids ?? []}
+          extras={node.skill_ids ?? []}
+          skills={skills}
+          teamId={wf.team_id}
+          onChange={(ids) => set({ skill_ids: ids })}
+        />
       </Form>
     )
   }
