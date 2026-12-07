@@ -2571,9 +2571,20 @@
       }
     },
     {
+      "id": "W.70",
+      "fase": "W",
+      "titulo": "A pasta de execução com acesso total confere a troca de diretório e de projeto da tarefa no main (IPC e update_task do MCP), como projectDirChanges · P01 #1121",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/main/**/*.ts",
+        "padrao": "taskDirChanges\\(",
+        "minimo": 3
+      }
+    },
+    {
       "id": "W.67",
       "fase": "W",
-      "titulo": "Minimapa da execução sem depender só de tom: passo que rodou cheio, que não chegou só com contorno tracejado, selecionado com anel em text; focável, com o Popover \"Passos no minimapa\" · P03 #1123",
+      "titulo": "Minimapa da execução sem depender só de tom: passo que chegou cheio, que não chegou só com contorno tracejado, selecionado com anel em text; focável, com o Popover \"Passos no minimapa\" · P03 #1123",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/workflow/*.{ts,tsx}",
@@ -2588,6 +2599,17 @@
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
         "padroes": ["Sair sem salvar\\?", "'Ficar'", "'Descartar'"]
+      }
+    },
+    {
+      "id": "W.71",
+      "fase": "W",
+      "titulo": "A guarda de saída está ligada nas quatro telas do aviso de mudança externa (editor de workflow, agente, skill e time) · P05 #1125",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/pages/{WorkflowEditorPage,AgentPage,SkillPage,TeamPage}.tsx",
+        "padrao": "useLeaveGuard\\(",
+        "minimo": 4
       }
     },
     {

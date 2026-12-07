@@ -6128,7 +6128,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>
       ${mm && size.w > 560 ? (() => {
         const runMini = !typed && !!runState;
-        const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed || runMini ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : runMini ? 'Minimapa da execução: cheio já rodou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
+        const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed || runMini ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : runMini ? 'Minimapa da execução: cheio já chegou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
           ${graph.nodes.map(n => { const isSel = !!(selected && selected.id === n.id); const tint = typed ? nodeTint(n.type, mode) : null;
             if (runMini) {
               const st = runState[n.id]; const ran = !!st && st.state !== 'pendente';
@@ -6140,7 +6140,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <rect x=${(-view.x / view.k - mm.minX) * mm.s} y=${(-view.y / view.k - mm.oy) * mm.s} width=${size.w / view.k * mm.s} height=${size.h / view.k * mm.s} rx="2"
             style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
         </svg>`;
-        const runLegend = html`<div className="ct-wf-legend ct-wf-legend-run">${[['ran', 'Rodou'], ['todo', 'Não chegou'], ['ran sel', 'Selecionado']].map(([k, label]) => html`<${React.Fragment} key=${k}><svg width="16" height="12" aria-hidden="true"><rect className=${'ct-mn ' + k} x="3" y="3" width="10" height="6" rx="1.5" />${k === 'ran sel' ? html`<rect className="ct-mn-ring" x="0.75" y="0.75" width="14.5" height="10.5" rx="2.5" />` : null}</svg><span>${label}</span><//>`)}</div>`;
+        const runLegend = html`<div className="ct-wf-legend ct-wf-legend-run">${[['ran', 'Chegou'], ['todo', 'Não chegou'], ['ran sel', 'Selecionado']].map(([k, label]) => html`<${React.Fragment} key=${k}><svg width="16" height="12" aria-hidden="true"><rect className=${'ct-mn ' + k} x="3" y="3" width="10" height="6" rx="1.5" />${k === 'ran sel' ? html`<rect className="ct-mn-ring" x="0.75" y="0.75" width="14.5" height="10.5" rx="2.5" />` : null}</svg><span>${label}</span><//>`)}</div>`;
         return typed ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Tipos de nó" content=${html`<div className="ct-wf-legend">${Object.keys(NODE_TINT).map(k => html`<${React.Fragment} key=${k}><i style=${{ background: nodeTint(k, mode) }}></i><${Lu} n=${NODE_TYPES[k].icon} /><span>${NODE_TYPES[k].label}</span><//>`)}</div>`}>${mini}<//>`
           : runMini ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Passos no minimapa" content=${runLegend}>${mini}<//>` : mini;
       })() : null}
