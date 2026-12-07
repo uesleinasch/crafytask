@@ -13,14 +13,21 @@ janelas, sidebar, bandeja, autostart, notificações, atalhos do GNOME, textos d
 mensagens. O usuário nunca vê "CrafyTask" nem "TickTask"; a única exceção é o título "CrafyTask agora
 é Pamis" do aviso de migração (`components/shell/BrandNoticeModal.tsx`, aberto uma vez e de novo por
 Configurações → Sobre). `src/main/brandGuard.test.ts` falha se o nome antigo aparecer no renderer ou
-no main fora da lista de exceções técnicas dele; texto novo para o usuário nasce com Pamis. O nome do
-atalho no menu do Linux e dos pacotes (`crafytask-<versão>.*`) ainda é o antigo. A logo é só texto
+no main fora da lista de exceções técnicas dele; texto novo para o usuário nasce com Pamis. O pacote
+deb se chama `pamis` (`deb.packageName`, com `Replaces`/`Conflicts`/`Provides: ticktask` em `deb.fpm`,
+então instalar o `pamis` remove o `ticktask`), os arquivos saem como `pamis-<versão>.*` e a desktop
+entry diz Pamis (`desktop.Name` e o `description` do package.json, que vira o `Comment`; é dela que o
+GNOME tira o remetente das notificações). O perfil AppArmor é `/etc/apparmor.d/pamis`, não `ticktask`:
+o `ticktask` substituído fica em estado `rc`, e o `postrm` dele apaga `/etc/apparmor.d/ticktask` se
+alguém fizer purge. `src/main/packaging.test.ts` guarda o nome e a pasta de dados. A logo é só texto
 (`PamisLogo`), na fonte **Denk One** (`@fontsource/denk-one`, empacotada — o app é offline e a CSP
 não deixa buscar fonte remota), classe `font-brand` em `main.css` e cor `PALETTE[mode].brand` (`theme/tokens.ts`).
 
 Por compatibilidade com instalações e dados existentes, **não renomeie**: `name: ticktask` (define a
-pasta de dados `~/.config/ticktask` e o pacote deb que faz upgrade do antigo) e `productName: "TickTask
-App"` (`/opt/TickTask App` e o perfil AppArmor), `app.setName('TickTask App')`,
+pasta de dados `~/.config/ticktask`, o executável `ticktask` e o `ticktask.desktop`; não ponha
+`productName` no package.json, que também mudaria a pasta) e `productName: "TickTask App"` no
+`electron-builder.yml` (`/opt/TickTask App`, caminho a que o perfil AppArmor se prende e que fica
+gravado no autostart, nos atalhos do GNOME e no registro do MCP), `app.setName('TickTask App')`,
 `appId`/`AppUserModelId` `com.ticktask.app`, `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA`,
 `ticktask-asset://`, `scripts/ticktask-backup.sh`, a agenda "TickTask" do Google e a descrição
 `TickTask #id` dos eventos, a raiz "Cadernos TickTask" e o banco "GTD APP" do Notion.
