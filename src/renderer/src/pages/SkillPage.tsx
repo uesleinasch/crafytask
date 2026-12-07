@@ -11,6 +11,7 @@ import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
 import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
+import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import {
   CLAUDE_ITEM,
   NEW_ITEM,
@@ -87,6 +88,7 @@ export function SkillPage(): React.JSX.Element {
   }
   const claude =
     external === null ? undefined : discovery.found.skills.find((item) => item.name === external)
+  useWindowFocus(external === null ? null : () => void discovery.search())
 
   const loading =
     !agents ||
@@ -99,7 +101,11 @@ export function SkillPage(): React.JSX.Element {
       <PageContainer>
         {draft && agents && skills ? (
           <SkillEditor
-            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}:${revision}`}
+            key={
+              param === NEW_ITEM
+                ? NEW_ITEM
+                : `${draft.id ?? `${draft.name}:${draft.description}`}:${revision}`
+            }
             skill={draft}
             isNew={param === NEW_ITEM}
             path={claude?.path ?? null}
