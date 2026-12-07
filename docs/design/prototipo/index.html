@@ -397,6 +397,17 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-mini .n.sel { stroke: var(--ct-text); stroke-width: 2; }
 .ct-wf-legend { display: grid; grid-template-columns: 10px 16px minmax(0, 1fr); align-items: center; gap: 6px 8px; font-size: 12px; }
 .ct-wf-legend i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--ct-border-strong); }
+.ct-dirchange { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--ct-border); border-radius: 8px; font-size: 12px; }
+.ct-dirchange-path { overflow-wrap: anywhere; min-width: 0; }
+.ct-dirchange-runs { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--ct-border); min-width: 0; }
+.ct-dirchange-run { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ct-dirchange-run > .ct-ellipsis { flex: 1; min-width: 0; }
+.ct-wf-legend-run { grid-template-columns: 16px minmax(0, 1fr); }
+.ct-mn.ran { fill: var(--ct-text-2); }
+.ct-mn.todo { fill: none; stroke: var(--ct-border-strong); stroke-width: 1; stroke-dasharray: 2 1.5; }
+.ct-mn.ran.sel { fill: var(--ct-primary); }
+.ct-mn.todo.sel { stroke: var(--ct-primary); stroke-width: 1.5; }
+.ct-mn-ring { fill: none; stroke: var(--ct-text); stroke-width: 1.25; }
 .ct-wf-end { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--ct-surface); border: 2px solid var(--ct-primary); transform: translate(-50%, -50%); z-index: 5; cursor: grab; touch-action: none; }
 .ct-wf-end:hover { width: 18px; height: 18px; background: var(--ct-primary-soft); }
 .ct-wf-end:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
@@ -533,7 +544,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       id: 740, name: 'Ajustar sincronização de pedidos com o ERP', description: 'Pedidos com mais de 200 itens falham no envio.',
       status: 'proximas', category: 'prioridade', project: 4, contexts: ['@dev'], tags: ['jira'], energy: 'medio', recurrence: 'none',
       scheduled: null, start: null, end: null, due: '2026-11-20', dueTime: '18:00', url: 'https://exemplo.atlassian.net/browse/CONNECT-1234', gcal: false,
-      workingDir: '~/Code/squad/erp-sync', dirInherited: false, startCommand: '', running: false, blocked: true, secs: 3120,
+      workingDir: '~/Code/squad/erp-sync', pickDir: '~/Code/squad/erp-sync-lotes', dirInherited: false, startCommand: '', running: false, blocked: true, secs: 3120,
       jira: {
         key: 'CONNECT-1234', type: 'História', status: 'Em andamento', parentKey: 'CONNECT-1100', parentSummary: 'Integração com o ERP',
         children: [
@@ -727,11 +738,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         });
   }
 
+  let LEAVE_GUARD = null;
   function useRoute() {
     const get = () => { const h = (location.hash || '').replace('#', ''); return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
     const [route, setRoute] = useState(get);
     useEffect(() => { const h = () => setRoute(get()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
-    const go = r => { try { location.hash = r; } catch (e) {} setRoute(r); };
+    const go = r => { const to = () => { try { location.hash = r; } catch (e) {} setRoute(r); }; if (LEAVE_GUARD && LEAVE_GUARD(to)) return; to(); };
     return [route, go];
   }
 
@@ -1589,6 +1601,34 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [shown, setShown] = useState([]);
     const [gcal, setGcal] = useState(t.gcal);
     const [dirInherited, setDirInherited] = useState(t.dirInherited);
+    const [ownDir, setOwnDir] = useState(t.workingDir);
+    const effDirOf = (inherited, own, proj) => inherited ? (proj && P[proj] ? P[proj].workingDir : null) : own;
+    const shownDir = effDirOf(dirInherited, ownDir, project);
+    const askDirChange = (next, apply, what) => {
+      const before = effDirOf(dirInherited, ownDir, project);
+      const after = effDirOf(next.inherited, next.own, next.project);
+      const hit = WF_RUNS.filter(r => r.task === t.id && r.status === 'fila' && !r.sampleOnly && wfPerm(wfOf(r.wf)) === 'total')
+        .map(r => ({ r, from: before || wfDir(wfOf(r.wf)).dir, to: after || wfDir(wfOf(r.wf)).dir })).filter(x => x.from !== x.to);
+      if (!hit.length) return apply();
+      const groups = hit.reduce((acc, x) => { const g = acc.find(y => y.from === x.from && y.to === x.to); if (g) g.runs.push(x.r); else acc.push({ from: x.from, to: x.to, runs: [x.r] }); return acc; }, []);
+      modal.confirm({
+        title: 'Rodar com acesso total em outra pasta?', width: 480, autoFocusButton: 'cancel',
+        icon: lu('ShieldAlert', { style: { color: 'var(--ct-warning)', fontSize: 22, marginInlineEnd: 12 } }),
+        content: html`<${Flex} vertical gap=${12} style=${{ minWidth: 0 }}>
+          <span>${hit.length === 1 ? 'Uma execução desta tarefa está na fila com acesso total' : hit.length + ' execuções desta tarefa estão na fila com acesso total'}. Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.</span>
+          ${groups.map((g, i) => html`<div key=${i} className="ct-dirchange">
+            <${Text} type="secondary">De<//><span className="ct-mono ct-dirchange-path">${g.from}</span>
+            <${Text} type="secondary">Para<//><span className="ct-mono ct-dirchange-path" style=${{ fontWeight: 600 }}>${g.to}</span>
+            <div className="ct-dirchange-runs">${g.runs.map(r => { const w = wfOf(r.wf); const tm = r.team ? teamOf(r.team) : null; return html`<div key=${r.id} className="ct-dirchange-run">
+              <${LChip} def=${RUN_STATE.fila} mode=${mode} /><span className="ct-mono">#${r.id}</span>
+              <span className="ct-ellipsis" title=${w.name + (tm ? ' · ' + tm.name : '')}>${w.name}${tm ? html`<${Text} type="secondary"> · ${tm.name}<//>` : null}</span>
+            </div>`; })}</div>
+          </div>`)}
+          <${Text} type="secondary">Cancelar mantém ${what === 'projeto' ? 'o projeto e a pasta de agora' : 'a pasta de agora'}. Confirmar grava a mudança e ${hit.length === 1 ? 'a execução roda' : 'as execuções rodam'} na pasta nova.<//>
+        <//>`,
+        okText: 'Confirmar', cancelText: 'Cancelar', onOk: apply
+      });
+    };
     const [jiraStatus, setJiraStatus] = useState(t.jira ? t.jira.status : null);
     const [subs, setSubs] = useState(t.subtasks);
     const [addingSub, setAddingSub] = useState(false);
@@ -1719,7 +1759,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${category === 'normal' ? html`<span style=${{ color: 'var(--ct-text-2)' }}>Normal</span>` : html`<${Chip} def=${CATEGORY[category]} mode=${mode} />`}
       <//>
       <${PropPill} label="Projeto" muted=${!project} content=${html`<${Flex} vertical gap=${8}>
-          <${Select} showSearch allowClear placeholder="Sem projeto" value=${project} onChange=${setProject} optionFilterProp="title" options=${PROJECTS.map(p => ({ value: p.id, title: p.name, label: html`<${ProjectLabel} id=${p.id} />` }))} />
+          <${Select} showSearch allowClear placeholder="Sem projeto" value=${project} onChange=${v => askDirChange({ inherited: dirInherited, own: ownDir, project: v || null }, () => setProject(v), 'projeto')} optionFilterProp="title" options=${PROJECTS.map(p => ({ value: p.id, title: p.name, label: html`<${ProjectLabel} id=${p.id} />` }))} />
           ${project ? html`<a onClick=${() => openProject(project)}>Abrir projeto →</a>` : null}
         <//>`}>
         ${project ? html`<${ProjectLabel} id=${project} />` : html`<span><${I.FolderOutlined} /> Sem projeto</span>`}
@@ -1899,10 +1939,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Section} icon="CodeOutlined" title="Ambiente">
         <${Field} label="Diretório">
           <${Flex} gap=${6} align="center" wrap="wrap">
-            <${Tooltip} title=${t.workingDir}><${Text} className="ct-mono" style=${{ fontSize: 12 }}>…/${t.workingDir.split('/').slice(-2).join('/')}<//><//>
-            ${dirInherited ? html`<${Tag} bordered=${false} style=${{ margin: 0 }}>do projeto<//>` : null}
-            <${Button} size="small" icon=${html`<${I.FolderOpenOutlined} />`} onClick=${() => { setDirInherited(false); message.info('Abre o seletor de pasta do sistema'); }}>Alterar<//>
-            ${!dirInherited ? html`<${Tooltip} title="Voltar a usar o diretório do projeto"><${Button} size="small" type="text" aria-label="Herdar do projeto" icon=${html`<${I.UndoOutlined} />`} onClick=${() => setDirInherited(true)} /><//>` : null}
+            ${shownDir ? html`<${Tooltip} title=${shownDir}><${Text} className="ct-mono" style=${{ fontSize: 12 }}>…/${shownDir.split('/').slice(-2).join('/')}<//><//>` : html`<${Text} type="secondary">Nenhum<//>`}
+            ${dirInherited && shownDir ? html`<${Tag} bordered=${false} style=${{ margin: 0 }}>do projeto<//>` : null}
+            <${Button} size="small" icon=${html`<${I.FolderOpenOutlined} />`} onClick=${() => { message.info('Abre o seletor de pasta do sistema'); const picked = t.pickDir || ownDir; askDirChange({ inherited: false, own: picked, project }, () => { setDirInherited(false); setOwnDir(picked); }, 'pasta'); }}>Alterar<//>
+            ${!dirInherited ? html`<${Tooltip} title="Voltar a usar o diretório do projeto"><${Button} size="small" type="text" aria-label="Herdar do projeto" icon=${html`<${I.UndoOutlined} />`} onClick=${() => askDirChange({ inherited: true, own: ownDir, project }, () => setDirInherited(true), 'pasta')} /><//>` : null}
           <//>
         <//>
         <${Field} label="Comando"><${Input} className="ct-mono" placeholder="Comando ao abrir o terminal" defaultValue=${t.startCommand} aria-label="Comando ao abrir o terminal" /><//>
@@ -6087,14 +6127,22 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${readOnly ? null : ctl(locked ? 'Lock' : 'LockOpen', locked ? 'Destravar edição' : 'Travar edição', () => setLocked(!locked), locked)}
       </div>
       ${mm && size.w > 560 ? (() => {
-        const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
+        const runMini = !typed && !!runState;
+        const mini = html`<svg className="ct-wf-mini" role="img" tabIndex=${typed || runMini ? 0 : undefined} aria-label=${typed ? 'Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : runMini ? 'Minimapa da execução: cheio já rodou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto' : 'Minimapa: clique para ir até o ponto'} onPointerDown=${e => { e.stopPropagation(); mmClick(e); }}>
           ${graph.nodes.map(n => { const isSel = !!(selected && selected.id === n.id); const tint = typed ? nodeTint(n.type, mode) : null;
+            if (runMini) {
+              const st = runState[n.id]; const ran = !!st && st.state !== 'pendente';
+              const x = (n.x - mm.minX) * mm.s, y = (n.y - mm.oy) * mm.s, w = NODE_W * mm.s, h = nodeH(n) * mm.s;
+              return html`<g key=${n.id}><rect className=${'ct-mn ' + (ran ? 'ran' : 'todo') + (isSel ? ' sel' : '')} x=${x} y=${y} width=${w} height=${h} rx="2"><title>${NODE_TYPES[n.type].label + ' · ' + n.title + ' · ' + (st ? RUN_STATE[st.state].label : 'Não chegou')}</title></rect>${isSel ? html`<rect className="ct-mn-ring" x=${x - 2.5} y=${y - 2.5} width=${w + 5} height=${h + 5} rx="3.5" />` : null}</g>`;
+            }
             return html`<rect key=${n.id} className=${tint ? 'n' + (isSel ? ' sel' : '') : undefined} x=${(n.x - mm.minX) * mm.s} y=${(n.y - mm.oy) * mm.s} width=${NODE_W * mm.s} height=${nodeH(n) * mm.s} rx="2"
               style=${{ fill: tint || (isSel ? 'var(--ct-primary)' : runState && runState[n.id] && runState[n.id].state !== 'pendente' ? 'var(--ct-text-2)' : 'var(--ct-border-strong)') }}>${tint ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title}</title>` : runState && runState[n.id] ? html`<title>${NODE_TYPES[n.type].label + ' · ' + n.title + ' · ' + RUN_STATE[runState[n.id].state].label}</title>` : null}</rect>`; })}
           <rect x=${(-view.x / view.k - mm.minX) * mm.s} y=${(-view.y / view.k - mm.oy) * mm.s} width=${size.w / view.k * mm.s} height=${size.h / view.k * mm.s} rx="2"
             style=${{ fill: 'none', stroke: 'var(--ct-primary)', strokeWidth: 1.5 }} />
         </svg>`;
-        return typed ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Tipos de nó" content=${html`<div className="ct-wf-legend">${Object.keys(NODE_TINT).map(k => html`<${React.Fragment} key=${k}><i style=${{ background: nodeTint(k, mode) }}></i><${Lu} n=${NODE_TYPES[k].icon} /><span>${NODE_TYPES[k].label}</span><//>`)}</div>`}>${mini}<//>` : mini;
+        const runLegend = html`<div className="ct-wf-legend ct-wf-legend-run">${[['ran', 'Rodou'], ['todo', 'Não chegou'], ['ran sel', 'Selecionado']].map(([k, label]) => html`<${React.Fragment} key=${k}><svg width="16" height="12" aria-hidden="true"><rect className=${'ct-mn ' + k} x="3" y="3" width="10" height="6" rx="1.5" />${k === 'ran sel' ? html`<rect className="ct-mn-ring" x="0.75" y="0.75" width="14.5" height="10.5" rx="2.5" />` : null}</svg><span>${label}</span><//>`)}</div>`;
+        return typed ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Tipos de nó" content=${html`<div className="ct-wf-legend">${Object.keys(NODE_TINT).map(k => html`<${React.Fragment} key=${k}><i style=${{ background: nodeTint(k, mode) }}></i><${Lu} n=${NODE_TYPES[k].icon} /><span>${NODE_TYPES[k].label}</span><//>`)}</div>`}>${mini}<//>`
+          : runMini ? html`<${Popover} placement="topRight" trigger=${['hover', 'focus']} title="Passos no minimapa" content=${runLegend}>${mini}<//>` : mini;
       })() : null}
       ${menu ? html`<${Dropdown} open=${true} onOpenChange=${o => { if (!o) setMenu(null); }} trigger=${['contextMenu']}
           menu=${{ items: menuItems, onClick: ({ key }) => { const m = menu; setMenu(null); onMenu.run(key, m.node || m.edge, m); } }}>
@@ -6478,6 +6526,30 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     return html`<${Alert} type="warning" showIcon icon=${lu('TriangleAlert')} style=${style} message=${subject + ' mudou fora desta tela e você tem mudanças não salvas.'}
       action=${html`<${Space} wrap><${Button} size="small" type="primary" onClick=${onKeep}>Manter as minhas<//><${Button} size="small" type="text" onClick=${onReload}>Carregar a versão nova<//><//>`} />`;
   }
+  function useLeaveGuard(active, subject) {
+    const { modal } = AntApp.useApp();
+    useEffect(() => {
+      if (!active) return;
+      let asking = false;
+      LEAVE_GUARD = proceed => {
+        if (asking) return true;
+        asking = true;
+        modal.confirm({
+          title: 'Sair sem salvar?',
+          icon: lu('TriangleAlert', { style: { color: 'var(--ct-warning)', fontSize: 22, marginInlineEnd: 12 } }),
+          content: html`<${Flex} vertical gap=${8} style=${{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            <span>${subject} mudou fora desta tela e as suas mudanças ainda não foram salvas. Se sair agora, elas se perdem e fica a versão nova.</span>
+            <${Text} type="secondary">Para guardar as suas, fique e escolha Manter as minhas no aviso.<//>
+          <//>`,
+          okText: 'Descartar', okButtonProps: { danger: true }, cancelText: 'Ficar', autoFocusButton: 'cancel',
+          onOk: () => { asking = false; LEAVE_GUARD = null; proceed(); },
+          onCancel: () => { asking = false; NAV_INTENT = null; }
+        });
+        return true;
+      };
+      return () => { LEAVE_GUARD = null; };
+    }, [active, subject]);
+  }
   const sampleBar = (value, onChange, options) => html`<div className="ct-wf-row"><span style=${{ flex: 1 }}></span><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><div className="ct-hscroll"><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div></div>`;
   const LOAD_ERROR = 'database is locked';
 
@@ -6518,6 +6590,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [future, setFuture] = useState([]);
     const [save, setSave] = useState(first === 'mudou' ? 'dirty' : 'saved');
     const [conflict, setConflict] = useState(first === 'mudou');
+    useLeaveGuard(conflict, 'Este workflow');
     const [selected, setSelected] = useState(null);
     const [fitKey, setFitKey] = useState(0);
     const [optsOpen, setOptsOpen] = useState(false);
@@ -7274,6 +7347,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [save, setSave] = useState(sample === 'mudou' ? 'dirty' : 'saved');
     const [conflict, setConflict] = useState(sample === 'mudou');
     useAutosave(conflict ? 'held' : save, setSave, a);
+    useLeaveGuard(conflict, 'Este agente');
     const ro = a.source === 'claude';
     const isNew = !a.id;
     const set = patch => { setA(x => ({ ...x, ...patch })); if (!isNew) setSave('dirty'); };
@@ -7372,6 +7446,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [save, setSave] = useState(sample === 'mudou' ? 'dirty' : 'saved');
     const [conflict, setConflict] = useState(sample === 'mudou');
     useAutosave(conflict ? 'held' : save, setSave, s);
+    useLeaveGuard(conflict, 'Esta skill');
     const ro = s.source === 'claude';
     const isNew = !s.id;
     const set = patch => { setS(x => ({ ...x, ...patch })); if (!isNew) setSave('dirty'); };
@@ -7944,6 +8019,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [tab, setTab] = useState(intent && intent.tab || 'org');
     const [save, setSave] = useState(teamId === 'mudou' ? 'dirty' : 'saved');
     const [conflict, setConflict] = useState(teamId === 'mudou');
+    useLeaveGuard(conflict, 'Este time');
     useAutosave(conflict ? 'held' : save, setSave, team);
     const setTeam = patch => { setTeamRaw(t => ({ ...t, ...patch })); setSave('dirty'); };
     const toGraph = () => {

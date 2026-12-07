@@ -449,6 +449,15 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   leitura). O protótipo tem um seletor "Task local / Task do Jira" para mostrar os blocos que só
   aparecem em task do Jira.
 
+  **Pasta de execução com acesso total** (mockup P01 #1121): trocar o diretório no Ambiente
+  (Alterar, Herdar do projeto) ou o projeto da tarefa, quando ela tem execução com acesso total na
+  fila e a pasta efetiva dessa execução muda, abre antes de gravar a confirmação de acesso total
+  (§11) "Rodar com acesso total em outra pasta?": quantas execuções estão na fila, a pasta De → Para
+  e cada execução afetada (chip Na fila, `#id` em mono, workflow e time com reticências). Cancelar
+  mantém o valor antigo (o campo volta sozinho, nada foi gravado); Confirmar grava. Trocar o projeto
+  de uma tarefa com pasta própria não muda a pasta e não pergunta. No protótipo, "Task do Jira"
+  tem a execução #63 (Triagem de issues do Jira, acesso total) na fila.
+
 ## 8. Responsividade e telas
 
 Breakpoints do antd para a casca; container queries para componentes dentro de painéis
@@ -1067,6 +1076,15 @@ Concluída e Só marcada.
   contorno de 2px em `text`. Na execução e no organograma o minimapa não usa a cor do tipo: o
   selecionado fica na cor primária e os passos que já rodaram em `textSecondary`. Na execução, cada nó
   do minimapa tem a dica "Tipo · título · estado", para a cor não ser a única pista.
+  **Forma no minimapa da execução** (mockup P03 #1123): `textSecondary` e `borderStrong` ficam a
+  1,9:1 entre si no claro e o selecionado (primária) a 1,1:1 do rodado, então o estado vai na
+  forma e a seleção num anel. Passo que rodou: cheio em `textSecondary` (6,8:1 sobre `elevated` nos
+  dois temas). Passo que não chegou: sem preenchimento, só contorno tracejado de 1px em
+  `borderStrong` (3,5:1 no claro, 3,2:1 no escuro), o mesmo tracejado do nó que não chegou no
+  canvas. Selecionado: mantém a forma do estado na cor primária e ganha um anel de 1,25px em `text`,
+  2,5px para fora do nó. O minimapa da execução é focável e, ao passar o mouse ou focar, abre o
+  `Popover` "Passos no minimapa" com as três amostras (Rodou, Não chegou, Selecionado); a dica
+  "Tipo · título · estado" continua em cada nó, inclusive nos que não chegaram.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
   Apagar; no fundo Colar, Selecionar tudo, Organizar e
@@ -1117,6 +1135,11 @@ Concluída e Só marcada.
   de aviso (`TriangleAlert`) "Este workflow mudou fora desta tela e você tem mudanças não salvas.",
   com "Manter as minhas" (primário) e "Carregar a versão nova" (texto); sem edição pendente o editor
   recarrega sozinho. A tela do time usa o mesmo aviso ("Este time…"), e as do agente e da skill o põem acima do cabeçalho ("Este agente…", "Esta skill…").
+  Com o aviso aberto, sair da tela (sidebar, voltar, paleta, qualquer link) não sai direto: abre
+  "Sair sem salvar?" (§11), que diz que "Este workflow mudou fora desta tela e as suas mudanças
+  ainda não foram salvas. Se sair agora, elas se perdem e fica a versão nova." e lembra de escolher
+  Manter as minhas no aviso; Ficar fecha o modal e Descartar sai. Vale nas quatro telas do aviso
+  (mockup P05 #1125).
   Workflow apagado mostra no centro o `Empty` "Este workflow não existe mais." com o botão
   Workflows; execução apagada, "Esta execução não existe mais. Execuções terminadas ficam 7 dias."
   com Execuções; time apagado, o `Result` 404 "Time não encontrado" com Ir para Times. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
@@ -1248,6 +1271,16 @@ Concluída e Só marcada.
   processado."
 - **Confirmação:** destrutiva sempre (inclui área e meta, E6), cita quantos itens e o que não
   acontece (o modelo é a confirmação de exclusão de tag).
+- **Confirmação de acesso total:** mudança que faz o Claude Code rodar com acesso total onde o
+  usuário não confirmou (dar acesso total, rodar de novo, trocar a pasta de uma execução na fila)
+  usa `modal.confirm` com `ShieldAlert` em `warning`, sem botão `danger` (não apaga nada), e foco
+  inicial no Cancelar quando a mudança já foi feita pelo usuário em outro campo. O corpo diz o que
+  muda e onde: caminho inteiro em mono, quebrando em qualquer ponto (`overflow-wrap: anywhere`,
+  nunca reticências, porque o usuário precisa ver a pasta toda) e a lista do que é afetado.
+- **Sair com mudança não salva:** só pergunta quando a tela não consegue salvar sozinha (o aviso de
+  mudança externa aberto). `modal.confirm` "Sair sem salvar?" com `TriangleAlert` em `warning`,
+  "Ficar" (foco inicial) e "Descartar" (`danger`, porque perde a edição). Sem o aviso, a tela salva
+  ao sair e não pergunta nada.
 - **Alerta GTD inline:** `Alert` com ação, como "Sem próxima ação definida · Definir" nos projetos e
   "N itens para processar" no topo do inbox.
 - **Cabeçalho de seção** (`SectionHeader`, criado na F3-c): rótulo 11/600 em maiúsculas com
