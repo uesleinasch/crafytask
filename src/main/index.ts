@@ -12,7 +12,7 @@ import {
   nativeTheme,
   protocol
 } from 'electron'
-import { copyFileSync } from 'fs'
+import { copyFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/512.png?asset'
@@ -324,12 +324,15 @@ protocol.registerSchemesAsPrivileged([
 
 // Precisa vir antes da trava de instância única, que é por pasta de dados, e de qualquer leitura
 // de app.getPath('userData').
-const userDataOverride = resolveUserDataOverride({
-  isPackaged: app.isPackaged,
-  env: process.env,
-  appData: app.getPath('appData')
-})
-if (userDataOverride) app.setPath('userData', userDataOverride)
+app.setPath(
+  'userData',
+  resolveUserDataOverride({
+    isPackaged: app.isPackaged,
+    env: process.env,
+    appData: app.getPath('appData'),
+    exists: existsSync
+  })
+)
 
 // Uma segunda instância abriria o mesmo SQLite e disputaria a porta do MCP. Sair aqui, antes
 // de qualquer inicialização, é o que mantém a instância viva como dona única desses recursos.
