@@ -19,6 +19,26 @@ describe('pacote Linux', () => {
     }
   })
 
+  it('o deb declara o ALSA sem perder as dependências padrão do electron-builder', () => {
+    const depends = builder.match(/^ {2}depends:\n((?: {4}- .+\n)+)/m)?.[1]
+    const list = depends
+      ?.split('\n')
+      .filter(Boolean)
+      .map((line) => line.replace(/^ {4}- /, ''))
+    expect(list).toEqual([
+      'libgtk-3-0',
+      'libnotify4',
+      'libnss3',
+      'libxss1',
+      'libxtst6',
+      'xdg-utils',
+      'libatspi2.0-0',
+      'libuuid1',
+      'libsecret-1-0',
+      'libasound2t64 | libasound2'
+    ])
+  })
+
   it('o perfil AppArmor não usa o nome que o postrm do ticktask apaga no purge', () => {
     for (const script of ['after-install.sh', 'after-remove.sh']) {
       const text = readFileSync(join(ROOT, 'build', 'linux', script), 'utf8')
