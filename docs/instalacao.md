@@ -2,7 +2,7 @@
 
 CrafyTask é distribuído só para **Linux**, em dois formatos. Os dois saem de cada versão publicada
 em [github.com/uesleinasch/crafytask/releases](https://github.com/uesleinasch/crafytask/releases),
-com o nome `crafytask-<versão>.deb` e `crafytask-<versão>.AppImage`.
+com o nome `pamis-<versão>.deb` e `pamis-<versão>.AppImage`.
 
 | Formato | Para quem | Atualização |
 | --- | --- | --- |
@@ -18,8 +18,8 @@ com o nome `crafytask-<versão>.deb` e `crafytask-<versão>.AppImage`.
 === "Terminal"
 
     ```bash
-    # troque 3.15.0 pela versão que você baixou
-    sudo apt install ./crafytask-3.15.0.deb
+    # troque 3.25.0 pela versão que você baixou
+    sudo apt install ./pamis-3.25.0.deb
     ```
 
 === "Interface gráfica"
@@ -31,21 +31,22 @@ O que o pacote instala:
 
 - o app em `/opt/TickTask App/`;
 - o comando `ticktask` em `/usr/bin` (via `update-alternatives`);
-- a entrada **CrafyTask** no menu de aplicativos;
-- no Ubuntu 24.04+, um perfil AppArmor em `/etc/apparmor.d/ticktask` (veja abaixo).
+- a entrada **Pamis** no menu de aplicativos;
+- no Ubuntu 24.04+, um perfil AppArmor em `/etc/apparmor.d/pamis` (veja abaixo).
 
-Para remover: `sudo apt remove ticktask`. Remover o pacote **não** apaga seus dados.
+Para remover: `sudo apt remove pamis`. Remover o pacote **não** apaga seus dados.
 
-!!! info "Por que o pacote se chama `ticktask`?"
-    O nome do pacote Debian, do executável e da pasta de dados continuam os do TickTask, para que a
-    atualização substitua a instalação antiga sem duplicar o app nem perder dados. O nome que você
-    vê na tela é CrafyTask.
+!!! info "Por que a pasta e o comando ainda se chamam `ticktask`?"
+    O pacote se chama `pamis` e declara que substitui o antigo `ticktask` (`Replaces`, `Conflicts`
+    e `Provides`): instalar o `pamis` remove o `ticktask` na mesma operação. O executável, a pasta
+    `/opt/TickTask App` e a pasta de dados continuam com o nome antigo, para que atalhos, autostart,
+    registro do MCP e dados sigam funcionando sem migrar nada. O nome que você vê na tela é Pamis.
 
 ## AppImage
 
 ```bash
-chmod +x crafytask-3.15.0.AppImage
-./crafytask-3.15.0.AppImage
+chmod +x pamis-3.25.0.AppImage
+./pamis-3.25.0.AppImage
 ```
 
 O AppImage precisa da biblioteca FUSE 2. Se ele não abrir com um erro sobre `libfuse.so.2`:
@@ -62,7 +63,7 @@ processo só pode criar *user namespaces* — que o sandbox do Chromium usa — 
 liberar isso. Sem o perfil, o app aborta logo ao abrir.
 
 **Com o `.deb` isso já está resolvido.** O script de pós-instalação
-(`build/linux/after-install.sh`) grava um perfil em `/etc/apparmor.d/ticktask` que só concede
+(`build/linux/after-install.sh`) grava um perfil em `/etc/apparmor.d/pamis` que só concede
 `userns` ao executável em `/opt/TickTask App/ticktask` e o carrega com `apparmor_parser`. Se não
 for possível carregar o perfil, o script cai para o `chrome-sandbox` com SUID, que também funciona.
 
@@ -73,7 +74,7 @@ logo ao abrir (no terminal aparece algo sobre *sandbox* ou *namespace*), escolha
 - ou rode sem o sandbox do Chromium, aceitando a perda dessa camada de isolamento:
 
     ```bash
-    ./crafytask-3.15.0.AppImage --no-sandbox
+    ./pamis-3.25.0.AppImage --no-sandbox
     ```
 
 ## Primeira execução
@@ -112,9 +113,11 @@ CrafyTask é o TickTask com outro nome. A atualização é direta:
 
 1. (Recomendado) Faça um backup em **Configurações → Backup → Fazer backup agora**.
 2. Feche o app pelo ícone da bandeja → **Sair**.
-3. Instale o `.deb` do CrafyTask por cima (`sudo apt install ./crafytask-<versão>.deb`). Como o
-   pacote continua se chamando `ticktask`, o apt trata como atualização e substitui o anterior.
-   Quem usava AppImage só troca o arquivo.
+3. Instale o `.deb` novo por cima (`sudo apt install ./pamis-<versão>.deb`). O pacote
+   agora se chama `pamis` e substitui o `ticktask`: o apt remove o antigo e instala o novo na
+   mesma operação, sem tocar na pasta de dados. Quem usava AppImage só troca o arquivo.
+   Depois disso o `dpkg -l` ainda lista o `ticktask` com o estado `rc` (só o registro do pacote
+   removido); `sudo apt purge ticktask` limpa esse registro sem afetar a Pamis.
 4. Abra o CrafyTask. Tarefas, tempo registrado, notas, desenhos, cadernos e integrações estão lá.
 
 Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
@@ -125,7 +128,7 @@ Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
 | Banco | `ticktask.db` |
 | Variável para trocar a pasta | `TICKTASK_USER_DATA` |
 | Esquema das imagens nas notas | `ticktask-asset://` |
-| Pacote deb e executável | `ticktask` |
+| Executável e pasta do app | `ticktask` em `/opt/TickTask App/` (o pacote deb passou a se chamar `pamis`) |
 | Script de backup | `scripts/ticktask-backup.sh` |
 | Agenda no Google Calendar | "TickTask" |
 | Banco no Notion / raiz dos cadernos | "GTD APP" / "Cadernos TickTask" |

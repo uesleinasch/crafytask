@@ -32,11 +32,11 @@ Baixe o pacote da [última release](https://github.com/uesleinasch/crafytask/rel
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./crafytask-<versão>.deb
+sudo apt install ./pamis-<versão>.deb
 
 # Qualquer distribuição
-chmod +x crafytask-<versão>.AppImage
-./crafytask-<versão>.AppImage
+chmod +x pamis-<versão>.AppImage
+./pamis-<versão>.AppImage
 ```
 
 Quem já usa o TickTask pode instalar por cima: o pacote faz upgrade e os dados continuam na mesma
