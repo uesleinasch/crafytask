@@ -118,6 +118,22 @@ describe('ensureWorkflowSchema', () => {
     expect(getWorkflow(db, withTask.id)?.by_task).toBe(true)
   })
 
+  it('tools do MCP com o nome antigo viram pamis, uma vez só', () => {
+    const old = createAgent(db, {
+      name: 'Antigo',
+      allowed_tools: ['mcp__crafytask', 'mcp__pamis', 'mcp__ticktask__get_task', 'Read']
+    })
+    const other = createAgent(db, { name: 'Novo', allowed_tools: ['Read'] })
+    ensureWorkflowSchema(db)
+    ensureWorkflowSchema(db)
+    expect(getAgent(db, old.id)?.allowed_tools).toEqual([
+      'mcp__pamis',
+      'mcp__pamis__get_task',
+      'Read'
+    ])
+    expect(getAgent(db, other.id)?.allowed_tools).toEqual(['Read'])
+  })
+
   it('apagar o workflow limpa tasks.workflow_id', () => {
     const wf = createWorkflow(db, { name: 'W' })
     raw.prepare("INSERT INTO tasks (name, workflow_id) VALUES ('t', ?)").run(wf.id)

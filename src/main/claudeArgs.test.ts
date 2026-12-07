@@ -177,7 +177,7 @@ describe('buildClaudeArgs', () => {
     })
     expect(flag(args, '--permission-mode')).toBe('default')
     const from = args.indexOf('--allowedTools') + 1
-    expect(args.slice(from, from + 3)).toEqual(['mcp__crafytask', 'Read', 'Bash(git log:*)'])
+    expect(args.slice(from, from + 3)).toEqual(['mcp__pamis', 'Read', 'Bash(git log:*)'])
     expect(args).not.toContain('--dangerously-skip-permissions')
   })
 
@@ -190,10 +190,26 @@ describe('buildClaudeArgs', () => {
     expect(args).not.toContain(' -p')
     const from = args.indexOf('--allowedTools') + 1
     expect(args.slice(from)).toEqual([
-      'mcp__crafytask',
+      'mcp__pamis',
       'Read',
       '--disallowedTools',
-      'mcp__crafytask__delegate_to_member'
+      'mcp__pamis__delegate_to_member'
+    ])
+  })
+
+  it('tools salvas com o nome antigo do MCP passam a apontar para pamis', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({
+        allowed_tools: ['mcp__crafytask', 'mcp__ticktask__get_task', 'mcp__crafytaskx', 'Read']
+      })
+    })
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, args.indexOf('--disallowedTools'))).toEqual([
+      'mcp__pamis',
+      'mcp__pamis__get_task',
+      'mcp__crafytaskx',
+      'Read'
     ])
   })
 
@@ -287,14 +303,14 @@ describe('memberIdentity', () => {
 })
 
 describe('stepMcpConfig', () => {
-  it('aponta o servidor crafytask para o MCP embutido com o token e o timeout do passo', () => {
+  it('aponta o servidor pamis para o MCP embutido com o token e o timeout do passo', () => {
     expect(
       JSON.parse(
         stepMcpConfig({ url: 'http://127.0.0.1:3845/mcp', token: 'tk', timeoutMs: 400000 })
       )
     ).toEqual({
       mcpServers: {
-        crafytask: {
+        pamis: {
           type: 'http',
           url: 'http://127.0.0.1:3845/mcp',
           headers: { Authorization: 'Bearer tk' },

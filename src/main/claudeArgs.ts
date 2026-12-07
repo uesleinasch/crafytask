@@ -11,8 +11,12 @@ import { memberIdentity } from '@shared/teamTree'
 
 export { FULL_ACCESS, memberIdentity }
 
-export const MCP_SERVER_NAME = 'crafytask'
+export const MCP_SERVER_NAME = 'pamis'
 export const MCP_SERVER_TOOLS = `mcp__${MCP_SERVER_NAME}`
+const LEGACY_TOOL_PREFIX = /^mcp__(crafytask|ticktask)(?=__|$)/
+
+export const currentMcpTool = (tool: string): string =>
+  tool.replace(LEGACY_TOOL_PREFIX, MCP_SERVER_TOOLS)
 export const DELEGATE_TOOL = `${MCP_SERVER_TOOLS}__delegate_to_member`
 
 export interface MemberContext {
@@ -119,7 +123,9 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   } else {
     const allowed = new Set([
       MCP_SERVER_TOOLS,
-      ...(input.agent?.allowed_tools ?? []).filter((tool) => !tool.trim().startsWith('-'))
+      ...(input.agent?.allowed_tools ?? [])
+        .filter((tool) => !tool.trim().startsWith('-'))
+        .map(currentMcpTool)
     ])
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
   }

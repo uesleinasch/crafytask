@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { currentMcpTool } from './claudeArgs'
 import type {
   Agent,
   AgentMemberUsage,
@@ -171,6 +172,21 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
   }[]
   if (!stepColumns.some((c) => c.name === 'pid')) {
     db.prepare('ALTER TABLE workflow_run_steps ADD COLUMN pid INTEGER').run()
+  }
+  renameLegacyMcpTools(db)
+}
+
+function renameLegacyMcpTools(db: SqliteLike): void {
+  const rows = db
+    .prepare(
+      `SELECT id, allowed_tools FROM agents
+       WHERE allowed_tools LIKE '%mcp__crafytask%' OR allowed_tools LIKE '%mcp__ticktask%'`
+    )
+    .all() as { id: number; allowed_tools: string }[]
+  const update = db.prepare('UPDATE agents SET allowed_tools = ? WHERE id = ?')
+  for (const row of rows) {
+    const tools = [...new Set((JSON.parse(row.allowed_tools) as string[]).map(currentMcpTool))]
+    update.run(JSON.stringify(tools), row.id)
   }
 }
 
