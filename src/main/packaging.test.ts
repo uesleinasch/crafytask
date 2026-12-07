@@ -31,5 +31,6 @@ describe('pacote Linux', () => {
     expect(builder.match(/artifactName: pamis-\$\{version\}\.\$\{ext\}/g)).toHaveLength(2)
     expect(builder).toMatch(/^ {4}Name: Pamis$/m)
     expect(pkg.description).toMatch(/^Pamis/)
+    expect(builder).toMatch(/^ {2}description: (?!.*(CrafyTask|TickTask))/m)
   })
 })

@@ -16,8 +16,8 @@ Configurações → Sobre). `src/main/brandGuard.test.ts` falha se o nome antigo
 no main fora da lista de exceções técnicas dele; texto novo para o usuário nasce com Pamis. O pacote
 deb se chama `pamis` (`deb.packageName`, com `Replaces`/`Conflicts`/`Provides: ticktask` em `deb.fpm`,
 então instalar o `pamis` remove o `ticktask`), os arquivos saem como `pamis-<versão>.*` e a desktop
-entry diz Pamis (`desktop.Name` e o `description` do package.json, que vira o `Comment`; é dela que o
-GNOME tira o remetente das notificações). O perfil AppArmor é `/etc/apparmor.d/pamis`, não `ticktask`:
+entry diz Pamis (`desktop.Name`; o `Comment` vem de `linux.description`, que vence o `desktop.Comment`;
+é dela que o GNOME tira o remetente das notificações). O perfil AppArmor é `/etc/apparmor.d/pamis`, não `ticktask`:
 o `ticktask` substituído fica em estado `rc`, e o `postrm` dele apaga `/etc/apparmor.d/ticktask` se
 alguém fizer purge. `src/main/packaging.test.ts` guarda o nome e a pasta de dados. A logo é só texto
 (`PamisLogo`), na fonte **Denk One** (`@fontsource/denk-one`, empacotada — o app é offline e a CSP

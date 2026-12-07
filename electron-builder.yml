@@ -23,6 +23,7 @@ linux:
     - AppImage
     - deb
   maintainer: pamis@github.com
+  description: Tarefas e tempo no estilo GTD, local-first
   category: Utility
   icon: build/icons
   desktop:
