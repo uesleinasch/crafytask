@@ -224,7 +224,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
   falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
   agente (no Membro, o agente do cargo) sem borda e só leitura, as extras do passo tracejadas e
-  removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga. O
+  removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga.
+  Trocar o agente do nó Agente ou o membro do nó Membro tira das extras só as que o agente novo já
+  tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. O
   Início não é apagado. O resumo mostra em Limites o teto por passo (quando
   há) e o tempo limite.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time, mais o aviso de nó
