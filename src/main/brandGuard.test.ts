@@ -10,9 +10,9 @@ const SCANNED = [
   'src/renderer/src',
   'src/main',
   'src/preload',
+  'src/mcp-bridge',
   'src/shared'
 ]
-const SKIPPED_DIRS = ['src/main/mcp/']
 
 const ALLOWED: { file: string; text: string }[] = [
   {
@@ -43,7 +43,6 @@ describe('nome antigo fora do texto visível', () => {
     const found: string[] = []
     for (const file of SCANNED.flatMap(sourceFiles)) {
       const path = relative(ROOT, file)
-      if (SKIPPED_DIRS.some((dir) => path.startsWith(dir))) continue
       readFileSync(file, 'utf8')
         .split('\n')
         .forEach((line, i) => {
