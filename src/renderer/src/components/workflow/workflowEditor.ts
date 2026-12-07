@@ -281,6 +281,18 @@ export function addSkill(
   return updateNode(graph, nodeId, { skill_ids: [...extras, skillId] })
 }
 
+export function splitExtras(
+  extras: readonly number[] | undefined,
+  own: readonly number[] | undefined
+): { kept: number[]; dropped: number[] } {
+  const owned = new Set(own ?? [])
+  const list = extras ?? []
+  return {
+    kept: list.filter((id) => !owned.has(id)),
+    dropped: list.filter((id) => owned.has(id))
+  }
+}
+
 function previousStep(graph: WorkflowGraph, id: string): WorkflowNode | null {
   const byId = new Map(graph.nodes.map((n) => [n.id, n]))
   const seen = new Set<string>([id])

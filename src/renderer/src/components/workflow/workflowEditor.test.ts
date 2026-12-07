@@ -15,6 +15,7 @@ import {
   reconnectRefusal,
   removeSelection,
   selectNodes,
+  splitExtras,
   stepSessions
 } from './workflowEditor'
 
@@ -227,6 +228,17 @@ describe('addSkill', () => {
     g.nodes.push(node('mb', 'membro', { member_id: 5 }))
     expect(addSkill(g, 'mb', 7, agents, members)).toBeNull()
     expect(addSkill(g, 'mb', 8, agents, members)?.nodes.at(-1)?.skill_ids).toEqual([8])
+  })
+})
+
+describe('splitExtras', () => {
+  it('tira só as extras que o agente novo já tem', () => {
+    expect(splitExtras([3, 7, 8], [7, 9])).toEqual({ kept: [3, 8], dropped: [7] })
+  })
+
+  it('sem extras ou sem skills do agente, nada sai', () => {
+    expect(splitExtras(undefined, [7])).toEqual({ kept: [], dropped: [] })
+    expect(splitExtras([7], undefined)).toEqual({ kept: [7], dropped: [] })
   })
 })
 
