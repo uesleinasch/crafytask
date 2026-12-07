@@ -3,7 +3,6 @@ import fs from 'fs'
 import http from 'http'
 import { connect } from 'net'
 import { join } from 'path'
-import { userDataDir } from '../shared/userDataDir'
 import { extractPayload, frameId, jsonRpcError, splitFrames } from './protocol'
 
 interface BridgeConfig {
@@ -27,10 +26,11 @@ const POLL_INTERVAL_MS = 250
 let launching: Promise<void> | null = null
 
 // Lida a cada frame de propósito: regenerar o token em Settings passa a valer na chamada
-// seguinte, sem reiniciar o cliente MCP.
+// seguinte, sem reiniciar o cliente MCP. O app copia a ponte para a pasta de dados
+// (ensureBridgeScript), então o __dirname dela é o userData, seja ticktask, pamis ou dev.
 function readConfig(): BridgeConfig | null {
   try {
-    const raw = fs.readFileSync(join(userDataDir(), CONFIG_FILE), 'utf-8')
+    const raw = fs.readFileSync(join(__dirname, CONFIG_FILE), 'utf-8')
     const parsed = JSON.parse(raw) as Partial<BridgeConfig>
     if (typeof parsed.port !== 'number' || typeof parsed.token !== 'string') return null
     return { enabled: parsed.enabled === true, port: parsed.port, token: parsed.token }
