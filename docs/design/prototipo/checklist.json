@@ -2637,6 +2637,21 @@
       "check": {
         "tipo": "manual"
       }
+    },
+    {
+      "id": "R.9",
+      "fase": "R",
+      "titulo": "Agenda do Google \"Pamis\", eventos \"Pamis #id\" e raiz \"Cadernos Pamis\" no Notion, renomeadas no lugar · R05 #1130",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": [
+          "CALENDAR_NAME = 'Pamis'",
+          "NOTEBOOKS_ROOT_TITLE = 'Cadernos Pamis'",
+          "renameLegacyCalendar",
+          "rootNeedsRename"
+        ]
+      }
     }
   ]
 }

@@ -15,7 +15,7 @@ explicam o que cada integração faz e não faz.
 | [MCP](mcp.md) | assistente ↔ CrafyTask | deixar o Claude Code (ou outro cliente MCP) ler e organizar suas tarefas |
 | [Ditado (Handy)](handy.md) | Handy → CrafyTask | falar e ver o texto no campo em que o cursor está |
 
-!!! info "Nomes antigos preservados"
-    Alguns nomes criados pelas integrações continuam com "TickTask" para não duplicar dados de
-    quem já usava o app: a agenda **TickTask** no Google, a página **Cadernos TickTask** e o banco
-    **GTD APP** no Notion.
+!!! info "Agenda e cadernos renomeados"
+    A agenda **TickTask** no Google e a página **Cadernos TickTask** no Notion passam a se chamar
+    **Pamis** e **Cadernos Pamis**, sem trocar de id: os dados continuam no mesmo lugar. O banco
+    **GTD APP** do Notion fica com o mesmo nome.

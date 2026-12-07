@@ -21,9 +21,12 @@ const ALLOWED: { file: string; text: string }[] = [
   },
   { file: 'src/main/index.ts', text: "app.setName('TickTask App')" },
   { file: 'src/main/handy.ts', text: "'User-Agent': 'CrafyTask'" },
-  { file: 'src/main/gcalPlan.ts', text: '`TickTask #${task.id}' },
-  { file: 'src/main/googleCalendar.ts', text: "CALENDAR_NAME = 'TickTask'" },
-  { file: 'src/main/notionNotebookPlan.ts', text: "'Cadernos TickTask'" }
+  // Nomes antigos só para achar e renomear a agenda do Google e a raiz do Notion de quem já usava.
+  { file: 'src/main/gcalPlan.ts', text: "LEGACY_CALENDAR_NAME = 'TickTask'" },
+  {
+    file: 'src/main/notionNotebookPlan.ts',
+    text: "LEGACY_NOTEBOOKS_ROOT_TITLE = 'Cadernos TickTask'"
+  }
 ]
 
 function sourceFiles(entry: string): string[] {

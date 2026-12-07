@@ -3,7 +3,7 @@
 Leva para uma agenda do Google os **blocos de tempo**, as **datas agendadas** e os **prazos** das
 tarefas que você escolher. A sincronização vai só do CrafyTask para o Google.
 
-O app cria uma agenda secundária própria, chamada **TickTask**, e só tem permissão sobre as agendas
+O app cria uma agenda secundária própria, chamada **Pamis**, e só tem permissão sobre as agendas
 que ele mesmo criou (escopo `calendar.app.created`): ele não lê nem altera suas outras agendas.
 
 ## Conectar
@@ -14,7 +14,7 @@ Google: entre com a conta cuja agenda vai receber os eventos e permita o acesso 
 
 Conectado, a seção mostra a conta e as **Permissões**:
 
-- **Agenda** — a agenda TickTask (escopo `calendar.app.created`).
+- **Agenda** — a agenda Pamis (escopo `calendar.app.created`).
 - **Google Drive** — clique em **Permitir** quando quiser. O app só vê os arquivos que ele mesmo
   criar no seu Drive (escopo `drive.file`).
 
@@ -50,7 +50,7 @@ mesma seção. O guia passa por:
    a chave secreta e cole no app. O Google mostra a chave secreta completa só nessa hora.
 6. **Conectar com o cliente próprio**.
 
-Trocar entre o cliente do CrafyTask e um próprio desconecta a conta e cria uma agenda TickTask
+Trocar entre o cliente do CrafyTask e um próprio desconecta a conta e cria uma agenda Pamis
 nova: cada cliente só enxerga a agenda que ele mesmo criou.
 
 ## Escolher o que vai para a agenda
@@ -60,7 +60,7 @@ Calendar**. Desligar apaga os eventos daquela tarefa.
 
 Para cada tarefa marcada:
 
-| No CrafyTask | Na agenda TickTask |
+| No CrafyTask | Na agenda Pamis |
 | --- | --- |
 | Bloco de tempo | evento com hora |
 | Programado para | evento de dia inteiro — ou com hora, se a tarefa tem Início/Fim |
@@ -68,14 +68,24 @@ Para cada tarefa marcada:
 | Tarefa finalizada | o título ganha `✓ ` |
 | Tarefa excluída ou desmarcada | os eventos são apagados |
 
-Em **Configurações → Google**, card **Agenda TickTask**, ficam **Sincronizar automaticamente** (atualiza a agenda a
+Em **Configurações → Google**, card **Agenda Pamis**, ficam **Sincronizar automaticamente** (atualiza a agenda a
 cada mudança nas tarefas marcadas) e **Ressincronizar todas**.
 
 ## Limites
 
 - Só envia: editar ou apagar o evento no Google não muda a tarefa (e a próxima sincronização
   recria o evento).
-- Desconectar **não** apaga a agenda TickTask no Google.
+- Desconectar **não** apaga a agenda Pamis no Google.
 - O token fica cifrado pelo chaveiro do sistema e **não entra no backup** — em outro computador,
   conecte de novo.
-- A agenda continua se chamando **TickTask** para quem já usava a integração.
+
+## Agenda que se chamava TickTask
+
+Quem já usava a integração tem uma agenda chamada **TickTask**. Ela é renomeada para **Pamis** no
+lugar: é a mesma agenda, com os mesmos eventos e o mesmo compartilhamento. O app troca o nome na
+primeira sincronização depois da atualização (ou ao conectar de novo) e só se ela ainda se chamar
+TickTask; se você deu outro nome a ela, o nome fica.
+
+A descrição dos eventos passa de `TickTask #id` para `Pamis #id`. Cada evento antigo é atualizado
+na próxima vez que a tarefa dele sincronizar; para atualizar todos de uma vez, use
+**Ressincronizar todas**.

@@ -85,6 +85,7 @@ de `src/main/mcp/`.
 O rebrand para CrafyTask foi só visual. Estes nomes continuam os do TickTask porque mudá-los
 quebraria dados ou integrações de quem já usa o app: pasta de dados (`ticktask`, `ticktask-dev`),
 `ticktask.db`, `TICKTASK_USER_DATA`, `ticktask-asset://`, o pacote/executável `ticktask`,
-`scripts/ticktask-backup.sh`, a agenda "TickTask" no Google, "GTD APP" e "Cadernos TickTask" no
-Notion, o nome `ticktask` do servidor MCP e o `app: 'TickTask'` do `server_info`. Também ficam as
-chaves de `localStorage` com prefixo `ticktask`.
+`scripts/ticktask-backup.sh`, "GTD APP" no Notion, o nome `ticktask` do servidor MCP e o
+`app: 'TickTask'` do `server_info`. Também ficam as chaves de `localStorage` com prefixo `ticktask`.
+A agenda do Google e a raiz dos cadernos no Notion foram renomeadas para "Pamis" e "Cadernos Pamis"
+no lugar, mantendo os ids; os nomes antigos só servem para achá-las e renomeá-las.
