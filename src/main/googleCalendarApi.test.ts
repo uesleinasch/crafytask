@@ -103,6 +103,31 @@ describe('createCalendarApi', () => {
       }
     })
   })
+
+  it('renomeia no lugar a agenda que ainda se chama TickTask', async () => {
+    const { fetch, calls } = fakeFetch((call) =>
+      call.method === 'GET'
+        ? { status: 200, body: { id: 'cal@group', summary: 'TickTask' } }
+        : { status: 200, body: {} }
+    )
+    const api = createCalendarApi({ fetch, getAccessToken: async () => 't', sleep: noSleep })
+
+    await expect(api.renameLegacyCalendar('cal@group')).resolves.toBe(true)
+    expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([
+      ['GET', '/calendars/cal%40group', undefined],
+      ['PATCH', '/calendars/cal%40group', { summary: 'Pamis' }]
+    ])
+  })
+
+  it('não mexe em agenda já renomeada ou com nome escolhido pelo usuário', async () => {
+    for (const summary of ['Pamis', 'Trabalho']) {
+      const { fetch, calls } = fakeFetch(() => ({ status: 200, body: { summary } }))
+      const api = createCalendarApi({ fetch, getAccessToken: async () => 't', sleep: noSleep })
+
+      await expect(api.renameLegacyCalendar('cal')).resolves.toBe(false)
+      expect(calls.map((c) => c.method)).toEqual(['GET'])
+    }
+  })
 })
 
 describe('reconcileTaskEvents', () => {
