@@ -45,8 +45,13 @@ CrafyTask e, antes disso, TickTask.
 
 Ficam por compatibilidade com instalações e dados existentes, **não renomeie**:
 
-- `name: ticktask` no package.json: define a pasta de dados `~/.config/ticktask`, o executável
-  `ticktask` e o `ticktask.desktop`. Não ponha `productName` no package.json, que também mudaria a pasta.
+- `name: ticktask` no package.json: define o executável `ticktask`, o `ticktask.desktop` e a pasta
+  `~/.config/ticktask`, que o Electron cria (vazia) em todo boot. Não ponha `productName` no
+  package.json. A pasta de dados não vem mais do `name`: `resolveUserDataOverride`
+  (`devUserData.ts`, aplicado no topo de `index.ts`, antes da trava de instância única) a escolhe
+  em todo boot. No app empacotado sem `TICKTASK_USER_DATA`, é `~/.config/ticktask` se ela tiver o
+  `ticktask.db` (quem atualizou do CrafyTask/TickTask; nada é movido), senão `~/.config/pamis`.
+  Por causa da pasta vazia que o Electron cria, a regra olha o banco, não a pasta.
 - `productName: "TickTask App"` no `electron-builder.yml`: `/opt/TickTask App`, caminho a que o
   perfil AppArmor se prende e que fica gravado no autostart, nos atalhos do GNOME e no registro do MCP.
 - `app.setName('TickTask App')` e `appId`/`AppUserModelId` `com.ticktask.app`.
@@ -98,7 +103,8 @@ npm run build:linux  # package AppImage + .deb (Linux é o único alvo)
 npm run build:unpack # build + electron-builder --dir (no installer)
 ```
 
-`dev` e `start` (app não empacotado) usam uma pasta de dados própria — `<appData>/ticktask-dev`
+O app empacotado usa `<appData>/pamis`, ou `<appData>/ticktask` quando ela tem o `ticktask.db`
+(ver "Marca: Pamis"). `dev` e `start` (app não empacotado) usam uma pasta de dados própria — `<appData>/ticktask-dev`
 (no Linux, `~/.config/ticktask-dev`) — em vez da do app instalado: banco vazio, e o dev roda ao lado
 da instância instalada, já que a trava de instância única é por pasta. `TICKTASK_USER_DATA=<pasta>`
 troca a pasta em qualquer build (`devUserData.ts`, aplicado no topo de `index.ts`, antes da trava).
@@ -397,7 +403,9 @@ morto no `before-quit`); `handyPlan.ts` e `minisign.ts` são puros e testados.
 Backup. Um snapshot é uma pasta `AAAA-MM-DD_HHMMSS/` com `ticktask.db` (via `db.backup()`),
 `notes-assets/`, `drawings/`, as configs do Notion e do MCP e um `MANIFEST.txt`. O formato é
 compartilhado com `scripts/ticktask-backup.sh`, que faz backup e restauração sem o app — mudar
-nomes ou rótulos do manifest exige mudar os dois. Restaurar fecha o banco, guarda os dados atuais
+nomes ou rótulos do manifest exige mudar os dois. Sem `TICKTASK_DATA_DIR`, o script escolhe a
+pasta pela mesma regra do app (`~/.config/ticktask` com `ticktask.db`, senão `~/.config/pamis`,
+também numa restauração sem nenhuma das duas). Restaurar fecha o banco, guarda os dados atuais
 em `userData/pre-restore-*/` e reinicia o app. `gcal-config.json` fica de fora de propósito: o
 token é cifrado com `safeStorage` e não abre em outra máquina.
 
@@ -497,8 +505,8 @@ text sent to the client on `initialize` with the task movement rules. See
 `docs/mcp-server.md` for the tool list and known limitations.
 
 O servidor se chama `pamis`. O cliente é registrado pela ponte stdio (`src/mcp-bridge/`, copiada para
-`userData/mcp-bridge.js`), que lê porta e token do `mcp-config.json` a cada chamada e abre o app
-quando ele está fechado; o comando sai de `registrationCommand` em `mcpRegistration.ts`. Esse
+`userData/mcp-bridge.js`), que lê porta e token do `mcp-config.json` da própria pasta (o
+userData, seja `ticktask`, `pamis` ou dev) a cada chamada e abre o app quando ele está fechado; o comando sai de `registrationCommand` em `mcpRegistration.ts`. Esse
 módulo (puro, executor injetado) também detecta os registros antigos `crafytask`/`ticktask` com
 `claude mcp get` e migra (adiciona `pamis` antes de remover o antigo), pelo IPC
 `mcp:legacyRegistration`/`mcp:migrateRegistration`; Configurações → Servidor MCP e o
