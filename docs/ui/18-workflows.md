@@ -116,7 +116,9 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   rodar. Os dois canais só aceitam arquivos que a busca do Claude Code acha. O arquivo muda fora do
   app sem aviso, então a tela refaz a busca e relê o arquivo a cada vez que a janela ganha o foco
   (`useWindowFocus`); o texto só é remontado se mudou. Sair e voltar à tela também relê, porque ela
-  monta de novo.
+  monta de novo. Item ainda não registrado tem cabeçalho (descrição, modelo) da busca e também se
+  atualiza; item já registrado mostra nome, descrição e modelo da linha gravada, e só o corpo vem do
+  arquivo.
 - **Mudança de fora** (MCP `manage_agents`, outra janela): a cada `workflows:refresh` a tela relê o
   agente ou a skill e compara com a última versão gravada, sem as datas (`useCatalogSync`, sobre
   `useRemoteChanges` e `sameCatalogItem`). Sem edição pendente (campo sendo digitado ou corpo ainda
