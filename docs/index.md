@@ -58,7 +58,7 @@ MCP são opcionais.
 
 A Pamis é distribuída para **Linux**, em dois formatos: pacote **`.deb`** (Debian, Ubuntu e
 derivados) e **AppImage** (qualquer distribuição). Os instaladores ficam na página de
-[releases do GitHub](https://github.com/uesleinasch/crafytask/releases).
+[releases do GitHub](https://github.com/uesleinasch/pamis/releases).
 
 O código é aberto, sob licença MIT:
-[github.com/uesleinasch/crafytask](https://github.com/uesleinasch/crafytask).
+[github.com/uesleinasch/pamis](https://github.com/uesleinasch/pamis).

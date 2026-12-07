@@ -4,7 +4,7 @@
   "description": "Pamis — tarefas e controle de tempo no estilo GTD, local-first, para Linux.",
   "main": "./out/main/index.js",
   "author": "https://ueslei.pro/",
-  "homepage": "https://uesleinasch.github.io/crafytask/",
+  "homepage": "https://uesleinasch.github.io/pamis/",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
