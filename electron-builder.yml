@@ -22,16 +22,21 @@ linux:
   target:
     - AppImage
     - deb
-  maintainer: crafytask@github.com
+  maintainer: pamis@github.com
   category: Utility
   icon: build/icons
   desktop:
-    Name: CrafyTask
-    Comment: Tarefas e tempo no estilo GTD
+    Name: Pamis
 appImage:
-  artifactName: crafytask-${version}.${ext}
+  artifactName: pamis-${version}.${ext}
 deb:
-  artifactName: crafytask-${version}.${ext}
+  artifactName: pamis-${version}.${ext}
+  # O name do package.json (ticktask) fica: ele define a pasta de dados ~/.config/ticktask.
+  packageName: pamis
+  fpm:
+    - --replaces=ticktask
+    - --conflicts=ticktask
+    - --provides=ticktask
   # Perfil AppArmor para o sandbox do Chromium no Ubuntu 24.04+ — ver build/linux/after-install.sh
   afterInstall: build/linux/after-install.sh
   afterRemove: build/linux/after-remove.sh

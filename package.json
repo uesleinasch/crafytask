@@ -1,7 +1,7 @@
 {
   "name": "ticktask",
   "version": "3.10.2",
-  "description": "CrafyTask — tarefas e controle de tempo no estilo GTD, local-first, para Linux.",
+  "description": "Pamis — tarefas e controle de tempo no estilo GTD, local-first, para Linux.",
   "main": "./out/main/index.js",
   "author": "https://ueslei.pro/",
   "homepage": "https://uesleinasch.github.io/crafytask/",
