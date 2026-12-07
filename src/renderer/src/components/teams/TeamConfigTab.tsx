@@ -165,7 +165,7 @@ export function TeamConfigTab({
               on={!total}
               icon={ShieldCheck}
               title="Restrita (padrão)"
-              desc="Cada membro só usa as ferramentas do agente dele e o MCP do CrafyTask."
+              desc="Cada membro só usa as ferramentas do agente dele e o MCP da Pamis."
               onClick={() => onChange({ permission_mode: 'restrito' })}
             />
             <OptCard

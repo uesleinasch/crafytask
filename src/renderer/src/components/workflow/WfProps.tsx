@@ -860,7 +860,7 @@ function NodeForm({
           showIcon
           icon={<Info {...ICON} />}
           style={{ marginBottom: 14 }}
-          title="Sem agente do CrafyTask"
+          title="Sem agente da Pamis"
           description="Use para pedir uma skill ou um subagente que já existem no Claude Code, ou uma ferramenta: “Use a skill ship…”, “Use o subagente code-reviewer…”."
         />
         {prompt}

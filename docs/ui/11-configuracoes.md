@@ -68,13 +68,13 @@ dentro do passo (largura até 420px). Avisos são `Alert` (`warning`/`info`). L�
 Sem a integração conectada, o guia fica num card "Configurar a conexão". Conectada, ele vai para um
 `Collapse` fechado abaixo dos cards, para trocar credenciais. Mensagens de resultado usam
 `App.useApp().message`; ações destrutivas (limpar, desconectar) passam por `Popconfirm` que diz o
-que sai do CrafyTask e o que continua no serviço.
+que sai da Pamis e o que continua no serviço.
 
 ## Seções
 
 ### Geral
 
-- Card **Inicialização**: `Switch` "Iniciar o CrafyTask com o sistema". Se o sistema recusar, aviso
+- Card **Inicialização**: `Switch` "Iniciar a Pamis com o sistema". Se o sistema recusar, aviso
   de erro; senão, aviso de confirmação.
 - Card **Janela e bandeja**: "Fechar a janela não encerra o app" (`Tag` "Comportamento fixo") e
   **Captura rápida** numa linha só: o atalho atual em `KeyCombo` e o botão **Definir atalho**.
@@ -198,7 +198,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 - **Permissões** (conectado) — Agenda e Google Drive, cada uma com `Tag` "Permitida/Permitido"
   (`Check`) ou **Permitir**, que pede só aquele escopo com `include_granted_scopes`. Se a pessoa
   desmarca a permissão no Google, a tela avisa.
-- **Agenda TickTask** (conectado e com a agenda permitida) — `Switch` de auto-sync e
+- **Agenda Pamis** (conectado e com a agenda permitida) — `Switch` de auto-sync e
   **Ressincronizar**.
 - `Collapse` **Avançado: usar um cliente OAuth próprio** — o `SetupGuide` (`settings.gcal.steps`)
   de antes, com Client ID/Secret no passo 5 e **Conectar com o cliente próprio** no 6. Abre sozinho
@@ -284,7 +284,7 @@ instalação, Handy fechado). Guia de uso em `docs/integracoes/handy.md`.
   `settings_store.json` do Handy o método de colar `external_script`, apontando para
   `userData/handy/entregar.sh`: o script grava o texto em `userData/handy/inbox/`, que o main
   observa e entrega com `webContents.insertText` à janela em foco (o timer flutuante não conta);
-  sem janela do CrafyTask em foco, vai para a área de transferência com um aviso.
+  sem janela da Pamis em foco, vai para a área de transferência com um aviso.
 - Atalho: no GNOME com Wayland vira atalho personalizado do sistema (caminho próprio
   `crafytask-dictation`) que roda `AppRun --toggle-transcription` (o Handy aberto recebe pela
   instância única); nos outros ambientes, o atalho vai para o binding do próprio Handy, que é
@@ -292,7 +292,10 @@ instalação, Handy fechado). Guia de uso em `docs/integracoes/handy.md`.
 
 ### Sobre
 
-Card **Versões** (`Descriptions`): CrafyTask (`app:getVersion`), Electron, Chromium e Node
+Card **Aplicativo**: logo de 28px, "Personal Action & Mind Inbox System" e o link "O que mudou com o
+nome novo", que reabre o aviso de migração (`BrandNoticeModal`).
+
+Card **Versões** (`Descriptions`): Pamis (`app:getVersion`), Electron, Chromium e Node
 (`window.electron.process.versions`) em mono, e o link da documentação (abre no navegador).
 
 ## O que falta

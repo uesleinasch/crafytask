@@ -53,6 +53,8 @@ o antd está no guia de design, §10.
 | --- | --- | --- |
 | `AppShell` | `Layout` com sidebar, header, conteúdo, terminal e barra de status; um `RegionBoundary` por região | todas as rotas, menos `/float` e `/quick-capture` |
 | `SiderNav` | logo, grupos de navegação e rodapé (itens em `navigation.ts`, contadores de `useNavCounts`) | `AppShell` (fixa ou em `Drawer`) |
+| `PamisLogo` | logo "Pamis" em Denk One (`font-brand`, cor `PALETTE[mode].brand`); `mini` mostra só "P" | `SiderNav`, `BrandNoticeModal`, Configurações → Sobre |
+| `BrandNoticeModal` | aviso único da troca de nome; aberto pelo `useBrandNoticeStore` (`stores/brandNoticeStore.ts`) | `AppShell` (uma instância); Sobre só a abre |
 | `ShellHeader` | título da tela, `HeaderCapture`, `RunningTimersPill`, Buscar, Aparência e Nova tarefa | `AppShell` |
 | `HeaderCapture` | campo "Capturar para o Inbox…" do header | `ShellHeader` |
 | `RunningTimersPill` | tempo do timer mais recente, contador e popover com todos | `ShellHeader` |
@@ -96,7 +98,7 @@ Telas em [18-workflows.md](18-workflows.md). A lógica pura fica nos `.ts` ao la
 | `WorkflowList.tsx` (`WorkflowTable`, `WorkflowCards`) | aba Workflows da central | tabela ≥ `md`, cartões abaixo; dados de `workflowCentral.ts` |
 | `RunWorkflowModal` | Rodar (central, editor, tarefa) | pasta herdada, limites; acesso total confirma em toda execução |
 | `ClaudeCodeStatus.tsx` (`ClaudeStatusButton`, `ClaudeStatusAlert`) | topo da central | estado do Claude Code (versão, login, binário, porta do MCP); "Procurar o binário…" |
-| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | abas Agentes e Skills | origem CrafyTask, Claude Code ou "Projeto <nome>" (reticências + dica) |
+| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | abas Agentes e Skills | origem Pamis, Claude Code ou "Projeto <nome>" (reticências + dica) |
 | `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/workflows/agents/:id` e `/workflows/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
 | `WfCanvas` | editor, execução (só leitura) e organograma (vertical) | `@xyflow/react`; menu de contexto de nó, ligação e fundo; Organizar (dagre, `canvasLayout.ts`); trava |
 | `WfNodeCard` (`WfNode.tsx`), `WfPalette`, `WfProps`, `WfOptions` (`ProblemsButton`) | editor | paleta com `title` = nome; propriedades do nó ou "N nós selecionados"; gaveta Opções (gatilho, agenda, pasta, limites) |

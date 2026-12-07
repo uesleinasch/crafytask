@@ -134,8 +134,8 @@ estão ligados a nenhum botão**.
 
 ### Sidebar (`components/shell/SiderNav.tsx`)
 
-Em todas as rotas. Logo "CrafyTask" (Denk One; só "C" com a sidebar recolhida) e quatro grupos, como
-no guia de design §7. Itens e rotas em `navigation.ts`:
+Em todas as rotas. Logo "Pamis" (`PamisLogo`, Denk One; só "P" com a sidebar recolhida, com o nome por
+extenso no `title`) e quatro grupos, como no guia de design §7. Itens e rotas em `navigation.ts`:
 
 | Grupo | Item | Ícone | Rota | Indicador |
 | --- | --- | --- | --- | --- |
@@ -211,6 +211,18 @@ atalho é do shell. Um `Modal` com campo de busca e lista navegável por setas e
 A busca espera 150 ms sem digitar e descarta respostas atrasadas. A filtragem de comandos ignora
 acento e caixa (`paletteCommands.ts`, testado).
 
+### Aviso de migração da marca (`components/shell/BrandNoticeModal.tsx`)
+
+`Modal` de 520px que o `AppShell` abre uma vez na janela principal, até o clique em **Entendi** ou
+no fechar (`pamis:brandNoticeSeen` no `localStorage`). Só abre para quem já usava o app: alguma
+preferência guardada no `localStorage` ou alguma task no banco (`brandNotice.ts`); numa instalação
+nova, a chave é gravada sem mostrar nada. Título é a logo; depois "Personal Action &
+Mind Inbox System", "CrafyTask agora é Pamis", "Só o nome mudou…" e quatro linhas com ícone: Nome
+novo (`Type`), Servidor MCP agora é `pamis` (`Plug`), Google e Notion (`CalendarDays`) e Seus dados
+(`Database`). A linha do MCP aceita o estado da migração do registro (botão **Migrar para pamis**,
+"Claude Code já usa pamis" ou a falha com **Ver em Servidor MCP**); enquanto o app não lê esse
+estado, a linha sai sem ação. Configurações → Sobre reabre o mesmo aviso (`useBrandNoticeStore`).
+
 ## Rotas
 
 | Rota | Tela | Documento | Sub-página¹ |
@@ -258,7 +270,7 @@ Regras de exibição do float, decididas no processo principal (não pelo render
 - **Restaurar** ou **focar** a janela principal → esconde o float.
 - Fechar a janela principal não encerra o app: ele fica na bandeja.
 
-O app também registra um **ícone de bandeja** (Abrir CrafyTask · Captura rápida · Sair) e um **atalho
+O app também registra um **ícone de bandeja** (Abrir Pamis · Captura rápida · Sair) e um **atalho
 global** (padrão `Ctrl/Cmd + Shift + Space`, trocado em Configurações → Geral) que abre a captura
 rápida de qualquer lugar do sistema.
 

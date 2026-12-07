@@ -155,7 +155,7 @@ export function StatusBar(): React.JSX.Element {
             }}
           >
             <Info size={12} strokeWidth={1.75} aria-hidden />
-            Fechar a janela mantém o CrafyTask na bandeja
+            Fechar a janela mantém a Pamis na bandeja
           </span>
         </Tooltip>
       )}

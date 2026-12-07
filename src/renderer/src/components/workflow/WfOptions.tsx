@@ -226,8 +226,8 @@ function ScheduleFields({
         />
       )}
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        Só roda com o CrafyTask aberto (a bandeja conta). Com erro no canvas, a vez é pulada e você
-        é avisado.
+        Só roda com a Pamis aberta (a bandeja conta). Com erro no canvas, a vez é pulada e você é
+        avisado.
       </Typography.Text>
     </Flex>
   )
@@ -434,7 +434,7 @@ export function WfOptions({
                 on={!total}
                 icon={ShieldCheck}
                 title="Restrita (padrão)"
-                desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP do CrafyTask. O resto é recusado, sem perguntar."
+                desc="O Claude Code só usa as ferramentas liberadas em cada agente e o MCP da Pamis. O resto é recusado, sem perguntar."
                 onClick={() => onChange({ permission_mode: 'restrito' })}
               />
               <OptCard

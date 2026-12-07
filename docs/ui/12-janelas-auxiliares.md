@@ -73,7 +73,7 @@ de linhas muda — redimensionar a cada tique repintaria a janela transparente s
 
 - `LiveDot` (ponto verde que pulsa; parado com `prefers-reduced-motion`);
 - nome da tarefa como botão sem moldura (`.ct-aux-name`), focável, truncado, que fica na cor
-  primária no hover. Tooltip "Abrir a tarefa no CrafyTask"; o clique chama `float:openTask`;
+  primária no hover. Tooltip "Abrir a tarefa na Pamis"; o clique chama `float:openTask`;
 - tempo em Geist Mono tabular, 14/600;
 - **Pausar**: botão `text` só com ícone (`Pause`), tooltip "Pausar", `aria-label` "Pausar <nome>".
   Sem vermelho, como na pílula de timers do header.
@@ -87,7 +87,7 @@ Fundo `colorBgContainer`, borda de cima em `colorBorderSecondary`:
 
 - esquerda: "N em andamento";
 - **Pausar todos** (`Pause` + texto), só com mais de um timer;
-- **Abrir CrafyTask**: botão-ícone (`Maximize2`) com tooltip; chama `float:restore`.
+- **Abrir Pamis**: botão-ícone (`Maximize2`) com tooltip; chama `float:restore`.
 
 ### Estado de espera
 
@@ -181,16 +181,16 @@ e mostra uma notificação do sistema.
 
 `src/main/tray.ts`
 
-Ícone de 32px com tooltip "CrafyTask". Menu de contexto:
+Ícone de 32px com tooltip "Pamis". Menu de contexto:
 
 | Item | Ação |
 | --- | --- |
-| Abrir CrafyTask | restaura e foca a janela principal (e esconde o float) |
+| Abrir Pamis | restaura e foca a janela principal (e esconde o float) |
 | Captura rápida | abre a janela de captura |
 | — | separador |
 | Sair | encerra o app de fato |
 
-Clique simples no ícone equivale a "Abrir CrafyTask".
+Clique simples no ícone equivale a "Abrir Pamis".
 
 A bandeja é o que sustenta dois comportamentos que a interface principal não explica:
 

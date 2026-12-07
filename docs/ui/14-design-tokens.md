@@ -95,7 +95,7 @@ Empacotadas (o app é offline e a CSP não busca fonte remota) e importadas no t
 | --- | --- | --- |
 | Geist | `@fontsource-variable/geist` | interface (`fontFamily` do antd, `--font-sans` do Tailwind) |
 | Geist Mono | `@fontsource-variable/geist-mono` | números, tempo, ids e teclas (`fontFamilyCode`, `--font-mono`) |
-| Denk One | `@fontsource/denk-one` | só a logo "CrafyTask" na sidebar (`font-brand`) |
+| Denk One | `@fontsource/denk-one` | só a logo "Pamis" (`font-brand`, `PamisLogo`): sidebar, aviso de migração e Sobre |
 
 Tamanhos e pesos: guia §4.
 

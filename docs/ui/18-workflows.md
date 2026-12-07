@@ -62,9 +62,9 @@ do projeto").
   Origem, e abrem só para leitura. Os da pasta de um projeto têm "Projeto <nome>" sob o selo
   (`ProjectOrigin`, com reticências e dica), também no cabeçalho do item, cujo aviso de só leitura
   diz que o Claude Code só os acha quando o passo roda na pasta do projeto.
-- **Barra**: busca (nome e descrição), origem (Todos, CrafyTask, Claude Code), "Procurar no Claude
+- **Barra**: busca (nome e descrição), origem (Todos, Pamis, Claude Code), "Procurar no Claude
   Code" (relê a descoberta e diz quantos achou) e "Novo agente" / "Nova skill". O filtro de time do
-  topo vale aqui como na aba Workflows. Sem nenhum item do CrafyTask, um `Alert` explica e oferece
+  topo vale aqui como na aba Workflows. Sem nenhum item da Pamis, um `Alert` explica e oferece
   criar.
 - **Agentes**: Agente (nome e descrição com reticências e dica), Origem, Modelo ("herda" quando
   vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos", com a

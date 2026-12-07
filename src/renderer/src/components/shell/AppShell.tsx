@@ -4,6 +4,9 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { TerminalPanel } from '@renderer/components/terminal/TerminalPanel'
 import { NewTaskModal } from '@renderer/components/tasks/NewTaskModal'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
+import { useBrandNoticeStore } from '@renderer/stores/brandNoticeStore'
+import { BrandNoticeModal } from './BrandNoticeModal'
+import { BRAND_NOTICE_KEY, hasStoredPrefs } from './brandNotice'
 import { CommandPalette } from './CommandPalette'
 import { RegionBoundary } from './RegionBoundary'
 import { SimulatedCrash } from './SimulatedCrash'
@@ -24,6 +27,8 @@ export function AppShell(): React.JSX.Element {
   const { token } = theme.useToken()
   const [collapsed, setCollapsed] = usePersistedState('ticktask:siderCollapsed', false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [brandNoticeSeen, setBrandNoticeSeen] = usePersistedState(BRAND_NOTICE_KEY, false)
+  const brandNotice = useBrandNoticeStore()
   const screens = Grid.useBreakpoint()
   const drawerMode = screens.md === false
   const forceCollapsed = screens.lg === false
@@ -32,6 +37,22 @@ export function AppShell(): React.JSX.Element {
   useEffect(() => {
     if (!drawerMode) setDrawerOpen(false)
   }, [drawerMode])
+
+  const showBrandNotice = brandNotice.show
+  useEffect(() => {
+    if (brandNoticeSeen) return
+    let usedBefore: Promise<boolean>
+    try {
+      usedBefore = hasStoredPrefs(window.localStorage)
+        ? Promise.resolve(true)
+        : window.api.listTasks({ status: 'all', limit: 1 }).then((tasks) => tasks.length > 0)
+    } catch {
+      usedBefore = Promise.resolve(false)
+    }
+    void usedBefore
+      .catch(() => false)
+      .then((used) => (used ? showBrandNotice() : setBrandNoticeSeen(true)))
+  }, [brandNoticeSeen, setBrandNoticeSeen, showBrandNotice])
 
   return (
     <Layout hasSider data-popup-root className="ct-shell" style={{ height: '100vh' }}>
@@ -90,6 +111,13 @@ export function AppShell(): React.JSX.Element {
       <RegionBoundary region="nova tarefa">
         <NewTaskModal />
       </RegionBoundary>
+      <BrandNoticeModal
+        open={brandNotice.open}
+        onClose={() => {
+          brandNotice.hide()
+          setBrandNoticeSeen(true)
+        }}
+      />
     </Layout>
   )
 }

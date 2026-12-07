@@ -168,13 +168,13 @@ describe('addMember, problemas e gravação', () => {
         model: null,
         source: 'projeto' as const,
         plugin: null,
-        project: 'CrafyTask',
+        project: 'Pamis',
         path: '/code/crafytask/.claude/agents/design-reviewer.md'
       }
     ]
     const members = [m(1, 'A', null, { agent_id: 8 })]
     expect(orgIssues(members, [claude], found)).toEqual([
-      { level: 'aviso', node_id: '1', message: expect.stringMatching(/projeto CrafyTask/) }
+      { level: 'aviso', node_id: '1', message: expect.stringMatching(/projeto Pamis/) }
     ])
     expect(orgIssues(members, [claude])).toEqual([])
   })

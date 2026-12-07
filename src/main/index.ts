@@ -23,6 +23,7 @@ import {
   readGnomeKeybinding,
   shellQuote,
   writeGnomeKeybinding,
+  renameGnomeKeybindings,
   type GnomeKeybinding,
   type GsettingsRun
 } from './gnomeKeybinding'
@@ -700,7 +701,12 @@ function quickCaptureCommand(): string {
 
 function registerGlobalShortcut(): void {
   captureShortcut = getAppPrefs().captureShortcut
-  if (usesGnomeKeybinding()) return
+  if (usesGnomeKeybinding()) {
+    renameGnomeKeybindings(runGsettings).catch((error) => {
+      console.error('[atalho] não foi possível renomear os atalhos do GNOME:', error)
+    })
+    return
+  }
   if (!tryRegisterCapture(captureShortcut)) {
     console.error(`Atalho da captura recusado pelo sistema: ${captureShortcut}`)
   }
@@ -840,7 +846,7 @@ function createWindow(route?: string): void {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'CrafyTask',
+    title: 'Pamis',
     icon: icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -1284,8 +1290,8 @@ function setupIpcHandlers(): void {
     const { filePath } = await dialog.showSaveDialog(mainWindow, {
       defaultPath:
         start && end
-          ? `crafytask-dashboard-${start}_${end}.pdf`
-          : `crafytask-relatorio-${new Date().toISOString().split('T')[0]}.pdf`,
+          ? `pamis-dashboard-${start}_${end}.pdf`
+          : `pamis-relatorio-${new Date().toISOString().split('T')[0]}.pdf`,
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
     })
     if (!filePath) return false
@@ -1413,7 +1419,7 @@ function setupIpcHandlers(): void {
     mainWindow?.webContents.send('tasks:refresh')
     // Mostrar notificação
     new Notification({
-      title: 'CrafyTask',
+      title: 'Pamis',
       body: `"${name}" capturado para Inbox`
     }).show()
     return task
@@ -1655,7 +1661,7 @@ function setupIpcHandlers(): void {
       const message = error instanceof Error ? error.message : String(error)
       dialog.showErrorBox(
         'Falha ao restaurar o backup',
-        `${message}\n\nOs dados anteriores foram mantidos. O CrafyTask vai reiniciar.`
+        `${message}\n\nOs dados anteriores foram mantidos. A Pamis vai reiniciar.`
       )
     }
     relaunchApp()
@@ -1824,6 +1830,7 @@ app.whenReady().then(() => {
   })
 
   createWindow()
+  if (app.isPackaged && isAutostartEnabled()) setAutostartEnabled(true)
 
   createTray({
     showMainWindow: revealMainWindow,

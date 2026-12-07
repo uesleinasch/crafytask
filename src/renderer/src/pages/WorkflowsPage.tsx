@@ -321,7 +321,7 @@ export function WorkflowsPage(): React.JSX.Element {
           aria-label="Origem"
           options={[
             { value: 'all', label: 'Todos' },
-            { value: 'local', label: 'CrafyTask' },
+            { value: 'local', label: 'Pamis' },
             { value: 'claude', icon: <Lock {...ICON} />, label: 'Claude Code' }
           ]}
         />
@@ -358,7 +358,7 @@ export function WorkflowsPage(): React.JSX.Element {
         type="info"
         showIcon
         style={{ marginBottom: 12 }}
-        title={agentsTab ? 'Nenhum agente do CrafyTask ainda' : 'Nenhuma skill do CrafyTask ainda'}
+        title={agentsTab ? 'Nenhum agente da Pamis ainda' : 'Nenhuma skill da Pamis ainda'}
         description={
           agentsTab
             ? 'Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias.'

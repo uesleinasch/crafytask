@@ -22,7 +22,7 @@ export function createDrawingRenderBridge(
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
           pending.delete(requestId)
-          resolve({ ok: false, error: 'A janela do CrafyTask não respondeu a tempo.' })
+          resolve({ ok: false, error: 'A janela da Pamis não respondeu a tempo.' })
         }, timeoutMs)
         pending.set(requestId, (result) => {
           clearTimeout(timer)
@@ -32,7 +32,7 @@ export function createDrawingRenderBridge(
         if (!send(requestId, payload)) {
           pending.get(requestId)?.({
             ok: false,
-            error: 'A janela principal do CrafyTask não está disponível para gerar o desenho.'
+            error: 'A janela principal da Pamis não está disponível para gerar o desenho.'
           })
         }
       })
