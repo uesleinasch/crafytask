@@ -1,4 +1,4 @@
-# Servidor MCP do CrafyTask
+# Servidor MCP da Pamis
 
 Servidor MCP embutido no processo main, exposto via HTTP em loopback (`127.0.0.1`) e autenticado
 por token Bearer. Vive em `src/main/mcp/`: `config.ts` (shape/normalização da config), `store.ts`
@@ -17,7 +17,7 @@ regenerar o token a qualquer momento (reinicia o servidor).
 O registro recomendado é via **ponte stdio** (`src/mcp-bridge/`, comando pronto na tela de Ajustes):
 
 ```
-claude mcp add crafytask --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<userData>/mcp-bridge.js"
+claude mcp add pamis --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<userData>/mcp-bridge.js"
 ```
 
 Dois detalhes importam nesse comando:
@@ -31,11 +31,33 @@ Dois detalhes importam nesse comando:
 O HTTP em loopback continua disponível para clientes que preferirem falar direto com ele:
 
 ```
-claude mcp add crafytask --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
+claude mcp add pamis --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
 ```
 
-A diferença prática: nesse modo o CrafyTask **precisa** estar aberto no momento em que a sessão do
+A diferença prática: nesse modo a Pamis **precisa** estar aberta no momento em que a sessão do
 cliente inicia, ou o servidor fica indisponível até a sessão ser reiniciada.
+
+## Migrar do nome antigo
+
+O servidor se chamava `crafytask` (e, antes, `ticktask`). O nome registrado no cliente é o
+prefixo das tools (`mcp__pamis__*`), então trocar o nome é só regravar o registro: porta, token e
+ponte continuam os mesmos.
+
+Em **Ajustes → Servidor MCP**, o app procura os registros antigos com `claude mcp get crafytask` e
+`claude mcp get ticktask`, usando o binário do Claude Code que os workflows usam
+(`resolveClaudeBinary`). Com um deles registrado, aparece o botão **Migrar para pamis**, que
+adiciona `pamis` com o comando de registro (se ainda não existir) e só depois remove os antigos com
+`claude mcp remove <nome> --scope user`. Falhar ao adicionar mantém o registro antigo. A lógica está
+em `src/main/mcpRegistration.ts` (puro, testado com o executor injetado); o IPC é
+`mcp:legacyRegistration` e `mcp:migrateRegistration`, e o aviso de marca (`BrandNoticeModal`) usa o
+mesmo estado (`stores/mcpRegistrationStore.ts`). Outros clientes MCP precisam trocar o nome na
+configuração de cada um.
+
+Os workflows não dependem do registro do usuário: cada passo recebe um `--mcp-config` próprio com
+o servidor `pamis` (`stepMcpConfig` em `claudeArgs.ts`). Ferramentas de agente gravadas com o nome
+antigo (`mcp__crafytask`, `mcp__ticktask__*`) são regravadas como `mcp__pamis` ao abrir o app
+(`ensureWorkflowSchema`) e traduzidas de novo ao montar os argumentos do passo (`currentMcpTool`),
+o que cobre também o que chegar depois pelo MCP com o nome antigo.
 
 ## Ponte stdio
 
@@ -60,7 +82,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 
 | Tool | Descrição |
 | --- | --- |
-| `server_info` | Confirma que o CrafyTask está aberto e respondendo (`app: 'CrafyTask'`). |
+| `server_info` | Confirma que a Pamis está aberta e respondendo (`app: 'Pamis'`). |
 | `search_tasks` | Lista tasks com filtros (status, categoria, energia, projeto, contexto, busca, datas), no [formato compacto](#formato-compacto); `detail=full` devolve a task inteira. Não inclui subtarefas. |
 | `search` | Busca geral por texto (`query`, mínimo 2 caracteres): tasks (nome, descrição e corpo das notas), páginas de caderno, histórico das tasks e projetos. Cada resultado traz `kind`, `id`, `title`, `snippet`, `updated_at` e, no histórico, `task_id`; título que casa vem antes (`title_match`), depois o mais recente. `kinds` limita as fontes, `limit` vai até 50 (padrão 20), `include_archived` inclui tasks arquivadas. |
 | `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`) e o time com as execuções do recebimento mais recente (`team`). |
@@ -110,15 +132,15 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 ## Prompts
 
 O servidor também publica prompts (`mcp/prompts.ts`). No Claude Code eles viram comandos
-`/mcp__crafytask__<nome>`; aparecem depois de reiniciar a sessão do cliente.
+`/mcp__pamis__<nome>`; aparecem depois de reiniciar a sessão do cliente.
 
 | Comando | Argumento | O que faz |
 | --- | --- | --- |
-| `/mcp__crafytask__retomar` | `task_id` (opcional) | Abre a sessão de trabalho pelo id ou pela pasta atual, lê o último checkpoint e o histórico, resume o que falta e pergunta se segue. |
-| `/mcp__crafytask__planejar-dia` | `date` (opcional, `AAAA-MM-DD`) | Chama `briefing`, propõe a ordem e os blocos do dia e só grava com `plan_day` depois do ok. |
-| `/mcp__crafytask__revisao` | — | Conduz a revisão semanal: abre, mostra os números de cada passo, marca cada um e conclui. |
-| `/mcp__crafytask__capturar` | `texto` | Cria uma task no inbox com o texto, sem perguntas. |
-| `/mcp__crafytask__encerrar` | — | Para cada task em `executando` em que a conversa trabalhou, grava o resumo e pausa ou conclui. |
+| `/mcp__pamis__retomar` | `task_id` (opcional) | Abre a sessão de trabalho pelo id ou pela pasta atual, lê o último checkpoint e o histórico, resume o que falta e pergunta se segue. |
+| `/mcp__pamis__planejar-dia` | `date` (opcional, `AAAA-MM-DD`) | Chama `briefing`, propõe a ordem e os blocos do dia e só grava com `plan_day` depois do ok. |
+| `/mcp__pamis__revisao` | — | Conduz a revisão semanal: abre, mostra os números de cada passo, marca cada um e conclui. |
+| `/mcp__pamis__capturar` | `texto` | Cria uma task no inbox com o texto, sem perguntas. |
+| `/mcp__pamis__encerrar` | — | Para cada task em `executando` em que a conversa trabalhou, grava o resumo e pausa ou conclui. |
 
 ## Markdown das notas
 
@@ -316,7 +338,7 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 
 ## Limitações conhecidas
 
-- O servidor só responde enquanto o app CrafyTask está aberto (não há processo headless). Com a
+- O servidor só responde enquanto a Pamis está aberta (não há processo headless). Com a
   ponte stdio isso deixa de exigir ação sua — ela abre o app quando necessário —, mas a primeira
   chamada nesse caso paga o tempo de inicialização do app (~1–3 s).
 - O app agora vive na bandeja: fechar a janela não encerra o processo, então o servidor continua

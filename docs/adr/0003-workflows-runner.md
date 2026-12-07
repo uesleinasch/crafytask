@@ -77,7 +77,7 @@ deixá-lo rodando à toa.
 
 Decisão:
 
-- O arquivo `--mcp-config` do passo põe `"timeout"` no servidor `crafytask` (o tempo que ainda
+- O arquivo `--mcp-config` do passo põe `"timeout"` no servidor `pamis` (antes `crafytask`; o tempo que ainda
   resta da run, com um teto) e o runner passa `MCP_TOOL_TIMEOUT` com o mesmo valor.
 - `delegate_to_member` manda `notifications/progress` enquanto o subordinado trabalha (por exemplo,
   a cada evento do stream dele ou a cada minuto), quando a chamada traz `progressToken`.

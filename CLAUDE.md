@@ -24,9 +24,11 @@ App"` (`/opt/TickTask App` e o perfil AppArmor), `app.setName('TickTask App')`,
 `appId`/`AppUserModelId` `com.ticktask.app`, `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA`,
 `ticktask-asset://`, `scripts/ticktask-backup.sh`, a agenda "TickTask" do Google e a descrição
 `TickTask #id` dos eventos, a raiz "Cadernos TickTask" e o banco "GTD APP" do Notion.
-Identificadores de código também ficam como estão. O servidor MCP, ao contrário, já se chama
-`crafytask` (nome no `McpServer`, no comando de registro e no `server_info`): é o nome que o usuário
-fala com o assistente, e o antigo `ticktask` confundia.
+Identificadores de código também ficam como estão. O servidor MCP, ao contrário, se chama `pamis`
+(nome no `McpServer`, no comando de registro, no `server_info` e no `--mcp-config` dos passos de
+workflow): é o nome que o usuário fala com o assistente. Os nomes antigos `crafytask` e `ticktask`
+só aparecem na migração do registro (`mcpRegistration.ts`, Configurações → Servidor MCP) e na
+tradução das tools salvas nos agentes (`currentMcpTool` em `claudeArgs.ts`).
 
 ## Where the docs are
 
@@ -458,6 +460,14 @@ parent: more subtasks may come). The renderer's timer store resyncs from the DB 
 `mcp/instructions.ts` is the
 text sent to the client on `initialize` with the task movement rules. See
 `docs/mcp-server.md` for the tool list and known limitations.
+
+O servidor se chama `pamis`. O cliente é registrado pela ponte stdio (`src/mcp-bridge/`, copiada para
+`userData/mcp-bridge.js`), que lê porta e token do `mcp-config.json` a cada chamada e abre o app
+quando ele está fechado; o comando sai de `registrationCommand` em `mcpRegistration.ts`. Esse
+módulo (puro, executor injetado) também detecta os registros antigos `crafytask`/`ticktask` com
+`claude mcp get` e migra (adiciona `pamis` antes de remover o antigo), pelo IPC
+`mcp:legacyRegistration`/`mcp:migrateRegistration`; Configurações → Servidor MCP e o
+`BrandNoticeModal` compartilham o estado em `stores/mcpRegistrationStore.ts`.
 
 Workflows pelo MCP: `tools/workflows.ts` (rodar e acompanhar), `tools/teams.ts` (só com token de
 passo) e `tools/workflowCatalog.ts` (`list_workflows`, `workflow_guide` em `mcp/workflowGuide.ts`,
