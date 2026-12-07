@@ -133,7 +133,6 @@ Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
 Por isso as integrações continuam funcionando sem reconfigurar: o Notion segue escrevendo no mesmo
 banco e o Google na mesma agenda.
 
-O servidor MCP é a exceção: agora se registra como `crafytask`. O registro antigo
-(`claude mcp add ticktask …`) continua funcionando; para trocar, rode
-`claude mcp remove ticktask --scope user` e registre de novo com o comando de **Configurações →
-Servidor MCP** (ver [MCP](integracoes/mcp.md)).
+O servidor MCP é a exceção: agora se registra como `pamis`. Quem registrou com o nome antigo
+(`crafytask` ou `ticktask`) migra pelo botão **Migrar para pamis** em **Configurações → Servidor
+MCP**, que mantém a porta e o token (ver [MCP](integracoes/mcp.md#migrar-do-nome-antigo)).

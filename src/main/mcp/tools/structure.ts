@@ -547,7 +547,7 @@ export function registerStructureTools(server: McpServer, ctx: ToolContext): voi
                 changes,
                 { kind: 'project_run_dir', payload: { project: targetId, patch, changes } },
                 args.confirm_token,
-                `Com a pasta nova do projeto "${rows.find((r) => r.id === targetId)?.name}", o CrafyTask`
+                `Com a pasta nova do projeto "${rows.find((r) => r.id === targetId)?.name}", a Pamis`
               )
               if (refusal) return refusal
             }

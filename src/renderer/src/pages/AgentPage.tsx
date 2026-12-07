@@ -63,9 +63,9 @@ const TOOL_OPTIONS = [
   'Bash(git diff:*)',
   'WebFetch',
   'WebSearch',
-  'mcp__crafytask'
+  'mcp__pamis'
 ].map((value) => ({ value, label: value }))
-const NEW_AGENT_TOOLS = ['Read', 'Grep', 'mcp__crafytask']
+const NEW_AGENT_TOOLS = ['Read', 'Grep', 'mcp__pamis']
 const CLAUDE_SKILL = 'claude:'
 
 type AgentDraft = Pick<
@@ -419,8 +419,8 @@ function AgentEditor({
           />
         </Field>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          Com permissão restrita, o agente só usa estas ferramentas. mcp__crafytask libera as tools
-          da Pamis (tasks, notas, cadernos).
+          Com permissão restrita, o agente só usa estas ferramentas. mcp__pamis libera as tools da
+          Pamis (tasks, notas, cadernos).
         </Typography.Text>
       </Section>
       <Section icon={Puzzle} title="Skills vinculadas" extra={skillIds.length}>

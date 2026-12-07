@@ -33,7 +33,7 @@ item **Configurações** no rodapé da sidebar.
   palavras-chave, como "tema", "worklog" ou "porta") e `Menu` agrupado em **Aplicativo**, **Integrações**
   e Sobre. Integração leva um `Badge` de estado (conectado/rodando, desligado, falha), com o texto no
   tooltip. Abaixo de `md` a navegação vira um `Select` agrupado.
-- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`).
+- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`). `?section=<id>` na rota abre a seção pedida e sai da URL (usado pelo aviso de marca), o que funciona também com a página já aberta.
 - **Cabeçalho da seção** (`SettingsHeader`): ícone em quadrado `colorPrimaryBg`, título, `Tag` com o
   ponto do `Badge` (integrações) e uma frase do que a seção faz.
 - **Conteúdo** com largura máxima de 780px, dentro do `PageContainer` e de um `RegionBoundary` por
@@ -252,10 +252,20 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 
 ### Servidor MCP
 
+- Acima dos cards, o estado do registro no Claude Code (`stores/mcpRegistrationStore.ts`, o mesmo
+  do aviso de marca). Ao abrir a seção, o main roda `claude mcp get crafytask` e `ticktask` com o
+  binário resolvido do Claude Code (`mcp:legacyRegistration`). Com registro antigo: `Alert` `info`
+  "O Claude Code ainda usa o nome antigo", com o nome em mono e o primário **Migrar para pamis**
+  (`mcp:migrateRegistration`: adiciona `pamis` e depois remove o antigo; mesma ponte, porta e
+  token). Migrou: `Alert` `success` fechável "Claude Code migrado para pamis", lembrando os outros
+  clientes MCP, e um `message.success`. Falhou: `Alert` `error` "Não foi possível migrar o
+  registro" com o erro do CLI, o `claude mcp remove <nome> --scope user` para rodar à mão e
+  **Tentar de novo**. Sem registro antigo (ou sem Claude Code instalado), nenhum alerta. O estado de
+  migrado ou de falha vale até o app reiniciar.
 - Card **Servidor**: `Switch` com o estado na descrição: "Desligado", `Rodando em 127.0.0.1:{porta}`
-  ou a falha na porta (texto de erro).
+  ou a falha na porta (texto de erro); linha **Nome do servidor** com a `Tag` mono `pamis`.
 - Card **Registrar no Claude Code**: o comando num bloco mono copiável (`Typography.Paragraph
-  copyable`) e a dica para remover o registro antigo `ticktask`. O comando registra a **ponte
+  copyable`). O comando registra a **ponte
   stdio** (`mcp-bridge`), que lê o token de `mcp-config.json` a cada mensagem: ele não contém o
   token e continua valendo depois de regenerar.
 - **Regenerar** (perigo) pede confirmação dizendo o que acontece (o token atual deixa de valer e

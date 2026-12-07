@@ -29,7 +29,7 @@ export function createMcpServer(
   caller: McpCaller
 ): McpServer {
   const server = new McpServer(
-    { name: 'crafytask', version: '1.0.0' },
+    { name: 'pamis', version: '1.0.0' },
     { instructions: MCP_INSTRUCTIONS }
   )
   const ctx = { confirmStore, bulkThreshold, caller }
@@ -39,9 +39,9 @@ export function createMcpServer(
     'server_info',
     {
       title: 'Informações do servidor',
-      description: 'Confirma que o CrafyTask está aberto e respondendo.'
+      description: 'Confirma que a Pamis está aberta e respondendo.'
     },
-    async () => ok({ app: 'CrafyTask', status: 'ok' })
+    async () => ok({ app: 'Pamis', status: 'ok' })
   )
 
   registerTaskTools(server, ctx)

@@ -1,6 +1,6 @@
-export const MCP_INSTRUCTIONS = `CrafyTask é o app de tarefas e tempo do usuário (GTD). Status: inbox, proximas, executando, aguardando, finalizada, someday.
+export const MCP_INSTRUCTIONS = `A Pamis é o app de tarefas e tempo do usuário (GTD). Status: inbox, proximas, executando, aguardando, finalizada, someday.
 
-Regra central: o que está sendo feito agora precisa estar em executando no CrafyTask, e nada fica em executando sem alguém trabalhando.
+Regra central: o que está sendo feito agora precisa estar em executando na Pamis, e nada fica em executando sem alguém trabalhando.
 
 No começo da sessão, chame briefing (com directory = pasta em que você está): uma resposta com o que está rodando, o que é de hoje, o que atrasou e onde cada trabalho parou.
 

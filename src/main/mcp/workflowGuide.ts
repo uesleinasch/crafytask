@@ -1,10 +1,10 @@
-export const WORKFLOW_GUIDE = `# Como montar um workflow no CrafyTask (write_workflow)
+export const WORKFLOW_GUIDE = `# Como montar um workflow na Pamis (write_workflow)
 
 Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O grafo é um JSON com "nodes" e "edges". write_workflow valida o grafo antes de gravar: com erro, nada é gravado e a resposta traz "issues". Avisos não impedem.
 
 ## Ordem para montar do zero
 1. list_workflows: ids de times, membros, agentes, skills e workflows, e os agentes e skills já instalados no Claude Code (claude_code).
-2. manage_agents: crie os agentes do CrafyTask (instruções em Markdown) ou referencie um agente do Claude Code pelo nome (claude_name).
+2. manage_agents: crie os agentes da Pamis (instruções em Markdown) ou referencie um agente do Claude Code pelo nome (claude_name).
 3. manage_teams: crie o time e os membros (cargo, responsabilidade, agente, chefe). Membro sem chefe é líder.
 4. write_workflow: grave o grafo (e, se quiser, a agenda).
 5. run_workflow para rodar e workflow_runs para acompanhar.

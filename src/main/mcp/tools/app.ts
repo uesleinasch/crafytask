@@ -49,7 +49,7 @@ export function registerAppTools(server: McpServer): void {
     {
       title: 'Abrir no app',
       description:
-        'Traz a janela do CrafyTask para frente numa task, projeto, página de caderno (target + id) ou tela (target=screen + screen). Use para levar o usuário ao que você acabou de mexer.',
+        'Traz a janela da Pamis para frente numa task, projeto, página de caderno (target + id) ou tela (target=screen + screen). Use para levar o usuário ao que você acabou de mexer.',
       inputSchema: {
         target: z.enum(['task', 'project', 'page', 'screen']),
         id: z.number().int().positive().optional(),

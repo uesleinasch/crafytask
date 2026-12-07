@@ -63,7 +63,7 @@ export function afterTaskWrite(id: number): void {
 }
 
 export function changeTaskStatus(id: number, status: TaskStatus): void {
-  if (!deps) throw new Error('O CrafyTask ainda está iniciando; tente de novo em instantes.')
+  if (!deps) throw new Error('A Pamis ainda está iniciando; tente de novo em instantes.')
   deps.changeStatus(id, status)
   broadcastRefresh()
 }
@@ -86,13 +86,13 @@ export function recordOperation(taskId: number, summary: string | null): void {
 
 export function renderDrawing(payload: DrawingRenderPayload): Promise<DrawingRenderResult> {
   if (!deps) {
-    return Promise.resolve({ ok: false, error: 'O CrafyTask ainda está iniciando.' })
+    return Promise.resolve({ ok: false, error: 'A Pamis ainda está iniciando.' })
   }
   return deps.renderDrawing(payload)
 }
 
 function ready(): WriteEffectDeps {
-  if (!deps) throw new Error('O CrafyTask ainda está iniciando; tente de novo em instantes.')
+  if (!deps) throw new Error('A Pamis ainda está iniciando; tente de novo em instantes.')
   return deps
 }
 

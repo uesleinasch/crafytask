@@ -56,6 +56,7 @@ import type {
   TagWithUsage,
   ContextWithUsage,
   UpdateTagInput,
+  McpMigrationResult,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -725,6 +726,9 @@ const api = {
   mcpSetEnabled: (enabled: boolean): Promise<McpStatus> =>
     ipcRenderer.invoke('mcp:setEnabled', enabled),
   mcpRegenerateToken: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:regenerateToken'),
+  mcpLegacyRegistration: (): Promise<string[]> => ipcRenderer.invoke('mcp:legacyRegistration'),
+  mcpMigrateRegistration: (): Promise<McpMigrationResult> =>
+    ipcRenderer.invoke('mcp:migrateRegistration'),
   handyGetStatus: (): Promise<HandyStatus> => ipcRenderer.invoke('handy:getStatus'),
   handyCheckUpdate: (): Promise<HandyUpdateInfo> => ipcRenderer.invoke('handy:checkUpdate'),
   handyInstall: (): Promise<HandyStatus> => ipcRenderer.invoke('handy:install'),

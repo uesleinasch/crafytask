@@ -81,7 +81,7 @@ export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void
       title: 'Rodar um workflow',
       description: fromStep
         ? 'Roda um workflow da sua lista (veja my_team) como sub-execução e espera terminar: devolve a saída final, o estado e o custo. input é o texto da variável {{entrada}}. Conta na profundidade e no teto de gasto da execução.'
-        : 'Põe um workflow do CrafyTask na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução; se o workflow tem permissão total e a pasta da task não é a dele, exige confirm_token. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
+        : 'Põe um workflow da Pamis na fila de execução e devolve o run_id na hora, sem esperar terminar. Com task_id, a execução usa a task como contexto e grava no histórico dela o link da execução; se o workflow tem permissão total e a pasta da task não é a dele, exige confirm_token. input é o texto da variável {{entrada}}. Acompanhe com workflow_runs.',
       inputSchema: {
         workflow_id: z.number().int().positive(),
         task_id: z.number().int().positive().optional(),

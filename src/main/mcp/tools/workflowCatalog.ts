@@ -146,7 +146,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Times, agentes e workflows',
       description:
-        'Catálogo da área de Workflows: times (membros com cargo, agente, chefe e líder; workflows de entrada), agentes e skills do CrafyTask (sem o texto), workflows com o grafo resumido e os erros de validação, e os agentes e skills instalados no Claude Code (claude_code; agent_id quando já há referência). Com workflow_id, devolve só aquele workflow com o grafo inteiro e os problemas (erros e avisos).',
+        'Catálogo da área de Workflows: times (membros com cargo, agente, chefe e líder; workflows de entrada), agentes e skills da Pamis (sem o texto), workflows com o grafo resumido e os erros de validação, e os agentes e skills instalados no Claude Code (claude_code; agent_id quando já há referência). Com workflow_id, devolve só aquele workflow com o grafo inteiro e os problemas (erros e avisos).',
       inputSchema: { workflow_id: id.optional() }
     },
     async ({ workflow_id }) => {

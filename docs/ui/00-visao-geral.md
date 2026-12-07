@@ -220,8 +220,10 @@ nova, a chave é gravada sem mostrar nada. Título é a logo; depois "Personal A
 Mind Inbox System", "CrafyTask agora é Pamis", "Só o nome mudou…" e quatro linhas com ícone: Nome
 novo (`Type`), Servidor MCP agora é `pamis` (`Plug`), Google e Notion (`CalendarDays`) e Seus dados
 (`Database`). A linha do MCP aceita o estado da migração do registro (botão **Migrar para pamis**,
-"Claude Code já usa pamis" ou a falha com **Ver em Servidor MCP**); enquanto o app não lê esse
-estado, a linha sai sem ação. Configurações → Sobre reabre o mesmo aviso (`useBrandNoticeStore`).
+"Claude Code já usa pamis" ou a falha com **Ver em Servidor MCP**, que abre
+`/settings?section=mcp`). O estado vem de `stores/mcpRegistrationStore.ts`, o mesmo de
+Configurações → Servidor MCP, lido quando o aviso abre; sem registro antigo no Claude Code (ou sem o
+Claude Code), a linha sai sem ação. Configurações → Sobre reabre o mesmo aviso (`useBrandNoticeStore`).
 
 ## Rotas
 
