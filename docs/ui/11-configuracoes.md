@@ -225,7 +225,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   consulta. Issue já concluída não vira task nova. Em
   re-importação atualiza nome e link; o prazo só quando a issue tem um (prazo local não é apagado).
 - **Status separados**: a task guarda o status do Jira em `tasks.jira_status`, à parte do status
-  local. A importação só atualiza o status Jira; mover a task no CrafyTask não mexe no Jira. O status
+  local. A importação só atualiza o status Jira; mover a task na Pamis não mexe no Jira. O status
   no Jira muda pelo seletor "Jira" do card, da tabela e do detalhe.
 - **Descrição**: a descrição da issue entra nas notas da task, e editar as notas atualiza a
   descrição no Jira.

@@ -1,7 +1,7 @@
 # Google Calendar
 
 Leva para uma agenda do Google os **blocos de tempo**, as **datas agendadas** e os **prazos** das
-tarefas que você escolher. A sincronização vai só do CrafyTask para o Google.
+tarefas que você escolher. A sincronização vai só da Pamis para o Google.
 
 O app cria uma agenda secundária própria, chamada **Pamis**, e só tem permissão sobre as agendas
 que ele mesmo criou (escopo `calendar.app.created`): ele não lê nem altera suas outras agendas.
@@ -10,7 +10,7 @@ que ele mesmo criou (escopo `calendar.app.created`): ele não lê nem altera sua
 
 Em **Configurações → Google**, clique em **Conectar com Google**. O navegador abre no login do
 Google: entre com a conta cuja agenda vai receber os eventos e permita o acesso à agenda. Na tela
-"O Google não verificou este app", clique em **Avançado** → **Acessar CrafyTask**.
+"O Google não verificou este app", clique em **Avançado** → **Acessar Pamis**.
 
 Conectado, a seção mostra a conta e as **Permissões**:
 
@@ -50,7 +50,7 @@ mesma seção. O guia passa por:
    a chave secreta e cole no app. O Google mostra a chave secreta completa só nessa hora.
 6. **Conectar com o cliente próprio**.
 
-Trocar entre o cliente do CrafyTask e um próprio desconecta a conta e cria uma agenda Pamis
+Trocar entre o cliente da Pamis e um próprio desconecta a conta e cria uma agenda Pamis
 nova: cada cliente só enxerga a agenda que ele mesmo criou.
 
 ## Escolher o que vai para a agenda
@@ -60,7 +60,7 @@ Calendar**. Desligar apaga os eventos daquela tarefa.
 
 Para cada tarefa marcada:
 
-| No CrafyTask | Na agenda Pamis |
+| Na Pamis | Na agenda Pamis |
 | --- | --- |
 | Bloco de tempo | evento com hora |
 | Programado para | evento de dia inteiro — ou com hora, se a tarefa tem Início/Fim |

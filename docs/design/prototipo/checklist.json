@@ -1852,7 +1852,7 @@
     {
       "id": "W.6",
       "fase": "W",
-      "titulo": "Abas Agentes e Skills: do CrafyTask e do Claude Code (só leitura, Lock, Procurar no Claude Code), Usado em e Agentes que usam · W12 #1073",
+      "titulo": "Abas Agentes e Skills: da Pamis e do Claude Code (só leitura, Lock, Procurar no Claude Code), Usado em e Agentes que usam · W12 #1073",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",

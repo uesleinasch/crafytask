@@ -1,6 +1,6 @@
 # Visão geral
 
-## O que é o CrafyTask
+## O que é a Pamis
 
 Aplicativo de desktop (Electron) para gestão pessoal de tarefas e tempo, organizado em torno do
 método **GTD** (*Getting Things Done*). Local-first: tudo vive num SQLite na máquina do usuário;

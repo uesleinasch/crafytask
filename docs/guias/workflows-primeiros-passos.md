@@ -5,7 +5,7 @@ time de agentes. O que cada peça faz está em [Workflows e times](workflows-e-t
 
 ## Antes de começar
 
-O CrafyTask usa o **Claude Code** já instalado na sua máquina, com o seu login. Abra
+A Pamis usa o **Claude Code** já instalado na sua máquina, com o seu login. Abra
 **Workflows** (grupo Automação, na barra lateral) e olhe o botão **Claude Code** no topo:
 
 - ponto verde com a versão: tudo pronto;

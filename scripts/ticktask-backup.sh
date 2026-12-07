@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup e restauração dos dados locais do TickTask.
+# Backup e restauração dos dados locais da Pamis (o nome do script e as variáveis TICKTASK_* ficam por compatibilidade).
 #
 #   ./ticktask-backup.sh backup            cria um snapshot novo ao lado deste script
 #   ./ticktask-backup.sh list              lista os snapshots
@@ -167,7 +167,7 @@ cmd_restore() {
   [[ -f "$src/$DB_FILE" ]] || die "snapshot inválido (sem $DB_FILE): $src"
 
   if app_running; then
-    die "o TickTask está aberto. Feche pelo ícone da bandeja → Sair e rode de novo."
+    die "a Pamis está aberta. Feche pelo ícone da bandeja → Sair e rode de novo."
   fi
 
   local check
@@ -209,7 +209,7 @@ cmd_restore() {
   sync
 
   info "Restauração concluída."
-  echo "    Abra o TickTask e confira as tasks."
+  echo "    Abra a Pamis e confira as tasks."
   echo "    O Google Calendar precisa ser reconectado em Configurações (o token fica no keyring do sistema)."
 }
 

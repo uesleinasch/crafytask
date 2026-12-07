@@ -1,6 +1,6 @@
 # Releases
 
-Cada versão do CrafyTask tem uma página aqui, com data, destaques, novidades, correções e notas de
+Cada versão da Pamis tem uma página aqui, com data, destaques, novidades, correções e notas de
 atualização. O mesmo texto é usado como descrição da
 [GitHub Release](https://github.com/uesleinasch/crafytask/releases), onde ficam também os
 instaladores (`.deb` e AppImage) e a lista de commits da versão.

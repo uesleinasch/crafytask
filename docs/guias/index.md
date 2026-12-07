@@ -1,11 +1,11 @@
 # Guias
 
-Passo a passo para usar o CrafyTask no dia a dia. Se é sua primeira vez, comece pelo
+Passo a passo para usar a Pamis no dia a dia. Se é sua primeira vez, comece pelo
 [fluxo GTD](fluxo-gtd.md): ele mostra onde cada etapa do método mora no app.
 
 | Guia | O que você aprende |
 | --- | --- |
-| [Fluxo GTD no CrafyTask](fluxo-gtd.md) | capturar → esclarecer → organizar → revisar → executar |
+| [Fluxo GTD na Pamis](fluxo-gtd.md) | capturar → esclarecer → organizar → revisar → executar |
 | [Timer e controle de tempo](timer.md) | cronômetro por tarefa, limite, timer flutuante, Time leak |
 | [Plano do dia e calendário](plano-do-dia.md) | agendar para hoje, horários, *time blocking*, prazos |
 | [Revisão semanal](revisao-semanal.md) | o checklist de 8 passos e os indicadores de saúde |

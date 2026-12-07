@@ -4,40 +4,59 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-CrafyTask (antigo TickTask) is an Electron desktop app for personal task and time tracking, organized around GTD (Getting Things Done) concepts: an inbox, contexts, projects, areas, goals/horizons, weekly reviews, plus time tracking, recurring tasks, subtasks, and task dependencies. Local-first with SQLite; optional one-way+ sync to Notion. UI strings, task statuses, and categories are in Portuguese (e.g. status `inbox`/`aguardando`/`proximas`/`executando`/`finalizada`/`someday`).
+Pamis (Personal Action & Mind Inbox System; antes CrafyTask e TickTask) is an Electron desktop app for personal task and time tracking, organized around GTD (Getting Things Done) concepts: an inbox, contexts, projects, areas, goals/horizons, weekly reviews, plus time tracking, recurring tasks, subtasks, and task dependencies. Local-first with SQLite; optional one-way+ sync to Notion. UI strings, task statuses, and categories are in Portuguese (e.g. status `inbox`/`aguardando`/`proximas`/`executando`/`finalizada`/`someday`).
 
-## Rebrand: só visual
+## Marca: Pamis
 
-O nome visível é **Pamis** (Personal Action & Mind Inbox System), no feminino ("a Pamis"): título das
-janelas, sidebar, bandeja, autostart, notificações, atalhos do GNOME, textos de Configurações e
-mensagens. O usuário nunca vê "CrafyTask" nem "TickTask"; a única exceção é o título "CrafyTask agora
-é Pamis" do aviso de migração (`components/shell/BrandNoticeModal.tsx`, aberto uma vez e de novo por
-Configurações → Sobre). `src/main/brandGuard.test.ts` falha se o nome antigo aparecer no renderer ou
-no main fora da lista de exceções técnicas dele; texto novo para o usuário nasce com Pamis. O pacote
-deb se chama `pamis` (`deb.packageName`, com `Replaces`/`Conflicts`/`Provides: ticktask` em `deb.fpm`,
-então instalar o `pamis` remove o `ticktask`), os arquivos saem como `pamis-<versão>.*` e a desktop
-entry diz Pamis (`desktop.Name`; o `Comment` vem de `linux.description`, que vence o `desktop.Comment`;
-é dela que o GNOME tira o remetente das notificações). O perfil AppArmor é `/etc/apparmor.d/pamis`, não `ticktask`:
-o `ticktask` substituído fica em estado `rc`, e o `postrm` dele apaga `/etc/apparmor.d/ticktask` se
-alguém fizer purge. `src/main/packaging.test.ts` guarda o nome e a pasta de dados. A logo é só texto
-(`PamisLogo`), na fonte **Denk One** (`@fontsource/denk-one`, empacotada — o app é offline e a CSP
-não deixa buscar fonte remota), classe `font-brand` em `main.css` e cor `PALETTE[mode].brand` (`theme/tokens.ts`).
+O app se chama **Pamis** (Personal Action & Mind Inbox System), no feminino: "a Pamis". Antes foi
+CrafyTask e, antes disso, TickTask.
 
-Por compatibilidade com instalações e dados existentes, **não renomeie**: `name: ticktask` (define a
-pasta de dados `~/.config/ticktask`, o executável `ticktask` e o `ticktask.desktop`; não ponha
-`productName` no package.json, que também mudaria a pasta) e `productName: "TickTask App"` no
-`electron-builder.yml` (`/opt/TickTask App`, caminho a que o perfil AppArmor se prende e que fica
-gravado no autostart, nos atalhos do GNOME e no registro do MCP), `app.setName('TickTask App')`,
-`appId`/`AppUserModelId` `com.ticktask.app`, `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA`,
-`ticktask-asset://`, `scripts/ticktask-backup.sh` e o banco "GTD APP" do Notion. A agenda do
-Google e a raiz dos cadernos no Notion foram renomeadas no lugar para "Pamis" e "Cadernos Pamis"
-(mesmo id; ver "Google Calendar sync" e "Cadernos"); `LEGACY_CALENDAR_NAME` e
-`LEGACY_NOTEBOOKS_ROOT_TITLE` são as únicas exceções do guarda nessas integrações.
-Identificadores de código também ficam como estão. O servidor MCP, ao contrário, se chama `pamis`
-(nome no `McpServer`, no comando de registro, no `server_info` e no `--mcp-config` dos passos de
-workflow): é o nome que o usuário fala com o assistente. Os nomes antigos `crafytask` e `ticktask`
-só aparecem na migração do registro (`mcpRegistration.ts`, Configurações → Servidor MCP) e na
-tradução das tools salvas nos agentes (`currentMcpTool` em `claudeArgs.ts`).
+- **Texto visível é sempre Pamis**: título das janelas, sidebar, bandeja, autostart, notificações,
+  atalhos do GNOME, Configurações, mensagens e docs. O usuário nunca vê "CrafyTask" nem "TickTask".
+  A exceção é o aviso de migração "CrafyTask agora é Pamis" (`components/shell/BrandNoticeModal.tsx`,
+  aberto uma vez e de novo por Configurações → Sobre); docs podem citar o nome antigo só para
+  explicar a migração.
+- **Servidor MCP `pamis`**: nome no `McpServer`, no comando de registro (ponte stdio,
+  `claude mcp add pamis … mcp-bridge.js`), no `server_info` e no `--mcp-config` dos passos de
+  workflow. Os nomes `crafytask`/`ticktask` só aparecem na migração do registro
+  (`mcpRegistration.ts`, Configurações → Servidor MCP) e na tradução das tools salvas nos agentes
+  (`currentMcpTool` em `claudeArgs.ts`).
+- **Pacote `pamis`**: `deb.packageName`, com `Replaces`/`Conflicts`/`Provides: ticktask` em
+  `deb.fpm` (instalar o `pamis` remove o `ticktask`); arquivos `pamis-<versão>.*`; desktop entry
+  `Name=Pamis` (`desktop.Name`; o `Comment` vem de `linux.description`, que vence o
+  `desktop.Comment`, e é dela que o GNOME tira o remetente das notificações). O perfil AppArmor é
+  `/etc/apparmor.d/pamis`: o `ticktask` substituído fica em estado `rc`, e o `postrm` dele apaga
+  `/etc/apparmor.d/ticktask` num purge.
+- **Logo**: só texto (`PamisLogo`, "P" com a sidebar recolhida), na fonte **Denk One**
+  (`@fontsource/denk-one`, empacotada — o app é offline e a CSP não deixa buscar fonte remota),
+  classe `font-brand` em `main.css` e cor `PALETTE[mode].brand` (`theme/tokens.ts`).
+- **Integrações**: a agenda do Google e a raiz dos cadernos no Notion foram renomeadas no lugar para
+  "Pamis" e "Cadernos Pamis" (mesmo id; ver "Google Calendar sync" e "Cadernos"). Eventos novos
+  levam `Pamis #id`.
+- **Guardas**: `src/main/brandGuard.test.ts` varre `src/renderer`, `src/main`, `src/preload`,
+  `src/mcp-bridge` e `src/shared` e falha se "CrafyTask" ou "TickTask" aparecer fora da lista
+  `ALLOWED` (o aviso de migração, `app.setName('TickTask App')`, o `User-Agent` do download do Handy,
+  `LEGACY_CALENDAR_NAME` e `LEGACY_NOTEBOOKS_ROOT_TITLE`, que servem para achar o recurso antigo).
+  `src/main/packaging.test.ts` guarda o `name: ticktask`, o pacote `pamis`, o perfil AppArmor e os
+  nomes dos arquivos.
+- **Recurso novo nasce Pamis**: texto, nome de arquivo, chave de preferência e identificador novos
+  usam Pamis sempre que isso não quebra dados ou instalações existentes (ex.: a chave
+  `pamis:brandNoticeSeen`). Não renomeie os identificadores antigos abaixo.
+
+Ficam por compatibilidade com instalações e dados existentes, **não renomeie**:
+
+- `name: ticktask` no package.json: define a pasta de dados `~/.config/ticktask`, o executável
+  `ticktask` e o `ticktask.desktop`. Não ponha `productName` no package.json, que também mudaria a pasta.
+- `productName: "TickTask App"` no `electron-builder.yml`: `/opt/TickTask App`, caminho a que o
+  perfil AppArmor se prende e que fica gravado no autostart, nos atalhos do GNOME e no registro do MCP.
+- `app.setName('TickTask App')` e `appId`/`AppUserModelId` `com.ticktask.app`.
+- `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA` e o esquema `ticktask-asset://`.
+- As chaves `ticktask:*` do `localStorage` (tema, densidade, visão das listas…).
+- `scripts/ticktask-backup.sh`, as variáveis `TICKTASK_DATA_DIR`/`TICKTASK_BACKUP_ROOT` dele e os
+  rótulos do `MANIFEST.txt` do backup.
+- Os caminhos `crafytask-capture`/`crafytask-dictation` dos atalhos do GNOME (`gnomeKeybinding.ts`).
+- Os ids determinísticos `tick…` dos eventos do Google e o banco "GTD APP" do Notion.
+- Identificadores de código em geral, e o nome da skill `design-crafytask`.
 
 ## Where the docs are
 
@@ -54,7 +73,7 @@ tradução das tools salvas nos agentes (`currentMcpTool` em `claudeArgs.ts`).
   design docs loads the project skill `design-crafytask` before starting and runs the project
   agent `design-reviewer` (`.claude/agents/`) on the branch diff before opening the PR; fix what it
   reports or write down why not in the PR. A prototype feature that doesn't exist in the code and
-  has no subtask becomes a new subtask of CrafyTask #745 (the visual refactor epic).
+  has no subtask becomes a new subtask of Pamis #745 (the visual refactor epic).
 - **`docs/design/`** — the **target** interface of the visual refactor to Ant Design (pt-BR):
   `guia-de-design.md` (rules), `plano-de-refatoracao.md` (phases F0–F9, one subtask per PR, where the
   code lives), `prototipo/index.html` (the prototype the user approved) and `prototipo/checklist.json`,
@@ -322,7 +341,7 @@ todos puros e testados — e `jira.ts` (lado Electron: `userData/jira-config.jso
   de task nova; depois a importação atualiza só `tasks.jira_status` (e `tasks.jira_space`, o nome do
   espaço/projeto da issue). `spaceProjects` (config) leva cada espaço a um projeto local: vale para
   task nova e para task vinculada ainda sem projeto. O status no Jira muda apenas
-  pelo seletor de transições (`jira:transition`), nunca ao mover a task no TickTask.
+  pelo seletor de transições (`jira:transition`), nunca ao mover a task na Pamis.
 - A importação também grava o tipo da issue (`jira_issue_type`, e a classe em `jira_issue_kind`:
   epic/story/task/bug/subtask) e a issue pai (`jira_parent_key`/`jira_parent_summary`). A
   hierarquia do Jira **não** vira subtarefa local (`parent_task_id`): isso tiraria a issue da lista e
@@ -352,7 +371,7 @@ navegador passa por `app:openExternal`, que só aceita `http(s)` (`shared/extern
 
 ## Ditado (Handy)
 
-O CrafyTask embrulha o [Handy](https://github.com/cjpais/Handy) sem fork: usa o AppImage oficial da
+A Pamis embrulha o [Handy](https://github.com/cjpais/Handy) sem fork: usa o AppImage oficial da
 última release e só as interfaces públicas dele (CLI `--start-hidden`/`--toggle-transcription`,
 instância única, `settings_store.json`). `handy.ts` é o lado Electron (`userData/handy-config.json`,
 download, extração com `--appimage-extract` em `userData/handy/app`, processo filho em grupo próprio,
@@ -509,7 +528,7 @@ renderer reads them through `lib/workflowPrefs.ts` (`useWorkflowPrefs`, `useCale
 `useTimeLeakThresholds`; `getWorkflowPrefs()` outside React, e.g. the timer store).
 
 Closing the main window **hides** it — the app lives on in a tray icon (`src/main/tray.ts`: Abrir
-CrafyTask / Captura rápida / Sair); only "Sair" actually quits. Autostart is toggled from Settings
+Pamis / Captura rápida / Sair); only "Sair" actually quits. Autostart is toggled from Settings
 (`app:getAutostart` / `app:setAutostart`) and launches the app straight into the tray.
 
 Falhas: `RegionBoundary` (`components/shell/`, sobre `react-error-boundary` + `Result` do antd)

@@ -2,8 +2,8 @@
 
 Atualizada em 21/11/2026.
 
-O CrafyTask é um app de desktop que guarda tudo no seu computador. Não existe servidor do
-CrafyTask: tarefas, notas, desenhos e tempo ficam no banco local do app, e nada é enviado para nós.
+A Pamis é um app de desktop que guarda tudo no seu computador. Não existe servidor da
+Pamis: tarefas, notas, desenhos e tempo ficam no banco local do app, e nada é enviado para nós.
 
 ## Conta Google
 
@@ -12,11 +12,11 @@ Conectar o Google é opcional. Ao conectar, o app pede só estas permissões:
 | Permissão                     | Para quê                                                                                                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `calendar.app.created`        | Criar e manter uma agenda "Pamis" com os eventos das tarefas que você marcar. O app não lê suas outras agendas. |
-| `drive.file`                  | Criar e ler apenas os arquivos que o próprio CrafyTask colocar no seu Google Drive.                          |
+| `drive.file`                  | Criar e ler apenas os arquivos que a própria Pamis colocar no seu Google Drive.                         |
 | `openid` e `userinfo.email`   | Mostrar em Configurações qual conta está conectada.                                                         |
 
-Os dados vão direto do seu computador para as APIs do Google. Eles não passam por servidor do
-CrafyTask, não são vendidos, não são compartilhados com terceiros e não são usados para publicidade
+Os dados vão direto do seu computador para as APIs do Google. Eles não passam por servidor da
+Pamis, não são vendidos, não são compartilhados com terceiros e não são usados para publicidade
 nem para treinar modelos de IA.
 
 O uso e a transferência de informações recebidas das APIs do Google seguem a
