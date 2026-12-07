@@ -82,10 +82,14 @@ de `src/main/mcp/`.
 
 ## Identificadores que não mudam
 
-O rebrand para CrafyTask foi só visual. Estes nomes continuam os do TickTask porque mudá-los
-quebraria dados ou integrações de quem já usa o app: pasta de dados (`ticktask`, `ticktask-dev`),
-`ticktask.db`, `TICKTASK_USER_DATA`, `ticktask-asset://`, o pacote/executável `ticktask`,
-`scripts/ticktask-backup.sh`, "GTD APP" no Notion, o nome `ticktask` do servidor MCP e o
-`app: 'TickTask'` do `server_info`. Também ficam as chaves de `localStorage` com prefixo `ticktask`.
+O app se chama Pamis; o pacote deb e o servidor MCP também (`pamis`, com `app: 'Pamis'` no
+`server_info`). Estes nomes continuam os da era TickTask porque mudá-los quebraria dados ou
+integrações de quem já usa o app: pasta de dados (`ticktask`, `ticktask-dev`), `ticktask.db`,
+`TICKTASK_USER_DATA`, `ticktask-asset://`, o executável `ticktask` em `/opt/TickTask App`,
+`app.setName('TickTask App')`, o `appId` `com.ticktask.app`, `scripts/ticktask-backup.sh`, os ids
+`tick…` dos eventos do Google e "GTD APP" no Notion. Também ficam as chaves de `localStorage` com
+prefixo `ticktask` e os caminhos `crafytask-capture`/`crafytask-dictation` dos atalhos do GNOME.
+Recurso novo já nasce com o nome Pamis. O teste `src/main/brandGuard.test.ts` falha se "CrafyTask"
+ou "TickTask" aparecer no texto do app fora das exceções dele.
 A agenda do Google e a raiz dos cadernos no Notion foram renomeadas para "Pamis" e "Cadernos Pamis"
 no lugar, mantendo os ids; os nomes antigos só servem para achá-las e renomeá-las.

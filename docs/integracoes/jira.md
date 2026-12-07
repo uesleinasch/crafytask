@@ -1,6 +1,6 @@
 # Jira
 
-Traz para o CrafyTask as issues do **Jira Cloud** atribuídas a você, nos boards que você escolher,
+Traz para a Pamis as issues do **Jira Cloud** atribuídas a você, nos boards que você escolher,
 ou as que as suas consultas JQL devolverem, como tarefas. A partir daí você organiza, cronometra e anota no app; o status no Jira, os campos da
 issue, a descrição e (opcionalmente) o tempo gasto podem voltar para o Jira.
 
@@ -29,7 +29,7 @@ Em **Configurações → Jira**:
 ## Como as tarefas importadas se comportam
 
 - **Status separados.** A tarefa tem o status GTD dela (Inbox, Próximas…) e, à parte, o **status do
-  Jira**. Mover a tarefa no CrafyTask **não** mexe no Jira. Para transicionar a issue, use o
+  Jira**. Mover a tarefa na Pamis **não** mexe no Jira. Para transicionar a issue, use o
   seletor **Jira** no card, na tabela ou no detalhe.
 - **Status inicial.** Só vale para tarefas novas. "Padrão da categoria" leva *A fazer* → Inbox,
   *Em andamento* → Executando e *Concluído* → Finalizada; você pode escolher outro status por

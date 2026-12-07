@@ -1,6 +1,6 @@
 # Guia de contribuição
 
-Obrigado por querer contribuir com o CrafyTask.
+Obrigado por querer contribuir com a Pamis.
 
 ## Ambiente
 

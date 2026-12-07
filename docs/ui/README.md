@@ -1,6 +1,6 @@
-# CrafyTask — Mapa da Interface
+# Pamis — Mapa da Interface
 
-Documentação de referência da interface do CrafyTask (iniciada na v3.8.2, quando o app ainda se
+Documentação de referência da interface da Pamis (iniciada na v3.8.2, quando o app ainda se
 chamava TickTask), escrita para servir de **contexto de design**: cada tela, cada região, cada elemento interativo e o que ele faz.
 
 Este conjunto descreve **o que existe hoje**, não o que deveria existir. É a linha de base sobre a

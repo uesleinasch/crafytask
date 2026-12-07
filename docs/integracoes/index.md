@@ -9,11 +9,11 @@ explicam o que cada integração faz e não faz.
 
 | Integração | Direção | Para quê |
 | --- | --- | --- |
-| [Notion](notion.md) | CrafyTask → Notion | espelhar tarefas, notas e cadernos num banco do Notion |
-| [Google Calendar](google-calendar.md) | CrafyTask → Google | ver blocos de tempo, agendamentos e prazos na sua agenda |
-| [Jira](jira.md) | Jira ↔ CrafyTask | importar issues atribuídas a você, transicionar status, editar campos, enviar worklog |
-| [MCP](mcp.md) | assistente ↔ CrafyTask | deixar o Claude Code (ou outro cliente MCP) ler e organizar suas tarefas |
-| [Ditado (Handy)](handy.md) | Handy → CrafyTask | falar e ver o texto no campo em que o cursor está |
+| [Notion](notion.md) | Pamis → Notion | espelhar tarefas, notas e cadernos num banco do Notion |
+| [Google Calendar](google-calendar.md) | Pamis → Google | ver blocos de tempo, agendamentos e prazos na sua agenda |
+| [Jira](jira.md) | Jira ↔ Pamis | importar issues atribuídas a você, transicionar status, editar campos, enviar worklog |
+| [MCP](mcp.md) | assistente ↔ Pamis | deixar o Claude Code (ou outro cliente MCP) ler e organizar suas tarefas |
+| [Ditado (Handy)](handy.md) | Handy → Pamis | falar e ver o texto no campo em que o cursor está |
 
 !!! info "Agenda e cadernos renomeados"
     A agenda **TickTask** no Google e a página **Cadernos TickTask** no Notion passam a se chamar

@@ -84,6 +84,6 @@ Dentro de um passo de workflow, as ferramentas de escrita do catálogo (`write_w
 
 | Ferramenta | O que faz |
 | --- | --- |
-| `server_info` | confirma que o app está aberto e respondendo (responde `app: 'TickTask'`, nome mantido por compatibilidade) |
+| `server_info` | confirma que o app está aberto e respondendo (responde `app: 'Pamis'`) |
 
 Referência técnica completa, com parâmetros e limitações: [Servidor MCP](../mcp-server.md).

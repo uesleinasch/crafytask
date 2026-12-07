@@ -2,7 +2,7 @@
 
 Envia suas tarefas para um banco de dados no Notion chamado **GTD APP**, com as notas e o desenho
 de cada tarefa no corpo da página. Os [cadernos](../guias/cadernos.md) também podem ir para o
-Notion. A sincronização é do **CrafyTask para o Notion**: o que você editar no Notion não volta
+Notion. A sincronização é da **Pamis para o Notion**: o que você editar no Notion não volta
 para o app.
 
 ## Configurar

@@ -2,10 +2,10 @@
 
 **Workflows** encadeiam passos do Claude Code num grafo: cada passo roda um agente, uma instrução
 solta ou um membro de time, e o resultado de um passo alimenta o próximo. **Times** são
-organogramas de agentes com cargo, que recebem tarefas do CrafyTask e delegam entre si. Para montar
+organogramas de agentes com cargo, que recebem tarefas da Pamis e delegam entre si. Para montar
 o primeiro, siga [Workflows e times: primeiros passos](workflows-primeiros-passos.md).
 
-Tudo roda na sua máquina, com o Claude Code instalado e o seu login: o CrafyTask não tem servidor
+Tudo roda na sua máquina, com o Claude Code instalado e o seu login: a Pamis não tem servidor
 nem chave de API própria.
 
 ## Onde fica

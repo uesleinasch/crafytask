@@ -257,8 +257,8 @@ direita.
 
 **Issues filhas no Jira** — em task do Jira que não é subtarefa. Ao abrir, busca no Jira as issues
 com `parent = <chave>` (`jira:getChildren`) — **todas**, inclusive as de outras pessoas, que a
-importação não traz. Cada linha: tipo numa `Tag`, chave em mono, resumo e status Jira. A chave abre a task no
-CrafyTask se a issue já foi importada; senão abre a issue no navegador (ícone `ExternalLink`). Sem
+importação não traz. Cada linha: tipo numa `Tag`, chave em mono, resumo e status Jira. A chave abre a task na
+Pamis se a issue já foi importada; senão abre a issue no navegador (ícone `ExternalLink`). Sem
 filhas, a seção some. Se o Jira falhar, mostra um aviso e só as filhas já importadas
 (`jira_parent_key` local).
 

@@ -1,6 +1,6 @@
 # Instalação
 
-CrafyTask é distribuído só para **Linux**, em dois formatos. Os dois saem de cada versão publicada
+A Pamis é distribuída só para **Linux**, em dois formatos. Os dois saem de cada versão publicada
 em [github.com/uesleinasch/crafytask/releases](https://github.com/uesleinasch/crafytask/releases),
 com o nome `pamis-<versão>.deb` e `pamis-<versão>.AppImage`.
 
@@ -84,7 +84,7 @@ logo ao abrir (no terminal aparece algo sobre *sandbox* ou *namespace*), escolha
   `@escritório`).
 - **Fechar a janela não encerra o app**: ele continua no ícone da bandeja, com timers e servidor
   MCP rodando. Para sair de verdade, use **Sair** no menu da bandeja.
-- Em **Configurações → Geral** você pode ligar **Iniciar o CrafyTask com o sistema**: o app sobe
+- Em **Configurações → Geral** você pode ligar **Iniciar a Pamis com o sistema**: o app sobe
   direto na bandeja ao fazer login, sem abrir janela.
 
 ## Onde ficam os dados
@@ -107,9 +107,9 @@ A variável de ambiente `TICKTASK_USER_DATA=<pasta>` troca a pasta de dados em q
 para testar com um banco separado. Veja [Backup e restauração](guias/backup.md) para guardar essa
 pasta com segurança.
 
-## Atualizar a partir do TickTask
+## Atualizar a partir do CrafyTask ou do TickTask
 
-CrafyTask é o TickTask com outro nome. A atualização é direta:
+A Pamis é o CrafyTask (antes TickTask) com outro nome. A atualização é direta:
 
 1. (Recomendado) Faça um backup em **Configurações → Backup → Fazer backup agora**.
 2. Feche o app pelo ícone da bandeja → **Sair**.
@@ -118,7 +118,7 @@ CrafyTask é o TickTask com outro nome. A atualização é direta:
    mesma operação, sem tocar na pasta de dados. Quem usava AppImage só troca o arquivo.
    Depois disso o `dpkg -l` ainda lista o `ticktask` com o estado `rc` (só o registro do pacote
    removido); `sudo apt purge ticktask` limpa esse registro sem afetar a Pamis.
-4. Abra o CrafyTask. Tarefas, tempo registrado, notas, desenhos, cadernos e integrações estão lá.
+4. Abra a Pamis. Tarefas, tempo registrado, notas, desenhos, cadernos e integrações estão lá.
 
 Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
 

@@ -1,11 +1,11 @@
-site_name: CrafyTask
+site_name: Pamis
 site_description: Tarefas e controle de tempo no estilo GTD, local-first, para Linux.
 site_url: https://uesleinasch.github.io/crafytask/
 repo_url: https://github.com/uesleinasch/crafytask
 repo_name: uesleinasch/crafytask
 edit_uri: edit/production/docs/
 docs_dir: docs
-copyright: CrafyTask — código aberto sob licença MIT
+copyright: Pamis — código aberto sob licença MIT
 
 theme:
   name: material
@@ -63,7 +63,7 @@ nav:
   - Instalação: instalacao.md
   - Guias:
       - guias/index.md
-      - Fluxo GTD no CrafyTask: guias/fluxo-gtd.md
+      - Fluxo GTD na Pamis: guias/fluxo-gtd.md
       - Timer e controle de tempo: guias/timer.md
       - Plano do dia e calendário: guias/plano-do-dia.md
       - Revisão semanal: guias/revisao-semanal.md

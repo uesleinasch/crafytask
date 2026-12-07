@@ -25,7 +25,7 @@ guardar e mostra o que está rodando agora. Daí três escolhas:
 
 O nome visível do app é **Pamis**, sigla de *Personal Action & Mind Inbox System*. Ele substitui
 CrafyTask (que já tinha substituído TickTask) em tudo o que o usuário vê; os identificadores de
-código que ficam por compatibilidade estão no "Rebrand" do `CLAUDE.md`. Recurso novo já nasce
+código que ficam por compatibilidade estão em "Marca: Pamis" no `CLAUDE.md`. Recurso novo já nasce
 dizendo Pamis.
 
 - **Logo:** a palavra "Pamis" em Denk One, na cor `brand` (`.ct-logo` no protótipo, `font-brand`
