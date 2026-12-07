@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { TerminalPanel } from '@renderer/components/terminal/TerminalPanel'
 import { NewTaskModal } from '@renderer/components/tasks/NewTaskModal'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
+import { BRAND_NOTICE_KEY, BrandNoticeModal } from './BrandNoticeModal'
 import { CommandPalette } from './CommandPalette'
 import { RegionBoundary } from './RegionBoundary'
 import { SimulatedCrash } from './SimulatedCrash'
@@ -24,6 +25,7 @@ export function AppShell(): React.JSX.Element {
   const { token } = theme.useToken()
   const [collapsed, setCollapsed] = usePersistedState('ticktask:siderCollapsed', false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [brandNoticeSeen, setBrandNoticeSeen] = usePersistedState(BRAND_NOTICE_KEY, false)
   const screens = Grid.useBreakpoint()
   const drawerMode = screens.md === false
   const forceCollapsed = screens.lg === false
@@ -90,6 +92,7 @@ export function AppShell(): React.JSX.Element {
       <RegionBoundary region="nova tarefa">
         <NewTaskModal />
       </RegionBoundary>
+      <BrandNoticeModal open={!brandNoticeSeen} onClose={() => setBrandNoticeSeen(true)} />
     </Layout>
   )
 }

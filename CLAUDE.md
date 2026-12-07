@@ -8,9 +8,14 @@ CrafyTask (antigo TickTask) is an Electron desktop app for personal task and tim
 
 ## Rebrand: só visual
 
-O nome visível é **CrafyTask** (título das janelas, sidebar, bandeja, autostart, notificações,
-textos de Configurações, nome do atalho no menu do Linux e dos pacotes `crafytask-<versão>.*`). A
-logo é só texto, na fonte **Denk One** (`@fontsource/denk-one`, empacotada — o app é offline e a CSP
+O nome visível é **Pamis** (Personal Action & Mind Inbox System), no feminino ("a Pamis"): título das
+janelas, sidebar, bandeja, autostart, notificações, atalhos do GNOME, textos de Configurações e
+mensagens. O usuário nunca vê "CrafyTask" nem "TickTask"; a única exceção é o título "CrafyTask agora
+é Pamis" do aviso de migração (`components/shell/BrandNoticeModal.tsx`, aberto uma vez e de novo por
+Configurações → Sobre). `src/main/brandGuard.test.ts` falha se o nome antigo aparecer no renderer ou
+no main fora da lista de exceções técnicas dele; texto novo para o usuário nasce com Pamis. O nome do
+atalho no menu do Linux e dos pacotes (`crafytask-<versão>.*`) ainda é o antigo. A logo é só texto
+(`PamisLogo`), na fonte **Denk One** (`@fontsource/denk-one`, empacotada — o app é offline e a CSP
 não deixa buscar fonte remota), classe `font-brand` em `main.css` e cor `PALETTE[mode].brand` (`theme/tokens.ts`).
 
 Por compatibilidade com instalações e dados existentes, **não renomeie**: `name: ticktask` (define a

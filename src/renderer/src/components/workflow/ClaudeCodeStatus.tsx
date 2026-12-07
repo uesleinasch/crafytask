@@ -119,7 +119,7 @@ export function ClaudeStatusButton({
         </Typography.Text>
       )}
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        O CrafyTask chama o binário direto, sem passar pelo shell.
+        A Pamis chama o binário direto, sem passar pelo shell.
       </Typography.Text>
       <Button
         size="small"
@@ -295,7 +295,7 @@ export function ClaudeStatusAlert({
         showIcon
         style={style}
         title="Servidor MCP desligado"
-        description="Sem ele, os agentes não leem nem escrevem no CrafyTask (tasks, notas, cadernos). Os workflows rodam, mas só agem na pasta de trabalho."
+        description="Sem ele, os agentes não leem nem escrevem na Pamis (tasks, notas, cadernos). Os workflows rodam, mas só agem na pasta de trabalho."
         action={
           <Button
             size="small"

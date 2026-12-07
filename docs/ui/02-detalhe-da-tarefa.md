@@ -221,7 +221,7 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
   (editor). Última execução desta tarefa com esse workflow: chip de estado, `#id` e hora, que
   abrem a execução; pausada, um aviso com Ver.
 - **Google Calendar** — só com a conta Google conectada e a agenda permitida: `Switch` que grava `gcal_sync` e sincroniza na
-  hora (desligar apaga os eventos da task), o texto "Na agenda TickTask" / "Fora do Google
+  hora (desligar apaga os eventos da task), o texto "Na agenda Pamis" / "Fora do Google
   Calendar" e, ligado, o botão de ressincronizar (`RefreshCw`).
 - **Ambiente** — Diretório: o fim do caminho em mono (`…/pasta/repo`, completo no tooltip), etiqueta
   "do projeto" quando herdado, **Escolher/Alterar** (seletor de pasta do sistema,

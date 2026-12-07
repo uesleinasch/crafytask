@@ -140,7 +140,7 @@ export function SettingsPage(): React.JSX.Element {
           label: 'Geral',
           icon: Settings,
           keywords: 'iniciar sistema bandeja fechar captura atalho',
-          description: 'Como o CrafyTask abre, fecha e captura.'
+          description: 'Como a Pamis abre, fecha e captura.'
         },
         {
           id: 'aparencia',
@@ -189,7 +189,7 @@ export function SettingsPage(): React.JSX.Element {
           label: 'Google',
           icon: Cloud,
           keywords: 'agenda calendar drive conta login entrar oauth client eventos',
-          description: 'Entre com sua conta Google para usar a agenda e o Drive no CrafyTask.',
+          description: 'Entre com sua conta Google para usar a agenda e o Drive na Pamis.',
           status: statusOf('google', gcalStatusInfo(gcal))
         },
         {

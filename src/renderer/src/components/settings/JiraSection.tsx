@@ -272,7 +272,7 @@ export function JiraSection({
           >
             <Popconfirm
               title="Desconectar o Jira?"
-              description="O site, o e-mail, o token e os boards marcados saem do CrafyTask, e a importação e o worklog param. As tasks já importadas e as issues no Jira continuam como estão."
+              description="O site, o e-mail, o token e os boards marcados saem da Pamis, e a importação e o worklog param. As tasks já importadas e as issues no Jira continuam como estão."
               okText="Desconectar"
               okButtonProps={{ danger: true }}
               cancelText="Cancelar"
@@ -312,7 +312,7 @@ export function JiraSection({
               title="Boards que alimentam o app"
               description={
                 status.boards.length === 0
-                  ? 'Carregue os boards do seu Jira e marque os que devem alimentar o CrafyTask.'
+                  ? 'Carregue os boards do seu Jira e marque os que devem alimentar a Pamis.'
                   : undefined
               }
               vertical

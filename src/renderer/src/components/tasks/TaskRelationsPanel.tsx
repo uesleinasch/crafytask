@@ -421,9 +421,7 @@ function JiraChildIssues({
                   )}
                   <Typography.Link
                     href={child.taskId ? `#/task/${child.taskId}` : child.url}
-                    title={
-                      child.taskId ? 'Abrir a task no CrafyTask' : 'Não importada: abrir no Jira'
-                    }
+                    title={child.taskId ? 'Abrir a task na Pamis' : 'Não importada: abrir no Jira'}
                     onClick={(event) => {
                       event.preventDefault()
                       if (child.taskId) navigate(`/task/${child.taskId}`)

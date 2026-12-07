@@ -54,7 +54,7 @@ export function BlockPopover({
           {subject.kind === 'event' ? 'Tarefa com horário' : 'Bloco de tempo'}
         </Tag>
         {subject.gcal && (
-          <Tooltip title="Na agenda TickTask do Google">
+          <Tooltip title="Na agenda Pamis do Google">
             <CalendarSync
               size={14}
               strokeWidth={1.75}

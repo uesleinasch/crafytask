@@ -141,12 +141,12 @@ function GoogleSection({ task, refreshTask }: TaskDetailsPanelProps): React.JSX.
           onChange={(on) =>
             void run(
               () => window.api.gcalSetTaskSync(task.id, on),
-              on ? 'Enviada para a agenda TickTask' : 'Eventos apagados do Google'
+              on ? 'Enviada para a agenda Pamis' : 'Eventos apagados do Google'
             )
           }
         />
         <Typography.Text style={{ flex: 1 }}>
-          {enabled ? 'Na agenda TickTask' : 'Fora do Google Calendar'}
+          {enabled ? 'Na agenda Pamis' : 'Fora do Google Calendar'}
         </Typography.Text>
         {enabled && (
           <Tooltip title="Ressincronizar">

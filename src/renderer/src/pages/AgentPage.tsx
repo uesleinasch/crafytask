@@ -420,7 +420,7 @@ function AgentEditor({
         </Field>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           Com permissão restrita, o agente só usa estas ferramentas. mcp__crafytask libera as tools
-          do CrafyTask (tasks, notas, cadernos).
+          da Pamis (tasks, notas, cadernos).
         </Typography.Text>
       </Section>
       <Section icon={Puzzle} title="Skills vinculadas" extra={skillIds.length}>
@@ -522,8 +522,8 @@ function AgentEditor({
               title="Agente do Claude Code · só leitura"
               description={
                 project
-                  ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`
-                  : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; o CrafyTask relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`
+                  ? `Vem de ${path ?? 'um arquivo do Claude Code'}, na pasta do projeto ${project}. Para mudar, edite o arquivo; a Pamis relê ao abrir a aba Agentes. O Claude Code só acha este agente quando o passo roda na pasta do projeto.`
+                  : `Vem de ${path ?? 'um arquivo do Claude Code'}. Para mudar, edite o arquivo; a Pamis relê ao abrir a aba Agentes. Dá para usar em qualquer workflow.`
               }
             />
           )

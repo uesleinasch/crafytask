@@ -85,7 +85,7 @@ export function screenTitle(pathname: string): string {
   if (/^\/workflows\/\d+/.test(pathname)) return 'Workflow'
   if (/^\/teams\/\d+/.test(pathname)) return 'Time'
   const key = navKeyFor(pathname)
-  return ALL_ROUTES.find((item) => item.key === key)?.label ?? 'CrafyTask'
+  return ALL_ROUTES.find((item) => item.key === key)?.label ?? 'Pamis'
 }
 
 export function isWeeklyReviewOverdue(reviews: readonly WeeklyReview[], now: Date): boolean {

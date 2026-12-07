@@ -21,8 +21,7 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTerminalStore } from '@renderer/stores/terminalStore'
 import { TERMINAL_SHORTCUT_LABEL } from '@renderer/components/terminal/terminalKeys'
-import { PALETTE } from '@renderer/theme/tokens'
-import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { PamisLogo } from './PamisLogo'
 import { NAV_FOOTER, NAV_GROUPS, navKeyFor, type NavKey, type NavRoute } from './navigation'
 import { useNavCounts, type NavCounts } from './useNavCounts'
 
@@ -126,7 +125,6 @@ export function SiderNav({
   const location = useLocation()
   const navigate = useNavigate()
   const { token } = theme.useToken()
-  const { mode } = useThemeSettings()
   const counts = useNavCounts(location.pathname)
   const terminalCount = useTerminalStore((s) => s.sessions.length)
   const toggleTerminals = useTerminalStore((s) => s.toggle)
@@ -200,12 +198,7 @@ export function SiderNav({
           borderBottom: `1px solid ${token.colorBorderSecondary}`
         }}
       >
-        <span
-          className="font-brand select-none"
-          style={{ fontSize: 22, lineHeight: 1, color: PALETTE[mode].brand }}
-        >
-          {collapsed ? 'C' : 'CrafyTask'}
-        </span>
+        <PamisLogo mini={collapsed} />
       </Flex>
       <nav aria-label="Navegação principal" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <Menu

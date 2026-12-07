@@ -17,7 +17,7 @@ export function SourceTag({ source }: { source: AgentSource }): React.JSX.Elemen
   if (source === 'local')
     return (
       <Tag variant="filled" style={{ margin: 0 }}>
-        CrafyTask
+        Pamis
       </Tag>
     )
   return (

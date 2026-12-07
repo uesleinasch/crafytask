@@ -81,7 +81,7 @@ export function McpSection({
       <SettingsCard title="Registrar no Claude Code">
         <SettingRow
           title="Comando de registro"
-          description="Rode uma vez no terminal: registra a ponte local do CrafyTask no Claude Code."
+          description="Rode uma vez no terminal: registra a ponte local da Pamis no Claude Code."
           vertical
         >
           <Typography.Paragraph

@@ -141,7 +141,7 @@ export function GoogleCalendarSection({
           Em{' '}
           <GuideLink href="https://console.cloud.google.com/projectcreate">Novo projeto</GuideLink>,
           entre com a conta cuja agenda vai receber os eventos e crie um projeto (ex.:{' '}
-          <Typography.Text code>CrafyTask</Typography.Text>). Não precisa de faturamento.
+          <Typography.Text code>Pamis</Typography.Text>). Não precisa de faturamento.
         </span>
       )
     },
@@ -170,7 +170,7 @@ export function GoogleCalendarSection({
           <span>
             Em <GuideLink href="https://console.cloud.google.com/auth/branding">Branding</GuideLink>
             , clique em <strong>Get started</strong>: nome{' '}
-            <Typography.Text code>CrafyTask</Typography.Text>, seu e-mail de suporte, público{' '}
+            <Typography.Text code>Pamis</Typography.Text>, seu e-mail de suporte, público{' '}
             <strong>External</strong> e seu e-mail de contato.
           </span>
           <Alert
@@ -257,7 +257,7 @@ export function GoogleCalendarSection({
         <>
           <span>
             O navegador abre no login do Google. No aviso “O Google não verificou este app”, clique
-            em <strong>Avançado</strong> → <strong>Acessar CrafyTask</strong> e permita o acesso à
+            em <strong>Avançado</strong> → <strong>Acessar Pamis</strong> e permita o acesso à
             agenda.
           </span>
           <Button
@@ -290,7 +290,7 @@ export function GoogleCalendarSection({
           >
             <Popconfirm
               title="Desconectar a conta Google?"
-              description="As tarefas já enviadas continuam na agenda TickTask."
+              description="As tarefas já enviadas continuam na agenda Pamis."
               okText="Desconectar"
               okButtonProps={{ danger: true }}
               cancelText="Cancelar"
@@ -330,7 +330,7 @@ export function GoogleCalendarSection({
         <SettingsCard title="Permissões">
           <SettingRow
             title="Agenda"
-            description="Tarefas marcadas vão para uma agenda “TickTask” criada pelo app."
+            description="Tarefas marcadas vão para uma agenda “Pamis” criada pelo app."
           >
             {status.permissions.calendar ? (
               allowed('Permitida')
@@ -346,7 +346,7 @@ export function GoogleCalendarSection({
           </SettingRow>
           <SettingRow
             title="Google Drive"
-            description="O CrafyTask só vê os arquivos que ele mesmo cria."
+            description="A Pamis só vê os arquivos que ela mesma cria."
           >
             {status.permissions.drive ? (
               allowed('Permitido')
@@ -363,7 +363,7 @@ export function GoogleCalendarSection({
         </SettingsCard>
       )}
       {status.connected && status.permissions.calendar && (
-        <SettingsCard title="Agenda TickTask">
+        <SettingsCard title="Agenda Pamis">
           <SettingRow
             title="Sincronizar automaticamente"
             description="Atualiza a agenda a cada mudança nas tarefas marcadas. Marque “Google Calendar” na seção Agenda de cada tarefa."
@@ -399,7 +399,7 @@ export function GoogleCalendarSection({
             children: (
               <Flex vertical gap={12}>
                 <Typography.Text type="secondary">
-                  Para usar um projeto seu no Google Cloud no lugar do cliente do CrafyTask.
+                  Para usar um projeto seu no Google Cloud no lugar do cliente da Pamis.
                 </Typography.Text>
                 <SetupGuide storageKey={STEPS_KEY} steps={steps} />
               </Flex>
