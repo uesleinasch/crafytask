@@ -5,11 +5,14 @@ compilação para os módulos nativos (`better-sqlite3`, `node-pty`) — no Ubun
 `sudo apt install build-essential python3`.
 
 ```bash
-git clone https://github.com/uesleinasch/crafytask.git
-cd crafytask
+git clone https://github.com/uesleinasch/pamis.git
+cd pamis
 npm install        # também ativa os hooks git de .githooks/
 npm run dev
 ```
+
+O repositório se chamava `crafytask`. Um clone antigo continua funcionando: o GitHub redireciona o
+endereço, e `git remote set-url origin https://github.com/uesleinasch/pamis.git` atualiza o remote.
 
 ## Referência
 

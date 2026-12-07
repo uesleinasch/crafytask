@@ -4,7 +4,7 @@ import { useBrandNoticeStore } from '@renderer/stores/brandNoticeStore'
 import { BRAND_NAME, PamisLogo } from '@renderer/components/shell/PamisLogo'
 import { SettingsCard } from './SettingsLayout'
 
-const DOCS_URL = 'https://uesleinasch.github.io/crafytask/'
+const DOCS_URL = 'https://uesleinasch.github.io/pamis/'
 
 export function AboutSection(): React.JSX.Element {
   const { token } = theme.useToken()
@@ -64,7 +64,7 @@ export function AboutSection(): React.JSX.Element {
                       void window.api.appOpenExternal(DOCS_URL)
                     }}
                   >
-                    uesleinasch.github.io/crafytask
+                    uesleinasch.github.io/pamis
                   </a>
                 )
               }

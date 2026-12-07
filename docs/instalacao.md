@@ -1,7 +1,7 @@
 # Instalação
 
 A Pamis é distribuída só para **Linux**, em dois formatos. Os dois saem de cada versão publicada
-em [github.com/uesleinasch/crafytask/releases](https://github.com/uesleinasch/crafytask/releases),
+em [github.com/uesleinasch/pamis/releases](https://github.com/uesleinasch/pamis/releases),
 com o nome `pamis-<versão>.deb` e `pamis-<versão>.AppImage`.
 
 | Formato | Para quem | Atualização |

@@ -47,7 +47,7 @@ qual uma refatoração de interface pode ser desenhada sem perder funcionalidade
 - [`../mcp-server.md`](../mcp-server.md) — servidor MCP embutido (ferramentas, limitações)
 - [ADR 0003](../adr/0003-workflows-runner.md) — como o runner dos workflows chama o Claude Code
   (binário, pasta da execução, agentes, agenda)
-- [`CLAUDE.md`](https://github.com/uesleinasch/crafytask/blob/production/CLAUDE.md) — arquitetura, comandos, convenções de código
+- [`CLAUDE.md`](https://github.com/uesleinasch/pamis/blob/production/CLAUDE.md) — arquitetura, comandos, convenções de código
   (resumo em [Arquitetura](../desenvolvimento/arquitetura.md))
-- [`ui-ux/TickTask - Design System & Guia de Estilo.md`](https://github.com/uesleinasch/crafytask/blob/production/ui-ux/TickTask%20-%20Design%20System%20%26%20Guia%20de%20Estilo.md) —
+- [`ui-ux/TickTask - Design System & Guia de Estilo.md`](https://github.com/uesleinasch/pamis/blob/production/ui-ux/TickTask%20-%20Design%20System%20%26%20Guia%20de%20Estilo.md) —
   guia de estilo original, de antes do antd; a direção atual está em [docs/design](../design/index.md)

@@ -6,7 +6,7 @@ Ele usa o mesmo formato de snapshot da tela **Configurações → Backup**, ent�
 backups um do outro.
 
 O script fica no repositório:
-[scripts/ticktask-backup.sh](https://github.com/uesleinasch/crafytask/blob/production/scripts/ticktask-backup.sh).
+[scripts/ticktask-backup.sh](https://github.com/uesleinasch/pamis/blob/production/scripts/ticktask-backup.sh).
 Copie-o para a pasta onde quer guardar os backups.
 
 Requisito: `python3` com o módulo `sqlite3` (já vem no Python padrão do Ubuntu/Debian).

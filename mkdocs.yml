@@ -1,8 +1,8 @@
 site_name: Pamis
 site_description: Tarefas e controle de tempo no estilo GTD, local-first, para Linux.
-site_url: https://uesleinasch.github.io/crafytask/
-repo_url: https://github.com/uesleinasch/crafytask
-repo_name: uesleinasch/crafytask
+site_url: https://uesleinasch.github.io/pamis/
+repo_url: https://github.com/uesleinasch/pamis
+repo_name: uesleinasch/pamis
 edit_uri: edit/production/docs/
 docs_dir: docs
 copyright: Pamis — código aberto sob licença MIT

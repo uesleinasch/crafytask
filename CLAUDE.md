@@ -61,7 +61,7 @@ Ficam por compatibilidade com instalações e dados existentes, **não renomeie*
 
 ## Where the docs are
 
-- **Site MkDocs** (`mkdocs.yml`, `docs/`) — publicado em https://uesleinasch.github.io/crafytask/ :
+- **Site MkDocs** (`mkdocs.yml`, `docs/`) — publicado em https://uesleinasch.github.io/pamis/ :
   instalação, tutoriais, integrações, comandos, desenvolvimento e uma página por release em
   `docs/releases/`. Validar com `uvx --with mkdocs-material mkdocs build --strict -d /tmp/site`.
 

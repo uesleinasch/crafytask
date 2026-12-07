@@ -40,4 +40,4 @@ computador direto para esses serviços.
 ## Contato
 
 Dúvidas ou pedidos sobre privacidade: abra uma issue em
-[github.com/uesleinasch/crafytask/issues](https://github.com/uesleinasch/crafytask/issues).
+[github.com/uesleinasch/pamis/issues](https://github.com/uesleinasch/pamis/issues).
