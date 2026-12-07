@@ -1124,7 +1124,8 @@ Concluída e Só marcada.
   terminam no mesmo campo Skills: as do agente (no Membro, o agente do cargo) em `Tag` sem borda,
   só leitura, e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
   neste passo" (só as skills que o time enxerga); soltar uma skill da paleta sobre um nó Agente ou
-  Membro faz o mesmo. O selo "Acesso total" (`ShieldAlert`)
+  Membro faz o mesmo. Trocar o agente ou o membro do nó tira das extras só as que o agente novo
+  já tem, com uma `message` curta dizendo quais saíram; as outras extras ficam. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única

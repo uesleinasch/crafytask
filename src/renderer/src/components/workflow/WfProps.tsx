@@ -529,8 +529,9 @@ function NodeForm({
     set({ ...patch, skill_ids: kept })
     const names = dropped.map((id) => skills.find((s) => s.id === id)?.name ?? `#${id}`)
     const many = names.length > 1
+    const list = new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(names)
     message.info(
-      `${names.join(', ')} já ${many ? 'vêm' : 'vem'} do agente ${next.name} e ${many ? 'saíram' : 'saiu'} das skills só deste passo.`
+      `${list} já ${many ? 'vêm' : 'vem'} do agente ${next.name}: ${many ? 'saíram' : 'saiu'} das skills deste passo`
     )
   }
 
