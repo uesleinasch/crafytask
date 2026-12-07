@@ -1,4 +1,4 @@
-import { planOps, type DesiredEvent, type ExistingEvent } from './gcalPlan'
+import { calendarRename, planOps, type DesiredEvent, type ExistingEvent } from './gcalPlan'
 import type { FetchFn } from './googleOAuth'
 
 const BASE_URL = 'https://www.googleapis.com/calendar/v3'
@@ -22,6 +22,7 @@ export interface CalendarApiDeps {
 
 export interface CalendarApi {
   createCalendar: (summary: string, timeZone: string) => Promise<string>
+  renameLegacyCalendar: (calendarId: string) => Promise<boolean>
   listTaskEvents: (calendarId: string, taskId: number, timeZone: string) => Promise<ExistingEvent[]>
   insertEvent: (calendarId: string, taskId: number, event: DesiredEvent) => Promise<void>
   updateEvent: (calendarId: string, taskId: number, event: DesiredEvent) => Promise<void>
@@ -92,6 +93,15 @@ export function createCalendarApi(deps: CalendarApiDeps): CalendarApi {
     async createCalendar(summary, timeZone) {
       const created = await request<{ id: string }>('POST', '/calendars', { summary, timeZone })
       return created.id
+    },
+
+    async renameLegacyCalendar(calendarId) {
+      const path = `/calendars/${encodeURIComponent(calendarId)}`
+      const current = await request<{ summary?: string }>('GET', path)
+      const summary = calendarRename(current.summary)
+      if (!summary) return false
+      await request('PATCH', path, { summary })
+      return true
     },
 
     async listTaskEvents(calendarId, taskId, timeZone) {

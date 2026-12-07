@@ -89,7 +89,7 @@ export const NextActionCard = forwardRef<RefSelectProps, NextActionCardProps>(
               <Flex gap={6} align="center" wrap="wrap">
                 <StatusChip status={next.status} />
                 {(next.contexts ?? []).map((c) => (
-                  <Tag key={c.id} bordered={false} style={{ margin: 0 }}>
+                  <Tag key={c.id} variant="filled" style={{ margin: 0 }}>
                     {c.icon} {c.name}
                   </Tag>
                 ))}
@@ -117,8 +117,7 @@ export const NextActionCard = forwardRef<RefSelectProps, NextActionCardProps>(
         )}
         <Select
           ref={ref}
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: 'label' }}
           placeholder="Escolher outra tarefa como próxima…"
           value={null}
           style={{ width: '100%', marginTop: 10 }}

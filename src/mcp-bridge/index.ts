@@ -3,7 +3,6 @@ import fs from 'fs'
 import http from 'http'
 import { connect } from 'net'
 import { join } from 'path'
-import { userDataDir } from '../shared/userDataDir'
 import { extractPayload, frameId, jsonRpcError, splitFrames } from './protocol'
 
 interface BridgeConfig {
@@ -27,10 +26,11 @@ const POLL_INTERVAL_MS = 250
 let launching: Promise<void> | null = null
 
 // Lida a cada frame de propósito: regenerar o token em Settings passa a valer na chamada
-// seguinte, sem reiniciar o cliente MCP.
+// seguinte, sem reiniciar o cliente MCP. O app copia a ponte para a pasta de dados
+// (ensureBridgeScript), então o __dirname dela é o userData, seja ticktask, pamis ou dev.
 function readConfig(): BridgeConfig | null {
   try {
-    const raw = fs.readFileSync(join(userDataDir(), CONFIG_FILE), 'utf-8')
+    const raw = fs.readFileSync(join(__dirname, CONFIG_FILE), 'utf-8')
     const parsed = JSON.parse(raw) as Partial<BridgeConfig>
     if (typeof parsed.port !== 'number' || typeof parsed.token !== 'string') return null
     return { enabled: parsed.enabled === true, port: parsed.port, token: parsed.token }
@@ -118,7 +118,7 @@ async function waitForServer(config: BridgeConfig): Promise<void> {
     if (await isPortOpen(config.port)) return
   }
 
-  throw new Error('tempo esgotado ao aguardar o CrafyTask abrir')
+  throw new Error('tempo esgotado ao aguardar a Pamis abrir')
 }
 
 async function ensureApp(config: BridgeConfig): Promise<void> {
@@ -153,13 +153,13 @@ async function handleFrame(frame: string): Promise<void> {
   const config = readConfig()
 
   if (!config) {
-    if (id !== null) write(jsonRpcError(id, 'Configuração do MCP do CrafyTask não encontrada.'))
+    if (id !== null) write(jsonRpcError(id, 'Configuração do MCP da Pamis não encontrada.'))
     return
   }
 
   if (!config.enabled) {
     if (id !== null) {
-      write(jsonRpcError(id, 'Servidor MCP desligado — ative-o em Configurações no CrafyTask.'))
+      write(jsonRpcError(id, 'Servidor MCP desligado — ative-o em Configurações na Pamis.'))
     }
     return
   }
@@ -181,7 +181,7 @@ async function handleFrame(frame: string): Promise<void> {
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'erro desconhecido'
     if (id !== null) {
-      write(jsonRpcError(id, `Não foi possível falar com o CrafyTask (${detail}).`))
+      write(jsonRpcError(id, `Não foi possível falar com a Pamis (${detail}).`))
     }
   }
 }

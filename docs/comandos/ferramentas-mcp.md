@@ -61,10 +61,29 @@ assistente repete a chamada com o `confirm_token` — ele deve mostrar a prévia
 | `write_page` | grava Markdown numa página — substituir conteúdo pede **confirmação** |
 | `delete_page` | apaga a página e as subpáginas — sempre com **confirmação** |
 
+## Workflows e times
+
+Guia do recurso em [Workflows e times](../guias/workflows-e-times.md).
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `run_workflow` | põe um workflow na fila (com tarefa e entrada opcionais) e devolve o `run_id` na hora |
+| `workflow_runs` | lista, detalha, cancela e retoma execuções (resposta à pausa do laço) |
+| `list_workflows` | catálogo: times, membros, agentes, skills, workflows (com erros do grafo) e o que está instalado no Claude Code |
+| `workflow_guide` | como montar o grafo de `write_workflow`: nós, ligações, condição, laço, variáveis, agenda |
+| `write_workflow` | cria ou altera um workflow (dados, grafo, agenda, "Pela task"); grafo inválido não é gravado |
+| `manage_agents` | lê, cria, altera e apaga agentes e skills — apagar com **confirmação** |
+| `manage_teams` | times, membros (chefe, líder, agente do Claude Code) e workflows de entrada — apagar com **confirmação** |
+| `my_team`, `delegate_to_member` | só dentro de um passo de workflow: quem o membro é no time e a delegação a um subordinado direto |
+
+Dentro de um passo de workflow, as ferramentas de escrita do catálogo (`write_workflow`,
+`manage_agents`, `manage_teams`) não aparecem. Detalhes em
+[Servidor MCP](../mcp-server.md#token-do-passo-e-limites-da-delegacao).
+
 ## Diagnóstico
 
 | Ferramenta | O que faz |
 | --- | --- |
-| `server_info` | confirma que o app está aberto e respondendo (responde `app: 'TickTask'`, nome mantido por compatibilidade) |
+| `server_info` | confirma que o app está aberto e respondendo (responde `app: 'Pamis'`) |
 
 Referência técnica completa, com parâmetros e limitações: [Servidor MCP](../mcp-server.md).

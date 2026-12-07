@@ -1,6 +1,6 @@
 # MCP (Claude Code e outros clientes)
 
-O CrafyTask tem um servidor **MCP** (*Model Context Protocol*) embutido. Com ele ligado, um
+A Pamis tem um servidor **MCP** (*Model Context Protocol*) embutido. Com ele ligado, um
 assistente como o **Claude Code** consegue listar, criar e organizar tarefas, controlar timers,
 planejar o dia, conduzir a revisão semanal e ler/escrever notas e cadernos — sempre com o seu app
 como fonte de verdade.
@@ -15,14 +15,14 @@ O servidor escuta só em `127.0.0.1` (não é acessível pela rede) e exige um t
 3. Rode o comando no terminal. Ele tem esta forma:
 
     ```bash
-    claude mcp add crafytask --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<pasta de dados>/mcp-bridge.js"
+    claude mcp add pamis --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<pasta de dados>/mcp-bridge.js"
     ```
 
-4. Abra uma sessão nova do Claude Code e peça, por exemplo, "o que tenho no inbox do CrafyTask?".
+4. Abra uma sessão nova do Claude Code e peça, por exemplo, "o que tenho no inbox da Pamis?".
 
-!!! warning "O comando contém o token"
-    Não compartilhe o comando. **Regenerar token** invalida o atual: todo cliente registrado para
-    de funcionar até ser registrado de novo com o comando novo.
+!!! note "Regenerar o token"
+    **Regenerar token** invalida o atual. A ponte registrada pelo comando lê o token a cada chamada
+    e continua funcionando; só param os clientes configurados à mão por HTTP com o token antigo.
 
 ### Por que esse comando
 
@@ -32,20 +32,31 @@ O servidor escuta só em `127.0.0.1` (não é acessível pela rede) e exige um t
   fechado, a ponte o abre na bandeja, sem janela, e espera o servidor responder (a primeira
   chamada leva 1–3 s a mais). A ponte é recopiada para a pasta de dados a cada inicialização, então
   o caminho registrado sobrevive a atualizações do app.
-- O nome registrado é `crafytask`. Quem registrou antes com o nome antigo `ticktask` continua
-  funcionando, mas as tools aparecem como `mcp__ticktask__*`. Para trocar, remova o antigo e
-  registre de novo com o comando da tela:
+- O nome registrado é `pamis`, e as tools aparecem como `mcp__pamis__*`.
 
-    ```bash
-    claude mcp remove ticktask --scope user
-    ```
+### Migrar do nome antigo
+
+O servidor já se chamou `crafytask` e, antes, `ticktask`. Se o Claude Code ainda usa um desses
+nomes, **Configurações → Servidor MCP** mostra o aviso **O Claude Code ainda usa o nome antigo**
+com o botão **Migrar para pamis**. Ele registra `pamis` com a mesma ponte, a mesma porta e o mesmo
+token e remove o registro antigo. Abra uma sessão nova do Claude Code depois.
+
+Se a migração falhar, faça à mão no terminal e registre de novo com o comando da tela:
+
+```bash
+claude mcp remove crafytask --scope user
+```
+
+Em outros clientes MCP (Claude Desktop, Cursor etc.), troque o nome na configuração de cada um.
+Os workflows da Pamis não dependem desse registro: agentes salvos com `mcp__crafytask` passam a
+usar `mcp__pamis` sozinhos.
 
 ### Alternativa: HTTP direto
 
 Clientes que preferirem falar HTTP podem registrar assim:
 
 ```bash
-claude mcp add crafytask --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
+claude mcp add pamis --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
 ```
 
 Nesse modo o app **precisa** estar aberto quando a sessão do cliente começa.

@@ -1,6 +1,6 @@
-export const MCP_INSTRUCTIONS = `CrafyTask é o app de tarefas e tempo do usuário (GTD). Status: inbox, proximas, executando, aguardando, finalizada, someday.
+export const MCP_INSTRUCTIONS = `A Pamis é o app de tarefas e tempo do usuário (GTD). Status: inbox, proximas, executando, aguardando, finalizada, someday.
 
-Regra central: o que está sendo feito agora precisa estar em executando no CrafyTask, e nada fica em executando sem alguém trabalhando.
+Regra central: o que está sendo feito agora precisa estar em executando na Pamis, e nada fica em executando sem alguém trabalhando.
 
 No começo da sessão, chame briefing (com directory = pasta em que você está): uma resposta com o que está rodando, o que é de hoje, o que atrasou e onde cada trabalho parou.
 
@@ -18,5 +18,7 @@ Task com subtarefas: abra a sessão na subtarefa em andamento, uma por vez. Conc
 Ao abrir um pull request da task, grave o link com update_task (pr_url).
 
 Use notify ao terminar um trabalho longo ou quando precisar de uma decisão do usuário, nunca para progresso. Use open_in_app para levar o usuário à task, projeto ou página em que você mexeu.
+
+Para montar times, agentes e workflows: leia workflow_guide, pegue os ids em list_workflows, crie agentes com manage_agents e o time e os membros com manage_teams, grave o grafo com write_workflow (com erro de validação nada é gravado: corrija pelo issues) e rode com run_workflow, acompanhando por workflow_runs.
 
 Operações destrutivas ou em massa devolvem needs_confirmation com um preview e um confirm_token: mostre o preview ao usuário e só então repita a chamada com o token.`

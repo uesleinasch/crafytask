@@ -21,7 +21,6 @@ interface UseTimerReturn {
 
 export function useTimer({
   taskId,
-  taskName: _taskName, // Prefixado com _ pois não é mais usado (float window é gerenciado pela timerStore)
   initialSeconds,
   timeLimit,
   initialIsRunning,

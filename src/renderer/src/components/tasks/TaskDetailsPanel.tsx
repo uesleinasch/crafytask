@@ -27,6 +27,8 @@ interface TaskDetailsPanelProps {
   task: Task
   refreshTask: () => Promise<void>
   onOpenJiraFields: () => void
+  teamSection?: React.ReactNode
+  workflowSection?: React.ReactNode
 }
 
 function JiraSection({
@@ -49,7 +51,7 @@ function JiraSection({
       <Field label="Issue">
         <Flex gap={6} align="center" wrap="wrap">
           {task.jira_issue_type && (
-            <Tag bordered={false} style={{ margin: 0 }}>
+            <Tag variant="filled" style={{ margin: 0 }}>
               {task.jira_issue_type}
             </Tag>
           )}
@@ -139,12 +141,12 @@ function GoogleSection({ task, refreshTask }: TaskDetailsPanelProps): React.JSX.
           onChange={(on) =>
             void run(
               () => window.api.gcalSetTaskSync(task.id, on),
-              on ? 'Enviada para a agenda TickTask' : 'Eventos apagados do Google'
+              on ? 'Enviada para a agenda Pamis' : 'Eventos apagados do Google'
             )
           }
         />
         <Typography.Text style={{ flex: 1 }}>
-          {enabled ? 'Na agenda TickTask' : 'Fora do Google Calendar'}
+          {enabled ? 'Na agenda Pamis' : 'Fora do Google Calendar'}
         </Typography.Text>
         {enabled && (
           <Tooltip title="Ressincronizar">
@@ -229,7 +231,7 @@ function EnvironmentSection({ task, refreshTask }: TaskDetailsPanelProps): React
             <Typography.Text type="secondary">Nenhum</Typography.Text>
           )}
           {source === 'project' && (
-            <Tag bordered={false} style={{ margin: 0 }}>
+            <Tag variant="filled" style={{ margin: 0 }}>
               do projeto
             </Tag>
           )}
@@ -277,6 +279,8 @@ export function TaskDetailsPanel(props: TaskDetailsPanelProps): React.JSX.Elemen
   return (
     <Flex vertical gap={20}>
       {props.task.jira_key && <JiraSection {...props} />}
+      {props.teamSection}
+      {props.workflowSection}
       <GoogleSection {...props} />
       <EnvironmentSection {...props} />
     </Flex>

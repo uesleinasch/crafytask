@@ -71,6 +71,9 @@ import {
   type ContextUsageRow
 } from './contextQueries'
 import { ensureNotebookSchema } from './notebookQueries'
+import { ensureWorkflowSchema } from './workflowQueries'
+import { taskTeamBadges } from './teamIntake'
+import { ensureTeamSchema } from './teamQueries'
 import {
   ensurePrefsSchema,
   readAppPrefs,
@@ -517,6 +520,8 @@ export function initDatabase(): void {
   ensureReviewSchema(tagDb())
   ensurePrefsSchema(tagDb())
   ensureMilestoneSchema(tagDb())
+  ensureWorkflowSchema(tagDb())
+  ensureTeamSchema(tagDb())
 }
 
 // ===================== MIGRAÇÃO: someday status =====================
@@ -668,6 +673,10 @@ export function setAppPrefs(patch: Partial<AppPrefs>): AppPrefs {
 }
 
 export function notebookDb(): SqliteLike {
+  return tagDb()
+}
+
+export function workflowDb(): SqliteLike {
   return tagDb()
 }
 
@@ -981,8 +990,8 @@ export function createTask(data: CreateTaskInput): Task {
       INSERT INTO tasks (name, description, time_limit_seconds, category, project_id,
                          scheduled_date, due_date, recurrence_rule, parent_task_id, recurrence_source_id,
                          energy_level, gcal_sync, scheduled_time, scheduled_end_time, due_time, external_url,
-                         waiting_for)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         waiting_for, workflow_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     const result = stmt.run(
       data.name,
@@ -1001,7 +1010,8 @@ export function createTask(data: CreateTaskInput): Task {
       times.scheduled_end_time,
       times.due_time,
       data.external_url || null,
-      normalizeWaitingFor(data.waiting_for)
+      normalizeWaitingFor(data.waiting_for),
+      data.workflow_id ?? null
     )
     const taskId = result.lastInsertRowid as number
 
@@ -1055,7 +1065,7 @@ const TASK_LIST_COLUMNS = `
   t.energy_level, t.scheduled_time, t.scheduled_end_time, t.due_time,
   t.external_url, t.jira_key, t.jira_status, t.jira_space, t.jira_issue_type, t.jira_issue_kind,
   t.jira_parent_key, t.jira_parent_summary, t.waiting_for, t.archived_at, t.status_changed_at,
-  t.git_branch, t.pr_url, t.milestone_id,
+  t.git_branch, t.pr_url, t.milestone_id, t.team_id,
   p.name as project_name, p.color as project_color
 `
 
@@ -1137,6 +1147,11 @@ function enrichTasks(rows: (Task & { project_name?: string })[]): Task[] {
     else blockedBy.set(owner_task_id, [blocker_id])
   }
 
+  const teamBadges = taskTeamBadges(
+    workflowDb(),
+    rows.filter((row) => row.team_id != null).map((row) => row.id)
+  )
+
   return rows.map((row) => {
     const stats = subtaskStats.get(row.id)
     return {
@@ -1149,7 +1164,8 @@ function enrichTasks(rows: (Task & { project_name?: string })[]): Task[] {
       subtask_count: stats?.total ?? 0,
       completed_subtask_count: stats?.completed ?? 0,
       is_blocked: blockedBy.has(row.id),
-      blocked_by: blockedBy.get(row.id) ?? []
+      blocked_by: blockedBy.get(row.id) ?? [],
+      team_badge: teamBadges.get(row.id) ?? null
     }
   })
 }
@@ -1325,6 +1341,10 @@ export function updateTask(id: number, data: UpdateTaskInput): void {
     if (data.waiting_for !== undefined) {
       updates.push('waiting_for = ?')
       values.push(normalizeWaitingFor(data.waiting_for))
+    }
+    if (data.workflow_id !== undefined) {
+      updates.push('workflow_id = ?')
+      values.push(data.workflow_id)
     }
     const touchesTime = (
       ['scheduled_date', 'scheduled_time', 'scheduled_end_time', 'due_date', 'due_time'] as const

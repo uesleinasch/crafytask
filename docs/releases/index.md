@@ -1,12 +1,14 @@
 # Releases
 
-Cada versão do CrafyTask tem uma página aqui, com data, destaques, novidades, correções e notas de
+Cada versão da Pamis tem uma página aqui, com data, destaques, novidades, correções e notas de
 atualização. O mesmo texto é usado como descrição da
-[GitHub Release](https://github.com/uesleinasch/crafytask/releases), onde ficam também os
+[GitHub Release](https://github.com/uesleinasch/pamis/releases), onde ficam também os
 instaladores (`.deb` e AppImage) e a lista de commits da versão.
 
 | Versão | Data | Resumo |
 | --- | --- | --- |
+| [v4.0.0](v4.0.0.md) | 07/12/2026 | CrafyTask agora é Pamis: marca nova, servidor MCP `pamis` com migração do registro, pacote `pamis` que substitui o `ticktask`, site e repositório novos |
+| [v3.24.0](v3.24.0.md) | 06/12/2026 | Workflows e Times: grafos de passos do Claude Code, times com organograma, fila e delegação, agenda, MCP |
 | [v3.23.0](v3.23.0.md) | 03/12/2026 | importação do Jira por consulta JQL, para projetos sem board |
 | [v3.22.0](v3.22.0.md) | 03/12/2026 | timer só em executando, tela acompanha o MCP, subtarefa mostra a tarefa pai |
 | [v3.21.0](v3.21.0.md) | 26/11/2026 | ditado por voz com o Handy: instalar, atualizar com assinatura conferida, atalho próprio, texto no campo em foco |
@@ -18,7 +20,8 @@ instaladores (`.deb` e AppImage) e a lista de commits da versão.
 | [v3.16.0](v3.16.0.md) | 17/11/2026 | terminal em grupos no estilo do VS Code, diretório de trabalho no projeto, modo lista nos projetos, MCP como `crafytask` |
 | [v3.15.0](v3.15.0.md) | 16/11/2026 | primeira versão como CrafyTask: rebrand visual, repositório novo, só Linux, site de documentação |
 
-Versões anteriores foram publicadas com o nome TickTask, em outro repositório.
+As versões v3.15.0 a v3.24.0 foram publicadas com o nome CrafyTask; a v4.0.0 é a primeira como
+Pamis. Versões anteriores foram publicadas com o nome TickTask, em outro repositório.
 
 ## Como instalar uma versão
 

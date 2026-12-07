@@ -33,7 +33,7 @@ item **Configurações** no rodapé da sidebar.
   palavras-chave, como "tema", "worklog" ou "porta") e `Menu` agrupado em **Aplicativo**, **Integrações**
   e Sobre. Integração leva um `Badge` de estado (conectado/rodando, desligado, falha), com o texto no
   tooltip. Abaixo de `md` a navegação vira um `Select` agrupado.
-- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`).
+- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`). `?section=<id>` na rota abre a seção pedida e sai da URL (usado pelo aviso de marca), o que funciona também com a página já aberta.
 - **Cabeçalho da seção** (`SettingsHeader`): ícone em quadrado `colorPrimaryBg`, título, `Tag` com o
   ponto do `Badge` (integrações) e uma frase do que a seção faz.
 - **Conteúdo** com largura máxima de 780px, dentro do `PageContainer` e de um `RegionBoundary` por
@@ -68,13 +68,13 @@ dentro do passo (largura até 420px). Avisos são `Alert` (`warning`/`info`). L�
 Sem a integração conectada, o guia fica num card "Configurar a conexão". Conectada, ele vai para um
 `Collapse` fechado abaixo dos cards, para trocar credenciais. Mensagens de resultado usam
 `App.useApp().message`; ações destrutivas (limpar, desconectar) passam por `Popconfirm` que diz o
-que sai do CrafyTask e o que continua no serviço.
+que sai da Pamis e o que continua no serviço.
 
 ## Seções
 
 ### Geral
 
-- Card **Inicialização**: `Switch` "Iniciar o CrafyTask com o sistema". Se o sistema recusar, aviso
+- Card **Inicialização**: `Switch` "Iniciar a Pamis com o sistema". Se o sistema recusar, aviso
   de erro; senão, aviso de confirmação.
 - Card **Janela e bandeja**: "Fechar a janela não encerra o app" (`Tag` "Comportamento fixo") e
   **Captura rápida** numa linha só: o atalho atual em `KeyCombo` e o botão **Definir atalho**.
@@ -198,7 +198,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 - **Permissões** (conectado) — Agenda e Google Drive, cada uma com `Tag` "Permitida/Permitido"
   (`Check`) ou **Permitir**, que pede só aquele escopo com `include_granted_scopes`. Se a pessoa
   desmarca a permissão no Google, a tela avisa.
-- **Agenda TickTask** (conectado e com a agenda permitida) — `Switch` de auto-sync e
+- **Agenda Pamis** (conectado e com a agenda permitida) — `Switch` de auto-sync e
   **Ressincronizar**.
 - `Collapse` **Avançado: usar um cliente OAuth próprio** — o `SetupGuide` (`settings.gcal.steps`)
   de antes, com Client ID/Secret no passo 5 e **Conectar com o cliente próprio** no 6. Abre sozinho
@@ -225,7 +225,7 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   consulta. Issue já concluída não vira task nova. Em
   re-importação atualiza nome e link; o prazo só quando a issue tem um (prazo local não é apagado).
 - **Status separados**: a task guarda o status do Jira em `tasks.jira_status`, à parte do status
-  local. A importação só atualiza o status Jira; mover a task no CrafyTask não mexe no Jira. O status
+  local. A importação só atualiza o status Jira; mover a task na Pamis não mexe no Jira. O status
   no Jira muda pelo seletor "Jira" do card, da tabela e do detalhe.
 - **Descrição**: a descrição da issue entra nas notas da task, e editar as notas atualiza a
   descrição no Jira.
@@ -252,10 +252,20 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
 
 ### Servidor MCP
 
+- Acima dos cards, o estado do registro no Claude Code (`stores/mcpRegistrationStore.ts`, o mesmo
+  do aviso de marca). Ao abrir a seção, o main roda `claude mcp get crafytask` e `ticktask` com o
+  binário resolvido do Claude Code (`mcp:legacyRegistration`). Com registro antigo: `Alert` `info`
+  "O Claude Code ainda usa o nome antigo", com o nome em mono e o primário **Migrar para pamis**
+  (`mcp:migrateRegistration`: adiciona `pamis` e depois remove o antigo; mesma ponte, porta e
+  token). Migrou: `Alert` `success` fechável "Claude Code migrado para pamis", lembrando os outros
+  clientes MCP, e um `message.success`. Falhou: `Alert` `error` "Não foi possível migrar o
+  registro" com o erro do CLI, o `claude mcp remove <nome> --scope user` para rodar à mão e
+  **Tentar de novo**. Sem registro antigo (ou sem Claude Code instalado), nenhum alerta. O estado de
+  migrado ou de falha vale até o app reiniciar.
 - Card **Servidor**: `Switch` com o estado na descrição: "Desligado", `Rodando em 127.0.0.1:{porta}`
-  ou a falha na porta (texto de erro).
+  ou a falha na porta (texto de erro); linha **Nome do servidor** com a `Tag` mono `pamis`.
 - Card **Registrar no Claude Code**: o comando num bloco mono copiável (`Typography.Paragraph
-  copyable`) e a dica para remover o registro antigo `ticktask`. O comando registra a **ponte
+  copyable`). O comando registra a **ponte
   stdio** (`mcp-bridge`), que lê o token de `mcp-config.json` a cada mensagem: ele não contém o
   token e continua valendo depois de regenerar.
 - **Regenerar** (perigo) pede confirmação dizendo o que acontece (o token atual deixa de valer e
@@ -284,7 +294,7 @@ instalação, Handy fechado). Guia de uso em `docs/integracoes/handy.md`.
   `settings_store.json` do Handy o método de colar `external_script`, apontando para
   `userData/handy/entregar.sh`: o script grava o texto em `userData/handy/inbox/`, que o main
   observa e entrega com `webContents.insertText` à janela em foco (o timer flutuante não conta);
-  sem janela do CrafyTask em foco, vai para a área de transferência com um aviso.
+  sem janela da Pamis em foco, vai para a área de transferência com um aviso.
 - Atalho: no GNOME com Wayland vira atalho personalizado do sistema (caminho próprio
   `crafytask-dictation`) que roda `AppRun --toggle-transcription` (o Handy aberto recebe pela
   instância única); nos outros ambientes, o atalho vai para o binding do próprio Handy, que é
@@ -292,7 +302,10 @@ instalação, Handy fechado). Guia de uso em `docs/integracoes/handy.md`.
 
 ### Sobre
 
-Card **Versões** (`Descriptions`): CrafyTask (`app:getVersion`), Electron, Chromium e Node
+Card **Aplicativo**: logo de 28px, "Personal Action & Mind Inbox System" e o link "O que mudou com o
+nome novo", que reabre o aviso de migração (`BrandNoticeModal`).
+
+Card **Versões** (`Descriptions`): Pamis (`app:getVersion`), Electron, Chromium e Node
 (`window.electron.process.versions`) em mono, e o link da documentação (abre no navegador).
 
 ## O que falta

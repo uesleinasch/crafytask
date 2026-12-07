@@ -28,8 +28,12 @@ import {
   setTaskGitLink,
   setTaskWorkspace,
   unarchiveTask,
-  updateTask
+  updateTask,
+  workflowDb
 } from '../../database'
+import { taskTeamState } from '../../teamIntake'
+import { listTeams } from '../../teamQueries'
+import { activeTaskRuns, getWorkflow, listWorkflows } from '../../workflowQueries'
 import { currentTime, localDateString } from '@shared/dueState'
 import { mergeTaskTimes, taskTimeError } from '@shared/taskTime'
 import { isSafeHttpUrl } from '@shared/externalUrl'
@@ -55,6 +59,7 @@ import { MAX_SUBTASKS, planSubtasks, type SubtaskDraft } from '../subtaskPlan'
 import { compactTask, fullTask, viewTask, type CompactTask } from '../taskView'
 import type { ToolContext } from '../toolContext'
 import { notesToMarkdown } from './notes'
+import { confirmRisky } from './workflows'
 
 const STATUS = z.enum(['inbox', 'aguardando', 'proximas', 'executando', 'finalizada', 'someday'])
 const CATEGORY = z.enum(['urgente', 'prioridade', 'normal', 'time_leak'])
@@ -109,6 +114,60 @@ function resolveProject(input: string | number): Resolution {
     })
   }
 }
+
+function resolveIn(
+  rows: { id: number; name: string }[],
+  input: string | number,
+  what: string
+): Resolution {
+  const resolved = resolveByName(rows, input)
+  if (resolved.ok) return { ok: true, id: resolved.id }
+  return {
+    ok: false,
+    response: fail(resolved.code, `${what} não encontrado ou ambíguo.`, {
+      candidates: resolved.candidates
+    })
+  }
+}
+
+const resolveTeam = (input: string | number): Resolution =>
+  resolveIn(listTeams(workflowDb()), input, 'Time')
+
+const resolveWorkflow = (input: string | number): Resolution =>
+  resolveIn(listWorkflows(workflowDb()), input, 'Workflow')
+
+const teamService = (): Promise<typeof import('../../workflowService')> =>
+  import('../../workflowService')
+
+const TEAM_ARG = z
+  .union([z.string(), z.number()])
+  .describe(
+    'Time que recebe a task (nome ou id): os workflows de entrada dele entram na fila do time. Task bloqueada por dependência é recusada.'
+  )
+async function confirmTeamIntake(
+  ctx: ToolContext,
+  teamId: number,
+  prepare: () => number,
+  payload: Record<string, unknown>,
+  confirmToken: string | undefined
+): Promise<ReturnType<typeof fail> | null> {
+  const svc = await teamService()
+  const changes = svc.teamIntakeDirChanges(teamId, prepare)
+  return confirmRisky(
+    ctx,
+    changes,
+    { kind: 'team_run_dir', payload: { ...payload, team: teamId, changes } },
+    confirmToken,
+    `O time "${svc.getTeam(teamId).name}"`
+  )
+}
+
+const TEAM_CONFIRM =
+  ' Se um workflow de entrada com permissão total rodar numa pasta diferente da dele, exige confirm_token.'
+
+const WORKFLOW_ARG = z
+  .union([z.string(), z.number()])
+  .describe('Workflow da tarefa (nome ou id), o que "Rodar workflow" usa.')
 
 function resolveMilestone(
   projectId: number | null | undefined,
@@ -228,7 +287,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Detalhe de uma task',
       description:
-        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências e registros de tempo.',
+        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências, registros de tempo, o workflow da tarefa e o time com o estado da fila do recebimento.',
       inputSchema: { id: z.number().int().positive() }
     },
     async ({ id }) => {
@@ -237,8 +296,11 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
 
       const notesMarkdown = task.notes ? notesToMarkdown(task.notes) : null
 
+      const workflow = task.workflow_id ? getWorkflow(workflowDb(), task.workflow_id) : undefined
       return ok({
         task: fullTask(task),
+        team: taskTeamState(workflowDb(), id),
+        workflow: workflow ? { id: workflow.id, name: workflow.name } : null,
         notes_markdown: notesMarkdown,
         subtasks: getSubtasks(id).map(compactTask),
         depends_on: getTaskDependencies(id),
@@ -300,7 +362,10 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         waiting_for: WAITING_FOR.optional().describe(
           'Quem ou o quê a task aguarda (ex.: "Revisor externo"), até 120 caracteres. Aparece na lista de tarefas.'
         ),
-        detail: DETAIL.optional()
+        team: TEAM_ARG.optional().describe(`${TEAM_ARG.description}${TEAM_CONFIRM}`),
+        workflow: WORKFLOW_ARG.optional(),
+        detail: DETAIL.optional(),
+        confirm_token: z.string().optional()
       }
     },
     async (args) => {
@@ -339,6 +404,18 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         input.project_id = project.id
       }
 
+      let teamId: number | undefined
+      if (args.team !== undefined) {
+        const team = resolveTeam(args.team)
+        if (!team.ok) return team.response
+        teamId = team.id
+      }
+      if (args.workflow !== undefined) {
+        const workflow = resolveWorkflow(args.workflow)
+        if (!workflow.ok) return workflow.response
+        input.workflow_id = workflow.id
+      }
+
       let milestoneId: number | undefined
       if (args.milestone !== undefined) {
         const milestone = resolveMilestone(input.project_id, args.milestone)
@@ -374,6 +451,26 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         drafts.push(draft)
       }
 
+      if (teamId !== undefined) {
+        const refusal = await confirmTeamIntake(
+          ctx,
+          teamId,
+          () => {
+            const { parent } = createTaskWithSubtasks(
+              { name: input.name, project_id: input.project_id },
+              []
+            )
+            if (args.working_dir !== undefined) {
+              setTaskWorkspace(parent.id, { working_dir: args.working_dir })
+            }
+            return parent.id
+          },
+          { project: input.project_id, working_dir: args.working_dir },
+          args.confirm_token
+        )
+        if (refusal) return refusal
+      }
+
       const { parent: task, subtasks } = createTaskWithSubtasks(input, planSubtasks(input, drafts))
 
       // afterTaskWrite precisa rodar mesmo se o backfill de status falhar — a task já foi
@@ -392,6 +489,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         if (args.status !== undefined) {
           updateTask(task.id, { status: args.status })
         }
+        if (teamId !== undefined) (await teamService()).assignTaskToTeam(task.id, teamId, 'mcp')
       } finally {
         if (task.parent_task_id) {
           recordOperation(task.parent_task_id, subtasksCreatedSummary([task]))
@@ -477,7 +575,15 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         start_command: z.union([START_COMMAND, z.null()]).optional(),
         git_branch: z.union([GIT_BRANCH, z.null()]).optional().describe('null remove.'),
         pr_url: z.union([PR_URL, z.null()]).optional().describe('null remove.'),
-        detail: DETAIL.optional()
+        team: z
+          .union([TEAM_ARG, z.null()])
+          .optional()
+          .describe(
+            `Time que recebe a task (nome ou id); trocar ou null cancela o que ela ainda tem na fila do time antigo (a execução em curso termina). O mesmo time não dispara de novo. Task bloqueada por dependência é recusada.${TEAM_CONFIRM}`
+          ),
+        workflow: z.union([WORKFLOW_ARG, z.null()]).optional().describe('null remove.'),
+        detail: DETAIL.optional(),
+        confirm_token: z.string().optional()
       }
     },
     async (args) => {
@@ -534,6 +640,47 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
 
       if (args.tags !== undefined) {
         patch.tagNames = args.tags
+      }
+
+      if (args.workflow !== undefined) {
+        if (args.workflow === null) {
+          patch.workflow_id = null
+        } else {
+          const workflow = resolveWorkflow(args.workflow)
+          if (!workflow.ok) return workflow.response
+          patch.workflow_id = workflow.id
+        }
+      }
+
+      if (args.team !== undefined) {
+        let teamId: number | null = null
+        if (args.team !== null) {
+          const team = resolveTeam(args.team)
+          if (!team.ok) return team.response
+          teamId = team.id
+          const refusal = await confirmTeamIntake(
+            ctx,
+            teamId,
+            () => {
+              if (patch.project_id !== undefined) {
+                updateTask(args.id, { project_id: patch.project_id })
+              }
+              if (args.working_dir !== undefined) {
+                setTaskWorkspace(args.id, { working_dir: args.working_dir })
+              }
+              return args.id
+            },
+            { task: args.id, project: patch.project_id, working_dir: args.working_dir },
+            args.confirm_token
+          )
+          if (refusal) return refusal
+        }
+        const { assignTaskToTeam } = await teamService()
+        try {
+          assignTaskToTeam(args.id, teamId, 'mcp')
+        } catch (error) {
+          return fail('app_state', error instanceof Error ? error.message : String(error))
+        }
       }
 
       if (args.status !== undefined && args.status !== current.status) {
@@ -684,7 +831,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
       if (!args.confirm_token) {
         return fail(
           'needs_confirmation',
-          `Deleção permanente de ${ids.length} task(s), incluindo subtarefas, registros de tempo e blocos agendados. Mostre a lista ao usuário e repita a chamada com o confirm_token.`,
+          `Deleção permanente de ${ids.length} task(s), incluindo subtarefas, registros de tempo e blocos agendados. As execuções de workflow ainda não encerradas (workflow_runs) são canceladas. Mostre a lista ao usuário e repita a chamada com o confirm_token.`,
           {
             confirm_token: ctx.confirmStore.issue(operation),
             preview: found.map((task) => ({
@@ -693,7 +840,9 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
               status: task!.status,
               subtasks: getChildTaskIds(task!.id).length,
               total_seconds: task!.total_seconds,
-              time_blocks: countTimeBlocksForTask(task!.id)
+              time_blocks: countTimeBlocksForTask(task!.id),
+              workflow_runs: activeTaskRuns(workflowDb(), [task!.id, ...getChildTaskIds(task!.id)])
+                .length
             }))
           }
         )

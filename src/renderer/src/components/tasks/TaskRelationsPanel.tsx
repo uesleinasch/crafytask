@@ -5,9 +5,10 @@ import {
   App,
   Button,
   Checkbox,
+  Empty,
   Flex,
   Input,
-  List,
+  Listy,
   Progress,
   Select,
   Space,
@@ -333,15 +334,13 @@ function Dependencies({ task, refreshTask }: TaskRelationsPanelProps): React.JSX
         })
       )}
       <Select
-        showSearch
+        showSearch={{ filterOption: false, onSearch: search }}
         aria-label="Adicionar dependência"
         placeholder="Adicionar dependência…"
         value={null}
-        filterOption={false}
         loading={searching}
         notFoundContent={searching ? <Spin size="small" /> : 'Nenhuma tarefa'}
         onOpenChange={(open) => open && search('')}
-        onSearch={search}
         onChange={(id: number) =>
           void change(
             () => window.api.addDependency(task.id, id),
@@ -403,23 +402,26 @@ function JiraChildIssues({
               Não foi possível consultar o Jira ({result.remoteError}). Mostrando só as importadas.
             </Typography.Text>
           )}
-          <List
-            size="small"
-            split={false}
-            dataSource={result.children}
-            renderItem={(child) => (
-              <List.Item key={child.key} style={{ padding: '4px 0' }}>
+          {result.children.length === 0 ? (
+            <div style={{ padding: token.padding }}>
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            </div>
+          ) : (
+            <Listy
+              items={result.children}
+              rowKey="key"
+              rowHoverable={false}
+              styles={{ item: { padding: '4px 0', borderBottom: 'none' } }}
+              itemRender={(child) => (
                 <Flex gap={6} align="center" style={{ width: '100%', minWidth: 0 }}>
                   {child.issueType && (
-                    <Tag bordered={false} style={{ margin: 0, flex: 'none' }}>
+                    <Tag variant="filled" style={{ margin: 0, flex: 'none' }}>
                       {child.issueType}
                     </Tag>
                   )}
                   <Typography.Link
                     href={child.taskId ? `#/task/${child.taskId}` : child.url}
-                    title={
-                      child.taskId ? 'Abrir a task no CrafyTask' : 'Não importada: abrir no Jira'
-                    }
+                    title={child.taskId ? 'Abrir a task na Pamis' : 'Não importada: abrir no Jira'}
                     onClick={(event) => {
                       event.preventDefault()
                       if (child.taskId) navigate(`/task/${child.taskId}`)
@@ -438,9 +440,9 @@ function JiraChildIssues({
                     </Typography.Text>
                   )}
                 </Flex>
-              </List.Item>
-            )}
-          />
+              )}
+            />
+          )}
         </>
       )}
     </Section>

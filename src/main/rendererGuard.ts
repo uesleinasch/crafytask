@@ -27,7 +27,7 @@ export function guardRenderer(window: BrowserWindow, label: string): void {
     console.error(`[renderer:${label}] parou de responder`)
     const { response } = await dialog.showMessageBox(window, {
       type: 'warning',
-      title: 'CrafyTask',
+      title: 'Pamis',
       message: 'A janela parou de responder.',
       detail: 'Você pode esperar ou recarregar. Seus dados estão salvos no banco local.',
       buttons: ['Esperar', 'Recarregar'],

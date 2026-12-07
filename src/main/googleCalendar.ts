@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto'
 import type { AddressInfo } from 'node:net'
 import type { GcalStatus, GoogleClientMode, GooglePermission, Task } from '@shared/types'
 import { getTask, getTimeBlocksForTask, listGcalSyncedTaskIds } from './database'
-import { buildDesiredEvents, type GcalTaskInput } from './gcalPlan'
+import { CALENDAR_NAME, buildDesiredEvents, type GcalTaskInput } from './gcalPlan'
 import { createKeyedQueue } from './gcalSyncQueue'
 import { createCalendarApi, reconcileTaskEvents } from './googleCalendarApi'
 import {
@@ -28,7 +28,6 @@ import {
   revokeToken
 } from './googleOAuth'
 
-const CALENDAR_NAME = 'TickTask'
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000
 
 interface StoredConfig {
@@ -40,6 +39,7 @@ interface StoredConfig {
   refreshToken?: string
   tokenEncrypted?: boolean
   calendarId?: string
+  calendarNamed?: string
   autoSync?: boolean
 }
 
@@ -187,13 +187,29 @@ function recreateCalendar(failedId: string | undefined): Promise<string> {
   recreating ??= api
     .createCalendar(CALENDAR_NAME, systemTimeZone())
     .then((calendarId) => {
-      updateConfig({ calendarId })
+      updateConfig({ calendarId, calendarNamed: calendarId })
       return calendarId
     })
     .finally(() => {
       recreating = null
     })
   return recreating
+}
+
+let naming: Promise<void> | null = null
+
+function ensureCalendarName(calendarId: string): Promise<void> {
+  if (readConfig().calendarNamed === calendarId) return Promise.resolve()
+  naming ??= api
+    .renameLegacyCalendar(calendarId)
+    .then(() => {
+      updateConfig({ calendarNamed: calendarId })
+    })
+    .catch((error) => console.error('[gcal] falha ao renomear a agenda:', error))
+    .finally(() => {
+      naming = null
+    })
+  return naming
 }
 
 function waitForAuthCode(
@@ -215,7 +231,7 @@ function waitForAuthCode(
         return
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end('<p style="font-family:sans-serif">Pode fechar esta aba e voltar ao CrafyTask.</p>')
+      res.end('<p style="font-family:sans-serif">Pode fechar esta aba e voltar à Pamis.</p>')
       if (error) settle.reject(new Error(`O Google recusou a autorização: ${error}`))
       else settle.resolve(received!)
     })
@@ -294,8 +310,9 @@ export async function connectGcal(
   }
 
   const after = readConfig()
-  if (grantedPermissions(after.scopes).calendar && !after.calendarId) {
-    await recreateCalendar(undefined)
+  if (grantedPermissions(after.scopes).calendar) {
+    if (after.calendarId) await ensureCalendarName(after.calendarId)
+    else await recreateCalendar(undefined)
   }
   return getGcalStatus()
 }
@@ -330,6 +347,7 @@ async function runTaskSync(taskId: number): Promise<void> {
   const config = readConfig()
   if (!isCalendarReady(config)) return
   const calendarId = config.calendarId ?? (await recreateCalendar(undefined))
+  await ensureCalendarName(calendarId)
 
   const task = getTask(taskId)
   const timeZone = systemTimeZone()

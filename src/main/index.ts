@@ -12,17 +12,19 @@ import {
   nativeTheme,
   protocol
 } from 'electron'
-import { copyFileSync } from 'fs'
+import { copyFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/512.png?asset'
 import { HIDDEN_FLAG, QUICK_CAPTURE_FLAG, shouldStartHidden, wantsQuickCapture } from './launchArgs'
 import { execFile } from 'child_process'
+import { homedir } from 'os'
 import {
   isGnomeKeybindingCurrent,
   readGnomeKeybinding,
   shellQuote,
   writeGnomeKeybinding,
+  renameGnomeKeybindings,
   type GnomeKeybinding,
   type GsettingsRun
 } from './gnomeKeybinding'
@@ -39,6 +41,14 @@ import {
   shutdownHandy
 } from './handy'
 import { isAutostartEnabled, setAutostartEnabled } from './autostart'
+import { initWorkflowRunner, resolveClaudeBinary, shutdownWorkflowRunner } from './workflowRunner'
+import {
+  findLegacyRegistrations,
+  migrateRegistration,
+  registrationArgs,
+  registrationCommand,
+  type ClaudeRunner
+} from './mcpRegistration'
 import { isSafeHttpUrl } from '@shared/externalUrl'
 import { isThemePreference } from '@shared/themePreference'
 import type { RendererErrorReport } from '@shared/rendererError'
@@ -256,6 +266,7 @@ import {
 import type { AppPrefsStatus } from '../shared/appPrefs'
 import { readMcpConfig, writeMcpConfig } from './mcp/store'
 import { isMcpRunning, startMcpServer, stopMcpServer } from './mcp/transport'
+import { mcpStartSettled } from './mcp/startGate'
 import { generateToken } from './mcp/config'
 import { registerWriteEffects } from './mcp/effects'
 import { createDrawingRenderBridge } from './drawingRenderBridge'
@@ -274,6 +285,15 @@ import {
   registerTerminalIpc
 } from './terminal'
 import { registerNotebookIpc } from './notebookIpc'
+import { registerWorkflowIpc } from './workflowIpc'
+import {
+  assignTaskToTeam,
+  cancelRunsOfTasks,
+  countRunsOfTasks,
+  getTeam as getWorkflowTeam,
+  startWorkflowScheduler,
+  stopWorkflowScheduler
+} from './workflowService'
 import { resolveUserDataOverride } from './devUserData'
 import type {
   CreateTaskInput,
@@ -304,12 +324,15 @@ protocol.registerSchemesAsPrivileged([
 
 // Precisa vir antes da trava de instância única, que é por pasta de dados, e de qualquer leitura
 // de app.getPath('userData').
-const userDataOverride = resolveUserDataOverride({
-  isPackaged: app.isPackaged,
-  env: process.env,
-  appData: app.getPath('appData')
-})
-if (userDataOverride) app.setPath('userData', userDataOverride)
+app.setPath(
+  'userData',
+  resolveUserDataOverride({
+    isPackaged: app.isPackaged,
+    env: process.env,
+    appData: app.getPath('appData'),
+    exists: existsSync
+  })
+)
 
 // Uma segunda instância abriria o mesmo SQLite e disputaria a porta do MCP. Sair aqui, antes
 // de qualquer inicialização, é o que mantém a instância viva como dona única desses recursos.
@@ -441,10 +464,20 @@ async function afterJiraIssueChange(taskId: number): Promise<void> {
   await autoSyncTask(taskId)
 }
 
+function withSubtasks(taskIds: number[]): number[] {
+  return [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+}
+
+function releaseDeletedTasks(taskIds: number[]): void {
+  cancelRunsOfTasks(taskIds)
+  disposeTerminalsForTasks(taskIds)
+}
+
 async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
   if (taskIds.length === 0) return
 
-  const allIds = [...taskIds, ...taskIds.flatMap((id) => getChildTaskIds(id))]
+  const allIds = withSubtasks(taskIds)
+  releaseDeletedTasks(allIds)
   const calendarIds = filterGcalSyncedIds(allIds)
   const config = getNotionConfig()
   if (config?.autoSync && config.databaseId) {
@@ -459,7 +492,6 @@ async function deleteTasksWithEffects(taskIds: number[]): Promise<void> {
     )
   }
 
-  disposeTerminalsForTasks(allIds)
   deleteTasks(taskIds)
   pushToGoogle(calendarIds)
 }
@@ -680,7 +712,12 @@ function quickCaptureCommand(): string {
 
 function registerGlobalShortcut(): void {
   captureShortcut = getAppPrefs().captureShortcut
-  if (usesGnomeKeybinding()) return
+  if (usesGnomeKeybinding()) {
+    renameGnomeKeybindings(runGsettings).catch((error) => {
+      console.error('[atalho] não foi possível renomear os atalhos do GNOME:', error)
+    })
+    return
+  }
   if (!tryRegisterCapture(captureShortcut)) {
     console.error(`Atalho da captura recusado pelo sistema: ${captureShortcut}`)
   }
@@ -781,7 +818,7 @@ function sendHandyStatus(status: HandyStatus): void {
 // O Electron não segura a Notification: sem esta referência ela pode ser coletada antes do clique.
 const liveNotifications = new Set<Notification>()
 
-function showNotification(title: string, body: string, taskId?: number): void {
+function showNotification(title: string, body: string, route?: string): void {
   if (!Notification.isSupported()) {
     throw new Error('Este sistema não aceita notificações.')
   }
@@ -794,7 +831,7 @@ function showNotification(title: string, body: string, taskId?: number): void {
   notification.on('failed', release)
   notification.on('click', () => {
     release()
-    if (taskId !== undefined) navigateMainWindow(`/task/${taskId}`)
+    if (route) navigateMainWindow(route)
   })
   notification.show()
 }
@@ -820,7 +857,7 @@ function createWindow(route?: string): void {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    title: 'CrafyTask',
+    title: 'Pamis',
     icon: icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -900,8 +937,20 @@ function buildMcpStatus(): McpStatus {
     running: isMcpRunning(),
     port: config.port,
     token: config.token,
-    command: `claude mcp add crafytask --scope user --env ELECTRON_RUN_AS_NODE=1 -- "${process.execPath}" "${bridge}"`
+    command: registrationCommand(process.execPath, bridge)
   }
+}
+
+async function claudeRunner(): Promise<ClaudeRunner | null> {
+  const binary = await resolveClaudeBinary()
+  if (!binary) return null
+  return (args) =>
+    new Promise((resolve) => {
+      execFile(binary, args, { timeout: 30_000, cwd: homedir() }, (error, stdout, stderr) => {
+        const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0
+        resolve({ code, output: `${stdout}\n${stderr}` })
+      })
+    })
 }
 
 // ===================== IPC HANDLERS =====================
@@ -983,6 +1032,7 @@ function removeTimeEntry(id: number): number {
 function setupIpcHandlers(): void {
   registerTerminalIpc(() => mainWindow)
   registerNotebookIpc(() => mainWindow)
+  registerWorkflowIpc()
   // Window controls
   ipcMain.handle('window:minimize', () => mainWindow?.minimize())
   ipcMain.handle('window:maximize', () => {
@@ -995,11 +1045,13 @@ function setupIpcHandlers(): void {
   ipcMain.handle('window:close', () => mainWindow?.close())
 
   // Task CRUD
-  ipcMain.handle('task:create', (_, data: CreateTaskInput) => {
+  ipcMain.handle('task:create', (_, { team_id, ...data }: CreateTaskInput) => {
+    if (team_id != null) getWorkflowTeam(team_id)
     const task = createTask(data)
+    if (team_id != null) assignTaskToTeam(task.id, team_id, 'app')
     autoSyncTask(task.id)
     mainWindow?.webContents.send('tasks:refresh')
-    return task
+    return getTask(task.id) ?? task
   })
   ipcMain.handle('task:list', (_, filters?: TaskListFilters) => listTasks(filters))
   ipcMain.handle('task:count', (_, filters?: TaskListFilters) => countTasks(filters))
@@ -1007,7 +1059,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:listActiveLight', () => listActiveTasksLight())
   ipcMain.handle('task:listRunning', () => listRunningTasks())
   ipcMain.handle('task:get', (_, id: number) => getTask(id))
-  ipcMain.handle('task:update', (_, id: number, { status, ...data }: UpdateTaskInput) => {
+  ipcMain.handle('task:update', (_, id: number, { status, team_id, ...data }: UpdateTaskInput) => {
+    if (team_id !== undefined) assignTaskToTeam(id, team_id, 'app')
     if (status !== undefined) applyStatusChange(id, status)
     updateTask(id, data)
     autoSyncTask(id)
@@ -1071,7 +1124,7 @@ function setupIpcHandlers(): void {
         console.error('Erro ao deletar do Notion:', error)
       })
     }
-    disposeTerminalsForTasks([id, ...getChildTaskIds(id)])
+    releaseDeletedTasks(withSubtasks([id]))
     deleteTask(id)
     pushToGoogle(calendarIds)
   })
@@ -1081,6 +1134,11 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:countArchivedBefore', (_, cutoff: string) =>
     isIsoDate(cutoff) ? countTasks({ archived: true, archivedBefore: cutoff }) : 0
   )
+  ipcMain.handle('task:countActiveRuns', (_, target: number[] | string) => {
+    if (typeof target !== 'string') return countRunsOfTasks(withSubtasks(normalizeTaskIds(target)))
+    if (!isIsoDate(target)) return 0
+    return countRunsOfTasks(withSubtasks(listTaskIds({ archived: true, archivedBefore: target })))
+  })
   ipcMain.handle('task:deleteArchivedBefore', async (_, cutoff: string) => {
     if (!isIsoDate(cutoff)) throw new Error('Data de corte inválida.')
     const taskIds = listTaskIds({ archived: true, archivedBefore: cutoff })
@@ -1255,8 +1313,8 @@ function setupIpcHandlers(): void {
     const { filePath } = await dialog.showSaveDialog(mainWindow, {
       defaultPath:
         start && end
-          ? `crafytask-dashboard-${start}_${end}.pdf`
-          : `crafytask-relatorio-${new Date().toISOString().split('T')[0]}.pdf`,
+          ? `pamis-dashboard-${start}_${end}.pdf`
+          : `pamis-relatorio-${new Date().toISOString().split('T')[0]}.pdf`,
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
     })
     if (!filePath) return false
@@ -1384,7 +1442,7 @@ function setupIpcHandlers(): void {
     mainWindow?.webContents.send('tasks:refresh')
     // Mostrar notificação
     new Notification({
-      title: 'CrafyTask',
+      title: 'Pamis',
       body: `"${name}" capturado para Inbox`
     }).show()
     return task
@@ -1616,6 +1674,8 @@ function setupIpcHandlers(): void {
     destroyTray()
     if (notificationInterval) clearInterval(notificationInterval)
     stopAutoBackupScheduler()
+    stopWorkflowScheduler()
+    shutdownWorkflowRunner()
     await stopMcpServer()
     closeDatabase()
     try {
@@ -1624,7 +1684,7 @@ function setupIpcHandlers(): void {
       const message = error instanceof Error ? error.message : String(error)
       dialog.showErrorBox(
         'Falha ao restaurar o backup',
-        `${message}\n\nOs dados anteriores foram mantidos. O CrafyTask vai reiniciar.`
+        `${message}\n\nOs dados anteriores foram mantidos. A Pamis vai reiniciar.`
       )
     }
     relaunchApp()
@@ -1652,6 +1712,16 @@ function setupIpcHandlers(): void {
       })
     }
     return buildMcpStatus()
+  })
+  ipcMain.handle('mcp:legacyRegistration', async () => {
+    const run = await claudeRunner()
+    return run ? findLegacyRegistrations(run) : []
+  })
+  ipcMain.handle('mcp:migrateRegistration', async () => {
+    const run = await claudeRunner()
+    if (!run) return { ok: false, error: 'Claude Code não encontrado.' }
+    const bridge = join(app.getPath('userData'), BRIDGE_FILE)
+    return migrateRegistration(run, registrationArgs(process.execPath, bridge))
   })
 
   // ===================== HANDY (DITADO) =====================
@@ -1746,7 +1816,7 @@ app.whenReady().then(() => {
     },
     syncTagChange: (ids) => syncTasksAfterTagChange(ids),
     syncCalendar: (ids) => pushToGoogle(ids),
-    disposeTerminals: (ids) => disposeTerminalsForTasks(ids),
+    releaseTasks: (ids) => releaseDeletedTasks(ids),
     disposeProjectTerminals: (ids) => disposeTerminalsForProjects(ids),
     showNotification,
     navigate: navigateMainWindow,
@@ -1756,14 +1826,15 @@ app.whenReady().then(() => {
   })
 
   // Nenhuma falha do MCP pode impedir createWindow(): esta promise não tem .catch.
+  let mcpSettled = Promise.resolve()
   try {
     ensureBridgeScript()
     const mcpConfig = readMcpConfig()
-    if (mcpConfig.enabled) {
-      startMcpServer(mcpConfig).catch((error) => {
-        console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
-      })
-    }
+    mcpSettled = mcpStartSettled(
+      mcpConfig.enabled,
+      () => startMcpServer(mcpConfig),
+      (error) => console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
+    )
   } catch (error) {
     console.error('[mcp] falha ao inicializar na abertura do app:', error)
   }
@@ -1772,6 +1843,10 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   startNotificationScheduler()
   startAutoBackupScheduler()
+  initWorkflowRunner(mcpSettled)
+  startWorkflowScheduler((title, body) => {
+    if (Notification.isSupported()) showNotification(title, body)
+  })
   startJiraScheduler(() => {
     runJiraImport().catch(() => undefined)
   })
@@ -1788,6 +1863,7 @@ app.whenReady().then(() => {
   })
 
   createWindow()
+  if (app.isPackaged && isAutostartEnabled()) setAutostartEnabled(true)
 
   createTray({
     showMainWindow: revealMainWindow,
@@ -1831,6 +1907,8 @@ app.on('before-quit', () => {
   destroyTray()
   killAllTerminals()
   shutdownHandy()
+  stopWorkflowScheduler()
+  shutdownWorkflowRunner()
   if (notificationInterval) clearInterval(notificationInterval)
   stopAutoBackupScheduler()
   void stopMcpServer()

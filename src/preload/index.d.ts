@@ -55,6 +55,7 @@ import type {
   TagWithUsage,
   ContextWithUsage,
   UpdateTagInput,
+  McpMigrationResult,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -77,8 +78,41 @@ import type {
   TaskHistoryView,
   ProjectMilestone,
   CreateMilestoneInput,
-  UpdateMilestoneInput
+  UpdateMilestoneInput,
+  Agent,
+  AgentSkill,
+  AgentUsage,
+  CreateAgentInput,
+  UpdateAgentInput,
+  CreateAgentSkillInput,
+  UpdateAgentSkillInput,
+  Workflow,
+  CreateWorkflowInput,
+  UpdateWorkflowInput,
+  WorkflowRun,
+  WorkflowRunInput,
+  WorkflowRunSummary,
+  WorkflowRunFilters,
+  WorkflowRunDetail,
+  WorkflowRunEvent,
+  WorkflowEditorContext,
+  Team,
+  TeamMember,
+  TeamOrgMemberInput,
+  TeamOrgSaved,
+  TeamEntryWorkflow,
+  TeamEntryWorkflowInput,
+  TeamQueueCount,
+  TeamQueueRun,
+  TaskTeamState,
+  TeamSummary,
+  WorkflowUsage,
+  CreateTeamInput,
+  UpdateTeamInput,
+  ClaudeStatus,
+  ClaudeDiscovery
 } from '../shared/types'
+import type { ResumeAction } from '../main/workflowEngine'
 import type { ThemePreference } from '../shared/themePreference'
 import type { WorkflowPrefs, WorkflowPrefsPatch } from '../shared/workflowPrefs'
 import type { AppPrefsStatus } from '../shared/appPrefs'
@@ -126,6 +160,56 @@ interface API {
   syncNotebookToNotion: (id: number) => Promise<void>
   onNotebooksRefresh: (callback: () => void) => () => void
 
+  // Workflows
+  listAgents: () => Promise<Agent[]>
+  getAgent: (id: number) => Promise<Agent>
+  createAgent: (input: CreateAgentInput) => Promise<Agent>
+  updateAgent: (id: number, input: UpdateAgentInput) => Promise<Agent>
+  listAgentUsage: () => Promise<AgentUsage[]>
+  deleteAgent: (id: number) => Promise<void>
+  listSkills: () => Promise<AgentSkill[]>
+  getSkill: (id: number) => Promise<AgentSkill>
+  createSkill: (input: CreateAgentSkillInput) => Promise<AgentSkill>
+  updateSkill: (id: number, input: UpdateAgentSkillInput) => Promise<AgentSkill>
+  deleteSkill: (id: number) => Promise<void>
+  listTeams: () => Promise<TeamSummary[]>
+  getTeam: (id: number) => Promise<Team>
+  createTeam: (input: CreateTeamInput) => Promise<Team>
+  updateTeam: (id: number, input: UpdateTeamInput) => Promise<Team>
+  deleteTeam: (id: number) => Promise<void>
+  listMembers: (teamId: number) => Promise<TeamMember[]>
+  saveTeamOrg: (teamId: number, members: TeamOrgMemberInput[]) => Promise<TeamOrgSaved>
+  memberUsage: (id: number) => Promise<WorkflowUsage[]>
+  listTeamEntry: (teamId: number) => Promise<TeamEntryWorkflow[]>
+  setTeamEntry: (teamId: number, entries: TeamEntryWorkflowInput[]) => Promise<TeamEntryWorkflow[]>
+  teamIntakePreview: (teamId: number) => Promise<TeamEntryWorkflow[]>
+  teamQueue: (teamId: number) => Promise<TeamQueueRun[]>
+  teamQueueCounts: () => Promise<TeamQueueCount[]>
+  cancelTeamQueue: (teamId: number, taskId?: number) => Promise<number>
+  taskTeamState: (taskId: number) => Promise<TaskTeamState | null>
+  resendToTeam: (taskId: number) => Promise<TaskTeamState>
+  listWorkflows: () => Promise<Workflow[]>
+  getWorkflow: (id: number) => Promise<Workflow>
+  getWorkflowEditorContext: () => Promise<WorkflowEditorContext>
+  pickWorkflowDirectory: (current: string | null) => Promise<string | null>
+  createWorkflow: (input: CreateWorkflowInput) => Promise<Workflow>
+  updateWorkflow: (id: number, input: UpdateWorkflowInput) => Promise<Workflow>
+  deleteWorkflow: (id: number) => Promise<void>
+  duplicateWorkflow: (id: number) => Promise<Workflow>
+  runWorkflow: (input: WorkflowRunInput) => Promise<WorkflowRun>
+  listWorkflowRuns: (filters?: WorkflowRunFilters) => Promise<WorkflowRunSummary[]>
+  getWorkflowRun: (id: number) => Promise<WorkflowRunDetail>
+  getWorkflowRunLog: (runId: number, stepId: number) => Promise<string | null>
+  cancelWorkflowRun: (id: number) => Promise<void>
+  resumeWorkflowRunLoop: (id: number, action: ResumeAction) => Promise<void>
+  getClaudeStatus: () => Promise<ClaudeStatus>
+  pickClaudeBinary: () => Promise<ClaudeStatus | null>
+  discoverClaude: () => Promise<ClaudeDiscovery>
+  readClaudeItem: (path: string) => Promise<string>
+  showClaudeItem: (path: string) => Promise<void>
+  onWorkflowsRefresh: (callback: () => void) => () => void
+  onWorkflowRunEvent: (callback: (event: WorkflowRunEvent) => void) => () => void
+
   // Task CRUD
   createTask: (data: CreateTaskInput) => Promise<Task>
   listTasks: (filters?: TaskListFilters) => Promise<Task[]>
@@ -153,6 +237,7 @@ interface API {
   bulkDeleteTasks: (ids: number[]) => Promise<void>
   countArchivedBefore: (cutoff: string) => Promise<number>
   deleteArchivedBefore: (cutoff: string) => Promise<number>
+  countTaskActiveRuns: (target: number[] | string) => Promise<number>
   bulkUpdateStatus: (ids: number[], status: TaskStatus) => Promise<void>
   bulkMoveToProject: (ids: number[], projectId: number | null) => Promise<void>
   archiveTask: (id: number) => Promise<void>
@@ -388,6 +473,8 @@ interface API {
   mcpGetStatus: () => Promise<McpStatus>
   mcpSetEnabled: (enabled: boolean) => Promise<McpStatus>
   mcpRegenerateToken: () => Promise<McpStatus>
+  mcpLegacyRegistration: () => Promise<string[]>
+  mcpMigrateRegistration: () => Promise<McpMigrationResult>
   handyGetStatus: () => Promise<HandyStatus>
   handyCheckUpdate: () => Promise<HandyUpdateInfo>
   handyInstall: () => Promise<HandyStatus>

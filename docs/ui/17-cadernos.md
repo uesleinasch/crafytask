@@ -99,10 +99,11 @@ automático ligado.
 
 ## Notion
 
-Hierarquia de páginas sob uma raiz **Cadernos TickTask** (📚), criada dentro da página configurada
+Hierarquia de páginas sob uma raiz **Cadernos Pamis** (📚), criada dentro da página configurada
 no Notion (ou na primeira acessível). Abaixo dela: caderno (📓) → seção (📑) → página (📄), com as
 subpáginas aninhadas. O id da raiz fica em `notion-config.json` (`notebooksRootPageId`); se sumir
-de lá, a raiz é procurada pelo título antes de criar outra.
+de lá, a raiz é procurada pelo título (o novo ou o antigo, **Cadernos TickTask**) antes de criar
+outra. Uma raiz com o título antigo é renomeada no lugar.
 
 - **Automático** (com o auto-sync do Notion ligado): criar, renomear, salvar notas/desenho/título e
   mover agendam o sync do item com 3 s de debounce. Excluir arquiva a página no Notion (arquivar o
@@ -116,9 +117,9 @@ de lá, a raiz é procurada pelo título antes de criar outra.
 
 Limitações:
 
-- A API não move página entre pais: mover no CrafyTask arquiva a página no Notion e cria outra no
+- A API não move página entre pais: mover na Pamis arquiva a página no Notion e cria outra no
   lugar novo (com as subpáginas). Links antigos para ela deixam de valer.
-- A ordem das páginas no Notion é a de criação; reordenar no CrafyTask não reflete lá.
+- A ordem das páginas no Notion é a de criação; reordenar na Pamis não reflete lá.
 - Numa página com subpáginas, o corpo fica abaixo dos links das subpáginas.
 - Com o auto-sync desligado, excluir não arquiva nada no Notion.
 

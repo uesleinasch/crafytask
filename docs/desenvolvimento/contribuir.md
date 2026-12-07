@@ -1,17 +1,20 @@
 # Como contribuir
 
 Contribuições são bem-vindas: correções, melhorias de documentação e novas funcionalidades.
-Para mudanças grandes, abra uma [issue](https://github.com/uesleinasch/crafytask/issues) antes,
+Para mudanças grandes, abra uma [issue](https://github.com/uesleinasch/pamis/issues) antes,
 para combinar a abordagem.
 
 ## Preparar o ambiente
 
 ```bash
-git clone https://github.com/uesleinasch/crafytask.git
-cd crafytask
+git clone https://github.com/uesleinasch/pamis.git
+cd pamis
 npm install
 npm run dev
 ```
+
+O repositório se chamava `crafytask`. Um clone antigo continua funcionando: o GitHub redireciona o
+endereço, e `git remote set-url origin https://github.com/uesleinasch/pamis.git` atualiza o remote.
 
 O `npm install` roda o script `prepare`, que aponta o git para os hooks de `.githooks/`
 (`git config core.hooksPath .githooks`). Eles validam o nome da branch e a mensagem de commit antes
@@ -64,4 +67,4 @@ uvx --with mkdocs-material mkdocs serve
 ```
 
 O build da CI usa `--strict`: link quebrado vira erro. Links para arquivos fora de `docs/` devem ser
-absolutos (`https://github.com/uesleinasch/crafytask/blob/production/<caminho>`).
+absolutos (`https://github.com/uesleinasch/pamis/blob/production/<caminho>`).

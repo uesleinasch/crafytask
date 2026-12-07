@@ -1,4 +1,4 @@
-# Servidor MCP do CrafyTask
+# Servidor MCP da Pamis
 
 Servidor MCP embutido no processo main, exposto via HTTP em loopback (`127.0.0.1`) e autenticado
 por token Bearer. Vive em `src/main/mcp/`: `config.ts` (shape/normalização da config), `store.ts`
@@ -17,7 +17,7 @@ regenerar o token a qualquer momento (reinicia o servidor).
 O registro recomendado é via **ponte stdio** (`src/mcp-bridge/`, comando pronto na tela de Ajustes):
 
 ```
-claude mcp add crafytask --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<userData>/mcp-bridge.js"
+claude mcp add pamis --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<userData>/mcp-bridge.js"
 ```
 
 Dois detalhes importam nesse comando:
@@ -31,11 +31,33 @@ Dois detalhes importam nesse comando:
 O HTTP em loopback continua disponível para clientes que preferirem falar direto com ele:
 
 ```
-claude mcp add crafytask --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
+claude mcp add pamis --scope user --transport http http://127.0.0.1:<porta>/mcp --header "Authorization: Bearer <token>"
 ```
 
-A diferença prática: nesse modo o CrafyTask **precisa** estar aberto no momento em que a sessão do
+A diferença prática: nesse modo a Pamis **precisa** estar aberta no momento em que a sessão do
 cliente inicia, ou o servidor fica indisponível até a sessão ser reiniciada.
+
+## Migrar do nome antigo
+
+O servidor se chamava `crafytask` (e, antes, `ticktask`). O nome registrado no cliente é o
+prefixo das tools (`mcp__pamis__*`), então trocar o nome é só regravar o registro: porta, token e
+ponte continuam os mesmos.
+
+Em **Ajustes → Servidor MCP**, o app procura os registros antigos com `claude mcp get crafytask` e
+`claude mcp get ticktask`, usando o binário do Claude Code que os workflows usam
+(`resolveClaudeBinary`). Com um deles registrado, aparece o botão **Migrar para pamis**, que
+adiciona `pamis` com o comando de registro (se ainda não existir) e só depois remove os antigos com
+`claude mcp remove <nome> --scope user`. Falhar ao adicionar mantém o registro antigo. A lógica está
+em `src/main/mcpRegistration.ts` (puro, testado com o executor injetado); o IPC é
+`mcp:legacyRegistration` e `mcp:migrateRegistration`, e o aviso de marca (`BrandNoticeModal`) usa o
+mesmo estado (`stores/mcpRegistrationStore.ts`). Outros clientes MCP precisam trocar o nome na
+configuração de cada um.
+
+Os workflows não dependem do registro do usuário: cada passo recebe um `--mcp-config` próprio com
+o servidor `pamis` (`stepMcpConfig` em `claudeArgs.ts`). Ferramentas de agente gravadas com o nome
+antigo (`mcp__crafytask`, `mcp__ticktask__*`) são regravadas como `mcp__pamis` ao abrir o app
+(`ensureWorkflowSchema`) e traduzidas de novo ao montar os argumentos do passo (`currentMcpTool`),
+o que cobre também o que chegar depois pelo MCP com o nome antigo.
 
 ## Ponte stdio
 
@@ -60,14 +82,14 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 
 | Tool | Descrição |
 | --- | --- |
-| `server_info` | Confirma que o CrafyTask está aberto e respondendo (`app: 'CrafyTask'`). |
+| `server_info` | Confirma que a Pamis está aberta e respondendo (`app: 'Pamis'`). |
 | `search_tasks` | Lista tasks com filtros (status, categoria, energia, projeto, contexto, busca, datas), no [formato compacto](#formato-compacto); `detail=full` devolve a task inteira. Não inclui subtarefas. |
 | `search` | Busca geral por texto (`query`, mínimo 2 caracteres): tasks (nome, descrição e corpo das notas), páginas de caderno, histórico das tasks e projetos. Cada resultado traz `kind`, `id`, `title`, `snippet`, `updated_at` e, no histórico, `task_id`; título que casa vem antes (`title_match`), depois o mais recente. `kinds` limita as fontes, `limit` vai até 50 (padrão 20), `include_archived` inclui tasks arquivadas. |
-| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo. |
+| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`) e o time com as execuções do recebimento mais recente (`team`). |
 | `create_task` | Cria uma task; projeto/contexto por nome ou id, tags criadas se não existirem. Aceita `scheduled_time`/`scheduled_end_time` (exigem `scheduled_date`) e `due_time` (exige `due_date`), em `HH:MM`, `external_url` (`http(s)`), `waiting_for` (quem ou o quê a task aguarda, até 120 caracteres), `time_limit_minutes`, `recurrence` (`daily`/`weekly`/`monthly`), `working_dir` (caminho absoluto) e `start_command` (terminal da task), `git_branch` (sem espaço, até 200 caracteres) e `pr_url` (`http(s)`). Com `subtasks` (até 30; `name`, `description`, `status`, `category`, `energy`, `due_date`, `project`, `tags`) cria a task e as subtarefas numa transação só: falhou uma, nada é criado. Subtarefa herda projeto e tags da task; não combina com `parent_task_id` nem pede `confirm_token`. A resposta traz a task compacta (`detail=full` para inteira) e, com `subtasks`, a lista `{id, name, status}`. `milestone` (nome ou id de um marco do projeto da task) põe a task no marco. |
 | `update_task` | Altera campos de uma task; passar `tags`/`contexts` substitui a lista inteira. Horários em `HH:MM`, `null` remove; limpar a data remove a hora dela, limpar o início remove o fim. `external_url` aceita `http(s)` ou `null` (remove); `waiting_for` aceita texto ou `null`. Fim ≤ início ou hora sem data → erro `validation`. Também aceita `time_limit_minutes`, `recurrence` (`null` remove), `working_dir`, `start_command`, `git_branch` e `pr_url` (`null` remove). A resposta traz a task compacta (`detail=full` para inteira). `milestone` (nome ou id de um marco do projeto da task) põe a task no marco; `null` tira, e trocar de projeto tira do marco antigo. |
 | `bulk_update_tasks` | Altera status/projeto/arquivamento de várias tasks; acima do `bulkThreshold` exige `confirm_token`. O status segue as regras de status abaixo; as tasks recusadas voltam em `status_refused`, e as demais mudam. |
-| `delete_tasks` | Deleta tasks permanentemente, incluindo subtarefas em cascata; sempre exige `confirm_token`. |
+| `delete_tasks` | Deleta tasks permanentemente, incluindo subtarefas em cascata, e cancela as execuções de workflow ainda não encerradas delas (o preview traz `workflow_runs`); sempre exige `confirm_token`. |
 | `organize_overview` | Retrato GTD: inbox, sem projeto, atrasadas, bloqueadas, someday, métricas. Atrasada = prazo antes de `today`, ou em `today` com `due_time` já passado. |
 | `list_structure` | Projetos, contextos, tags (com uso), áreas e metas num só payload. |
 | `manage_structure` | Cria/atualiza/remove projeto, contexto, tag, área ou meta; projeto aceita `fields.goal_id` (id ou nome da meta; `null` remove); remover e mesclar tag exigem `confirm_token`. Meta aceita `fields.done` no `update` (`true` conclui e grava `done_at`, `false` reabre); `list_structure` traz `done_at`. |
@@ -97,19 +119,28 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
 | `notify` | Notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja. Com `task_id`, o clique abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
+| `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
+| `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, e os workflows da lista dele. |
+| `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
+| `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando ou pausada) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). |
+| `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente, chefe e `is_leader`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
+| `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro), ligações, condição, laço, variáveis, sessão, agenda e um exemplo. |
+| `manage_agents` | Agentes e skills (`kind`): `get` (com instruções ou corpo), `create`, `update`, `delete` (sempre exige `confirm_token`; recusa o que está em uso). `claude_name` no `create` referencia um agente ou skill instalado no Claude Code: confere na descoberta e reaproveita a referência que já existe. Os do Claude Code são só leitura (`update` devolve `app_state`). |
+| `manage_teams` | `entity=team` (`get`, `create`, `update`, `delete`), `entity=member` (`create` com `team_id`, `update`, `delete`, `make_leader`) e `entity=entry` (`set`: troca a lista de workflows de entrada, em ordem, com `mode` e `enabled`). Membro novo sem chefe responde ao primeiro líder e ganha posição abaixo dele no organograma; `reports_to_member_id: null` desliga do chefe (vira líder do ramo); `make_leader` põe o membro no topo. `claude_agent` usa um agente do Claude Code no membro. Chefe de outro time, ciclo, agente ou workflow inexistente voltam como erro. `delete` sempre exige `confirm_token`. |
+| `write_workflow` | Cria (sem `workflow_id`) ou altera um workflow: dados, grafo (`graph` troca o grafo inteiro), agenda (`schedule`, `schedule_enabled`) e `by_task`. Antes de gravar valida o grafo resultante contra o time resultante (`validateWorkflowGraph`): com erro, nada é gravado e a resposta traz `code: validation` e `issues`. O grafo é recusado com id de nó ou de ligação repetido, mais de 500 nós ou mais de 2000 ligações; agente de outro time (ou de time, num workflow global) é `sem_agente`. `working_dir` de workflow e de time só aceita caminho absoluto. Avisos (inclusive `agente_de_projeto`) voltam em `warnings`. A agenda segue as regras da tela: ligar ou mudar recomeça a contagem. |
 
 ## Prompts
 
 O servidor também publica prompts (`mcp/prompts.ts`). No Claude Code eles viram comandos
-`/mcp__crafytask__<nome>`; aparecem depois de reiniciar a sessão do cliente.
+`/mcp__pamis__<nome>`; aparecem depois de reiniciar a sessão do cliente.
 
 | Comando | Argumento | O que faz |
 | --- | --- | --- |
-| `/mcp__crafytask__retomar` | `task_id` (opcional) | Abre a sessão de trabalho pelo id ou pela pasta atual, lê o último checkpoint e o histórico, resume o que falta e pergunta se segue. |
-| `/mcp__crafytask__planejar-dia` | `date` (opcional, `AAAA-MM-DD`) | Chama `briefing`, propõe a ordem e os blocos do dia e só grava com `plan_day` depois do ok. |
-| `/mcp__crafytask__revisao` | — | Conduz a revisão semanal: abre, mostra os números de cada passo, marca cada um e conclui. |
-| `/mcp__crafytask__capturar` | `texto` | Cria uma task no inbox com o texto, sem perguntas. |
-| `/mcp__crafytask__encerrar` | — | Para cada task em `executando` em que a conversa trabalhou, grava o resumo e pausa ou conclui. |
+| `/mcp__pamis__retomar` | `task_id` (opcional) | Abre a sessão de trabalho pelo id ou pela pasta atual, lê o último checkpoint e o histórico, resume o que falta e pergunta se segue. |
+| `/mcp__pamis__planejar-dia` | `date` (opcional, `AAAA-MM-DD`) | Chama `briefing`, propõe a ordem e os blocos do dia e só grava com `plan_day` depois do ok. |
+| `/mcp__pamis__revisao` | — | Conduz a revisão semanal: abre, mostra os números de cada passo, marca cada um e conclui. |
+| `/mcp__pamis__capturar` | `texto` | Cria uma task no inbox com o texto, sem perguntas. |
+| `/mcp__pamis__encerrar` | — | Para cada task em `executando` em que a conversa trabalhou, grava o resumo e pausa ou conclui. |
 
 ## Markdown das notas
 
@@ -173,6 +204,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Recorrência, limite de tempo, aguardando, link externo | `create_task`, `update_task` |
 | Branch, pull request e sessão do Claude ligados à task | `update_task` (`git_branch`, `pr_url`), `work_session` e `task_history` (`session_id`, `git_branch`); ainda sem campo na tela |
 | Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`); abrir o terminal é só na tela |
+| Entregar a task a um time e escolher o workflow dela | `create_task` e `update_task` (`team`, `workflow`; `team: null` tira do time) |
 | Notas | `read_notes`, `write_notes` |
 | Desenho | `read_drawing`, `write_drawing`, `drawing_guide` |
 | Histórico e memória da task | `task_history`, `work_session` |
@@ -183,6 +215,9 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Cadernos, seções e páginas | `list_notebooks`, `search_pages`, `read_page`, `create_page`, `write_page`, `delete_page`, `manage_notebooks`, `write_drawing` (`page_id`) |
 | Google Calendar, Notion, Jira, export local, backup | `integrations` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
+| Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
+| Times, organograma, agentes, skills e workflows (montar e editar) | `list_workflows`, `manage_teams`, `manage_agents`, `write_workflow`, `workflow_guide` |
+| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow` |
 
 Fica só na tela, de propósito:
 
@@ -191,6 +226,52 @@ Fica só na tela, de propósito:
 - preferências (aparência, fluxo de trabalho, atalho de captura, autostart);
 - editar campos do Jira e reordenar cadernos e seções;
 - janelas e terminal: captura rápida, timer flutuante, sessões de terminal.
+
+Ainda só na tela: excluir e duplicar workflow e apontar o binário do Claude Code. Com o token de
+um passo de workflow, das tools da área de Workflows só `list_workflows` e `workflow_guide`
+aparecem: um passo não reescreve times, agentes e workflows enquanto roda.
+
+## Token do passo e limites da delegação
+
+Cada passo de workflow fala com o MCP por um token próprio, não pelo token do usuário. O runner
+emite o token ao lançar o passo (`stepTokens.issue` em `mcp/auth.ts`, com execução, passo, membro,
+time e profundidade), grava no arquivo `--mcp-config` do passo e, quando o passo termina, revoga o
+token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app invalida todos. Com ele, `ToolContext.caller` vira `{ kind: 'step', ... }`:
+
+- `my_team` e `delegate_to_member` só existem com o token do passo;
+- `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
+- `workflow_runs` só lê;
+- da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
+  `manage_teams` e `write_workflow` ficam escondidas);
+- um passo roda sem ninguém olhando, então recebe `forbidden` em `delete_tasks`, `delete_page`,
+  `bulk_update_tasks`, `manage_structure` com `delete` ou `merge_tag`, `manage_notebooks` com
+  `delete`, `create_task`/`update_task` com `team` (entregar a time é por `delegate_to_member`,
+  dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a confirmação é do usuário.
+  A lista fica em `mcp/stepPolicy.ts`.
+
+Pelo token do usuário, `write_workflow` e `manage_teams` (`create`/`update` de time) pedem
+`confirm_token` quando o resultado passa a ter `permission_mode` `total` (no workflow, também a
+herdada do time) ou muda `working_dir`: com `total` o Claude Code roda com
+`--dangerously-skip-permissions` naquela pasta. Num workflow com `total` (próprio ou do time),
+`write_workflow` também pede quando a pasta efetiva muda por outra via (`project_id` ou `team_id`),
+e `run_workflow` com `task_id` pede quando a pasta da task (ou do projeto dela) não é a do próprio
+workflow (`working_dir` → projeto → time → pasta pessoal); essa confirmação vale para uma chamada.
+A mesma regra vale para mais dois caminhos. `manage_structure` pede `confirm_token` quando mudar o
+`working_dir` de um projeto muda a pasta de um workflow com `total`: um workflow do projeto, ou um
+na fila por uma task dele. `create_task`/`update_task` com `team` pedem quando um workflow de
+entrada do time, com `total`, rodaria na pasta da task e não na dele; o `project` e o
+`working_dir` da mesma chamada já contam. A pasta é lida pela mesma cadeia da execução, com a
+escrita aplicada e desfeita numa transação. A execução agendada não pede: não há quem confirme.
+Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
+comando.
+
+A delegação respeita os limites do time (padrão em `TEAM_DEFAULT_LIMITS`, `shared/teamTree.ts`):
+profundidade máxima (3), delegações por execução (10, contando as sub-execuções de `run_workflow`)
+e teto de gasto da execução (US$ 5). Só se
+delega a subordinado direto, uma delegação por vez; passo que não pode delegar (sem subordinados,
+no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
+(`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das
+recusas ficam em `delegationRules.ts`.
 
 ## Regras de status
 
@@ -211,6 +292,14 @@ apontando para `work_session start`, que liga o timer e devolve o histórico. Pa
 (`work_session`, `timer stop`, sair de `executando`) emite `tasks:refresh`, e o app ressincroniza os timers
 abertos (`syncWithDatabase` em `stores/timerStore.ts`) a cada refresh: sem isso a tela e o timer
 flutuante seguiam contando uma sessão já encerrada no banco.
+
+Task entregue a um time (`team` em `create_task`/`update_task`, ou pela tela) é recusada se
+estiver bloqueada por dependência. Os workflows de entrada do time entram na fila dele (uma
+execução por vez por time; em cadeia, cada uma recebe em `{{entrada}}` a saída da anterior, e a
+cadeia que falha cancela o resto dela). Enquanto isso o app move a task sozinho, pelo mesmo
+`taskStatusService.ts`: `executando` quando a execução dela começa, `aguardando` se uma pausa ou
+termina com erro, `proximas` quando o recebimento termina bem; as que esperam a vez mantêm o
+status, e task finalizada não se move. O timer não é ligado.
 
 ## Histórico automático
 
@@ -243,13 +332,13 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 
 `delete_tasks`, `manage_structure` (delete/merge_tag), `delete_page`, `write_notes`/`write_page`
 (`mode=replace` sobre nota não vazia), `write_drawing` (`mode=replace` sobre desenho existente) e
-`time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`) e `integrations`
-(`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
+`time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`), `manage_agents` e
+`manage_teams` (`delete`) e `integrations` (`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
 ## Limitações conhecidas
 
-- O servidor só responde enquanto o app CrafyTask está aberto (não há processo headless). Com a
+- O servidor só responde enquanto a Pamis está aberta (não há processo headless). Com a
   ponte stdio isso deixa de exigir ação sua — ela abre o app quando necessário —, mas a primeira
   chamada nesse caso paga o tempo de inicialização do app (~1–3 s).
 - O app agora vive na bandeja: fechar a janela não encerra o processo, então o servidor continua
@@ -270,3 +359,14 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
   sozinha, e o próximo salvamento dela sobrescreve o que o MCP gravou.
 - `read_drawing` serve o PNG gerado no último save feito no app. Um desenho criado numa versão
   antiga do app, antes da coluna `drawing` existir, não tem imagem para servir.
+- Um passo de workflow (token do passo) só lê com `workflow_runs` (`list`, `get`) e só dispara os
+  workflows da lista do membro, como sub-execução; cancelar e retomar execuções ficam para o
+  usuário.
+- `delegate_to_member` e `run_workflow` do passo seguram a chamada aberta enquanto o filho roda: o
+  arquivo `--mcp-config` do passo de membro põe `timeout` de 6 h e a tool manda
+  `notifications/progress` a cada 30 s, contra o limite de 300 s de ociosidade do Claude Code. Sem
+  delegação em paralelo. Uma sub-execução que pausa no limite do laço é cancelada e o erro volta ao
+  membro. O aviso de 80% do teto de gasto sai como notificação do sistema, só para a execução de
+  topo.
+- O estado de uma execução pausada vive na memória do app: se ele fechar, a execução vira `falhou`
+  e não pode mais ser retomada.

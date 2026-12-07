@@ -4,7 +4,8 @@ import type { McpConfig } from './config'
 import type { ConfirmStore } from './confirmGuard'
 import * as mcpServer from './server'
 import { PROMPT_NAMES } from './prompts'
-import { isAuthorized, isMcpRunning, startMcpServer, stopMcpServer } from './transport'
+import { isAuthorized, stepTokens } from './auth'
+import { isMcpRunning, mcpAddress, startMcpServer, stopMcpServer } from './transport'
 
 vi.mock('./server', async (importOriginal) => {
   const original = await importOriginal<typeof import('./server')>()
@@ -71,6 +72,33 @@ describe('startMcpServer', () => {
     await startMcpServer(buildConfig(port))
     expect(isMcpRunning()).toBe(true)
   })
+
+  it('para mesmo com uma requisição aberta', async () => {
+    await startMcpServer(buildConfig(0))
+    const port = Number(mcpAddress()?.split(':')[1])
+    const pending = http.request({
+      host: '127.0.0.1',
+      port,
+      path: '/mcp',
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'Content-Length': '1000'
+      }
+    })
+    pending.on('error', () => undefined)
+    pending.write('{')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
+    const outcome = await Promise.race([
+      stopMcpServer().then(() => 'parou'),
+      new Promise((resolve) => setTimeout(() => resolve('travou'), 1000))
+    ])
+    pending.destroy()
+    expect(outcome).toBe('parou')
+  })
 })
 
 describe('integração HTTP', () => {
@@ -118,7 +146,15 @@ describe('integração HTTP', () => {
     const body = await toolsListResponse.text()
     const dataLine = body.split('\n').find((line) => line.startsWith('data: '))
     const payload = JSON.parse((dataLine ?? '').slice('data: '.length))
-    expect(payload.result.tools.length).toBeGreaterThan(0)
+    expect(payload.result.tools.map((t: { name: string }) => t.name)).toEqual(
+      expect.arrayContaining([
+        'list_workflows',
+        'workflow_guide',
+        'manage_agents',
+        'manage_teams',
+        'write_workflow'
+      ])
+    )
   })
 })
 
@@ -175,7 +211,7 @@ describe('confirmação entre requisições', () => {
     createMcpServer.mockClear()
     await startMcpServer(buildConfig(PORT))
 
-    const initialize = () =>
+    const initialize = (): Promise<Response> =>
       fetch(`http://127.0.0.1:${PORT}/mcp`, {
         method: 'POST',
         headers: {
@@ -202,6 +238,43 @@ describe('confirmação entre requisições', () => {
     const operation = { kind: 'delete_tasks', payload: { ids: [1, 2] } }
     const token = primeira!.issue(operation)
     expect(segunda!.consume(token, operation)).toEqual({ ok: true })
+  })
+})
+
+describe('token do passo', () => {
+  const PORT = 48768
+
+  afterEach(async () => {
+    await stopMcpServer()
+  })
+
+  it('aceita o token do passo enquanto vale e passa quem chama ao servidor', async () => {
+    const createMcpServer = vi.mocked(mcpServer.createMcpServer)
+    createMcpServer.mockClear()
+    await startMcpServer(buildConfig(PORT))
+    const identity = { runId: 1, stepId: 2, memberId: 3, teamId: 4, depth: 0 }
+    const stepToken = stepTokens.issue(identity)
+
+    const call = (): Promise<Response> =>
+      fetch(`http://127.0.0.1:${PORT}/mcp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          Authorization: `Bearer ${stepToken}`
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+      })
+
+    const accepted = await call()
+    await accepted.text()
+    expect(accepted.status).toBe(200)
+    expect(createMcpServer.mock.calls[0][2]).toEqual({ kind: 'step', ...identity })
+
+    stepTokens.revoke(stepToken)
+    const refused = await call()
+    await refused.text()
+    expect(refused.status).toBe(401)
   })
 })
 

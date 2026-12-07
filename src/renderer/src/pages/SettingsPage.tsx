@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Alert,
   Badge,
@@ -54,18 +55,22 @@ import {
   type StatusInfo
 } from '@renderer/components/settings/settingsStatus'
 
-type SectionId =
-  | 'geral'
-  | 'aparencia'
-  | 'fluxo'
-  | 'terminal'
-  | 'backup'
-  | 'notion'
-  | 'google'
-  | 'jira'
-  | 'mcp'
-  | 'ditado'
-  | 'sobre'
+const SECTION_IDS = [
+  'geral',
+  'aparencia',
+  'fluxo',
+  'terminal',
+  'backup',
+  'notion',
+  'google',
+  'jira',
+  'mcp',
+  'ditado',
+  'sobre'
+] as const
+type SectionId = (typeof SECTION_IDS)[number]
+const isSectionId = (value: string | null): value is SectionId =>
+  SECTION_IDS.includes(value as SectionId)
 
 interface NavItem {
   id: SectionId
@@ -83,6 +88,13 @@ const NAV_WIDTH = 232
 export function SettingsPage(): React.JSX.Element {
   const screens = Grid.useBreakpoint()
   const [section, setSection] = usePersistedState<SectionId>('settings.section', 'geral')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedSection = searchParams.get('section')
+  useEffect(() => {
+    if (!isSectionId(requestedSection)) return
+    setSection(requestedSection)
+    setSearchParams({}, { replace: true })
+  }, [requestedSection, setSection, setSearchParams])
   const [query, setQuery] = useState('')
   const [notion, setNotion] = useState<NotionConfig | null>(null)
   const [gcal, setGcal] = useState<GcalStatus | null>(null)
@@ -140,7 +152,7 @@ export function SettingsPage(): React.JSX.Element {
           label: 'Geral',
           icon: Settings,
           keywords: 'iniciar sistema bandeja fechar captura atalho',
-          description: 'Como o CrafyTask abre, fecha e captura.'
+          description: 'Como a Pamis abre, fecha e captura.'
         },
         {
           id: 'aparencia',
@@ -189,7 +201,7 @@ export function SettingsPage(): React.JSX.Element {
           label: 'Google',
           icon: Cloud,
           keywords: 'agenda calendar drive conta login entrar oauth client eventos',
-          description: 'Entre com sua conta Google para usar a agenda e o Drive no CrafyTask.',
+          description: 'Entre com sua conta Google para usar a agenda e o Drive na Pamis.',
           status: statusOf('google', gcalStatusInfo(gcal))
         },
         {
@@ -227,7 +239,7 @@ export function SettingsPage(): React.JSX.Element {
           id: 'sobre',
           label: 'Sobre',
           icon: Info,
-          keywords: 'versão electron chromium node documentação',
+          keywords: 'versão electron chromium node documentação pamis nome marca',
           description: 'Versões e links do projeto.'
         }
       ]

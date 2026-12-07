@@ -23,10 +23,10 @@ interface WriteEffectDeps {
   integrations: IntegrationActions
   syncTagChange: (taskIds: number[]) => void
   syncCalendar: (taskIds: number[]) => void
-  disposeTerminals: (taskIds: number[]) => void
+  releaseTasks: (taskIds: number[]) => void
   disposeProjectTerminals: (projectIds: number[]) => void
   recordHistory: (taskId: number, summary: string) => void
-  showNotification: (title: string, body: string, taskId?: number) => void
+  showNotification: (title: string, body: string, route?: string) => void
   navigate: (route: string) => void
 }
 
@@ -63,7 +63,7 @@ export function afterTaskWrite(id: number): void {
 }
 
 export function changeTaskStatus(id: number, status: TaskStatus): void {
-  if (!deps) throw new Error('O CrafyTask ainda está iniciando; tente de novo em instantes.')
+  if (!deps) throw new Error('A Pamis ainda está iniciando; tente de novo em instantes.')
   deps.changeStatus(id, status)
   broadcastRefresh()
 }
@@ -86,18 +86,22 @@ export function recordOperation(taskId: number, summary: string | null): void {
 
 export function renderDrawing(payload: DrawingRenderPayload): Promise<DrawingRenderResult> {
   if (!deps) {
-    return Promise.resolve({ ok: false, error: 'O CrafyTask ainda está iniciando.' })
+    return Promise.resolve({ ok: false, error: 'A Pamis ainda está iniciando.' })
   }
   return deps.renderDrawing(payload)
 }
 
 function ready(): WriteEffectDeps {
-  if (!deps) throw new Error('O CrafyTask ainda está iniciando; tente de novo em instantes.')
+  if (!deps) throw new Error('A Pamis ainda está iniciando; tente de novo em instantes.')
   return deps
 }
 
 export function notifyUser(title: string, body: string, taskId?: number): void {
-  ready().showNotification(title, body, taskId)
+  ready().showNotification(title, body, taskId === undefined ? undefined : `/task/${taskId}`)
+}
+
+export function notifyAt(title: string, body: string, route: string): void {
+  ready().showNotification(title, body, route)
 }
 
 export function navigateApp(route: string): void {
@@ -153,9 +157,9 @@ export function afterProjectDeleted(projectId: number): void {
 
 export function afterTasksDeleted(taskIds: number[]): void {
   if (!deps) {
-    warnDepsMissing('o encerramento dos terminais das tasks apagadas')
+    warnDepsMissing('o encerramento dos terminais e das execuções das tasks apagadas')
     return
   }
   if (taskIds.length === 0) return
-  deps.disposeTerminals(taskIds)
+  deps.releaseTasks(taskIds)
 }
