@@ -824,6 +824,8 @@ export interface McpStatus {
   command: string
 }
 
+export type McpMigrationResult = { ok: true } | { ok: false; error: string }
+
 // ===================== DEFAULT CONTEXTS =====================
 
 export const DEFAULT_CONTEXTS = [

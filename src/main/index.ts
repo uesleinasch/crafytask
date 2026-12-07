@@ -18,6 +18,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/512.png?asset'
 import { HIDDEN_FLAG, QUICK_CAPTURE_FLAG, shouldStartHidden, wantsQuickCapture } from './launchArgs'
 import { execFile } from 'child_process'
+import { homedir } from 'os'
 import {
   isGnomeKeybindingCurrent,
   readGnomeKeybinding,
@@ -40,7 +41,14 @@ import {
   shutdownHandy
 } from './handy'
 import { isAutostartEnabled, setAutostartEnabled } from './autostart'
-import { initWorkflowRunner, shutdownWorkflowRunner } from './workflowRunner'
+import { initWorkflowRunner, resolveClaudeBinary, shutdownWorkflowRunner } from './workflowRunner'
+import {
+  findLegacyRegistrations,
+  migrateRegistration,
+  registrationArgs,
+  registrationCommand,
+  type ClaudeRunner
+} from './mcpRegistration'
 import { isSafeHttpUrl } from '@shared/externalUrl'
 import { isThemePreference } from '@shared/themePreference'
 import type { RendererErrorReport } from '@shared/rendererError'
@@ -926,8 +934,20 @@ function buildMcpStatus(): McpStatus {
     running: isMcpRunning(),
     port: config.port,
     token: config.token,
-    command: `claude mcp add crafytask --scope user --env ELECTRON_RUN_AS_NODE=1 -- "${process.execPath}" "${bridge}"`
+    command: registrationCommand(process.execPath, bridge)
   }
+}
+
+async function claudeRunner(): Promise<ClaudeRunner | null> {
+  const binary = await resolveClaudeBinary()
+  if (!binary) return null
+  return (args) =>
+    new Promise((resolve) => {
+      execFile(binary, args, { timeout: 30_000, cwd: homedir() }, (error, stdout, stderr) => {
+        const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0
+        resolve({ code, output: `${stdout}\n${stderr}` })
+      })
+    })
 }
 
 // ===================== IPC HANDLERS =====================
@@ -1689,6 +1709,16 @@ function setupIpcHandlers(): void {
       })
     }
     return buildMcpStatus()
+  })
+  ipcMain.handle('mcp:legacyRegistration', async () => {
+    const run = await claudeRunner()
+    return run ? findLegacyRegistrations(run) : []
+  })
+  ipcMain.handle('mcp:migrateRegistration', async () => {
+    const run = await claudeRunner()
+    if (!run) return { ok: false, error: 'Claude Code não encontrado.' }
+    const bridge = join(app.getPath('userData'), BRIDGE_FILE)
+    return migrateRegistration(run, registrationArgs(process.execPath, bridge))
   })
 
   // ===================== HANDY (DITADO) =====================

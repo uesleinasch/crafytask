@@ -55,6 +55,7 @@ import type {
   TagWithUsage,
   ContextWithUsage,
   UpdateTagInput,
+  McpMigrationResult,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -472,6 +473,8 @@ interface API {
   mcpGetStatus: () => Promise<McpStatus>
   mcpSetEnabled: (enabled: boolean) => Promise<McpStatus>
   mcpRegenerateToken: () => Promise<McpStatus>
+  mcpLegacyRegistration: () => Promise<string[]>
+  mcpMigrateRegistration: () => Promise<McpMigrationResult>
   handyGetStatus: () => Promise<HandyStatus>
   handyCheckUpdate: () => Promise<HandyUpdateInfo>
   handyInstall: () => Promise<HandyStatus>
