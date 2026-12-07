@@ -99,10 +99,11 @@ automático ligado.
 
 ## Notion
 
-Hierarquia de páginas sob uma raiz **Cadernos TickTask** (📚), criada dentro da página configurada
+Hierarquia de páginas sob uma raiz **Cadernos Pamis** (📚), criada dentro da página configurada
 no Notion (ou na primeira acessível). Abaixo dela: caderno (📓) → seção (📑) → página (📄), com as
 subpáginas aninhadas. O id da raiz fica em `notion-config.json` (`notebooksRootPageId`); se sumir
-de lá, a raiz é procurada pelo título antes de criar outra.
+de lá, a raiz é procurada pelo título (o novo ou o antigo, **Cadernos TickTask**) antes de criar
+outra. Uma raiz com o título antigo é renomeada no lugar.
 
 - **Automático** (com o auto-sync do Notion ligado): criar, renomear, salvar notas/desenho/título e
   mover agendam o sync do item com 3 s de debounce. Excluir arquiva a página no Notion (arquivar o

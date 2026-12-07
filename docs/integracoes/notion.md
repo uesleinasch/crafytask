@@ -63,5 +63,6 @@ PNG do desenho.
 - Diretório de trabalho e comando do terminal são locais e não são enviados.
 - Cadernos: mover uma página arquiva a antiga e cria outra no Notion; a ordem das páginas no
   Notion é a de criação. Veja [Cadernos](../guias/cadernos.md#notion).
-- O banco continua se chamando **GTD APP** e a raiz dos cadernos **Cadernos TickTask**, para que
-  quem já sincronizava continue no mesmo lugar.
+- O banco continua se chamando **GTD APP**. A raiz dos cadernos se chama **Cadernos Pamis**; quem
+  já sincronizava tem uma raiz **Cadernos TickTask**, que é renomeada no lugar (mesma página, mesmo
+  id) na próxima sincronização de caderno. Se a raiz tiver outro nome escolhido por você, ele fica.

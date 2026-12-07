@@ -29,8 +29,10 @@ pasta de dados `~/.config/ticktask`, o executável `ticktask` e o `ticktask.desk
 `electron-builder.yml` (`/opt/TickTask App`, caminho a que o perfil AppArmor se prende e que fica
 gravado no autostart, nos atalhos do GNOME e no registro do MCP), `app.setName('TickTask App')`,
 `appId`/`AppUserModelId` `com.ticktask.app`, `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA`,
-`ticktask-asset://`, `scripts/ticktask-backup.sh`, a agenda "TickTask" do Google e a descrição
-`TickTask #id` dos eventos, a raiz "Cadernos TickTask" e o banco "GTD APP" do Notion.
+`ticktask-asset://`, `scripts/ticktask-backup.sh` e o banco "GTD APP" do Notion. A agenda do
+Google e a raiz dos cadernos no Notion foram renomeadas no lugar para "Pamis" e "Cadernos Pamis"
+(mesmo id; ver "Google Calendar sync" e "Cadernos"); `LEGACY_CALENDAR_NAME` e
+`LEGACY_NOTEBOOKS_ROOT_TITLE` são as únicas exceções do guarda nessas integrações.
 Identificadores de código também ficam como estão. O servidor MCP, ao contrário, se chama `pamis`
 (nome no `McpServer`, no comando de registro, no `server_info` e no `--mcp-config` dos passos de
 workflow): é o nome que o usuário fala com o assistente. Os nomes antigos `crafytask` e `ticktask`
@@ -239,8 +241,10 @@ Notas e Desenho da task. Decisões em `docs/adr/0001-cadernos.md`; tela em `docs
   `taskId`. Os editores recebem `owner`; `components/editor/notesOwner.ts` escolhe o canal.
   `note_assets` tem `task_id` **ou** `page_id` (CHECK); o PNG de página fica em
   `drawings/pages/<id>.png`. Código novo que grava nota/imagem/desenho deve receber o dono.
-- Notion: hierarquia de páginas sob a raiz "Cadernos TickTask" (`notionNotebooks.ts`; decisões puras
-  em `notionNotebookPlan.ts`). Tudo passa por uma fila única com debounce (`debouncedSerialQueue.ts`)
+- Notion: hierarquia de páginas sob a raiz "Cadernos Pamis" (`notionNotebooks.ts`; decisões puras
+  em `notionNotebookPlan.ts`). A busca da raiz aceita o título novo e o antigo ("Cadernos
+  TickTask"), e `ensureRoot` renomeia no lugar a raiz que ainda tem o antigo (`rootNeedsRename`);
+  título escolhido pelo usuário fica. Tudo passa por uma fila única com debounce (`debouncedSerialQueue.ts`)
   em `notebookIpc.ts` — em paralelo, duas páginas criariam a mesma seção duas vezes. O SDK v4 não
   move página: pai diferente = arquivar e recriar. `replacePageBody` (em `notion.ts`) reescreve o
   corpo de task e de página e preserva blocos `child_page`.
@@ -276,8 +280,12 @@ Config (API key, target page/database id, auto-sync flag) is persisted to `app.g
 
 ## Google Calendar sync
 
-Opt-in por task (`tasks.gcal_sync`), só TickTask → Google, numa agenda secundária "TickTask" criada
-pelo app com o escopo `calendar.app.created`. A conexão usa o cliente OAuth embutido no build
+Opt-in por task (`tasks.gcal_sync`), só app → Google, numa agenda secundária "Pamis" criada
+pelo app com o escopo `calendar.app.created`. A agenda é achada só pelo id salvo (`calendarId`);
+a que ainda se chama "TickTask" é renomeada no lugar (GET + PATCH `calendars/{id}`, que o escopo
+permite para agenda criada pelo app) por `ensureCalendarName`, no primeiro sync e ao conectar, e
+só se o nome for o antigo. `calendarNamed` na config guarda o id já conferido. A descrição dos
+eventos é `Pamis #id`; os antigos (`TickTask #id`) viram update pelo diff no próximo sync da task. A conexão usa o cliente OAuth embutido no build
 (`googleBuiltinClient.ts`, de `MAIN_VITE_GOOGLE_CLIENT_ID`/`_SECRET`: secrets do GitHub no
 `release.yml`, `.env.local` no dev) ou, em "Avançado", um cliente próprio; `googleAccount.ts` (puro)
 decide o cliente e lê os escopos concedidos. As permissões são incrementais (`include_granted_scopes`):

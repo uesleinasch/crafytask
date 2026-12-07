@@ -130,11 +130,11 @@ Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
 | Esquema das imagens nas notas | `ticktask-asset://` |
 | Executável e pasta do app | `ticktask` em `/opt/TickTask App/` (o pacote deb passou a se chamar `pamis`) |
 | Script de backup | `scripts/ticktask-backup.sh` |
-| Agenda no Google Calendar | "TickTask" |
-| Banco no Notion / raiz dos cadernos | "GTD APP" / "Cadernos TickTask" |
+| Banco no Notion | "GTD APP" |
 
 Por isso as integrações continuam funcionando sem reconfigurar: o Notion segue escrevendo no mesmo
-banco e o Google na mesma agenda.
+banco e o Google na mesma agenda. A agenda do Google e a raiz dos cadernos no Notion são
+renomeadas para **Pamis** e **Cadernos Pamis** no lugar, sem trocar de id.
 
 O servidor MCP é a exceção: agora se registra como `pamis`. Quem registrou com o nome antigo
 (`crafytask` ou `ticktask`) migra pelo botão **Migrar para pamis** em **Configurações → Servidor

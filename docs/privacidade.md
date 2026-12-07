@@ -11,7 +11,7 @@ Conectar o Google é opcional. Ao conectar, o app pede só estas permissões:
 
 | Permissão                     | Para quê                                                                                                    |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `calendar.app.created`        | Criar e manter uma agenda "TickTask" com os eventos das tarefas que você marcar. O app não lê suas outras agendas. |
+| `calendar.app.created`        | Criar e manter uma agenda "Pamis" com os eventos das tarefas que você marcar. O app não lê suas outras agendas. |
 | `drive.file`                  | Criar e ler apenas os arquivos que o próprio CrafyTask colocar no seu Google Drive.                          |
 | `openid` e `userinfo.email`   | Mostrar em Configurações qual conta está conectada.                                                         |
 
@@ -30,7 +30,7 @@ backups do app.
 
 Em **Configurações → Google → Desconectar**, ou em
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions). Desconectar não
-apaga o que já foi criado na agenda "TickTask" nem no Drive; você pode apagar por lá.
+apaga o que já foi criado na agenda "Pamis" nem no Drive; você pode apagar por lá.
 
 ## Outras integrações
 
