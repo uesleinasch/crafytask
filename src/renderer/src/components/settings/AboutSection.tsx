@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Descriptions, Flex, Typography, theme } from 'antd'
-import { BrandNoticeModal } from '@renderer/components/shell/BrandNoticeModal'
+import { useBrandNoticeStore } from '@renderer/stores/brandNoticeStore'
 import { BRAND_NAME, PamisLogo } from '@renderer/components/shell/PamisLogo'
 import { SettingsCard } from './SettingsLayout'
 
@@ -9,7 +9,7 @@ const DOCS_URL = 'https://uesleinasch.github.io/crafytask/'
 export function AboutSection(): React.JSX.Element {
   const { token } = theme.useToken()
   const [version, setVersion] = useState('')
-  const [noticeOpen, setNoticeOpen] = useState(false)
+  const showBrandNotice = useBrandNoticeStore((s) => s.show)
   const runtime = window.electron.process.versions
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function AboutSection(): React.JSX.Element {
             type="link"
             size="small"
             style={{ paddingInline: 0, marginTop: 4 }}
-            onClick={() => setNoticeOpen(true)}
+            onClick={showBrandNotice}
           >
             O que mudou com o nome novo
           </Button>
@@ -72,7 +72,6 @@ export function AboutSection(): React.JSX.Element {
           />
         </div>
       </SettingsCard>
-      <BrandNoticeModal open={noticeOpen} onClose={() => setNoticeOpen(false)} />
     </Flex>
   )
 }

@@ -227,7 +227,7 @@ export function SettingsPage(): React.JSX.Element {
           id: 'sobre',
           label: 'Sobre',
           icon: Info,
-          keywords: 'versão electron chromium node documentação',
+          keywords: 'versão electron chromium node documentação pamis nome marca',
           description: 'Versões e links do projeto.'
         }
       ]

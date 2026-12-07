@@ -53,6 +53,8 @@ o antd está no guia de design, §10.
 | --- | --- | --- |
 | `AppShell` | `Layout` com sidebar, header, conteúdo, terminal e barra de status; um `RegionBoundary` por região | todas as rotas, menos `/float` e `/quick-capture` |
 | `SiderNav` | logo, grupos de navegação e rodapé (itens em `navigation.ts`, contadores de `useNavCounts`) | `AppShell` (fixa ou em `Drawer`) |
+| `PamisLogo` | logo "Pamis" em Denk One (`font-brand`, cor `PALETTE[mode].brand`); `mini` mostra só "P" | `SiderNav`, `BrandNoticeModal`, Configurações → Sobre |
+| `BrandNoticeModal` | aviso único da troca de nome; aberto pelo `useBrandNoticeStore` (`stores/brandNoticeStore.ts`) | `AppShell` (uma instância); Sobre só a abre |
 | `ShellHeader` | título da tela, `HeaderCapture`, `RunningTimersPill`, Buscar, Aparência e Nova tarefa | `AppShell` |
 | `HeaderCapture` | campo "Capturar para o Inbox…" do header | `ShellHeader` |
 | `RunningTimersPill` | tempo do timer mais recente, contador e popover com todos | `ShellHeader` |

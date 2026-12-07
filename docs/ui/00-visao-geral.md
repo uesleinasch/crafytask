@@ -214,12 +214,14 @@ acento e caixa (`paletteCommands.ts`, testado).
 ### Aviso de migração da marca (`components/shell/BrandNoticeModal.tsx`)
 
 `Modal` de 520px que o `AppShell` abre uma vez na janela principal, até o clique em **Entendi** ou
-no fechar (`pamis:brandNoticeSeen` no `localStorage`). Título é a logo; depois "Personal Action &
+no fechar (`pamis:brandNoticeSeen` no `localStorage`). Só abre para quem já usava o app: alguma
+preferência guardada no `localStorage` ou alguma task no banco (`brandNotice.ts`); numa instalação
+nova, a chave é gravada sem mostrar nada. Título é a logo; depois "Personal Action &
 Mind Inbox System", "CrafyTask agora é Pamis", "Só o nome mudou…" e quatro linhas com ícone: Nome
 novo (`Type`), Servidor MCP agora é `pamis` (`Plug`), Google e Notion (`CalendarDays`) e Seus dados
 (`Database`). A linha do MCP aceita o estado da migração do registro (botão **Migrar para pamis**,
 "Claude Code já usa pamis" ou a falha com **Ver em Servidor MCP**); enquanto o app não lê esse
-estado, a linha sai sem ação. Configurações → Sobre reabre o mesmo aviso.
+estado, a linha sai sem ação. Configurações → Sobre reabre o mesmo aviso (`useBrandNoticeStore`).
 
 ## Rotas
 

@@ -3,8 +3,6 @@ import { CalendarDays, Database, Plug, Type, type LucideIcon } from 'lucide-reac
 import type { ReactNode } from 'react'
 import { BRAND_FULL_NAME, PamisLogo } from './PamisLogo'
 
-export const BRAND_NOTICE_KEY = 'pamis:brandNoticeSeen'
-
 export type McpMigrationState = 'antigo' | 'migrando' | 'migrado' | 'erro'
 
 export interface BrandNoticeMcp {
@@ -21,7 +19,8 @@ function McpMigrationLine({ mcp }: { mcp: BrandNoticeMcp }): React.JSX.Element {
         role="alert"
         style={{ display: 'block', fontSize: 13, marginTop: 6 }}
       >
-        Não foi possível migrar. <a onClick={mcp.openMcpSettings}>Ver em Servidor MCP</a>
+        Não foi possível migrar.{' '}
+        <Typography.Link onClick={mcp.openMcpSettings}>Ver em Servidor MCP</Typography.Link>
       </Typography.Text>
     )
   }

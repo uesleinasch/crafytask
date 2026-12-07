@@ -1830,6 +1830,7 @@ app.whenReady().then(() => {
   })
 
   createWindow()
+  if (app.isPackaged && isAutostartEnabled()) setAutostartEnabled(true)
 
   createTray({
     showMainWindow: revealMainWindow,

@@ -15,6 +15,7 @@ export function PamisLogo({
   return (
     <span
       className="font-brand select-none"
+      role={mini ? 'img' : undefined}
       aria-label={mini ? BRAND_NAME : undefined}
       title={mini ? `${BRAND_NAME} · ${BRAND_FULL_NAME}` : BRAND_FULL_NAME}
       style={{

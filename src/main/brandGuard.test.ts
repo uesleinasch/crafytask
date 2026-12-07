@@ -5,7 +5,13 @@ import { describe, expect, it } from 'vitest'
 const ROOT = join(__dirname, '..', '..')
 const OLD_NAMES = /CrafyTask|TickTask/
 
-const SCANNED = ['src/renderer/index.html', 'src/renderer/src', 'src/main', 'src/preload']
+const SCANNED = [
+  'src/renderer/index.html',
+  'src/renderer/src',
+  'src/main',
+  'src/preload',
+  'src/shared'
+]
 const SKIPPED_DIRS = ['src/main/mcp/']
 
 const ALLOWED: { file: string; text: string }[] = [
