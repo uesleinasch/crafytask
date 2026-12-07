@@ -21,8 +21,11 @@ Requisito: `python3` com o módulo `sqlite3` (já vem no Python padrão do Ubunt
 
 | Variável | Padrão | Para quê |
 | --- | --- | --- |
-| `TICKTASK_DATA_DIR` | `~/.config/ticktask` | pasta de dados do app |
+| `TICKTASK_DATA_DIR` | a mesma do app: `~/.config/ticktask` se tiver o `ticktask.db`; senão `~/.config/pamis` | pasta de dados do app |
 | `TICKTASK_BACKUP_ROOT` | a pasta do script | onde ficam os snapshots |
+
+Sem `TICKTASK_DATA_DIR`, o script escolhe a pasta como o app: numa máquina nova, sem nenhuma das
+duas pastas, a restauração vai para `~/.config/pamis`, que é onde a Pamis instalada vai procurar.
 
 Exemplo, guardando os backups num disco externo:
 

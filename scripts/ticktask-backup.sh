@@ -6,16 +6,24 @@
 #   ./ticktask-backup.sh restore [pasta]   restaura o snapshot indicado (padrão: o mais recente)
 #
 # Variáveis opcionais:
-#   TICKTASK_DATA_DIR     pasta de dados do app (padrão: ~/.config/ticktask)
+#   TICKTASK_DATA_DIR     pasta de dados do app (padrão: ~/.config/ticktask se tiver o banco,
+#                         como faz o app; senão ~/.config/pamis)
 #   TICKTASK_BACKUP_ROOT  onde ficam os snapshots (padrão: a pasta deste script)
 
 set -euo pipefail
 
-DATA_DIR="${TICKTASK_DATA_DIR:-$HOME/.config/ticktask}"
+DB_FILE="ticktask.db"
+CONFIG_BASE="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [[ -n "${TICKTASK_DATA_DIR:-}" ]]; then
+  DATA_DIR="$TICKTASK_DATA_DIR"
+elif [[ -f "$CONFIG_BASE/ticktask/$DB_FILE" ]]; then
+  DATA_DIR="$CONFIG_BASE/ticktask"
+else
+  DATA_DIR="$CONFIG_BASE/pamis"
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_ROOT="${TICKTASK_BACKUP_ROOT:-$SCRIPT_DIR}"
 
-DB_FILE="ticktask.db"
 CONFIG_FILES=(notion-config.json mcp-config.json)
 ASSET_DIRS=(notes-assets drawings)
 
@@ -61,7 +69,7 @@ PY
 }
 
 app_running() {
-  if [[ "$DATA_DIR" == "$HOME/.config/ticktask" ]] && pgrep -x ticktask >/dev/null 2>&1; then
+  if [[ -z "${TICKTASK_DATA_DIR:-}" ]] && pgrep -x ticktask >/dev/null 2>&1; then
     return 0
   fi
   local lock="$DATA_DIR/SingletonLock"

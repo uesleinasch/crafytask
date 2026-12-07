@@ -19,7 +19,7 @@ endereço antigo). Para quem já usa:
 - **Faça um backup antes de atualizar**: Configurações → Backup → Fazer backup agora.
 - **Pacote**: o `.deb` agora se chama `pamis` e substitui o `ticktask` na instalação; o apt remove o
   antigo e instala o novo na mesma operação.
-- **Dados**: continuam em `~/.config/ticktask`, sem migração.
+- **Dados**: quem atualiza continua em `~/.config/ticktask`, sem migração; instalação nova usa `~/.config/pamis`.
 - **MCP**: o servidor agora se registra como `pamis`. Quem registrou com o nome antigo migra pelo
   botão **Migrar para pamis** em Configurações → Servidor MCP.
 - **Integrações**: a agenda do Google e a raiz dos cadernos no Notion são renomeadas no lugar
@@ -56,7 +56,7 @@ chmod +x pamis-<versão>.AppImage
 ```
 
 Quem já usa o CrafyTask ou o TickTask pode instalar por cima: o pacote faz upgrade e os dados continuam na mesma
-pasta (`~/.config/ticktask`). Detalhes, inclusive o perfil AppArmor do Ubuntu 24.04+, na
+pasta (`~/.config/ticktask`); instalação nova usa `~/.config/pamis`. Detalhes, inclusive o perfil AppArmor do Ubuntu 24.04+, na
 [documentação](https://uesleinasch.github.io/pamis/).
 
 ## Desenvolvimento

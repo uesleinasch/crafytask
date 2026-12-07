@@ -89,10 +89,12 @@ logo ao abrir (no terminal aparece algo sobre *sandbox* ou *namespace*), escolha
 
 ## Onde ficam os dados
 
-Tudo fica na pasta de dados do app:
+Tudo fica na pasta de dados do app. Numa instalação nova ela é `~/.config/pamis/`. Quem já usava
+o CrafyTask ou o TickTask continua em `~/.config/ticktask/`: ao abrir, a Pamis usa essa pasta se
+ela tiver o banco (`ticktask.db`) e não move nada. Sem o banco ali, usa a `pamis`.
 
 ```
-~/.config/ticktask/
+~/.config/pamis/         # ou ~/.config/ticktask/, em quem atualizou
 ├── ticktask.db          # banco SQLite (tarefas, projetos, tempo, cadernos…)
 ├── notes-assets/        # imagens coladas nas notas
 ├── drawings/            # PNG gerado de cada desenho
@@ -102,6 +104,9 @@ Tudo fica na pasta de dados do app:
 ├── mcp-config.json      # porta e token do servidor MCP
 └── mcp-bridge.js        # ponte stdio do MCP, recopiada a cada inicialização
 ```
+
+Uma pasta `~/.config/ticktask/` vazia pode aparecer também numa instalação nova: o Electron a
+cria a cada inicialização. Ela não guarda nada e pode ser ignorada.
 
 A variável de ambiente `TICKTASK_USER_DATA=<pasta>` troca a pasta de dados em qualquer build — útil
 para testar com um banco separado. Veja [Backup e restauração](guias/backup.md) para guardar essa
@@ -120,11 +125,13 @@ A Pamis é o CrafyTask (antes TickTask) com outro nome. A atualização é diret
    removido); `sudo apt purge ticktask` limpa esse registro sem afetar a Pamis.
 4. Abra a Pamis. Tarefas, tempo registrado, notas, desenhos, cadernos e integrações estão lá.
 
-Os dados são mantidos porque **nada do que identifica a pasta de dados mudou**:
+Os dados são mantidos porque a Pamis continua na pasta `~/.config/ticktask/` quando encontra o
+banco nela. Só uma instalação nova, sem esse banco, usa `~/.config/pamis/`. O resto do que
+identifica os dados também não mudou:
 
 | Item | Nome (não muda) |
 | --- | --- |
-| Pasta de dados | `~/.config/ticktask/` (no modo de desenvolvimento, `~/.config/ticktask-dev/`) |
+| Pasta de dados de quem atualizou | `~/.config/ticktask/` (no modo de desenvolvimento, `~/.config/ticktask-dev/`) |
 | Banco | `ticktask.db` |
 | Variável para trocar a pasta | `TICKTASK_USER_DATA` |
 | Esquema das imagens nas notas | `ticktask-asset://` |

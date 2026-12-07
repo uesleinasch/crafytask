@@ -1,9 +1,11 @@
 # Privacidade
 
-Atualizada em 21/11/2026.
+Atualizada em 07/12/2026.
 
 A Pamis é um app de desktop que guarda tudo no seu computador. Não existe servidor da
 Pamis: tarefas, notas, desenhos e tempo ficam no banco local do app, e nada é enviado para nós.
+Esse banco fica em `~/.config/pamis/` ou, para quem atualizou do CrafyTask ou do TickTask, em
+`~/.config/ticktask/`.
 
 ## Conta Google
 

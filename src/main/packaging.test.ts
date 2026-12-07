@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 const builder = readFileSync(join(ROOT, 'electron-builder.yml'), 'utf8')
 
 describe('pacote Linux', () => {
-  it('mantém o name ticktask, que define a pasta de dados ~/.config/ticktask', () => {
+  it('mantém o name ticktask, que define o executável e o ticktask.desktop', () => {
     expect(pkg.name).toBe('ticktask')
     expect(pkg.productName).toBeUndefined()
   })
