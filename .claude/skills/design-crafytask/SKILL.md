@@ -21,6 +21,7 @@ Desempate: guia e protótipo discordando, vale o protótipo e o guia é corrigid
 
 ## Onde está cada tela no guia
 
+- §1.1 Marca: Pamis (logo, nome por extenso, nomes antigos, aviso de migração; checklist fase R).
 - §3 Cor (base, domínio GTD, time leak, energia, gráficos), §4 Tipografia, §5 Forma, §6 Ícones.
 - §7 AppShell: sidebar, Header, paleta Ctrl+K, barra de status, RegionBoundary, modo foco, detalhe da task.
 - §8 Responsividade e telas: Tabela de tarefas, Projetos (lista e detalhe), Horizontes, Contextos e tags, Configurações, Cadernos, Arquivo, Hoje, Calendário, Revisão semanal, Dashboard.
