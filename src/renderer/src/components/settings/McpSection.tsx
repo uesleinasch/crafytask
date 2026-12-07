@@ -87,7 +87,9 @@ export function McpSection({
         <span style={mono}>{format(name)}</span>
       </span>
     ))
-  const pending = registration.state === 'antigo' || registration.state === 'migrando'
+  const retrying = registration.state === 'migrando' && registration.error !== null
+  const pending =
+    registration.state === 'antigo' || (registration.state === 'migrando' && !retrying)
 
   return (
     <Flex vertical gap={16}>
@@ -115,20 +117,20 @@ export function McpSection({
           }
         />
       )}
-      {registration.state === 'erro' && (
+      {(registration.state === 'erro' || retrying) && (
         <Alert
           type="error"
           showIcon
           title="Não foi possível migrar o registro"
           description={
             <span>
-              {registration.error} No terminal, rode{' '}
+              {registration.error?.replace(/[.\s]*$/, '.')} No terminal, rode{' '}
               {monoList((name) => `claude mcp remove ${name} --scope user`)} e depois o comando de
               registro abaixo.
             </span>
           }
           action={
-            <Button size="small" onClick={() => void migrate()}>
+            <Button size="small" loading={retrying} onClick={() => void migrate()}>
               Tentar de novo
             </Button>
           }

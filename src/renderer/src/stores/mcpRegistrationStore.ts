@@ -16,17 +16,18 @@ export const useMcpRegistrationStore = create<McpRegistrationStore>((set, get) =
   legacy: [],
   error: null,
   check: async () => {
-    if (get().state === 'migrando' || get().state === 'migrado' || get().state === 'erro') return
+    const before = get().state
+    if (before === 'migrando' || before === 'migrado' || before === 'erro') return
     const legacy = await window.api.mcpLegacyRegistration().catch(() => [])
-    if (get().state === 'migrando') return
+    if (get().state !== before) return
     set({ legacy, state: legacy.length ? 'antigo' : 'nenhum' })
   },
   migrate: async () => {
-    set({ state: 'migrando', error: null })
+    set({ state: 'migrando' })
     const result = await window.api
       .mcpMigrateRegistration()
       .catch((error: unknown) => ({ ok: false as const, error: String(error) }))
-    set(result.ok ? { state: 'migrado' } : { state: 'erro', error: result.error })
+    set(result.ok ? { state: 'migrado', error: null } : { state: 'erro', error: result.error })
     return result.ok
   }
 }))

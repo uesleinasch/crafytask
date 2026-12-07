@@ -39,8 +39,8 @@ dizendo Pamis.
 - **Gênero:** "a Pamis" ("salve na Pamis", "Iniciar a Pamis com o sistema", "Abrir a tarefa na
   Pamis"). Onde o artigo atrapalha, a frase vai sem ele ("Abrir Pamis").
 - **Nomes antigos:** "CrafyTask" e "TickTask" não aparecem na interface. As exceções são o título
-  do aviso de migração ("CrafyTask agora é Pamis") e o nome técnico `crafytask` do registro antigo
-  no Claude Code, mostrado em mono só enquanto a migração do MCP está pendente.
+  do aviso de migração ("CrafyTask agora é Pamis") e o nome técnico `crafytask` (ou `ticktask`) do
+  registro antigo no Claude Code, mostrado em mono só enquanto a migração do MCP está pendente.
 - **Integrações:** o servidor MCP se chama `pamis`; a agenda do Google e a raiz dos cadernos no
   Notion passam a se chamar Pamis, sem trocar os ids.
 
@@ -683,13 +683,14 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
 - **Confirmações** destrutivas (restaurar backup, regenerar token, limpar Notion) dizem o que
   acontece e o que não acontece.
 - **Servidor MCP:** o card Servidor traz o `Switch` e a linha "Nome do servidor" com a `Tag` mono
-  `pamis`; o comando de registro usa `pamis`. Quando o app encontra o registro antigo
-  (`crafytask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
+  `pamis`; o comando de registro usa `pamis` e registra a ponte stdio local (não leva o token: a
+  ponte lê porta e token a cada chamada, então regenerar o token não derruba o registro). Quando o
+  app encontra o registro antigo (`crafytask` ou `ticktask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
   antigo", que explica que migrar regrava o registro como `pamis` com a mesma porta e o mesmo token,
   pede para trocar o nome nos outros clientes MCP e traz o primário "Migrar para pamis". Migrado,
   vira um `Alert` `success` fechável "Claude Code migrado para pamis" lembrando os outros clientes;
-  com falha, um `Alert` `error` com o comando `claude mcp remove crafytask --scope user` e "Tentar
-  de novo". Sem registro antigo, nenhum alerta.
+  com falha, um `Alert` `error` com o erro, o comando `claude mcp remove crafytask --scope user` e
+  "Tentar de novo" (em `loading` enquanto tenta). Sem registro antigo, nenhum alerta.
 - **Sobre:** card **Aplicativo** com a logo (28px), "Personal Action & Mind Inbox System" e o link
   "O que mudou com o nome novo" (reabre o aviso de migração, §1.1), acima do card Versões.
 - **Seções novas:** **Aparência** (tema Sistema/Claro/Escuro com miniaturas montadas dos tokens, sem

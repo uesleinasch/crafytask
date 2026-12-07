@@ -3228,13 +3228,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>
         <//>
         <${SettingsCard} title="Registrar no Claude Code" extra=${html`<${Flex} align="center" gap=${6} wrap="wrap"><${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//><${Segmented} size="small" value=${mcpReg} onChange=${v => { setMcpReg(v); setMcpOtherClients(v === 'migrado'); }} options=${[{ value: 'antigo', label: 'Nome antigo' }, { value: 'migrado', label: 'Migrado' }, { value: 'erro', label: 'Falhou' }]} /><//>`}>
-          <${SettingRow} title="Comando de registro" desc="Contém o token: não compartilhe." vertical=${true}>
-            <${Typography.Paragraph} copyable=${{ text: 'claude mcp add --transport http pamis http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"', tooltips: ['Copiar', 'Copiado'] }} className="ct-codeblock">
-              claude mcp add --transport http pamis http://127.0.0.1:7432/mcp --header "Authorization: Bearer ••••"
+          <${SettingRow} title="Comando de registro" desc="Rode uma vez no terminal: registra a ponte local da Pamis no Claude Code." vertical=${true}>
+            <${Typography.Paragraph} copyable=${{ text: 'claude mcp add pamis --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<pasta de dados>/mcp-bridge.js"', tooltips: ['Copiar', 'Copiado'] }} className="ct-codeblock">
+              ${'claude mcp add pamis --scope user --env ELECTRON_RUN_AS_NODE=1 -- "<executável>" "<pasta de dados>/mcp-bridge.js"'}
             <//>
           <//>
-          <${SettingRow} title="Regenerar token" desc="Clientes já registrados param de funcionar até rodar o comando de novo.">
-            <${Button} danger onClick=${() => modal.confirm({ title: 'Regenerar o token?', content: 'Clientes registrados param de funcionar até você registrar de novo.', okText: 'Regenerar', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Token novo gerado') })}>Regenerar<//>
+          <${SettingRow} title="Regenerar token" desc="Só param os clientes configurados à mão por HTTP com o token atual. A ponte registrada pelo comando continua valendo.">
+            <${Button} danger onClick=${() => modal.confirm({ title: 'Regenerar o token do MCP?', content: 'O token atual deixa de valer. Clientes que você configurou à mão por HTTP com ele param até receber o novo. Quem registrou com o comando acima continua funcionando, e suas tarefas não mudam.', okText: 'Regenerar', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Token novo gerado') })}>Regenerar<//>
           <//>
         <//>
       <//>`,

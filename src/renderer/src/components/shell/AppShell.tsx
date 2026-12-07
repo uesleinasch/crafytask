@@ -1,4 +1,4 @@
-import { Drawer, Grid, Layout, theme } from 'antd'
+import { App, Drawer, Grid, Layout, theme } from 'antd'
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TerminalPanel } from '@renderer/components/terminal/TerminalPanel'
@@ -26,6 +26,7 @@ export const SIDER_COLLAPSED_WIDTH = 64
 export function AppShell(): React.JSX.Element {
   const location = useLocation()
   const navigate = useNavigate()
+  const { message } = App.useApp()
   const { token } = theme.useToken()
   const [collapsed, setCollapsed] = usePersistedState('ticktask:siderCollapsed', false)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -72,11 +73,13 @@ export function AppShell(): React.JSX.Element {
       ? undefined
       : {
           state: mcpState,
-          migrate: () => void mcpRegistration.migrate(),
+          migrate: () =>
+            void mcpRegistration.migrate().then((ok) => {
+              if (ok) message.success('Claude Code migrado para pamis')
+            }),
           openMcpSettings: () => {
-            window.localStorage.setItem('settings.section', JSON.stringify('mcp'))
             closeBrandNotice()
-            void navigate('/settings')
+            void navigate('/settings?section=mcp')
           }
         }
 
