@@ -51,7 +51,8 @@ Ficam por compatibilidade com instalações e dados existentes, **não renomeie*
   perfil AppArmor se prende e que fica gravado no autostart, nos atalhos do GNOME e no registro do MCP.
 - `app.setName('TickTask App')` e `appId`/`AppUserModelId` `com.ticktask.app`.
 - `ticktask.db`, `ticktask-dev`, `TICKTASK_USER_DATA` e o esquema `ticktask-asset://`.
-- As chaves `ticktask:*` do `localStorage` (tema, densidade, visão das listas…).
+- As chaves com prefixo `ticktask` do `localStorage` (`ticktask:*` e `ticktask.notebooks.*`: tema,
+  densidade, visão das listas, último caderno…).
 - `scripts/ticktask-backup.sh`, as variáveis `TICKTASK_DATA_DIR`/`TICKTASK_BACKUP_ROOT` dele e os
   rótulos do `MANIFEST.txt` do backup.
 - Os caminhos `crafytask-capture`/`crafytask-dictation` dos atalhos do GNOME (`gnomeKeybinding.ts`).
