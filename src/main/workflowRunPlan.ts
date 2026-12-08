@@ -118,6 +118,13 @@ export function stepSkills(
   return skills.filter((s) => ids.has(s.id) && (s.team_id === null || s.team_id === teamId))
 }
 
+export function withSupportSkills(
+  agent: Pick<Agent, 'skill_ids'> | null,
+  support: { agent: Pick<Agent, 'skill_ids'> }[]
+): Pick<Agent, 'skill_ids'> {
+  return { skill_ids: [...(agent?.skill_ids ?? []), ...support.flatMap((s) => s.agent.skill_ids)] }
+}
+
 /**
  * Grupos de processo de passos que ficaram vivos depois de um crash. O PID pode ter sido reusado:
  * só conta o processo cuja linha de comando ainda traz o --mcp-config daquele passo.

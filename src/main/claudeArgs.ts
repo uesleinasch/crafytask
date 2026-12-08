@@ -25,6 +25,7 @@ export interface MemberContext {
   boss: TeamMember | null
   reports: TeamMember[]
   delegationBlocked?: boolean
+  support?: { handle: string; name: string; whenToUse: string }[]
 }
 
 export interface StepSession {
@@ -41,6 +42,7 @@ export interface ClaudeStepInput {
   agentsFile?: string | null
   node?: WorkflowNode | null
   agent?: Agent | null
+  supportAgents?: { agent: Agent; whenToUse: string }[]
   member?: MemberContext | null
   workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
@@ -55,29 +57,45 @@ export function canDelegate(input: ClaudeStepInput): boolean {
   return ctx.member.can_delegate && input.node?.can_delegate !== false && ctx.reports.length > 0
 }
 
-function agentFlags(agent: Agent | null | undefined): { name: string; json: string | null } | null {
-  if (!agent) return null
-  if (agent.source === 'claude') {
-    return agent.external_name?.trim() ? { name: agent.external_name.trim(), json: null } : null
+export function agentHandle(agent: Agent): string | null {
+  if (agent.source === 'claude') return agent.external_name?.trim() || null
+  return `crafytask-agent-${agent.id}`
+}
+
+const SUPPORT_DISALLOWED_TOOLS = ['Agent', DELEGATE_TOOL, `${MCP_SERVER_TOOLS}__run_workflow`]
+
+function agentFlags(input: ClaudeStepInput): { name: string | null; json: string | null } {
+  const definitions: Record<string, object> = {}
+  const main = input.agent
+  const name = main ? agentHandle(main) : null
+  if (main && name && main.source !== 'claude') {
+    definitions[name] = {
+      description: main.description.trim() || main.name,
+      prompt: main.instructions
+    }
   }
-  const name = `crafytask-agent-${agent.id}`
-  const definition = {
-    description: agent.description.trim() || agent.name,
-    prompt: agent.instructions
+  for (const { agent, whenToUse } of input.supportAgents ?? []) {
+    if (agent.source === 'claude') continue
+    definitions[`crafytask-agent-${agent.id}`] = {
+      description: whenToUse.trim() || agent.description.trim() || agent.name,
+      prompt: agent.instructions,
+      ...(agent.model ? { model: agent.model } : {}),
+      disallowedTools: SUPPORT_DISALLOWED_TOOLS
+    }
   }
-  return { name, json: JSON.stringify({ [name]: definition }) }
+  return { name, json: Object.keys(definitions).length ? JSON.stringify(definitions) : null }
 }
 
 /** JSON do --agents que não cabe num argumento: vai para arquivo (o CLI aceita o caminho com -p). */
-export function oversizedAgentsJson(agent: Agent | null | undefined): string | null {
-  const json = agentFlags(agent)?.json
+export function oversizedAgentsJson(input: ClaudeStepInput): string | null {
+  const { json } = agentFlags(input)
   return json && Buffer.byteLength(json) > MAX_ARG_BYTES ? json : null
 }
 
 export function stepIdentity(input: ClaudeStepInput): string {
-  const agent = agentFlags(input.agent)
+  const agent = agentFlags(input)
   const identity = input.member ? memberIdentity(input.member, canDelegate(input)) : null
-  return JSON.stringify([agent?.name ?? null, agent?.json ?? null, identity])
+  return JSON.stringify([agent.name, agent.json, identity])
 }
 
 function stepBudget(budget: ClaudeStepInput['budget']): number | null {
@@ -109,9 +127,9 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
     }
   }
 
-  const agent = agentFlags(input.agent)
-  if (agent?.json) args.push('--agents', input.agentsFile ?? agent.json)
-  if (agent) args.push('--agent', agent.name)
+  const agent = agentFlags(input)
+  if (agent.json) args.push('--agents', input.agentsFile ?? agent.json)
+  if (agent.name) args.push('--agent', agent.name)
 
   if (input.pluginDir) args.push('--plugin-dir', input.pluginDir)
 
@@ -123,7 +141,8 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
   } else {
     const allowed = new Set([
       MCP_SERVER_TOOLS,
-      ...(input.agent?.allowed_tools ?? [])
+      ...[input.agent, ...(input.supportAgents ?? []).map((s) => s.agent)]
+        .flatMap((a) => a?.allowed_tools ?? [])
         .filter((tool) => !tool.trim().startsWith('-'))
         .map(currentMcpTool)
     ])
