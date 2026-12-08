@@ -349,6 +349,20 @@ e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no avis
 "Abrir no terminal"); sem sessão, o botão não aparece. Se o arquivo de um agente ou skill do Claude
 Code não abre, a tela mostra o motivo e "Tentar de novo".
 
+### Agentes de apoio no log
+
+No passo de um membro, a chamada a um agente de apoio (`tool_use` `Agent`, ou `Task` no Claude Code
+antigo) vira a linha "Chamou o agente de apoio <nome>" com `BotMessageSquare`, no texto normal (não
+secundário), e **Ver instrução** abre a instrução que o membro mandou e, quando volta, a resposta do
+apoio. O nome sai de `supportAgentCall` (`runView.ts`): `crafytask-agent-<id>` casa pelo id com os
+apoios do membro na cópia do organograma (`team_snapshot`, `support_agents` com `agent_name`); o
+resto casa pelo nome do agente no Claude Code (`external_name`) ou pelo nome. Sem casar, fica o nome
+técnico, e é o que aparece em execução de antes da lista de apoios na cópia. Se o Claude Code recusa
+a chamada (`tool_result` com erro), vem logo abaixo "Recusado: …" com `BotOff`: para um agente fora
+da lista, "<nome> não é agente de apoio de <cargo>."; nos outros casos, o erro como veio. Membro sem
+apoio e nó Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do apoio
+(`--forward-subagent-text`) e o custo por apoio ficam de fora: o custo do passo já soma os apoios.
+
 ## Sidebar
 
 Item Workflows (`Waypoints`) no grupo Automação, abaixo de Times, com o número de execuções pausadas
