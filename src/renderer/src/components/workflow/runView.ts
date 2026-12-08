@@ -1,4 +1,6 @@
 import type {
+  Agent,
+  MemberSupportAgent,
   WorkflowEdge,
   WorkflowGraph,
   WorkflowNode,
@@ -8,7 +10,7 @@ import type {
   WorkflowRunSummary,
   TeamMember
 } from '@shared/types'
-import { parseClaudeEvent } from '@shared/claudeStream'
+import { parseClaudeEvent, type ClaudeStreamEvent } from '@shared/claudeStream'
 import { parseSqlTime } from '@shared/healthLimits'
 import { RUN_RETENTION_DAYS, findLoopExit } from '@shared/workflowGraph'
 import { formatUsd } from './workflowCentral'
@@ -295,16 +297,59 @@ export function keptUntil(endedAt: string | null): Date | null {
   return endedAt ? new Date(parseSqlTime(endedAt).getTime() + RUN_RETENTION_DAYS * DAY_MS) : null
 }
 
-export type LogKind = 'sys' | 'text' | 'tool' | 'error' | 'result'
+type Json = Record<string, unknown>
+
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+export type LogKind = 'sys' | 'text' | 'tool' | 'error' | 'result' | 'agent' | 'refused'
 
 export interface LogLine {
   kind: LogKind
   text: string
+  call?: { instruction: string; answer?: string }
 }
 
-type Json = Record<string, unknown>
+export interface SupportCall {
+  handle: string
+  name: string
+  instruction: string
+}
 
-const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
+export type SupportMember = Pick<TeamMember, 'role'> & {
+  support_agents?: (MemberSupportAgent & { agent_name?: string | null })[]
+}
+
+export function supportAgentCall(
+  event: ClaudeStreamEvent,
+  member: SupportMember | null | undefined,
+  agents: readonly Pick<Agent, 'id' | 'name' | 'external_name'>[] = []
+): SupportCall | null {
+  if (event.type !== 'tool_use' || (event.name !== 'Agent' && event.name !== 'Task')) return null
+  const input = isObject(event.input) ? event.input : {}
+  const handle = typeof input.subagent_type === 'string' ? input.subagent_type : ''
+  const instruction = typeof input.prompt === 'string' ? input.prompt : ''
+  const localId = handle.match(/^crafytask-agent-(\d+)$/)?.[1]
+  const support = (member?.support_agents ?? []).find((s) => {
+    if (localId) return s.agent_id === Number(localId)
+    const agent = agents.find((a) => a.id === s.agent_id)
+    return agent?.external_name === handle || (s.agent_name ?? agent?.name) === handle
+  })
+  const name =
+    (support && (support.agent_name ?? agents.find((a) => a.id === support.agent_id)?.name)) ||
+    handle ||
+    'sem nome'
+  return { handle, name, instruction }
+}
+
+function refusalText(
+  error: string,
+  call: SupportCall,
+  member: SupportMember | null | undefined
+): string {
+  return /denied by permission rule/.test(error) && member && call.name === call.handle
+    ? `Recusado: ${call.name} não é agente de apoio de ${member.role}.`
+    : `Recusado: ${error}`
+}
 
 function parseLine(line: string): Json | null {
   try {
@@ -336,14 +381,35 @@ function toolError(text: string): { message: string; stepId: unknown } {
     : { message: text, stepId: undefined }
 }
 
-export function parseStepLog(raw: string): LogLine[] {
+export function parseStepLog(
+  raw: string,
+  member?: SupportMember | null,
+  agents?: readonly Pick<Agent, 'id' | 'name' | 'external_name'>[]
+): LogLine[] {
   const lines: LogLine[] = []
+  const calls = new Map<string, { call: SupportCall; line: LogLine }>()
   let failed = false
   for (const row of raw.split('\n')) {
     const json = parseLine(row.trim())
     if (!json) continue
     for (const ev of parseClaudeEvent(json, failed)) {
-      if (ev.type === 'init')
+      const call =
+        member && member.support_agents?.length !== 0 ? supportAgentCall(ev, member, agents) : null
+      const called = ev.type === 'tool_result' ? calls.get(ev.toolUseId) : undefined
+      if (call && ev.type === 'tool_use') {
+        const line: LogLine = {
+          kind: 'agent',
+          text: `Chamou o agente de apoio ${call.name}`,
+          call: { instruction: call.instruction }
+        }
+        calls.set(ev.id, { call, line })
+        lines.push(line)
+      } else if (called && ev.type === 'tool_result') {
+        if (ev.isError)
+          lines.push({ kind: 'refused', text: refusalText(ev.text, called.call, member) })
+        else if (ev.text.trim())
+          called.line.call = { instruction: called.call.instruction, answer: ev.text.trim() }
+      } else if (ev.type === 'init')
         lines.push({
           kind: 'sys',
           text: `Sessão ${ev.sessionId}${ev.model ? ` · ${ev.model}` : ''}`
