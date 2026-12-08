@@ -1,6 +1,7 @@
 import type {
   CreateTeamInput,
   CreateTeamMemberInput,
+  MemberSupportAgent,
   Team,
   TeamEntryWorkflow,
   TeamEntryWorkflowInput,
@@ -17,14 +18,18 @@ import {
   checkMemberRemoval,
   checkOrg,
   checkReportsTo,
+  checkSupportAgents,
+  normalizeWhenToUse,
   teamLeader,
   type OrgMember
 } from '@shared/teamTree'
+import { visibleAgentIds } from '@shared/workflowGraph'
 import type { SqliteLike } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 import {
   ACTIVE_RUN_STATUSES,
   MEMBER_SELECT,
+  listAgents,
   placeholders,
   toMember,
   usageNames,
@@ -71,6 +76,15 @@ const SCHEMA = [
     PRIMARY KEY (member_id, workflow_id),
     FOREIGN KEY (member_id) REFERENCES team_members(id) ON DELETE CASCADE,
     FOREIGN KEY (workflow_id) REFERENCES workflows(id) ON DELETE CASCADE
+  )`,
+  `CREATE TABLE IF NOT EXISTS team_member_agents (
+    member_id INTEGER NOT NULL,
+    agent_id INTEGER NOT NULL,
+    when_to_use TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (member_id, agent_id),
+    FOREIGN KEY (member_id) REFERENCES team_members(id) ON DELETE CASCADE,
+    FOREIGN KEY (agent_id) REFERENCES agents(id)
   )`,
   `CREATE TABLE IF NOT EXISTS team_entry_workflows (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -292,6 +306,24 @@ function writeMemberWorkflows(db: SqliteLike, memberId: number, workflowIds: num
   for (const workflowId of workflowIds) stmt.run(memberId, workflowId)
 }
 
+function assertSupportAgents(
+  db: SqliteLike,
+  teamId: number,
+  agentId: number | null,
+  support: MemberSupportAgent[]
+): void {
+  const error = checkSupportAgents(agentId, support, visibleAgentIds(listAgents(db), teamId))
+  if (error) throw new Error(error)
+}
+
+function writeMemberAgents(db: SqliteLike, memberId: number, support: MemberSupportAgent[]): void {
+  db.prepare('DELETE FROM team_member_agents WHERE member_id = ?').run(memberId)
+  const stmt = db.prepare(
+    'INSERT INTO team_member_agents (member_id, agent_id, when_to_use, position) VALUES (?, ?, ?, ?)'
+  )
+  support.forEach((s, i) => stmt.run(memberId, s.agent_id, normalizeWhenToUse(s.when_to_use), i))
+}
+
 /** Sem `reports_to_member_id`, o membro novo responde ao líder (ou vira líder do time vazio). */
 export function createMember(db: SqliteLike, input: CreateTeamMemberInput): TeamMember {
   const role = requireText(input.role, 'O cargo não pode ficar vazio.')
@@ -300,6 +332,8 @@ export function createMember(db: SqliteLike, input: CreateTeamMemberInput): Team
       ? (teamLeader(orgOf(db, input.team_id), input.team_id)?.id ?? null)
       : input.reports_to_member_id
   assertReportsTo(db, { id: null, team_id: input.team_id }, reportsTo)
+  const support = input.support_agents ?? []
+  assertSupportAgents(db, input.team_id, input.agent_id ?? null, support)
   let id = 0
   db.transaction(() => {
     id = insertId(
@@ -320,6 +354,7 @@ export function createMember(db: SqliteLike, input: CreateTeamMemberInput): Team
         )
     )
     writeMemberWorkflows(db, id, input.workflow_ids ?? [])
+    writeMemberAgents(db, id, support)
   })()
   return getMember(db, id) as TeamMember
 }
@@ -329,6 +364,14 @@ export function updateMember(db: SqliteLike, id: number, input: UpdateTeamMember
   if (!current) throw new Error('Membro não encontrado.')
   if (input.reports_to_member_id !== undefined) {
     assertReportsTo(db, current, input.reports_to_member_id)
+  }
+  if (input.agent_id !== undefined || input.support_agents) {
+    assertSupportAgents(
+      db,
+      current.team_id,
+      input.agent_id === undefined ? current.agent_id : input.agent_id,
+      input.support_agents ?? current.support_agents
+    )
   }
   db.transaction(() => {
     setFields(db, 'team_members', id, {
@@ -344,6 +387,7 @@ export function updateMember(db: SqliteLike, id: number, input: UpdateTeamMember
       pos_y: input.pos_y
     })
     if (input.workflow_ids) writeMemberWorkflows(db, id, input.workflow_ids)
+    if (input.support_agents) writeMemberAgents(db, id, input.support_agents)
   })()
 }
 
@@ -419,6 +463,11 @@ export function saveOrg(db: SqliteLike, teamId: number, input: TeamOrgMemberInpu
     }))
   )
   if (error) throw new Error(error)
+  const agentIds = visibleAgentIds(listAgents(db), teamId)
+  for (const m of roles) {
+    const supportError = checkSupportAgents(m.agent_id, m.support_agents, agentIds)
+    if (supportError) throw new Error(`${m.role}: ${supportError}`)
+  }
 
   const existing = new Set(current.map((m) => m.id))
   const saved: TeamOrgSaved = []
@@ -450,6 +499,7 @@ export function saveOrg(db: SqliteLike, teamId: number, input: TeamOrgMemberInpu
         pos_y: m.pos_y
       })
       writeMemberWorkflows(db, id, m.workflow_ids)
+      writeMemberAgents(db, id, m.support_agents)
     }
     for (const m of removed) db.prepare('DELETE FROM team_members WHERE id = ?').run(m.id)
   })()
