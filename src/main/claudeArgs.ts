@@ -43,6 +43,7 @@ export interface ClaudeStepInput {
   node?: WorkflowNode | null
   agent?: Agent | null
   supportAgents?: { agent: Agent; whenToUse: string }[]
+  installedAgents?: string[]
   member?: MemberContext | null
   workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
@@ -69,6 +70,20 @@ export function supportHandles(
     const handle = agentHandle(agent)
     return handle ? [{ handle, name: agent.name, whenToUse }] : []
   })
+}
+
+export function closedAgentList(input: ClaudeStepInput): boolean {
+  return !!input.member && (input.supportAgents?.length ?? 0) > 0
+}
+
+export function deniedAgents(input: ClaudeStepInput, installed: string[]): string[] {
+  if (!closedAgentList(input)) return []
+  const allowed = new Set(
+    [input.agent, ...(input.supportAgents ?? []).map((s) => s.agent)].map(
+      (a) => a && agentHandle(a)
+    )
+  )
+  return installed.filter((name) => !allowed.has(name))
 }
 
 const SUPPORT_DISALLOWED_TOOLS = ['Agent', DELEGATE_TOOL, `${MCP_SERVER_TOOLS}__run_workflow`]
@@ -158,7 +173,11 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
   }
 
-  if (!delegate) args.push('--disallowedTools', DELEGATE_TOOL)
+  const disallowed = [
+    ...(delegate ? [] : [DELEGATE_TOOL]),
+    ...deniedAgents(input, input.installedAgents ?? []).map((name) => `Agent(${name})`)
+  ]
+  if (disallowed.length) args.push('--disallowedTools', ...disallowed)
 
   const budget = stepBudget(input.budget)
   if (budget !== null) args.push('--max-budget-usd', String(budget))
