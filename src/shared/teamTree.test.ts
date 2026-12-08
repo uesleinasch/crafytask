@@ -4,9 +4,11 @@ import {
   checkMemberRemoval,
   checkOrg,
   checkReportsTo,
+  checkSupportAgents,
   directReports,
   memberDepth,
   newMemberPosition,
+  normalizeWhenToUse,
   teamLeader,
   teamLeaders,
   type OrgMember
@@ -108,5 +110,38 @@ describe('newMemberPosition', () => {
   it('sem chefe, fica ao lado dos líderes; time vazio começa na origem', () => {
     expect(newMemberPosition(placed, null)).toEqual({ pos_x: 280, pos_y: 0 })
     expect(newMemberPosition([], null)).toEqual({ pos_x: 0, pos_y: 0 })
+  })
+})
+
+describe('checkSupportAgents', () => {
+  const support = (...ids: number[]): { agent_id: number; when_to_use: string }[] =>
+    ids.map((agent_id) => ({ agent_id, when_to_use: '' }))
+  const visible = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+  it('aceita lista válida, vazia e membro sem agente principal', () => {
+    expect(checkSupportAgents(1, support(2, 3), visible)).toBeNull()
+    expect(checkSupportAgents(1, [], visible)).toBeNull()
+    expect(checkSupportAgents(null, support(1), visible)).toBeNull()
+  })
+
+  it('recusa repetido, o principal, agente fora do time e mais de 8', () => {
+    expect(checkSupportAgents(1, support(2, 2), visible)).toBe(
+      'O agente já está na lista de apoio.'
+    )
+    expect(checkSupportAgents(1, support(2, 1), visible)).toBe(
+      'O agente principal não entra como apoio.'
+    )
+    expect(checkSupportAgents(1, support(2, 99), visible)).toBe(
+      'Agente de outro time não pode ser apoio.'
+    )
+    expect(checkSupportAgents(null, support(2, 3, 4, 5, 6, 7, 8, 9, 10), visible)).toBe(
+      'No máximo 8 agentes de apoio por membro.'
+    )
+    expect(checkSupportAgents(1, support(2, 3, 4, 5, 6, 7, 8, 9), visible)).toBeNull()
+  })
+
+  it('o quando usar sai sem espaços nas pontas e com até 300 caracteres', () => {
+    expect(normalizeWhenToUse('  revisar PR  ')).toBe('revisar PR')
+    expect(normalizeWhenToUse('x'.repeat(400))).toHaveLength(300)
   })
 })
