@@ -11,7 +11,8 @@ import {
   Switch,
   Tag,
   Tooltip,
-  Typography
+  Typography,
+  theme
 } from 'antd'
 import {
   Bot,
@@ -53,6 +54,7 @@ import {
   reportsOf,
   roleOf,
   withMainAgent,
+  type OrgDraft,
   type Patch
 } from './orgChart'
 import type { OrgView } from './OrgNode'
@@ -73,7 +75,7 @@ export interface OrgPropsProps {
   workflows: Workflow[]
   selection: Selection
   savedId: (id: number) => number
-  onUpdate: (id: number, patch: Patch, key?: string) => void
+  onUpdate: (id: number, patch: Patch | ((member: OrgDraft) => Patch), key?: string) => void
   onLink: (bossId: number, memberId: number) => void
   onLeader: (id: number) => void
   onUnlink: (id: number) => void
@@ -149,6 +151,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
     onRemove
   } = props
   const navigate = useNavigate()
+  const { token } = theme.useToken()
   const { team, members, agents } = view
   if (!selection || selection.kind === 'nodes') return <Summary view={view} />
 
@@ -200,7 +203,8 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
   walk(member.id)
   const agent = agents.find((a) => a.id === member.agent_id)
   const issues = view.issues.filter((i) => i.node_id === selection.id)
-  const set = (patch: Patch, key?: string): void => onUpdate(member.id, patch, key)
+  const set = (patch: Patch | ((m: OrgDraft) => Patch), key?: string): void =>
+    onUpdate(member.id, patch, key)
   const title = roleOf(member)
 
   const option = (a: Agent): AgentOption => ({ value: a.id, label: a.name })
@@ -317,7 +321,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               loading={claude.busy}
               disabled={claude.busy}
               options={agentGroups}
-              onChange={(v: number | string) => pick(v, (id) => set(withMainAgent(member, id)))}
+              onChange={(v: number | string) => pick(v, (id) => set((m) => withMainAgent(m, id)))}
               style={{ width: '100%' }}
             />
             {agent && (
@@ -336,8 +340,12 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             style={{ marginBottom: 14 }}
             label={
               <span>
-                Agentes de apoio{' '}
-                <Typography.Text type="secondary" className="ct-wf-mono">
+                Agentes de apoio
+                <Typography.Text
+                  type="secondary"
+                  className="ct-wf-mono"
+                  style={{ color: token.colorTextTertiary, marginInlineStart: 4 }}
+                >
                   {support.length} de {MAX_SUPPORT_AGENTS}
                 </Typography.Text>
               </span>
@@ -366,7 +374,13 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
                           disabled={claude.busy}
                           options={groupsWhere((v) => v === s.agent_id || free(v))}
                           onChange={(v: number | string) =>
-                            pick(v, (id) => replace({ agent_id: id }))
+                            pick(v, (id) =>
+                              set((m) => ({
+                                support_agents: m.support_agents.map((y) =>
+                                  y.agent_id === s.agent_id ? { ...y, agent_id: id } : y
+                                )
+                              }))
+                            )
                           }
                           style={{ flex: 1, minWidth: 0 }}
                         />
@@ -442,7 +456,9 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
                       style: { maxHeight: 320, overflowY: 'auto' },
                       onClick: ({ key }) =>
                         pick(/^\d+$/.test(key) ? Number(key) : key, (id) =>
-                          setSupport([...support, { agent_id: id, when_to_use: '' }])
+                          set((m) => ({
+                            support_agents: [...m.support_agents, { agent_id: id, when_to_use: '' }]
+                          }))
                         )
                     }}
                   >

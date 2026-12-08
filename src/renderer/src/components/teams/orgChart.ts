@@ -189,8 +189,14 @@ export function addMember(
 
 export type Patch = Partial<Omit<OrgDraft, 'id' | 'team_id'>>
 
-export function updateMember(members: OrgDraft[], id: number, patch: Patch): OrgDraft[] {
-  return members.map((m) => (m.id === id ? { ...m, ...patch } : m))
+export function updateMember(
+  members: OrgDraft[],
+  id: number,
+  patch: Patch | ((member: OrgDraft) => Patch)
+): OrgDraft[] {
+  return members.map((m) =>
+    m.id === id ? { ...m, ...(typeof patch === 'function' ? patch(m) : patch) } : m
+  )
 }
 
 export const withMainAgent = (member: OrgDraft, agentId: number): Patch => ({

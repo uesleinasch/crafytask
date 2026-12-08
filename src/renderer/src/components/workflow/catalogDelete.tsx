@@ -61,7 +61,7 @@ export function useCatalogDelete(): CatalogDelete {
       if (places.length) {
         refuse(
           `Não dá para excluir o agente ${agent.name}`,
-          'Estes workflows e cargos usam o agente. Troque o agente neles antes:',
+          'Estes workflows e cargos usam o agente. Troque o agente neles, ou tire-o dos agentes de apoio do membro, antes:',
           places
         )
         return

@@ -12,6 +12,7 @@ import {
   orgPayload,
   removeMember,
   unlinkMember,
+  updateMember,
   withMainAgent,
   type OrgDraft
 } from './orgChart'
@@ -260,6 +261,10 @@ describe('addMember, problemas e gravação', () => {
       support_agents: [{ agent_id: 9, when_to_use: 'testar' }]
     })
     expect(withMainAgent(member, 5).support_agents).toEqual(member.support_agents)
+    const later = { ...member, support_agents: [{ agent_id: 9, when_to_use: 'digitado depois' }] }
+    expect(updateMember([later], 1, (x) => withMainAgent(x, 8))[0].support_agents).toEqual([
+      { agent_id: 9, when_to_use: 'digitado depois' }
+    ])
   })
 
   it('traduz os ids novos já gravados', () => {
