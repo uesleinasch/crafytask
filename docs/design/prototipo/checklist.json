@@ -2561,6 +2561,67 @@
       }
     },
     {
+      "id": "W.66",
+      "fase": "W",
+      "titulo": "Detalhe da tarefa: trocar a pasta ou o projeto com execução de acesso total na fila abre \"Rodar com acesso total em outra pasta?\" antes de gravar, com a pasta de → para e as execuções afetadas; Manter a pasta (foco inicial) deixa o valor antigo e Rodar na pasta nova grava · P01 #1121",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.tsx",
+        "padroes": ["Rodar com acesso total em outra pasta\\?", "Manter a pasta", "Rodar na pasta nova"]
+      }
+    },
+    {
+      "id": "W.70",
+      "fase": "W",
+      "titulo": "A pasta de execução com acesso total confere a troca de diretório e de projeto da tarefa no main (IPC e update_task do MCP), como projectDirChanges · P01 #1121",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/main/**/*.ts",
+        "padrao": "taskDirChanges\\(",
+        "minimo": 3
+      }
+    },
+    {
+      "id": "W.67",
+      "fase": "W",
+      "titulo": "Minimapa da execução sem depender só de tom: passo que chegou cheio, que não chegou só com contorno tracejado, selecionado com anel em text; focável, com o Popover \"Passos no minimapa\" · P03 #1123",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/*.{ts,tsx}",
+        "padroes": ["Passos no minimapa", "contorno tracejado não chegou"]
+      }
+    },
+    {
+      "id": "W.68",
+      "fase": "W",
+      "titulo": "Com o aviso de mudança externa aberto, sair do editor de workflow, do agente, da skill ou do time pergunta \"Sair sem salvar?\" com Ficar e Descartar · P05 #1125",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Sair sem salvar\\?", "'Ficar'", "'Descartar'"]
+      }
+    },
+    {
+      "id": "W.71",
+      "fase": "W",
+      "titulo": "A guarda de saída está ligada nas quatro telas do aviso de mudança externa (editor de workflow, agente, skill e time) · P05 #1125",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/pages/{WorkflowEditorPage,AgentPage,SkillPage,TeamPage}.tsx",
+        "padrao": "useLeaveGuard\\(",
+        "minimo": 4
+      }
+    },
+    {
+      "id": "W.69",
+      "fase": "W",
+      "titulo": "Modal da pasta com acesso total, minimapa da execução e \"Sair sem salvar?\" conferidos no app nos dois temas · P01 #1121, P03 #1123, P05 #1125",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-08"
+    },
+    {
       "id": "R.1",
       "fase": "R",
       "titulo": "Logo \"Pamis\" em Denk One (font-brand) na sidebar, só \"P\" recolhida, com o nome por extenso no title · R02 #1127",

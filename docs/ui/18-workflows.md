@@ -113,13 +113,20 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   Instruções/Corpo lidos do arquivo em só leitura (`claude:readItem`) e a seção Arquivo/Pasta com o
   caminho para copiar e **Abrir pasta** (`claude:showItem`, abre o gerenciador de arquivos com o
   arquivo marcado). A Pamis não copia o texto para o banco: o Claude Code lê o arquivo na hora de
-  rodar. Os dois canais só aceitam arquivos que a busca do Claude Code acha.
+  rodar. Os dois canais só aceitam arquivos que a busca do Claude Code acha. O arquivo muda fora do
+  app sem aviso, então a tela refaz a busca e relê o arquivo a cada vez que a janela ganha o foco
+  (`useWindowFocus`); o texto só é remontado se mudou. Sair e voltar à tela também relê, porque ela
+  monta de novo. Item ainda não registrado tem cabeçalho (descrição, modelo) da busca e também se
+  atualiza; item já registrado mostra nome, descrição e modelo da linha gravada, e só o corpo vem do
+  arquivo.
 - **Mudança de fora** (MCP `manage_agents`, outra janela): a cada `workflows:refresh` a tela relê o
   agente ou a skill e compara com a última versão gravada, sem as datas (`useCatalogSync`, sobre
   `useRemoteChanges` e `sameCatalogItem`). Sem edição pendente (campo sendo digitado ou corpo ainda
   não gravado), recarrega sozinha; com edição pendente, para de gravar e mostra acima do cabeçalho o
   aviso "Este agente…" / "Esta skill mudou fora desta tela…", com "Manter as minhas" e "Carregar a
-  versão nova". Enquanto o aviso está aberto, sair da tela não grava. Item excluído por fora leva a
+  versão nova". Enquanto o aviso está aberto, sair da tela não grava e, por isso, pergunta "Sair sem
+  salvar?" com Ficar e Descartar, pela mesma guarda do editor de workflow (`useLeaveGuard`, ver
+  abaixo). Item excluído por fora leva a
   "Agente não encontrado" / "Skill não encontrada". Falha ao ler o arquivo do Claude Code mostra
   `LoadErrorAlert` com Tentar de novo.
 - Abaixo de `lg`, a lateral desce para baixo do editor.
@@ -163,7 +170,16 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   workflow e compara com a última versão gravada (`useRemoteChanges` + `remoteDecision`). Sem
   mudança pendente, recarrega sozinho; com mudança pendente, para de gravar e mostra um `Alert` de
   aviso com "Manter as minhas" (grava por cima) e "Carregar a versão nova" (descarta as suas). Enquanto o
-  aviso está aberto, sair da tela não grava e Rodar espera a escolha. Workflow excluído por fora
+  aviso está aberto, sair da tela não grava e Rodar espera a escolha. Por isso, com o aviso aberto,
+  sair da tela pergunta antes: `modal.confirm` "Sair sem salvar?" (`TriangleAlert` em `warning`),
+  com Ficar (foco inicial: fecha o modal e mantém a tela e as edições) e Descartar (`danger`: sai
+  sem gravar). A guarda é o `useLeaveGuard` (`components/workflow/`; decisão pura e testada em
+  `leaveGuard.ts`), ligado só enquanto o aviso está aberto. Como o app usa `HashRouter`, sem
+  `useBlocker`, ela segura as gravações de rota (`history.pushState`/`replaceState`, por onde passam
+  sidebar, voltar da tela, paleta, `app:navigate` e qualquer `navigate`), o clique em link
+  `href="#/…"` e o `popstate` (voltar e avançar do histórico, desfeito com `history.go` e refeito no
+  Descartar). Mudar só a query da mesma tela (`?tab=`, `?member=`) passa direto. Sem o aviso, nada
+  pergunta e a tela grava ao sair. Workflow excluído por fora
   leva a "Este workflow não existe mais". Falha ao ler o workflow (outra que não "não encontrado")
   mostra "Não deu para carregar o workflow" com Tentar de novo (`LoadErrorAlert`).
 - **Rodar** (botão ou `Ctrl+Enter`) recusa com Claude Code bloqueado ou com a gravação falha.
@@ -188,9 +204,15 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   Condição e Fim), com contorno em `colorBorder` e o selecionado com contorno de 2 px em
   `colorText`; cada nó tem a dica "Tipo · título". O minimapa é focável e, no hover ou no foco, abre
   o `Popover` "Tipos de nó" com amostra, ícone e nome. Na execução e no organograma (sem
-  `typeColors`) o selecionado segue na cor primária. Na execução, os passos que já rodaram (estado
-  diferente de "Não chegou", vindo de `nodeRuns` pela prop `runStates`) ficam em `colorTextSecondary`
-  (`miniRunColor` em `runView.ts`) e cada nó tem a dica "Tipo · título · estado". Organizar usa `@dagrejs/dagre`
+  `typeColors`) o selecionado segue na cor primária; no organograma os demais nós ficam em
+  `colorBorder` (`miniRunColor` em `runView.ts`). Na execução (prop `runStates`, vinda de
+  `nodeRuns`) o estado vai na forma, não só no tom (`miniRunShape` em `runView.ts`, desenhado por
+  `RunMiniNode`): passo que chegou (estado diferente de "Não chegou") fica cheio em
+  `colorTextSecondary`; o que não chegou fica sem preenchimento, só com contorno tracejado de 1 px em
+  `colorBorder`; o selecionado mantém a forma na cor primária e ganha um anel de 1,25 px em
+  `colorText`, 2,5 px para fora do nó. Esse minimapa também é focável e, no hover ou no foco, abre o
+  `Popover` "Passos no minimapa" com as amostras Chegou, Não chegou e Selecionado; cada nó tem a
+  dica "Tipo · título · estado". Organizar usa `@dagrejs/dagre`
   (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
   orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
   impede arrastar, ligar, religar e soltar da paleta no canvas ("Edição travada" no rodapé) e trava o
@@ -224,7 +246,9 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
   falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
   agente (no Membro, o agente do cargo) sem borda e só leitura, as extras do passo tracejadas e
-  removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga. O
+  removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga.
+  Trocar o agente do nó Agente ou o membro do nó Membro tira das extras só as que o agente novo já
+  tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. O
   Início não é apagado. O resumo mostra em Limites o teto por passo (quando
   há) e o tempo limite.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time, mais o aviso de nó
@@ -248,7 +272,10 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   no ADR 0003.
 - **Pasta da run**: a da task (ou do projeto dela), depois a do workflow, a do projeto do
   workflow, a do time e por fim a pasta pessoal (`runWorkingDir` em `workflowRunPlan.ts`). O modal
-  Rodar mostra a que vale. O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
+  Rodar mostra a que vale. A pasta só é fixada quando a execução sai da fila; por isso trocar a
+  pasta ou o projeto de uma task com execução de acesso total na fila pede confirmação antes
+  (`taskDirChanges` em `workflowService.ts`, modal no detalhe da tarefa, `confirm_token` no
+  `update_task`; ver [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md)). O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
   que sobra do teto do time.
 - **Atalhos**: `Delete`/`Backspace` apaga a seleção (o Início fica), `Ctrl+Z` desfaz,
   `Ctrl+Shift+Z` (ou `Ctrl+Y`) refaz, `Ctrl+C` copia, `Ctrl+V` cola, `Ctrl+D` duplica, `Ctrl+A`

@@ -17,6 +17,8 @@ import type {
   TeamQueueCount,
   TeamQueueRun,
   TeamSummary,
+  TaskDirChange,
+  TaskDirPatch,
   TaskHistoryOrigin,
   TaskTeamState,
   Workflow,
@@ -49,6 +51,7 @@ import {
   fullAccessDirChanges,
   isClaudeVersionOutput,
   pausedInLane,
+  queuedTaskDirChanges,
   readRunDirs,
   rolledBack,
   runWorkingDir
@@ -204,6 +207,41 @@ export function projectDirChanges(projectId: number, write: () => void): string[
       dir: after[i]
     }))
   )
+}
+
+export function taskDirChanges(taskId: number, patch: TaskDirPatch): TaskDirChange[] {
+  const db = workflowDb()
+  const queued = db
+    .prepare(
+      `SELECT id, workflow_id, team_id FROM workflow_runs WHERE status = 'fila' AND task_id = ?`
+    )
+    .all(taskId) as { id: number; workflow_id: number; team_id: number | null }[]
+  const runs = queued
+    .map((r) => ({
+      run: r,
+      target: { workflow: getWorkflow(r.workflow_id), teamId: r.team_id, taskId }
+    }))
+    .filter((r) => targetFullAccess(r.target))
+    .map(({ run, target }) => ({
+      run_id: run.id,
+      workflow: target.workflow,
+      team_id: run.team_id,
+      team: run.team_id == null ? null : (tq.getTeam(db, run.team_id)?.name ?? null)
+    }))
+  return queuedTaskDirChanges(db, taskId, patch, runs, homedir())
+}
+
+export const TASK_DIR_UNCONFIRMED =
+  'A pasta desta tarefa mudaria para uma execução com acesso total na fila. Confirme a troca no detalhe da tarefa.'
+
+export function assertTaskDirConfirmed(
+  taskId: number,
+  patch: TaskDirPatch,
+  confirmed: boolean | undefined
+): void {
+  if (!confirmed && taskDirChanges(taskId, patch).length > 0) {
+    throw new Error(TASK_DIR_UNCONFIRMED)
+  }
 }
 
 /**

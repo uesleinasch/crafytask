@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { normalizeWaitingFor } from '@shared/waitingFor'
-import type { CreateTaskInput, TaskListFilters, UpdateTaskInput } from '@shared/types'
+import type { CreateTaskInput, TaskDirPatch, TaskListFilters, UpdateTaskInput } from '@shared/types'
 import { z } from 'zod'
 import {
   addTaskDependency,
@@ -34,6 +34,7 @@ import {
 import { taskTeamState } from '../../teamIntake'
 import { listTeams } from '../../teamQueries'
 import { activeTaskRuns, getWorkflow, listWorkflows } from '../../workflowQueries'
+import { taskDirChangeTexts } from '../../workflowRunPlan'
 import { currentTime, localDateString } from '@shared/dueState'
 import { mergeTaskTimes, taskTimeError } from '@shared/taskTime'
 import { isSafeHttpUrl } from '@shared/externalUrl'
@@ -149,10 +150,11 @@ async function confirmTeamIntake(
   teamId: number,
   prepare: () => number,
   payload: Record<string, unknown>,
-  confirmToken: string | undefined
+  confirmToken: string | undefined,
+  taskDirTexts: string[] = []
 ): Promise<ReturnType<typeof fail> | null> {
   const svc = await teamService()
-  const changes = svc.teamIntakeDirChanges(teamId, prepare)
+  const changes = [...new Set([...taskDirTexts, ...svc.teamIntakeDirChanges(teamId, prepare)])]
   return confirmRisky(
     ctx,
     changes,
@@ -533,7 +535,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Atualizar uma task',
       description:
-        'Altera campos de UMA task. Para mexer em várias de uma vez use bulk_update_tasks. Passar tags ou contexts substitui a lista inteira, não acrescenta. Tag inexistente é criada; projeto ou contexto inexistente falha com candidatos.',
+        'Altera campos de UMA task. Para mexer em várias de uma vez use bulk_update_tasks. Passar tags ou contexts substitui a lista inteira, não acrescenta. Tag inexistente é criada; projeto ou contexto inexistente falha com candidatos. Se trocar working_dir ou project mudar a pasta de uma execução com permissão total que está na fila desta task, exige confirm_token.',
       inputSchema: {
         id: z.number().int().positive(),
         name: z.string().min(1).optional(),
@@ -652,6 +654,27 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         }
       }
 
+      const dirPatch: TaskDirPatch = {}
+      if (patch.project_id !== undefined) dirPatch.project_id = patch.project_id
+      if (args.working_dir !== undefined) dirPatch.working_dir = args.working_dir
+      const taskDirTexts =
+        Object.keys(dirPatch).length > 0
+          ? taskDirChangeTexts((await teamService()).taskDirChanges(args.id, dirPatch))
+          : []
+      if (args.team === undefined || args.team === null) {
+        const refusal = confirmRisky(
+          ctx,
+          taskDirTexts,
+          {
+            kind: 'task_run_dir',
+            payload: { task: args.id, ...dirPatch, changes: taskDirTexts }
+          },
+          args.confirm_token,
+          `A task #${args.id}`
+        )
+        if (refusal) return refusal
+      }
+
       if (args.team !== undefined) {
         let teamId: number | null = null
         if (args.team !== null) {
@@ -671,7 +694,8 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
               return args.id
             },
             { task: args.id, project: patch.project_id, working_dir: args.working_dir },
-            args.confirm_token
+            args.confirm_token,
+            taskDirTexts
           )
           if (refusal) return refusal
         }
@@ -721,7 +745,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
     'bulk_update_tasks',
     {
       title: 'Alterar várias tasks',
-      description: `Altera status, projeto ou arquivamento de várias tasks. A mudança de status segue as mesmas regras de update_task; as tasks recusadas (ex.: bloqueadas) voltam em status_refused. Acima de ${ctx.bulkThreshold} itens devolve um preview e um confirm_token: mostre o preview ao usuário e só então repita a chamada com o token.`,
+      description: `Altera status, projeto ou arquivamento de várias tasks. A mudança de status segue as mesmas regras de update_task; as tasks recusadas (ex.: bloqueadas) voltam em status_refused. Mudar o projeto de uma task cuja execução com permissão total na fila trocaria de pasta é recusado: use update_task, que pede confirmação. Acima de ${ctx.bulkThreshold} itens devolve um preview e um confirm_token: mostre o preview ao usuário e só então repita a chamada com o token.`,
       inputSchema: {
         ids: z.array(z.number().int().positive()).min(1),
         status: STATUS.optional(),
@@ -757,6 +781,19 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
       const missing = ids.filter((id) => !found.some((task) => task!.id === id))
       if (missing.length > 0) {
         return fail('not_found', `Tasks inexistentes: ${missing.join(', ')}.`)
+      }
+
+      if (projectId !== undefined) {
+        const svc = await teamService()
+        const risky = ids.filter(
+          (id) => svc.taskDirChanges(id, { project_id: projectId }).length > 0
+        )
+        if (risky.length > 0) {
+          return fail(
+            'app_state',
+            `Mudar o projeto muda a pasta de uma execução com permissão total na fila de ${risky.map((id) => `#${id}`).join(', ')}. Mova essas tasks uma a uma com update_task, que pede confirm_token.`
+          )
+        }
       }
 
       const sortedIds = [...ids].sort((a, b) => a - b)

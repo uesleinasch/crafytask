@@ -23,7 +23,9 @@ import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
 import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
+import { useLeaveGuard } from '@renderer/components/workflow/useLeaveGuard'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
+import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import {
   CLAUDE_ITEM,
   NEW_ITEM,
@@ -133,6 +135,9 @@ export function AgentPage(): React.JSX.Element {
     }
   }
 
+  const fromClaude = param === CLAUDE_ITEM || byId?.source === 'claude'
+  useWindowFocus(fromClaude ? () => void discovery.search() : null)
+
   const loading =
     !agents ||
     !skills ||
@@ -144,7 +149,11 @@ export function AgentPage(): React.JSX.Element {
       <PageContainer>
         {draft && agents && skills ? (
           <AgentEditor
-            key={param === NEW_ITEM ? NEW_ITEM : `${draft.id ?? draft.name}:${revision}`}
+            key={
+              param === NEW_ITEM
+                ? NEW_ITEM
+                : `${draft.id ?? `${draft.name}:${draft.description}:${draft.model}`}:${revision}`
+            }
             agent={draft}
             isNew={param === NEW_ITEM}
             path={claude?.path ?? null}
@@ -223,6 +232,8 @@ function AgentEditor({
     reload: onReload,
     gone: onGone
   })
+
+  useLeaveGuard(sync.conflict, 'Este agente')
 
   const persist = (patch: Partial<Omit<Agent, 'id'>>): void => {
     if (isNew || readOnly) return

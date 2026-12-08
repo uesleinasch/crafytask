@@ -79,7 +79,13 @@ Ficam por compatibilidade com instalações e dados existentes, **não renomeie*
   design docs loads the project skill `design-crafytask` before starting and runs the project
   agent `design-reviewer` (`.claude/agents/`) on the branch diff before opening the PR; fix what it
   reports or write down why not in the PR. A prototype feature that doesn't exist in the code and
-  has no subtask becomes a new subtask of Pamis #745 (the visual refactor epic).
+  has no subtask becomes a new subtask of an **open** Pamis epic (the one the current work belongs
+  to, or a new epic created for the leftovers); see "Subtarefas na Pamis" below.
+- **Subtarefas na Pamis: nunca sob task finalizada.** Antes de criar uma subtarefa
+  (`parent_task_id`), confira o status do pai: task ou épico em `finalizada` (ex.: #745, a
+  refatoração visual) não recebe subtarefa nova. Achado que sobra de um trabalho vai para o épico
+  aberto da vez ou para um épico novo criado para ele (ex.: #1140). Adiar um achado para fora da
+  entrega atual é decisão do usuário: pergunte antes.
 - **`docs/design/`** — the **target** interface of the visual refactor to Ant Design (pt-BR):
   `guia-de-design.md` (rules), `plano-de-refatoracao.md` (phases F0–F9, one subtask per PR, where the
   code lives), `prototipo/index.html` (the prototype the user approved) and `prototipo/checklist.json`,

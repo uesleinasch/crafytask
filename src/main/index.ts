@@ -287,6 +287,7 @@ import {
 import { registerNotebookIpc } from './notebookIpc'
 import { registerWorkflowIpc } from './workflowIpc'
 import {
+  assertTaskDirConfirmed,
   assignTaskToTeam,
   cancelRunsOfTasks,
   countRunsOfTasks,
@@ -1059,12 +1060,23 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:listActiveLight', () => listActiveTasksLight())
   ipcMain.handle('task:listRunning', () => listRunningTasks())
   ipcMain.handle('task:get', (_, id: number) => getTask(id))
-  ipcMain.handle('task:update', (_, id: number, { status, team_id, ...data }: UpdateTaskInput) => {
-    if (team_id !== undefined) assignTaskToTeam(id, team_id, 'app')
-    if (status !== undefined) applyStatusChange(id, status)
-    updateTask(id, data)
-    autoSyncTask(id)
-  })
+  ipcMain.handle(
+    'task:update',
+    (
+      _,
+      id: number,
+      { status, team_id, ...data }: UpdateTaskInput,
+      options?: { confirmDir?: boolean }
+    ) => {
+      if (data.project_id !== undefined) {
+        assertTaskDirConfirmed(id, { project_id: data.project_id }, options?.confirmDir)
+      }
+      if (team_id !== undefined) assignTaskToTeam(id, team_id, 'app')
+      if (status !== undefined) applyStatusChange(id, status)
+      updateTask(id, data)
+      autoSyncTask(id)
+    }
+  )
   ipcMain.handle('task:updateNotes', (_, id: number, notes: string | null) => {
     updateTaskNotes(id, notes)
     scheduleJiraDescriptionPush(id)
@@ -1162,6 +1174,7 @@ function setupIpcHandlers(): void {
     const taskIds = normalizeTaskIds(ids)
     if (taskIds.length === 0) return
 
+    for (const id of taskIds) assertTaskDirConfirmed(id, { project_id: projectId }, false)
     moveTasksToProject(taskIds, projectId)
     for (const id of taskIds) {
       autoSyncTask(id)

@@ -13,6 +13,7 @@ import {
   onAbort,
   orphanStepGroups,
   pausedInLane,
+  queuedTaskDirChanges,
   readRunDirs,
   resumeRefusal,
   rolledBack,
@@ -21,6 +22,7 @@ import {
   skillPluginDir,
   skillPluginFiles,
   stepSkills,
+  taskDirChangeTexts,
   type QueuedRun
 } from './workflowRunPlan'
 
@@ -342,6 +344,80 @@ describe('rolledBack', () => {
       })
     ).toThrow('falhou')
     expect(readRunDirs(db, workflow, null).project).toBe('/velha')
+  })
+})
+
+describe('queuedTaskDirChanges', () => {
+  const setup = (): Parameters<typeof queuedTaskDirChanges>[0] => {
+    const raw = new DatabaseSync(':memory:')
+    raw.exec(`
+      CREATE TABLE projects (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, working_dir TEXT);
+      CREATE TABLE tasks (id INTEGER PRIMARY KEY, working_dir TEXT, project_id INTEGER);
+      INSERT INTO projects VALUES (1, '/proj-a'), (2, '/proj-b'), (3, NULL);
+      INSERT INTO tasks VALUES (10, NULL, 1), (11, '/propria', 1);
+    `)
+    return {
+      prepare: (sql: string) => raw.prepare(sql),
+      transaction: (fn: () => void) => () => {
+        raw.exec('BEGIN')
+        try {
+          fn()
+          raw.exec('COMMIT')
+        } catch (error) {
+          raw.exec('ROLLBACK')
+          throw error
+        }
+      }
+    }
+  }
+  const triage = {
+    run_id: 63,
+    workflow: { name: 'Triagem', working_dir: '/wf', project_id: null },
+    team_id: 4,
+    team: 'Jira'
+  }
+  const dirOf = (db: ReturnType<typeof setup>, id: number): unknown =>
+    db.prepare('SELECT working_dir, project_id FROM tasks WHERE id = ?').get(id)
+
+  it('aponta de → para da execução quando a pasta efetiva muda, sem gravar', () => {
+    const db = setup()
+    expect(queuedTaskDirChanges(db, 10, { working_dir: '/nova' }, [triage], '/home')).toEqual([
+      { run_id: 63, workflow: 'Triagem', team: 'Jira', from: '/proj-a', to: '/nova' }
+    ])
+    expect(queuedTaskDirChanges(db, 10, { project_id: 2 }, [triage], '/home')).toEqual([
+      { run_id: 63, workflow: 'Triagem', team: 'Jira', from: '/proj-a', to: '/proj-b' }
+    ])
+    expect(dirOf(db, 10)).toEqual({ working_dir: null, project_id: 1 })
+  })
+
+  it('herdar do projeto e projeto sem pasta caem na pasta do workflow', () => {
+    const db = setup()
+    expect(queuedTaskDirChanges(db, 11, { working_dir: null }, [triage], '/home')[0]).toMatchObject(
+      { from: '/propria', to: '/proj-a' }
+    )
+    expect(queuedTaskDirChanges(db, 10, { project_id: 3 }, [triage], '/home')[0]).toMatchObject({
+      from: '/proj-a',
+      to: '/wf'
+    })
+  })
+
+  it('task com pasta própria: trocar o projeto não muda nada', () => {
+    expect(queuedTaskDirChanges(setup(), 11, { project_id: 2 }, [triage], '/home')).toEqual([])
+  })
+
+  it('sem execução, sem mudança de pasta ou com a mesma pasta, nada a confirmar', () => {
+    const db = setup()
+    expect(queuedTaskDirChanges(db, 10, { working_dir: '/nova' }, [], '/home')).toEqual([])
+    expect(queuedTaskDirChanges(db, 10, {}, [triage], '/home')).toEqual([])
+    expect(queuedTaskDirChanges(db, 10, { working_dir: '/proj-a' }, [triage], '/home')).toEqual([])
+  })
+
+  it('vira o texto do confirm_token do MCP, sem repetir', () => {
+    const change = { run_id: 1, workflow: 'Deploy', team: null, from: '/a', to: '/b' }
+    expect(taskDirChangeTexts([change, { ...change, run_id: 2 }])).toEqual([
+      'permissão total na pasta /b (workflow "Deploy")'
+    ])
   })
 })
 

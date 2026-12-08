@@ -43,7 +43,7 @@ Desempate: guia e protótipo discordando, vale o protótipo e o guia é corrigid
 9. Tempo, ids e contadores usam Geist Mono tabular; números de painel (dashboard) usam Geist proporcional.
 10. Gráfico novo ou paleta nova: carregue a skill `dataviz` e rode o `validate_palette.js` dela nos dois temas, com as superfícies do guia. Barra ordenada no lugar de pizza, rosca ou funil.
 11. Rode `npm run typecheck && npm run lint && npm run test` e `npm run design:audit -- --fase=<fase>`.
-12. Antes de abrir o PR, rode o agente `design-reviewer` (`.claude/agents/design-reviewer.md`) sobre o diff da branch e trate o que ele apontar. Recurso do protótipo que não existe no código nem tem subtarefa vira subtarefa nova do épico #745 na Pamis.
+12. Antes de abrir o PR, rode o agente `design-reviewer` (`.claude/agents/design-reviewer.md`) sobre o diff da branch e trate o que ele apontar. Recurso do protótipo que não existe no código nem tem subtarefa vira subtarefa nova de um épico **aberto** na Pamis (o da vez, ou um épico novo para as sobras), nunca de task finalizada como o #745; adiar para fora da entrega atual é decisão do usuário.
 13. Peça ao usuário para validar o visual no app rodando (`npm run dev`). Não automatize o navegador. Teste verde não é validação visual.
 
 ## Verificar: o protótipo foi implementado?
@@ -69,7 +69,7 @@ Mudança de regra (nova cor, outro raio, nova tela, novo padrão) atualiza tudo 
 2. `src/renderer/src/theme/` — tokens e cores semânticas (quando a fase F0 já existir).
 3. `docs/design/prototipo/index.html` — se a mudança é visível, ajuste o protótipo e republique no mesmo artifact (link em `checklist.json`).
 4. `docs/design/prototipo/checklist.json` — item novo ou ajustado, com verificação automática quando der; cite o id na coluna "Fecha" do plano. Rode o script para ver se o item funciona e se não passa por engano no código atual.
-5. `docs/design/plano-de-refatoracao.md` e a subtarefa correspondente na Pamis (#745).
+5. `docs/design/plano-de-refatoracao.md` e a subtarefa correspondente na Pamis (num épico aberto).
 6. `docs/ui/` — a tela que mudou, quando o código mudar.
 
 Paleta nova precisa passar contraste WCAG AA (4,5:1 para texto, 3:1 para ícone e borda de controle) nos dois temas. Calcule antes de propor.

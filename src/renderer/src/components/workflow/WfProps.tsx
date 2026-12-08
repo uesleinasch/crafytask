@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import {
   Alert,
+  App,
   AutoComplete,
   Button,
   Divider,
@@ -70,6 +71,7 @@ import {
   isStep,
   nodeTitle,
   reconnectRefusal,
+  splitExtras,
   updateNode,
   visibleTo,
   type Selection
@@ -513,6 +515,7 @@ function NodeForm({
   open,
   onOptions
 }: NodeFormProps): React.JSX.Element {
+  const { message } = App.useApp()
   const { workflow: wf, team, agents, skills, members } = view
   const graph = wf.graph
   const member = node.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
@@ -520,6 +523,17 @@ function NodeForm({
     (a) => a.id === (node.type === 'agente' ? node.agent_id : member?.agent_id)
   )
   const session = view.sessions.get(node.id)
+  const setRunner = (patch: Partial<WorkflowNode>, next: Agent | undefined): void => {
+    const { kept, dropped } = splitExtras(node.skill_ids, next?.skill_ids)
+    if (!next || dropped.length === 0) return set(patch)
+    set({ ...patch, skill_ids: kept })
+    const names = dropped.map((id) => skills.find((s) => s.id === id)?.name ?? `#${id}`)
+    const many = names.length > 1
+    const list = new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(names)
+    message.info(
+      `${list} já ${many ? 'vêm' : 'vem'} do agente ${next.name}: ${many ? 'saíram' : 'saiu'} das skills deste passo`
+    )
+  }
 
   if (node.type === 'inicio') {
     const t = startTrigger(wf, view.entryTeam)
@@ -704,7 +718,7 @@ function NodeForm({
             onChange={(value: number | string) => {
               const keep = node.title?.trim() && node.title !== agent?.name
               const pick = (next: Agent): void =>
-                set({ agent_id: next.id, ...(keep ? {} : { title: next.name }) })
+                setRunner({ agent_id: next.id, ...(keep ? {} : { title: next.name }) }, next)
               if (typeof value === 'string') {
                 void claude
                   .adopt(value.slice(CLAUDE_AGENT.length))
@@ -768,7 +782,10 @@ function NodeForm({
             onChange={(id: number) => {
               const next = members.find((m) => m.id === id)
               const keep = node.title?.trim() && node.title !== member?.role
-              set({ member_id: id, ...(keep ? {} : { title: next?.role }) })
+              setRunner(
+                { member_id: id, ...(keep ? {} : { title: next?.role }) },
+                agents.find((a) => a.id === next?.agent_id)
+              )
             }}
           />
           {member && (

@@ -39,6 +39,7 @@ import { Section } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
+import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import { ItemIcon, ProjectOrigin, SourceTag } from './CatalogTables'
 import { catalogTabRoute, type CatalogKind } from './catalog'
 import type { SaveState } from './useSaveState'
@@ -327,15 +328,24 @@ export function MarkdownEditor({
 }
 
 export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Element {
-  const [file, setFile] = useState<{ path: string; text: string } | null>(null)
+  const [file, setFile] = useState<{ path: string; text: string; version: number } | null>(null)
   const [error, setError] = useState<{ path: string; reason: unknown } | null>(null)
   const [attempt, setAttempt] = useState(0)
+  useWindowFocus(path ? () => setAttempt((n) => n + 1) : null)
   useEffect(() => {
     if (!path) return
     let alive = true
     window.api
       .readClaudeItem(path)
-      .then((text) => alive && setFile({ path, text }))
+      .then((text) => {
+        if (!alive) return
+        setError(null)
+        setFile((old) =>
+          old?.path === path && old.text === text
+            ? old
+            : { path, text, version: (old?.version ?? 0) + 1 }
+        )
+      })
       .catch((reason: unknown) => alive && setError({ path, reason }))
     return () => {
       alive = false
@@ -347,7 +357,6 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
         O texto fica no arquivo do Claude Code, que o lê na hora de rodar.
       </Typography.Paragraph>
     )
-  if (file?.path === path) return <MarkdownEditor key={path} markdown={file.text} readOnly />
   if (error?.path === path)
     return (
       <div style={{ padding: '20px 24px' }}>
@@ -361,6 +370,8 @@ export function ClaudeFileBody({ path }: { path: string | null }): React.JSX.Ele
         />
       </div>
     )
+  if (file?.path === path)
+    return <MarkdownEditor key={`${path}:${file.version}`} markdown={file.text} readOnly />
   return (
     <Flex justify="center" style={{ padding: 32 }}>
       <Spin />
