@@ -503,7 +503,6 @@ async function startStep(
       {
         ...process.env,
         MCP_TOOL_TIMEOUT: String(toolTimeoutMs),
-        // Tira do passo os subagentes embutidos do Claude Code (Explore, Plan, general-purpose…).
         ...(closedAgentList(input) ? { CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: '1' } : {})
       },
       (text) => emit({ run_id: run.id, status: 'rodando', step_id: l.step.id, text })
