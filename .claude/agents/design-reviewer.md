@@ -37,7 +37,7 @@ Brasil, direto e curto. Não edite nenhum arquivo.
    - sem comentário narrativo no código.
 4. Rode `npm run design:audit -- --fase=<fase>` da fase em questão e diga o que mudou.
 5. Procure recursos que aparecem no protótipo para a tela tocada e não existem no código nem têm
-   subtarefa no plano ou na Pamis (épico #745). Marque os que precisam de backend.
+   subtarefa no plano ou na Pamis (num épico aberto; #745 está finalizado e não recebe subtarefa). Marque os que precisam de backend.
 
 ## Relatório
 
