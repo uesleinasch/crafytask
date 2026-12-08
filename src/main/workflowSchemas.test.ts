@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   CREATE_AGENT,
+  CREATE_MEMBER,
   CREATE_TEAM,
   CREATE_WORKFLOW,
   RESUME_ACTION,
   RUN_FILTERS,
+  TEAM_ORG,
   UPDATE_TEAM,
   UPDATE_WORKFLOW,
   WORKFLOW_GRAPH,
@@ -117,5 +119,39 @@ describe('workflowSchemas', () => {
     })
     expect(() => parseInput(RESUME_ACTION, { type: 'continuar', loops: 0 })).toThrow(/loops/)
     expect(() => parseInput(RESUME_ACTION, { type: 'pular' })).toThrow()
+  })
+
+  it('valida os agentes de apoio do membro: até 8 e quando usar até 300 caracteres', () => {
+    const support = (n: number, text = ''): { agent_id: number; when_to_use: string }[] =>
+      Array.from({ length: n }, (_, i) => ({ agent_id: i + 1, when_to_use: text }))
+    const member = {
+      id: -1,
+      role: 'Dev',
+      responsibility: '',
+      agent_id: null,
+      reports_to_member_id: null,
+      can_delegate: false,
+      pos_x: 0,
+      pos_y: 0,
+      workflow_ids: []
+    }
+    expect(CREATE_MEMBER.safeParse({ team_id: 1, role: 'Dev' }).success).toBe(true)
+    expect(
+      CREATE_MEMBER.safeParse({ team_id: 1, role: 'Dev', support_agents: support(8) }).success
+    ).toBe(true)
+    expect(
+      CREATE_MEMBER.safeParse({ team_id: 1, role: 'Dev', support_agents: support(9) }).success
+    ).toBe(false)
+    expect(
+      CREATE_MEMBER.safeParse({
+        team_id: 1,
+        role: 'Dev',
+        support_agents: support(1, 'x'.repeat(301))
+      }).success
+    ).toBe(false)
+    expect(TEAM_ORG.safeParse([{ ...member, support_agents: support(2, 'revisar') }]).success).toBe(
+      true
+    )
+    expect(TEAM_ORG.safeParse([{ ...member, support_agents: support(9) }]).success).toBe(false)
   })
 })

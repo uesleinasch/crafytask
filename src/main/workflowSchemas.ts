@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { MAX_SUPPORT_AGENTS, MAX_WHEN_TO_USE } from '@shared/teamTree'
 
 const id = z.number().int().positive()
 const name = z.string().trim().min(1).max(200)
@@ -155,6 +156,10 @@ export const CREATE_TEAM = z.object({
 
 export const UPDATE_TEAM = CREATE_TEAM.partial()
 
+const supportAgents = z
+  .array(z.object({ agent_id: id, when_to_use: z.string().max(MAX_WHEN_TO_USE) }))
+  .max(MAX_SUPPORT_AGENTS)
+
 export const TEAM_ORG = z
   .array(
     z.object({
@@ -169,7 +174,8 @@ export const TEAM_ORG = z
       can_delegate: z.boolean(),
       pos_x: z.number().finite(),
       pos_y: z.number().finite(),
-      workflow_ids: z.array(id).max(200)
+      workflow_ids: z.array(id).max(200),
+      support_agents: supportAgents
     })
   )
   .max(200)
@@ -183,7 +189,8 @@ export const CREATE_MEMBER = z.object({
   can_delegate: z.boolean().optional(),
   pos_x: z.number().finite().optional(),
   pos_y: z.number().finite().optional(),
-  workflow_ids: z.array(id).max(200).optional()
+  workflow_ids: z.array(id).max(200).optional(),
+  support_agents: supportAgents.optional()
 })
 
 export const UPDATE_MEMBER = CREATE_MEMBER.omit({ team_id: true }).partial()
