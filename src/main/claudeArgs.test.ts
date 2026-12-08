@@ -9,6 +9,7 @@ import {
   oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
+  supportHandles,
   type ClaudeStepInput,
   type MemberContext
 } from './claudeArgs'
@@ -367,6 +368,20 @@ describe('agentes de apoio', () => {
     expect(agentHandle(installed)).toBe('code-reviewer')
     expect(agentHandle(tester)).toBe('crafytask-agent-9')
     expect(agentHandle(agent({ source: 'claude', external_name: ' ' }))).toBeNull()
+  })
+
+  it('my_team e a identidade listam o apoio pelo nome técnico, sem o que não tem nome', () => {
+    const broken = agent({ id: 12, source: 'claude', external_name: null })
+    expect(
+      supportHandles([
+        { agent: tester, whenToUse: 'Para escrever testes' },
+        { agent: installed, whenToUse: '' },
+        { agent: broken, whenToUse: 'x' }
+      ])
+    ).toEqual([
+      { handle: 'crafytask-agent-9', name: 'Testador', whenToUse: 'Para escrever testes' },
+      { handle: 'code-reviewer', name: installed.name, whenToUse: '' }
+    ])
   })
 
   it('membro sem principal e com apoio local: --agents sem --agent', () => {

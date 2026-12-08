@@ -62,6 +62,15 @@ export function agentHandle(agent: Agent): string | null {
   return `crafytask-agent-${agent.id}`
 }
 
+export function supportHandles(
+  support: NonNullable<ClaudeStepInput['supportAgents']>
+): NonNullable<MemberContext['support']> {
+  return support.flatMap(({ agent, whenToUse }) => {
+    const handle = agentHandle(agent)
+    return handle ? [{ handle, name: agent.name, whenToUse }] : []
+  })
+}
+
 const SUPPORT_DISALLOWED_TOOLS = ['Agent', DELEGATE_TOOL, `${MCP_SERVER_TOOLS}__run_workflow`]
 
 function agentFlags(input: ClaudeStepInput): { name: string | null; json: string | null } {
