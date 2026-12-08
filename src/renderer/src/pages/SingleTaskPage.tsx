@@ -146,7 +146,8 @@ export function SingleTaskPage(): React.JSX.Element {
   )
 
   const update = useCallback(
-    (data: UpdateTaskInput): Promise<void> => run(() => updateTask(data)),
+    (data: UpdateTaskInput, options?: { confirmDir?: boolean }): Promise<void> =>
+      run(() => updateTask(data, options)),
     [run, updateTask]
   )
 

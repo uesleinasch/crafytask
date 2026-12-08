@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import type { TaskDirPatch } from '@shared/types'
 import * as ws from './workflowService'
 
 export function registerWorkflowIpc(): void {
@@ -37,6 +38,9 @@ export function registerWorkflowIpc(): void {
     ws.cancelTeamQueue(teamId, taskId)
   )
   ipcMain.handle('team:taskState', (_, taskId: unknown) => ws.taskTeamState(taskId))
+  ipcMain.handle('task:dirChanges', (_, taskId: number, patch: TaskDirPatch) =>
+    ws.taskDirChanges(taskId, patch)
+  )
   ipcMain.handle('team:resend', (_, taskId: unknown) => ws.resendToTeam(taskId, 'app'))
 
   ipcMain.handle('workflow:list', () => ws.listWorkflows())

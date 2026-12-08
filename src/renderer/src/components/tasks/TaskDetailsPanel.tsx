@@ -15,6 +15,7 @@ import { effectiveWorkingDir } from '@shared/workingDir'
 import { JiraStatusSelect } from '@renderer/components/jira/JiraStatusSelect'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { sameOwner, useTerminalStore } from '@renderer/stores/terminalStore'
+import { useTaskDirConfirm } from './useTaskDirConfirm'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -171,6 +172,7 @@ function GoogleSection({ task, refreshTask }: TaskDetailsPanelProps): React.JSX.
 function EnvironmentSection({ task, refreshTask }: TaskDetailsPanelProps): React.JSX.Element {
   const { token } = theme.useToken()
   const { message } = App.useApp()
+  const confirmDir = useTaskDirConfirm()
   const { dir, source } = effectiveWorkingDir(task)
   const [command, setCommand] = useState(task.start_command ?? '')
 
@@ -185,18 +187,21 @@ function EnvironmentSection({ task, refreshTask }: TaskDetailsPanelProps): React
     }
   }
 
+  const saveDir = async (working_dir: string | null): Promise<boolean> => {
+    if (!(await confirmDir(task.id, { working_dir }))) return false
+    await window.api.terminalSetTaskWorkspace(task.id, { working_dir }, { confirmDir: true })
+    await refreshTask()
+    return true
+  }
+
   const pick = (): Promise<string | null> =>
     attempt(async () => {
-      const picked = await window.api.terminalPickDirectory(task.id)
-      if (picked) await refreshTask()
-      return picked
+      const picked = await window.api.pickWorkflowDirectory(dir)
+      return picked && (await saveDir(picked)) ? picked : null
     }, 'Não foi possível escolher o diretório')
 
-  const inherit = (): Promise<void | null> =>
-    attempt(async () => {
-      await window.api.terminalSetTaskWorkspace(task.id, { working_dir: null })
-      await refreshTask()
-    }, 'Não foi possível voltar ao diretório do projeto')
+  const inherit = (): Promise<boolean | null> =>
+    attempt(() => saveDir(null), 'Não foi possível voltar ao diretório do projeto')
 
   const saveCommand = async (): Promise<void> => {
     const next = command.trim()

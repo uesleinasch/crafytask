@@ -104,6 +104,8 @@ import type {
   TeamEntryWorkflowInput,
   TeamQueueCount,
   TeamQueueRun,
+  TaskDirChange,
+  TaskDirPatch,
   TaskTeamState,
   TeamSummary,
   WorkflowUsage,
@@ -187,6 +189,7 @@ interface API {
   teamQueueCounts: () => Promise<TeamQueueCount[]>
   cancelTeamQueue: (teamId: number, taskId?: number) => Promise<number>
   taskTeamState: (taskId: number) => Promise<TaskTeamState | null>
+  taskDirChanges: (taskId: number, patch: TaskDirPatch) => Promise<TaskDirChange[]>
   resendToTeam: (taskId: number) => Promise<TaskTeamState>
   listWorkflows: () => Promise<Workflow[]>
   getWorkflow: (id: number) => Promise<Workflow>
@@ -218,7 +221,11 @@ interface API {
   listActiveTasksLight: () => Promise<TaskListItem[]>
   listRunningTasks: () => Promise<Task[]>
   getTask: (id: number) => Promise<Task | undefined>
-  updateTask: (id: number, data: UpdateTaskInput) => Promise<void>
+  updateTask: (
+    id: number,
+    data: UpdateTaskInput,
+    options?: { confirmDir?: boolean }
+  ) => Promise<void>
   updateTaskNotes: (id: number, notes: string | null) => Promise<void>
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null) => Promise<void>
   searchMentions: (
@@ -498,7 +505,8 @@ interface API {
   terminalPickProjectDirectory: (projectId: number) => Promise<string | null>
   terminalSetTaskWorkspace: (
     taskId: number,
-    workspace: { working_dir?: string | null; start_command?: string | null }
+    workspace: { working_dir?: string | null; start_command?: string | null },
+    options?: { confirmDir?: boolean }
   ) => Promise<void>
   onTerminalData: (callback: (id: string, chunk: string, seq: number) => void) => () => void
   onTerminalExit: (callback: (id: string, exitCode: number) => void) => () => void

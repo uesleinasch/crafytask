@@ -105,6 +105,8 @@ import type {
   TeamEntryWorkflowInput,
   TeamQueueCount,
   TeamQueueRun,
+  TaskDirChange,
+  TaskDirPatch,
   TaskTeamState,
   TeamSummary,
   WorkflowUsage,
@@ -216,6 +218,8 @@ const api = {
     ipcRenderer.invoke('team:cancelQueue', teamId, taskId),
   taskTeamState: (taskId: number): Promise<TaskTeamState | null> =>
     ipcRenderer.invoke('team:taskState', taskId),
+  taskDirChanges: (taskId: number, patch: TaskDirPatch): Promise<TaskDirChange[]> =>
+    ipcRenderer.invoke('task:dirChanges', taskId, patch),
   resendToTeam: (taskId: number): Promise<TaskTeamState> =>
     ipcRenderer.invoke('team:resend', taskId),
   listWorkflows: (): Promise<Workflow[]> => ipcRenderer.invoke('workflow:list'),
@@ -269,8 +273,11 @@ const api = {
   listActiveTasksLight: (): Promise<TaskListItem[]> => ipcRenderer.invoke('task:listActiveLight'),
   listRunningTasks: (): Promise<Task[]> => ipcRenderer.invoke('task:listRunning'),
   getTask: (id: number): Promise<Task | undefined> => ipcRenderer.invoke('task:get', id),
-  updateTask: (id: number, data: UpdateTaskInput): Promise<void> =>
-    ipcRenderer.invoke('task:update', id, data),
+  updateTask: (
+    id: number,
+    data: UpdateTaskInput,
+    options?: { confirmDir?: boolean }
+  ): Promise<void> => ipcRenderer.invoke('task:update', id, data, options),
   updateTaskNotes: (id: number, notes: string | null): Promise<void> =>
     ipcRenderer.invoke('task:updateNotes', id, notes),
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null): Promise<void> =>
@@ -765,8 +772,9 @@ const api = {
     ipcRenderer.invoke('terminal:pickProjectDirectory', projectId),
   terminalSetTaskWorkspace: (
     taskId: number,
-    workspace: { working_dir?: string | null; start_command?: string | null }
-  ): Promise<void> => ipcRenderer.invoke('terminal:setTaskWorkspace', taskId, workspace),
+    workspace: { working_dir?: string | null; start_command?: string | null },
+    options?: { confirmDir?: boolean }
+  ): Promise<void> => ipcRenderer.invoke('terminal:setTaskWorkspace', taskId, workspace, options),
   onTerminalData: (callback: (id: string, chunk: string, seq: number) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, id: string, chunk: string, seq: number): void =>
       callback(id, chunk, seq)

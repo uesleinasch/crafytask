@@ -27,6 +27,7 @@ vi.mock('../../workflowService', () => ({
   assignTaskToTeam: vi.fn(),
   getTeam: () => ({ id: 2, name: 'Ops' }),
   projectDirChanges: vi.fn(),
+  taskDirChanges: vi.fn(() => []),
   teamIntakeDirChanges: vi.fn()
 }))
 
@@ -146,5 +147,72 @@ describe('entrega ao time pelo MCP', () => {
     expect(db.createTaskWithSubtasks).not.toHaveBeenCalled()
     const [, prepare] = vi.mocked(service.teamIntakeDirChanges).mock.calls[0]
     expect(prepare()).toBe(9)
+  })
+})
+
+describe('pasta da task pelo MCP', () => {
+  const DIR_CHANGE = { run_id: 63, workflow: 'Deploy', team: null, from: '/velha', to: '/nova' }
+
+  it('update_task com working_dir pede confirmação quando muda a pasta de execução na fila', async () => {
+    vi.mocked(service.taskDirChanges).mockReturnValue([DIR_CHANGE])
+    const updateTask = tools().get('update_task')!
+    const first = body(await updateTask({ id: 5, working_dir: '/nova' }))
+    expect(first).toMatchObject({ code: 'needs_confirmation', preview: { changes: [CHANGE] } })
+    expect(first.message).toContain('task #5')
+    expect(service.taskDirChanges).toHaveBeenCalledWith(5, { working_dir: '/nova' })
+    expect(db.setTaskWorkspace).not.toHaveBeenCalled()
+
+    const done = await updateTask({
+      id: 5,
+      working_dir: '/nova',
+      confirm_token: first.confirm_token
+    })
+    expect(done.isError).toBeUndefined()
+    expect(db.setTaskWorkspace).toHaveBeenCalledWith(5, {
+      working_dir: '/nova',
+      start_command: undefined
+    })
+  })
+
+  it('update_task com project confere a pasta antes de gravar', async () => {
+    vi.mocked(service.taskDirChanges).mockReturnValue([DIR_CHANGE])
+    const first = body(await tools().get('update_task')!({ id: 5, project: 'Site' }))
+    expect(first.code).toBe('needs_confirmation')
+    expect(service.taskDirChanges).toHaveBeenCalledWith(5, { project_id: 1 })
+    expect(db.updateTask).not.toHaveBeenCalled()
+  })
+
+  it('sem execução afetada, grava direto; sem pasta nem projeto, não confere', async () => {
+    vi.mocked(service.taskDirChanges).mockReturnValue([])
+    const updateTask = tools().get('update_task')!
+    expect((await updateTask({ id: 5, project: 1 })).isError).toBeUndefined()
+    expect(db.updateTask).toHaveBeenCalledWith(5, { project_id: 1 })
+    vi.mocked(service.taskDirChanges).mockClear()
+    await updateTask({ id: 5, name: 'Outro' })
+    expect(service.taskDirChanges).not.toHaveBeenCalled()
+  })
+
+  it('com time junto, um token só cobre a pasta da task e a entrada do time', async () => {
+    vi.mocked(service.taskDirChanges).mockReturnValue([DIR_CHANGE])
+    vi.mocked(service.teamIntakeDirChanges).mockReturnValue([])
+    const updateTask = tools().get('update_task')!
+    const first = body(await updateTask({ id: 5, team: 'Ops', working_dir: '/nova' }))
+    expect(first).toMatchObject({ code: 'needs_confirmation', preview: { changes: [CHANGE] } })
+    const done = await updateTask({
+      id: 5,
+      team: 'Ops',
+      working_dir: '/nova',
+      confirm_token: first.confirm_token
+    })
+    expect(done.isError).toBeUndefined()
+    expect(service.assignTaskToTeam).toHaveBeenCalledWith(5, 2, 'mcp')
+  })
+
+  it('bulk_update_tasks recusa mover de projeto quando a pasta de execução na fila muda', async () => {
+    vi.mocked(service.taskDirChanges).mockReturnValue([DIR_CHANGE])
+    const refused = body(await tools().get('bulk_update_tasks')!({ ids: [5], project: 1 }))
+    expect(refused.code).toBe('app_state')
+    expect(refused.message).toContain('#5')
+    expect(service.taskDirChanges).toHaveBeenCalledWith(5, { project_id: 1 })
   })
 })
