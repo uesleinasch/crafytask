@@ -18,6 +18,7 @@ import {
 import {
   ArrowRight,
   Bot,
+  BotMessageSquare,
   Braces,
   CalendarClock,
   Check,
@@ -72,6 +73,7 @@ import {
   nodeTitle,
   reconnectRefusal,
   splitExtras,
+  supportSkills,
   updateNode,
   visibleTo,
   type Selection
@@ -152,12 +154,14 @@ export function PermissionLabel({ total }: { total: boolean }): React.JSX.Elemen
 
 function SkillsField({
   own,
+  fromSupport = [],
   extras,
   skills,
   teamId,
   onChange
 }: {
   own: number[]
+  fromSupport?: { id: number; from: string }[]
   extras: number[]
   skills: AgentSkill[]
   teamId: number | null
@@ -182,6 +186,20 @@ function SkillsField({
               </Tag>
             </Tooltip>
           ))}
+          {fromSupport.map((s) => (
+            <Tooltip
+              key={`s${s.id}`}
+              title={`Do agente de apoio ${s.from}: mude no editor do agente`}
+            >
+              <Tag
+                variant="filled"
+                className="ct-wf-skill-tag"
+                icon={<BotMessageSquare {...ICON} size={12} />}
+              >
+                <span className="ct-wf-tag-text">{skillName(s.id)}</span>
+              </Tag>
+            </Tooltip>
+          ))}
           {extras.map((id) => (
             <Tag
               key={`x${id}`}
@@ -198,7 +216,7 @@ function SkillsField({
               </Tooltip>
             </Tag>
           ))}
-          {own.length + extras.length === 0 && (
+          {own.length + fromSupport.length + extras.length === 0 && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Nenhuma skill
             </Typography.Text>
@@ -209,7 +227,13 @@ function SkillsField({
           placeholder="Adicionar skill só neste passo"
           value={null}
           options={skills
-            .filter((s) => visibleTo(s, teamId) && !extras.includes(s.id) && !own.includes(s.id))
+            .filter(
+              (s) =>
+                visibleTo(s, teamId) &&
+                !extras.includes(s.id) &&
+                !own.includes(s.id) &&
+                !fromSupport.some((x) => x.id === s.id)
+            )
             .map((s) => ({ value: s.id, label: s.name }))}
           onChange={(id: number) => onChange([...extras, id])}
           style={{ width: '100%' }}
@@ -759,6 +783,10 @@ function NodeForm({
   if (node.type === 'membro') {
     const chief = members.find((m) => m.id === member?.reports_to_member_id)
     const below = member ? members.filter((m) => m.reports_to_member_id === member.id) : []
+    const supportNames = (member?.support_agents ?? [])
+      .map((s) => agents.find((a) => a.id === s.agent_id)?.name)
+      .filter(Boolean)
+      .join(', ')
     return (
       <Form layout="vertical" component="div">
         <Alert
@@ -802,7 +830,7 @@ function NodeForm({
         </F>
         {member && (
           <div className="ct-wf-box">
-            <Field label="Agente">
+            <Field label="Agente principal">
               {agent ? (
                 <Button
                   type="link"
@@ -819,6 +847,16 @@ function NodeForm({
                 <Typography.Text type="secondary">Sem agente</Typography.Text>
               )}
             </Field>
+            {supportNames && (
+              <Field label="Apoio">
+                <Flex gap={6} align="center" style={{ minWidth: 0 }}>
+                  <BotMessageSquare {...ICON} style={{ flex: 'none' }} />
+                  <Typography.Text ellipsis={{ tooltip: supportNames }}>
+                    {supportNames}
+                  </Typography.Text>
+                </Flex>
+              </Field>
+            )}
             <Field label="Reporta a">
               {chief ? (
                 <Typography.Text ellipsis={{ tooltip: chief.role }}>{chief.role}</Typography.Text>
@@ -859,6 +897,7 @@ function NodeForm({
         </F>
         <SkillsField
           own={agent?.skill_ids ?? []}
+          fromSupport={supportSkills(member, agents)}
           extras={node.skill_ids ?? []}
           skills={skills}
           teamId={wf.team_id}

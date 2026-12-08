@@ -38,6 +38,7 @@ import {
   effectiveModel,
   isStep,
   nodeTitle,
+  supportSkills,
   type StepSession
 } from './workflowEditor'
 
@@ -163,8 +164,9 @@ function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): Rea
   }
   if (node.type === 'agente' || node.type === 'membro') {
     const chips = [
-      ...(agent?.skill_ids ?? []).map((id) => ({ id, extra: false })),
-      ...(node.skill_ids ?? []).map((id) => ({ id, extra: true }))
+      ...(agent?.skill_ids ?? []).map((id) => ({ id, extra: false, from: '' })),
+      ...supportSkills(member, view.agents).map((s) => ({ ...s, extra: false })),
+      ...(node.skill_ids ?? []).map((id) => ({ id, extra: true, from: '' }))
     ]
       .map((c) => ({ ...c, skill: view.skills.find((s) => s.id === c.id) }))
       .filter((c) => c.skill)
@@ -175,7 +177,7 @@ function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): Rea
           {chips.map((c) => (
             <Tooltip
               key={`${c.extra}${c.id}`}
-              title={`${c.skill?.name} · ${c.extra ? 'só neste passo' : 'do agente'}`}
+              title={`${c.skill?.name} · ${c.extra ? 'só neste passo' : c.from ? `do agente de apoio ${c.from}` : 'do agente'}`}
             >
               <span className={`ct-wf-chip${c.extra ? ' extra' : ''}`}>
                 <Puzzle size={11} strokeWidth={1.75} aria-hidden />

@@ -264,6 +264,21 @@ export function updateNode(
   return { ...graph, nodes: graph.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) }
 }
 
+export function supportSkills(
+  member: Pick<TeamMember, 'agent_id' | 'support_agents'> | undefined,
+  agents: readonly Agent[]
+): { id: number; from: string }[] {
+  const main = agents.find((a) => a.id === member?.agent_id)?.skill_ids ?? []
+  const out: { id: number; from: string }[] = []
+  for (const s of member?.support_agents ?? []) {
+    const agent = agents.find((a) => a.id === s.agent_id)
+    if (!agent) continue
+    for (const id of agent.skill_ids)
+      if (!main.includes(id) && !out.some((x) => x.id === id)) out.push({ id, from: agent.name })
+  }
+  return out
+}
+
 export function addSkill(
   graph: WorkflowGraph,
   nodeId: string,
@@ -273,11 +288,16 @@ export function addSkill(
 ): WorkflowGraph | null {
   const node = graph.nodes.find((n) => n.id === nodeId)
   if (node?.type !== 'agente' && node?.type !== 'membro') return null
-  const agentId =
-    node.type === 'membro' ? members.find((m) => m.id === node.member_id)?.agent_id : node.agent_id
+  const member = node.type === 'membro' ? members.find((m) => m.id === node.member_id) : undefined
+  const agentId = node.type === 'membro' ? member?.agent_id : node.agent_id
   const agent = agents.find((a) => a.id === agentId)
   const extras = node.skill_ids ?? []
-  if (extras.includes(skillId) || agent?.skill_ids.includes(skillId)) return null
+  if (
+    extras.includes(skillId) ||
+    agent?.skill_ids.includes(skillId) ||
+    supportSkills(member, agents).some((s) => s.id === skillId)
+  )
+    return null
   return updateNode(graph, nodeId, { skill_ids: [...extras, skillId] })
 }
 
