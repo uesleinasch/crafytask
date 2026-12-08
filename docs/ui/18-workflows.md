@@ -67,8 +67,8 @@ do projeto").
   topo vale aqui como na aba Workflows. Sem nenhum item da Pamis, um `Alert` explica e oferece
   criar.
 - **Agentes**: Agente (nome e descrição com reticências e dica), Origem, Modelo ("herda" quando
-  vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos", com a
-  lista na dica, a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
+  vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos · N apoios", com a
+  lista na dica, o apoio como "apoio de <cargo> (<time>)", a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
 - **Skills**: Skill, Origem, Agentes que usam (a partir de `md`) e `⋯`.
 - **Excluir** (`catalogDelete.tsx`): agente usado em workflow ou cargo, ou skill vinculada a algum
   agente, é recusado num aviso "Não dá para excluir…" com a lista de onde é usado. O main também
@@ -107,7 +107,9 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   execução a partir de nome e descrição). Grava 400 ms depois da última tecla.
 - **Lateral do agente**: Configuração (Modelo com "Herdar do workflow" e as sugestões opus, sonnet e
   haiku; Ferramentas em tags), Skills vinculadas (vincular uma skill do Claude Code cria o registro
-  dela; `X` desvincula), Usado em (workflows) e Usado pelos membros (cargo · time).
+  dela; `X` desvincula), Usado em (workflows), Usado pelos membros (cargo · time) e Apoio de (os membros que chamam
+  o agente como apoio, com link para o organograma e o "quando usar" em até duas linhas, ou "Sem
+  “quando usar”" em aviso).
 - **Lateral da skill**: Configuração (só a explicação) e Agentes que usam.
 - **Do Claude Code**: `Alert` "… · só leitura" com o arquivo de origem, campos desabilitados,
   Instruções/Corpo lidos do arquivo em só leitura (`claude:readItem`) e a seção Arquivo/Pasta com o
@@ -241,11 +243,13 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ligação, o campo Destino (todos os nós; os que recusam ficam desabilitados com o motivo ao lado;
   travado junto com o canvas, com a dica "Edição travada: destrave o canvas para mudar o destino.")
   e, no laço, o limite de voltas (1 a 10); nó, o formulário do tipo (agente, prompt com
-  variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
-  (abre a tela dele), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
+  variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente principal
+  (abre a tela dele), os agentes de apoio ("Apoio", nomes com reticências e a lista na dica), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
   falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
-  agente (no Membro, o agente do cargo) sem borda e só leitura, as extras do passo tracejadas e
+  agente (no Membro, o agente do cargo) sem borda e só leitura, no Membro também as dos agentes de
+  apoio (`BotMessageSquare`, dica "Do agente de apoio <nome>"; `supportSkills` em
+  `workflowEditor.ts`, também no cartão do nó e ao soltar uma skill), as extras do passo tracejadas e
   removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga.
   Trocar o agente do nó Agente ou o membro do nó Membro tira das extras só as que o agente novo já
   tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. O
