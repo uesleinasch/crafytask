@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Alert, App, Button, Empty, Flex, Spin, Tabs, Tooltip, Typography } from 'antd'
 import {
   ArrowUpRight,
@@ -249,46 +249,35 @@ const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
   tool: Wrench,
   error: TriangleAlert,
   result: CornerDownRight,
-  agent: BotMessageSquare,
   refused: BotOff
 }
 
 function SupportCallLine({ line }: { line: LogLine }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const { instruction, answer } = line.call ?? { instruction: '' }
+  const detailId = useId()
   return (
     <div className="agent">
       <div className="ct-wf-log-row">
         <BotMessageSquare size={12} strokeWidth={2} aria-hidden />
         <span>{line.text}</span>
-        {(instruction || answer) && (
+        {line.instruction && (
           <Button
             size="small"
             type="link"
+            className="ct-wf-log-toggle"
             aria-expanded={open}
+            aria-controls={detailId}
             icon={open ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}
             iconPlacement="end"
             onClick={() => setOpen(!open)}
-            style={{ height: 'auto', padding: 0 }}
           >
-            {open ? 'Ocultar' : 'Ver instrução'}
+            {open ? 'Ocultar instrução' : 'Ver instrução'}
           </Button>
         )}
       </div>
       {open && (
-        <div className="ct-wf-log-detail">
-          {instruction && (
-            <>
-              <div className="label">Instrução</div>
-              <div>{instruction}</div>
-            </>
-          )}
-          {answer && (
-            <>
-              <div className="label">Resposta</div>
-              <div>{answer}</div>
-            </>
-          )}
+        <div id={detailId} className="ct-wf-log-detail">
+          {line.instruction}
         </div>
       )}
     </div>

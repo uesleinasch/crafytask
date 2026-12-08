@@ -2478,15 +2478,19 @@ button.ct-teamchip:focus-visible {
   min-width: 0;
 }
 
+.ct-wf-log .ct-wf-log-toggle {
+  flex: none;
+  height: auto;
+  padding: 0;
+}
+
+.ct-wf-log .ct-wf-log-toggle svg {
+  margin-top: 0;
+}
+
 .ct-wf-log-detail {
   margin: 4px 0 0 18px;
   color: var(--ant-color-text-secondary);
-}
-
-.ct-wf-log-detail .label {
-  margin-top: 4px;
-  color: var(--ant-color-text-tertiary);
-  font-family: var(--font-sans);
 }
 
 .ct-wf-drop .ct-wf-node.ct-wf-node {
