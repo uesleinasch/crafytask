@@ -235,7 +235,7 @@ function RunMiniNode(p: MiniMapNodeProps): React.JSX.Element {
     <g>
       {shape.ring && (
         <>
-          {/* anel de 1,25px a 2,5px do nó: dois traços sem escala, porque o minimapa não expõe o zoom */}
+          {/* anel de 1,25px centrado a 2,5px do nó: dois traços sem escala, porque o minimapa não expõe o zoom */}
           <rect {...box} className="ct-mn-ring" />
           <rect {...box} className="ct-mn-gap" />
         </>
@@ -244,6 +244,7 @@ function RunMiniNode(p: MiniMapNodeProps): React.JSX.Element {
         {...box}
         className="react-flow__minimap-node"
         shapeRendering={p.shapeRendering}
+        pointerEvents="all"
         style={miniShapeStyle(shape)}
       >
         <title>{titleOf(p.id)}</title>
