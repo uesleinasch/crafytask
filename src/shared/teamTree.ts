@@ -140,10 +140,11 @@ export function memberIdentity(
     teamName: string
     boss: IdentityMember | null
     reports: IdentityMember[]
+    support?: { handle: string; name: string; whenToUse: string }[]
   },
   delegate: boolean
 ): string {
-  const { member, teamName, boss, reports } = ctx
+  const { member, teamName, boss, reports, support = [] } = ctx
   const lines = [`Você é ${member.role} do time ${teamName}.`]
   if (member.responsibility.trim())
     lines.push(`Sua responsabilidade: ${member.responsibility.trim()}`)
@@ -156,6 +157,16 @@ export function memberIdentity(
     }
     lines.push(
       'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
+    )
+  }
+  if (support.length > 0) {
+    lines.push('Seus agentes de apoio:')
+    for (const s of support) {
+      const when = s.whenToUse.trim()
+      lines.push(`- ${s.handle} (${s.name})${when ? `: ${when}` : ''}`)
+    }
+    lines.push(
+      'Para usar um deles chame a tool Agent com subagent_type igual ao nome antes dos parênteses e run_in_background false. Escolha pelo que cada um faz; se nenhum servir, faça você mesmo.'
     )
   }
   return lines.join('\n')

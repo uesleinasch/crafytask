@@ -7,6 +7,7 @@ import {
   checkSupportAgents,
   directReports,
   memberDepth,
+  memberIdentity,
   newMemberPosition,
   normalizeWhenToUse,
   teamLeader,
@@ -143,5 +144,47 @@ describe('checkSupportAgents', () => {
   it('o quando usar sai sem espaços nas pontas e com até 300 caracteres', () => {
     expect(normalizeWhenToUse('  revisar PR  ')).toBe('revisar PR')
     expect(normalizeWhenToUse('x'.repeat(400))).toHaveLength(300)
+  })
+})
+
+describe('memberIdentity com agentes de apoio', () => {
+  const dev = { id: 2, role: 'Dev', responsibility: 'Implementa' }
+  const qa = { id: 3, role: 'QA', responsibility: '' }
+  const support = [
+    { handle: 'crafytask-agent-9', name: 'Testador', whenToUse: ' Para escrever testes ' },
+    { handle: 'code-reviewer', name: 'Revisor', whenToUse: '' }
+  ]
+  const base = { member: dev, teamName: 'Produto', boss: null, reports: [qa] }
+  const supportLines = [
+    'Seus agentes de apoio:',
+    '- crafytask-agent-9 (Testador): Para escrever testes',
+    '- code-reviewer (Revisor)',
+    'Para usar um deles chame a tool Agent com subagent_type igual ao nome antes dos parênteses e run_in_background false. Escolha pelo que cada um faz; se nenhum servir, faça você mesmo.'
+  ]
+  const head = [
+    'Você é Dev do time Produto.',
+    'Sua responsabilidade: Implementa',
+    'Você é o líder do time.'
+  ]
+
+  it('sem apoio, o texto de sempre', () => {
+    expect(memberIdentity(base, false)).toBe(head.join('\n'))
+    expect(memberIdentity({ ...base, support: [] }, false)).toBe(head.join('\n'))
+  })
+
+  it('lista os apoios e como chamar', () => {
+    expect(memberIdentity({ ...base, support }, false)).toBe([...head, ...supportLines].join('\n'))
+  })
+
+  it('com delegação, os apoios vêm depois do bloco de delegação', () => {
+    expect(memberIdentity({ ...base, support }, true)).toBe(
+      [
+        ...head,
+        'Abaixo de você:',
+        '- QA (membro 3)',
+        'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.',
+        ...supportLines
+      ].join('\n')
+    )
   })
 })
