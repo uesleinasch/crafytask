@@ -37,6 +37,7 @@ vi.mock('../../workflowService', () => ({
   deleteTeam: vi.fn(),
   createMember: vi.fn(),
   updateMember: vi.fn(),
+  makeTeamLeader: vi.fn(),
   memberUsage: vi.fn(),
   setEntryWorkflows: vi.fn()
 }))
@@ -85,6 +86,7 @@ const member = (id: number, reportsTo: number | null): TeamMember => ({
   pos_x: 0,
   pos_y: 0,
   workflow_ids: [],
+  support_agents: [],
   created_at: '',
   updated_at: ''
 })
@@ -379,6 +381,89 @@ describe('manage_teams', () => {
     )
     expect(service.createMember).toHaveBeenCalledWith({ role: 'Revisor', agent_id: 4, team_id: 2 })
     expect(data.member).toMatchObject({ id: 7, is_leader: false })
+  })
+
+  it('cria membro com agentes de apoio por id, pelo nome do catálogo e do Claude Code', async () => {
+    const catalog = [agent(1), agent(2), agent(3)]
+    vi.mocked(service.listAgents).mockImplementation(() => [...catalog])
+    vi.mocked(service.getAgent).mockImplementation((id) => agent(id as number))
+    vi.mocked(service.createAgent).mockImplementation(() => {
+      catalog.push(agent(4, { source: 'claude', external_name: 'revisor' }))
+      return catalog[3]
+    })
+    vi.mocked(service.createMember).mockReturnValue(member(7, 5))
+    await tools().get('manage_teams')!({
+      entity: 'member',
+      action: 'create',
+      team_id: 2,
+      fields: { role: 'Dev', agent_id: 1 },
+      support_agents: [
+        { agent: 2, when_to_use: 'Para testes' },
+        { agent: 'Agente 3' },
+        { agent: 'revisor', when_to_use: 'Para revisar' }
+      ]
+    })
+    expect(service.createAgent).toHaveBeenCalledWith({
+      name: 'revisor',
+      description: 'Revisa código',
+      source: 'claude',
+      external_name: 'revisor'
+    })
+    expect(service.createMember).toHaveBeenCalledWith({
+      role: 'Dev',
+      agent_id: 1,
+      team_id: 2,
+      support_agents: [
+        { agent_id: 2, when_to_use: 'Para testes' },
+        { agent_id: 3, when_to_use: '' },
+        { agent_id: 4, when_to_use: 'Para revisar' }
+      ]
+    })
+  })
+
+  it('atualizar troca a lista de apoio; lista vazia limpa', async () => {
+    vi.mocked(service.listAgents).mockReturnValue([agent(1), agent(2)])
+    vi.mocked(service.getAgent).mockImplementation((id) => agent(id as number))
+    vi.mocked(service.getMember).mockReturnValue(member(5, null))
+    vi.mocked(service.updateMember).mockReturnValue(member(5, null))
+    const manage = tools().get('manage_teams')!
+    await manage({ entity: 'member', action: 'update', id: 5, support_agents: [{ agent: 2 }] })
+    expect(service.updateMember).toHaveBeenLastCalledWith(5, {
+      support_agents: [{ agent_id: 2, when_to_use: '' }]
+    })
+    await manage({ entity: 'member', action: 'update', id: 5, support_agents: [] })
+    expect(service.updateMember).toHaveBeenLastCalledWith(5, { support_agents: [] })
+  })
+
+  it('lista de apoio inválida falha sem gravar', async () => {
+    vi.mocked(service.listAgents).mockReturnValue([agent(1), agent(2), agent(3, { team_id: 9 })])
+    vi.mocked(service.getAgent).mockImplementation((id) => agent(id as number))
+    vi.mocked(service.getMember).mockReturnValue(member(5, null))
+    const manage = tools().get('manage_teams')!
+    const update = { entity: 'member', action: 'update', id: 5 }
+    for (const support_agents of [[{ agent: 1 }], [{ agent: 2 }, { agent: 2 }], [{ agent: 3 }]]) {
+      expect(body(await manage({ ...update, support_agents })).code).toBe('validation')
+    }
+    expect(body(await manage({ ...update, support_agents: [{ agent: 'sumiu' }] })).code).toBe(
+      'not_found'
+    )
+    expect(service.updateMember).not.toHaveBeenCalled()
+  })
+
+  it('o membro devolvido traz os agentes de apoio', async () => {
+    vi.mocked(service.listAgents).mockReturnValue([agent(1), agent(2)])
+    vi.mocked(service.makeTeamLeader).mockReturnValue({
+      ...member(6, null),
+      support_agents: [{ agent_id: 2, when_to_use: 'Para testes' }]
+    })
+    const data = body(
+      await tools().get('manage_teams')!({ entity: 'member', action: 'make_leader', id: 6 })
+    )
+    expect(data.member).toMatchObject({
+      support_agents: [
+        { agent_id: 2, name: 'Agente 2', source: 'local', when_to_use: 'Para testes' }
+      ]
+    })
   })
 
   it('recusa ação que a entidade não tem', async () => {

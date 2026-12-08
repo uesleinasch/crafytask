@@ -10,6 +10,7 @@ import type {
   WorkflowGraph
 } from '@shared/types'
 import { projectAgentIssues, projectAgentNotice } from '@shared/claudeAgents'
+import { checkSupportAgents, MAX_SUPPORT_AGENTS, MAX_WHEN_TO_USE } from '@shared/teamTree'
 import {
   hasBlockingIssues,
   validateWorkflowGraph,
@@ -41,6 +42,15 @@ function memberView(m: TeamMember, agents: Agent[], found: ClaudeItem[]): unknow
     is_leader: m.reports_to_member_id === null,
     can_delegate: m.can_delegate,
     workflow_ids: m.workflow_ids,
+    support_agents: m.support_agents.map((s) => {
+      const support = agents.find((a) => a.id === s.agent_id)
+      return {
+        agent_id: s.agent_id,
+        name: support?.name ?? null,
+        source: support?.source ?? null,
+        when_to_use: s.when_to_use
+      }
+    }),
     notice: projectAgentNotice(agent, found) ?? undefined
   }
 }
@@ -146,7 +156,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Times, agentes e workflows',
       description:
-        'Catálogo da área de Workflows: times (membros com cargo, agente, chefe e líder; workflows de entrada), agentes e skills da Pamis (sem o texto), workflows com o grafo resumido e os erros de validação, e os agentes e skills instalados no Claude Code (claude_code; agent_id quando já há referência). Com workflow_id, devolve só aquele workflow com o grafo inteiro e os problemas (erros e avisos).',
+        'Catálogo da área de Workflows: times (membros com cargo, agente principal, agentes de apoio com o "quando usar" em support_agents, chefe e líder; workflows de entrada), agentes e skills da Pamis (sem o texto), workflows com o grafo resumido e os erros de validação, e os agentes e skills instalados no Claude Code (claude_code; agent_id quando já há referência). Com workflow_id, devolve só aquele workflow com o grafo inteiro e os problemas (erros e avisos).',
       inputSchema: { workflow_id: id.optional() }
     },
     async ({ workflow_id }) => {
@@ -204,7 +214,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Agentes e skills',
       description:
-        'Agentes e skills da área de Workflows. kind=agent|skill. action=get (com o texto), create, update, delete (sempre exige confirm_token; recusa o que está em uso). fields do agente: name, description, instructions (Markdown, vira o system prompt), model, allowed_tools, skill_ids, team_id; da skill: name, description, body, team_id. claude_name no create referencia um agente ou skill já instalado no Claude Code (veja claude_code em list_workflows): não copia o arquivo e reaproveita a referência que já existe. Os do Claude Code são só leitura aqui.',
+        'Agentes e skills da área de Workflows. kind=agent|skill. action=get (com o texto), create, update, delete (sempre exige confirm_token; recusa o que está em uso; o preview do agente traz o uso, com support=true nos membros que o têm como agente de apoio). fields do agente: name, description, instructions (Markdown, vira o system prompt), model, allowed_tools, skill_ids, team_id; da skill: name, description, body, team_id. claude_name no create referencia um agente ou skill já instalado no Claude Code (veja claude_code em list_workflows): não copia o arquivo e reaproveita a referência que já existe. Os do Claude Code são só leitura aqui.',
       inputSchema: {
         kind: z.enum(['agent', 'skill']),
         action: z.enum(['get', 'create', 'update', 'delete']),
@@ -291,7 +301,7 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
     {
       title: 'Times e organograma',
       description:
-        'Times da área de Workflows. entity=team: get, create, update, delete (id; fields name, color, working_dir, default_model, permission_mode restrito|total, max_delegation_depth, max_delegations_per_run, run_budget_usd). Passar a permission_mode total ou mudar working_dir exige confirm_token. entity=member: create (team_id; fields role, responsibility, agent_id, reports_to_member_id, can_delegate, workflow_ids), update, delete, make_leader (id do membro). Sem reports_to_member_id, o membro novo responde ao primeiro líder; reports_to_member_id=null desliga do chefe e o membro vira líder do próprio ramo; make_leader põe o membro no topo com os líderes atuais abaixo. claude_agent (nome de um agente do Claude Code) no lugar de agent_id cria ou reaproveita a referência. entity=entry: action=set troca a lista de workflows de entrada do time (team_id; entries em ordem, mode cadeia|isolado, enabled). delete sempre exige confirm_token.',
+        'Times da área de Workflows. entity=team: get, create, update, delete (id; fields name, color, working_dir, default_model, permission_mode restrito|total, max_delegation_depth, max_delegations_per_run, run_budget_usd). Passar a permission_mode total ou mudar working_dir exige confirm_token. entity=member: create (team_id; fields role, responsibility, agent_id, reports_to_member_id, can_delegate, workflow_ids), update, delete, make_leader (id do membro). Sem reports_to_member_id, o membro novo responde ao primeiro líder; reports_to_member_id=null desliga do chefe e o membro vira líder do próprio ramo; make_leader põe o membro no topo com os líderes atuais abaixo. claude_agent (nome de um agente do Claude Code) no lugar de agent_id cria ou reaproveita a referência. support_agents (create e update do membro) troca a lista inteira de agentes de apoio, em ordem: [{ agent: id ou nome, when_to_use }]; o nome vale para agente do catálogo ou do Claude Code (cria a referência); lista vazia limpa. O membro chama os apoios sozinho, no mesmo passo, sem contar no limite de delegações; o agente principal não entra como apoio. entity=entry: action=set troca a lista de workflows de entrada do time (team_id; entries em ordem, mode cadeia|isolado, enabled). delete sempre exige confirm_token.',
       inputSchema: {
         entity: z.enum(['team', 'member', 'entry']),
         action: z.enum(['get', 'create', 'update', 'delete', 'make_leader', 'set']),
@@ -299,6 +309,15 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
         team_id: id.optional(),
         fields: fields.optional(),
         claude_agent: z.string().trim().min(1).max(200).optional(),
+        support_agents: z
+          .array(
+            z.object({
+              agent: z.union([id, z.string().trim().min(1).max(200)]),
+              when_to_use: z.string().max(MAX_WHEN_TO_USE).optional()
+            })
+          )
+          .max(MAX_SUPPORT_AGENTS)
+          .optional(),
         entries: z
           .array(
             z.object({
@@ -371,17 +390,50 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
           return ok({ deleted: team.id, entity })
         }
 
-        const claude = args.claude_agent ? claudeItem(found, 'agent', args.claude_agent) : null
-        const agentRef = claude
-          ? {
-              agent_id: svc.createAgent({
-                name: claude.name,
-                description: claude.description,
-                source: 'claude',
-                external_name: claude.name
-              }).id
-            }
-          : {}
+        if (action === 'create' && team_id === undefined) {
+          return fail('validation', 'entity=member exige team_id.')
+        }
+        if (action !== 'create' && targetId === undefined) {
+          return fail('validation', `action=${action} exige id.`)
+        }
+        const claudeRef = (name: string): number => {
+          const claude = claudeItem(found, 'agent', name)
+          return svc.createAgent({
+            name: claude.name,
+            description: claude.description,
+            source: 'claude',
+            external_name: claude.name
+          }).id
+        }
+        const agentRef = args.claude_agent ? { agent_id: claudeRef(args.claude_agent) } : {}
+        let supportRef = {}
+        if (args.support_agents && (action === 'create' || action === 'update')) {
+          const current = action === 'update' ? svc.getMember(targetId) : null
+          const teamId = current?.team_id ?? team_id ?? null
+          const agents = svc.listAgents()
+          const visible = visibleAgentIds(agents, teamId)
+          const support = args.support_agents.map(({ agent, when_to_use }) => ({
+            agent_id:
+              typeof agent === 'number'
+                ? svc.getAgent(agent).id
+                : (agents.find((a) => a.name === agent && visible.includes(a.id))?.id ??
+                  claudeRef(agent)),
+            when_to_use: when_to_use ?? ''
+          }))
+          const main =
+            'agent_id' in agentRef
+              ? agentRef.agent_id
+              : input.agent_id !== undefined
+                ? input.agent_id
+                : (current?.agent_id ?? null)
+          const error = checkSupportAgents(
+            typeof main === 'number' ? main : null,
+            support,
+            visibleAgentIds(svc.listAgents(), teamId)
+          )
+          if (error) return fail('validation', error)
+          supportRef = { support_agents: support }
+        }
         const memberReply = (member: TeamMember): ReturnType<typeof ok> => {
           const agents = svc.listAgents()
           return ok({
@@ -390,12 +442,10 @@ export function registerWorkflowCatalogTools(server: McpServer, ctx: ToolContext
           })
         }
         if (action === 'create') {
-          if (team_id === undefined) return fail('validation', 'entity=member exige team_id.')
-          return memberReply(svc.createMember({ ...input, ...agentRef, team_id }))
+          return memberReply(svc.createMember({ ...input, ...agentRef, ...supportRef, team_id }))
         }
-        if (targetId === undefined) return fail('validation', `action=${action} exige id.`)
         if (action === 'update')
-          return memberReply(svc.updateMember(targetId, { ...input, ...agentRef }))
+          return memberReply(svc.updateMember(targetId, { ...input, ...agentRef, ...supportRef }))
         if (action === 'make_leader') return memberReply(svc.makeTeamLeader(targetId))
 
         const member = svc.getMember(targetId)
