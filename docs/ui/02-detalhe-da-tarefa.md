@@ -225,8 +225,16 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
   Calendar" e, ligado, o botão de ressincronizar (`RefreshCw`).
 - **Ambiente** — Diretório: o fim do caminho em mono (`…/pasta/repo`, completo no tooltip), etiqueta
   "do projeto" quando herdado, **Escolher/Alterar** (seletor de pasta do sistema,
-  `terminal:pickDirectory`, grava na hora) e, com diretório próprio num projeto que também tem um,
-  o botão de voltar a herdar (`Undo2`). Com diretório, **Comando ao abrir o terminal** (mono, grava
+  `workflow:pickDirectory`, grava na hora com `terminal:setTaskWorkspace`) e, com diretório próprio
+  num projeto que também tem um, o botão de voltar a herdar (`Undo2`). Se a tarefa tem execução de
+  workflow com acesso total na fila e a pasta efetiva dela muda (Alterar, Herdar ou trocar o
+  **Projeto** na barra de propriedades), antes de gravar abre "Rodar com acesso total em outra
+  pasta?" (`useTaskDirConfirm`, prévia em `task:dirChanges`): De → Para em mono inteiro e cada
+  execução afetada (Na fila, `#id`, workflow · time). **Manter a pasta** (foco inicial) não grava
+  nada; **Rodar na pasta nova** grava. O main recusa a mesma troca sem essa confirmação
+  (`task:update`, `terminal:setTaskWorkspace`, `terminal:pickDirectory`, `task:bulkMoveToProject`;
+  regra em `taskDirChanges`). Tarefa com pasta própria: trocar o projeto não muda a pasta e não
+  pergunta. Com diretório, **Comando ao abrir o terminal** (mono, grava
   ao sair ou com Enter). **Abrir terminal** mostra o painel de terminal na sessão desta task (sem
   diretório, pede a pasta antes; se o painel já mostra esta task, não fecha). Erros dessas ações
   aparecem como aviso. Diretório e comando são locais: não vão ao Notion nem ao Jira.

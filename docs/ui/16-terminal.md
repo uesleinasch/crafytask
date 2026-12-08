@@ -9,7 +9,9 @@ task sem diretório próprio **herda** o do projeto: o campo mostra o caminho co
 projeto*, e **Alterar** grava um diretório só da task. Com diretório próprio e projeto com
 diretório, o botão `↶` limpa o da task e volta a herdar. A regra é `effectiveWorkingDir`
 (`shared/workingDir.ts`, testada), usada no renderer e no `terminal:create`. O comando inicial
-continua sendo só da task.
+continua sendo só da task. Trocar a pasta (ou o projeto) de uma task com execução de acesso total
+na fila pede confirmação antes de gravar (ver [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md));
+o botão **Terminal** sem diretório passa pela mesma confirmação.
 
 Toda sessão tem um **dono** (`TerminalOwner = { kind: 'task' | 'project', id }`): `terminal:create`
 recebe o dono, e a sessão de projeto abre em `projects.working_dir`, sem comando inicial. O id da
