@@ -38,7 +38,8 @@ export const toDraft = (m: TeamMember): OrgDraft => ({
   can_delegate: m.can_delegate,
   pos_x: m.pos_x,
   pos_y: m.pos_y,
-  workflow_ids: m.workflow_ids
+  workflow_ids: m.workflow_ids,
+  support_agents: m.support_agents
 })
 
 export const roleOf = (m: Pick<OrgDraft, 'role'> | undefined): string =>
@@ -162,7 +163,8 @@ export function addMember(
     can_delegate: false,
     pos_x: snap(fields.x),
     pos_y: snap(fields.y),
-    workflow_ids: []
+    workflow_ids: [],
+    support_agents: []
   }
   return { members: [...members, member], member }
 }
@@ -270,6 +272,7 @@ export function orgPayload(
     can_delegate: m.can_delegate,
     pos_x: m.pos_x,
     pos_y: m.pos_y,
-    workflow_ids: m.workflow_ids
+    workflow_ids: m.workflow_ids,
+    support_agents: m.support_agents
   }))
 }

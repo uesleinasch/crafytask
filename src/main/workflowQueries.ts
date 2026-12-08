@@ -326,15 +326,32 @@ export function agentUsage(db: SqliteLike, agentId: number): WorkflowUsage[] {
     .all(agentId) as WorkflowUsage[]
 }
 
+const MEMBER_AGENT_USAGE = `SELECT * FROM (
+    SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name, 0 AS support
+    FROM team_members m JOIN agent_teams t ON t.id = m.team_id
+    WHERE m.agent_id IS NOT NULL
+    UNION ALL
+    SELECT s.agent_id, m.id, m.role, t.id, t.name, 1
+    FROM team_member_agents s JOIN team_members m ON m.id = s.member_id
+    JOIN agent_teams t ON t.id = m.team_id
+  )`
+
+type MemberAgentUsageRow = Omit<AgentMemberUsage, 'support'> & { agent_id: number; support: number }
+
+const toMemberUsage = (row: MemberAgentUsageRow): AgentMemberUsage => ({
+  member_id: row.member_id,
+  role: row.role,
+  team_id: row.team_id,
+  team_name: row.team_name,
+  support: row.support === 1
+})
+
 export function agentMembers(db: SqliteLike, agentId: number): AgentMemberUsage[] {
-  return db
-    .prepare(
-      `SELECT m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
-       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
-       WHERE m.agent_id = ?
-       ORDER BY t.name, m.role, m.id`
-    )
-    .all(agentId) as AgentMemberUsage[]
+  return (
+    db
+      .prepare(`${MEMBER_AGENT_USAGE} WHERE agent_id = ? ORDER BY team_name, role, member_id`)
+      .all(agentId) as MemberAgentUsageRow[]
+  ).map(toMemberUsage)
 }
 
 export function listAgentUsage(db: SqliteLike): AgentUsage[] {
@@ -358,14 +375,9 @@ export function listAgentUsage(db: SqliteLike): AgentUsage[] {
     .all() as { agent_id: number; workflow_id: number; workflow_name: string }[]
   for (const { agent_id, ...workflow } of workflows) entry(agent_id).workflows.push(workflow)
   const members = db
-    .prepare(
-      `SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name
-       FROM team_members m JOIN agent_teams t ON t.id = m.team_id
-       WHERE m.agent_id IS NOT NULL
-       ORDER BY t.name, m.role, m.id`
-    )
-    .all() as (AgentMemberUsage & { agent_id: number })[]
-  for (const { agent_id, ...member } of members) entry(agent_id).members.push(member)
+    .prepare(`${MEMBER_AGENT_USAGE} ORDER BY team_name, role, member_id`)
+    .all() as MemberAgentUsageRow[]
+  for (const row of members) entry(row.agent_id).members.push(toMemberUsage(row))
   return [...byAgent.values()]
 }
 
@@ -568,14 +580,19 @@ type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
   team_snapshot: string | null
 }
 
-export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids'> & {
+export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids' | 'support_agents'> & {
   can_delegate: number
   workflow_ids: string | null
+  support_agents: string | null
 }
 
 export const MEMBER_SELECT = `SELECT m.*, (
     SELECT group_concat(workflow_id) FROM team_member_workflows WHERE member_id = m.id
-  ) AS workflow_ids FROM team_members m`
+  ) AS workflow_ids, (
+    SELECT json_group_array(json_object('agent_id', agent_id, 'when_to_use', when_to_use))
+    FROM (SELECT agent_id, when_to_use FROM team_member_agents
+          WHERE member_id = m.id ORDER BY position)
+  ) AS support_agents FROM team_members m`
 
 export function toMember(row: MemberRow): TeamMember {
   return {
@@ -586,7 +603,8 @@ export function toMember(row: MemberRow): TeamMember {
           .split(',')
           .map(Number)
           .sort((a, b) => a - b)
-      : []
+      : [],
+    support_agents: row.support_agents ? JSON.parse(row.support_agents) : []
   }
 }
 
@@ -598,12 +616,25 @@ function teamSnapshot(db: SqliteLike, teamId: number): TeamSnapshot {
        ORDER BY m.id`
     )
     .all(teamId) as (MemberRow & { agent_name: string | null; agent_instructions: string | null })[]
+  const names = new Map(
+    (db.prepare('SELECT id, name FROM agents').all() as { id: number; name: string }[]).map((a) => [
+      a.id,
+      a.name
+    ])
+  )
   return {
-    members: rows.map(({ agent_name, agent_instructions, ...row }) => ({
-      ...toMember(row),
-      agent_name,
-      agent_instructions
-    }))
+    members: rows.map(({ agent_name, agent_instructions, ...row }) => {
+      const member = toMember(row)
+      return {
+        ...member,
+        agent_name,
+        agent_instructions,
+        support_agents: member.support_agents.map((s) => ({
+          ...s,
+          agent_name: names.get(s.agent_id) ?? null
+        }))
+      }
+    })
   }
 }
 
@@ -646,7 +677,15 @@ export function getRun(db: SqliteLike, id: number): WorkflowRun | undefined {
   return {
     ...row,
     graph_snapshot: JSON.parse(row.graph_snapshot),
-    team_snapshot: row.team_snapshot ? JSON.parse(row.team_snapshot) : null
+    team_snapshot: row.team_snapshot ? withSupportAgents(JSON.parse(row.team_snapshot)) : null
+  }
+}
+
+/** Cópias gravadas antes dos agentes de apoio não têm a lista. */
+function withSupportAgents(snapshot: TeamSnapshot): TeamSnapshot {
+  return {
+    ...snapshot,
+    members: snapshot.members.map((m) => ({ ...m, support_agents: m.support_agents ?? [] }))
   }
 }
 

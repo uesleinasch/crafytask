@@ -216,6 +216,89 @@ describe('membros', () => {
     expect(getMember(db, ceo.id)?.workflow_ids).toEqual([])
   })
 
+  it('guarda os agentes de apoio na ordem e só troca a lista quando ela vem', () => {
+    const team = createTeam(db, { name: 'T' })
+    const [dev, rev, qa] = ['Dev', 'Revisor', 'QA'].map((name) => createAgent(db, { name }))
+    const member = createMember(db, {
+      team_id: team.id,
+      role: 'Dev',
+      agent_id: dev.id,
+      support_agents: [
+        { agent_id: qa.id, when_to_use: '  testes  ' },
+        { agent_id: rev.id, when_to_use: 'revisar' }
+      ]
+    })
+    expect(member.support_agents).toEqual([
+      { agent_id: qa.id, when_to_use: 'testes' },
+      { agent_id: rev.id, when_to_use: 'revisar' }
+    ])
+    updateMember(db, member.id, { role: 'Dev sênior' })
+    expect(getMember(db, member.id)?.support_agents).toHaveLength(2)
+    updateMember(db, member.id, { support_agents: [] })
+    expect(getMember(db, member.id)?.support_agents).toEqual([])
+  })
+
+  it('recusa apoio repetido, o principal como apoio e trocar o principal por um apoio', () => {
+    const team = createTeam(db, { name: 'T' })
+    const [dev, rev] = ['Dev', 'Revisor'].map((name) => createAgent(db, { name }))
+    const support = (id: number): { agent_id: number; when_to_use: string } => ({
+      agent_id: id,
+      when_to_use: ''
+    })
+    expect(() =>
+      createMember(db, {
+        team_id: team.id,
+        role: 'Dev',
+        support_agents: [support(rev.id), support(rev.id)]
+      })
+    ).toThrow('O agente já está na lista de apoio.')
+    expect(() =>
+      createMember(db, {
+        team_id: team.id,
+        role: 'Dev',
+        agent_id: dev.id,
+        support_agents: [support(dev.id)]
+      })
+    ).toThrow('O agente principal não entra como apoio.')
+    const member = createMember(db, {
+      team_id: team.id,
+      role: 'Dev',
+      agent_id: dev.id,
+      support_agents: [support(rev.id)]
+    })
+    expect(() => updateMember(db, member.id, { agent_id: rev.id })).toThrow(
+      'O agente principal não entra como apoio.'
+    )
+    expect(listMembers(db, team.id)).toHaveLength(1)
+  })
+
+  it('recusa apoio de agente de outro time', () => {
+    const team = createTeam(db, { name: 'T' })
+    const other = createTeam(db, { name: 'Outro' })
+    const alheio = createAgent(db, { name: 'Alheio', team_id: other.id })
+    expect(() =>
+      createMember(db, {
+        team_id: team.id,
+        role: 'Dev',
+        support_agents: [{ agent_id: alheio.id, when_to_use: '' }]
+      })
+    ).toThrow('Agente de outro time não pode ser apoio.')
+  })
+
+  it('apagar o membro apaga os agentes de apoio dele', () => {
+    const team = createTeam(db, { name: 'T' })
+    const rev = createAgent(db, { name: 'Revisor' })
+    createMember(db, { team_id: team.id, role: 'CEO' })
+    const dev = createMember(db, {
+      team_id: team.id,
+      role: 'Dev',
+      support_agents: [{ agent_id: rev.id, when_to_use: '' }]
+    })
+    deleteMember(db, dev.id)
+    expect(raw.prepare('SELECT COUNT(*) AS n FROM team_member_agents').get()).toEqual({ n: 0 })
+    deleteAgent(db, rev.id)
+  })
+
   it('promove outro membro a líder', () => {
     const team = createTeam(db, { name: 'T' })
     createMember(db, { team_id: team.id, role: 'CEO' })
@@ -264,7 +347,7 @@ describe('membros', () => {
     const agent = createAgent(db, { name: 'Dev' })
     const member = createMember(db, { team_id: team.id, role: 'CEO', agent_id: agent.id })
     expect(agentMembers(db, agent.id)).toEqual([
-      { member_id: member.id, role: 'CEO', team_id: team.id, team_name: 'Produto' }
+      { member_id: member.id, role: 'CEO', team_id: team.id, team_name: 'Produto', support: false }
     ])
     expect(() => deleteAgent(db, agent.id)).toThrow(/CEO \(Produto\)/)
     deleteMember(db, member.id)
@@ -289,6 +372,7 @@ describe('organograma inteiro', () => {
     pos_x: 0,
     pos_y: 0,
     workflow_ids: [],
+    support_agents: [],
     ...extra
   })
 
@@ -340,6 +424,31 @@ describe('organograma inteiro', () => {
       draft(dev.id, 'Dev', arq.id)
     ])
     expect(orgOfTeam(team.id)).toEqual({ CEO: null, Arquiteto: null, Dev: arq.id })
+  })
+
+  it('grava e mantém os agentes de apoio de cada membro', () => {
+    const team = createTeam(db, { name: 'T' })
+    const [dev, rev] = ['Dev', 'Revisor'].map((name) => createAgent(db, { name }))
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    const support = [{ agent_id: rev.id, when_to_use: 'revisar' }]
+    const saved = new Map(
+      saveOrg(db, team.id, [
+        draft(ceo.id, 'CEO', null, { support_agents: support }),
+        draft(-1, 'Dev', ceo.id, { agent_id: dev.id, support_agents: support })
+      ])
+    )
+    expect(getMember(db, ceo.id)?.support_agents).toEqual(support)
+    const member = getMember(db, saved.get(-1) as number) as TeamOrgMemberInput
+    expect(member.support_agents).toEqual(support)
+    saveOrg(db, team.id, [draft(ceo.id, 'CEO', null, { support_agents: support }), member])
+    expect(getMember(db, member.id)?.support_agents).toEqual(support)
+    expect(() =>
+      saveOrg(db, team.id, [
+        draft(ceo.id, 'CEO', null),
+        { ...member, support_agents: [{ agent_id: dev.id, when_to_use: '' }] }
+      ])
+    ).toThrow('Dev: O agente principal não entra como apoio.')
+    expect(getMember(db, ceo.id)?.support_agents).toEqual(support)
   })
 
   it('recusa organograma inválido, cargo vazio e membro usado em nó sem gravar nada', () => {

@@ -1,4 +1,4 @@
-import type { TeamMember } from './types'
+import type { MemberSupportAgent, TeamMember } from './types'
 
 export const CHAIN_BROKEN = 'Cadeia interrompida: uma execução anterior da cadeia não terminou bem.'
 export const BLOCKED_FOR_TEAM =
@@ -108,6 +108,28 @@ export function checkOrg(members: OrgMember[]): string | null {
       return 'Ligação recusada: fecharia um ciclo no organograma.'
   }
   return null
+}
+
+export const MAX_SUPPORT_AGENTS = 8
+export const MAX_WHEN_TO_USE = 300
+
+export function checkSupportAgents(
+  agentId: number | null,
+  support: MemberSupportAgent[],
+  visibleAgentIds: number[]
+): string | null {
+  const ids = support.map((s) => s.agent_id)
+  if (new Set(ids).size !== ids.length) return 'O agente já está na lista de apoio.'
+  if (agentId !== null && ids.includes(agentId)) return 'O agente principal não entra como apoio.'
+  if (ids.some((id) => !visibleAgentIds.includes(id)))
+    return 'Agente de outro time não pode ser apoio.'
+  if (ids.length > MAX_SUPPORT_AGENTS)
+    return `No máximo ${MAX_SUPPORT_AGENTS} agentes de apoio por membro.`
+  return null
+}
+
+export function normalizeWhenToUse(text: string): string {
+  return text.trim().slice(0, MAX_WHEN_TO_USE)
 }
 
 type IdentityMember = Pick<TeamMember, 'id' | 'role' | 'responsibility'>
