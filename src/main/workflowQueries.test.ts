@@ -215,7 +215,8 @@ describe('agentes e skills', () => {
             role: 'Executor',
             team_id: team.id,
             team_name: 'Core',
-            support: false
+            support: false,
+            when_to_use: ''
           }
         ]
       }
@@ -236,7 +237,14 @@ describe('agentes e skills', () => {
         agent_id: rev.id,
         workflows: [],
         members: [
-          { member_id: member.id, role: 'Dev', team_id: team.id, team_name: 'Core', support: true }
+          {
+            member_id: member.id,
+            role: 'Dev',
+            team_id: team.id,
+            team_name: 'Core',
+            support: true,
+            when_to_use: 'revisar'
+          }
         ]
       }
     ])

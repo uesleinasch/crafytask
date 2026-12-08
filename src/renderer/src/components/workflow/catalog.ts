@@ -116,15 +116,21 @@ export function usagePlaces(usage: AgentUsage | undefined): string[] {
   if (!usage) return []
   return [
     ...usage.workflows.map((w) => w.workflow_name),
-    ...usage.members.map((m) => `${m.role} (${m.team_name})`)
+    ...usage.members.map((m) => {
+      const place = `${m.role} (${m.team_name})`
+      return m.support ? 'apoio de ' + place : place
+    })
   ]
 }
 
 export function usageSummary(usage: AgentUsage | undefined): string | null {
   if (!usage || (!usage.workflows.length && !usage.members.length)) return null
+  const supports = usage.members.filter((m) => m.support).length
+  const roles = usage.members.length - supports
   return [
     usage.workflows.length ? plural(usage.workflows.length, 'workflow', 'workflows') : null,
-    usage.members.length ? plural(usage.members.length, 'cargo', 'cargos') : null
+    roles ? plural(roles, 'cargo', 'cargos') : null,
+    supports ? plural(supports, 'apoio', 'apoios') : null
   ]
     .filter(Boolean)
     .join(' · ')

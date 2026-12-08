@@ -327,11 +327,12 @@ export function agentUsage(db: SqliteLike, agentId: number): WorkflowUsage[] {
 }
 
 const MEMBER_AGENT_USAGE = `SELECT * FROM (
-    SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name, 0 AS support
+    SELECT m.agent_id, m.id AS member_id, m.role, t.id AS team_id, t.name AS team_name, 0 AS support,
+      '' AS when_to_use
     FROM team_members m JOIN agent_teams t ON t.id = m.team_id
     WHERE m.agent_id IS NOT NULL
     UNION ALL
-    SELECT s.agent_id, m.id, m.role, t.id, t.name, 1
+    SELECT s.agent_id, m.id, m.role, t.id, t.name, 1, s.when_to_use
     FROM team_member_agents s JOIN team_members m ON m.id = s.member_id
     JOIN agent_teams t ON t.id = m.team_id
   )`
@@ -343,7 +344,8 @@ const toMemberUsage = (row: MemberAgentUsageRow): AgentMemberUsage => ({
   role: row.role,
   team_id: row.team_id,
   team_name: row.team_name,
-  support: row.support === 1
+  support: row.support === 1,
+  when_to_use: row.when_to_use
 })
 
 export function agentMembers(db: SqliteLike, agentId: number): AgentMemberUsage[] {
