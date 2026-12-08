@@ -2618,7 +2618,8 @@
       "titulo": "Modal da pasta com acesso total, minimapa da execução e \"Sair sem salvar?\" conferidos no app nos dois temas · P01 #1121, P03 #1123, P05 #1125",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-08"
     },
     {
       "id": "R.1",
