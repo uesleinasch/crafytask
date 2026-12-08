@@ -29,12 +29,12 @@ import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
 import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/workflowGraph'
 import {
-  agentHandle,
   buildClaudeArgs,
   canDelegate,
   oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
+  supportHandles,
   type ClaudeStepInput,
   type StepSession
 } from './claudeArgs'
@@ -462,10 +462,7 @@ async function startStep(
       boss: members.find((m) => m.id === l.member?.reports_to_member_id) ?? null,
       reports: directReports(members, l.member.id),
       delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION),
-      support: l.support.flatMap(({ agent, whenToUse }) => {
-        const handle = agentHandle(agent)
-        return handle ? [{ handle, name: agent.name, whenToUse }] : []
-      })
+      support: supportHandles(l.support)
     },
     workflow,
     team,
@@ -649,6 +646,7 @@ export interface MyTeamView {
   delegations: { used: number; limit: number }
   spend: { spent_usd: number; budget_usd: number | null; remaining_usd: number | null }
   workflows: { id: number; name: string }[]
+  support_agents: { subagent_type: string; name: string; when_to_use: string }[]
 }
 
 export function teamOverview(caller: StepIdentity): MyTeamView {
@@ -686,6 +684,11 @@ export function teamOverview(caller: StepIdentity): MyTeamView {
     workflows: (me?.workflow_ids ?? []).map((id) => ({
       id,
       name: wq.getWorkflow(db, id)?.name ?? `Workflow ${id}`
+    })),
+    support_agents: supportHandles(supportOf(me)).map((s) => ({
+      subagent_type: s.handle,
+      name: s.name,
+      when_to_use: s.whenToUse
     }))
   }
 }
