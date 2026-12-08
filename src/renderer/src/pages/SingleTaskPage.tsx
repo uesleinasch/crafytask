@@ -41,6 +41,7 @@ import {
 } from '@renderer/components/tasks/TaskWorkflow'
 import { TaskTeamChip } from '@renderer/components/teams/TaskTeamChip'
 import { useTaskTeam } from '@renderer/components/teams/useTaskTeam'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 
 export function SingleTaskPage(): React.JSX.Element {
   const navigate = useNavigate()
@@ -139,7 +140,7 @@ export function SingleTaskPage(): React.JSX.Element {
         await action()
         if (success) message.success(success)
       } catch (error) {
-        message.error(error instanceof Error ? error.message : 'Não foi possível concluir')
+        message.error(error instanceof Error ? errorMessage(error) : 'Não foi possível concluir')
       }
     },
     [message]

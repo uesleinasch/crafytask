@@ -12,7 +12,8 @@ export function TaskDirChangeBody({
 }): React.JSX.Element {
   const { token } = theme.useToken()
   const one = changes.length === 1
-  const path = { fontFamily: token.fontFamilyCode, overflowWrap: 'anywhere', minWidth: 0 } as const
+  const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' } as const
+  const path = { ...mono, overflowWrap: 'anywhere', minWidth: 0 } as const
   return (
     <Flex vertical gap={12} style={{ minWidth: 0 }}>
       <span>
@@ -55,7 +56,7 @@ export function TaskDirChangeBody({
               return (
                 <Flex key={run.run_id} align="center" gap={8} style={{ minWidth: 0 }}>
                   <RunStateChip status="fila" />
-                  <span style={{ fontFamily: token.fontFamilyCode }}>#{run.run_id}</span>
+                  <span style={mono}>#{run.run_id}</span>
                   <Typography.Text ellipsis={{ tooltip: label }} style={{ flex: 1, minWidth: 0 }}>
                     {run.workflow}
                     {run.team && <Typography.Text type="secondary"> · {run.team}</Typography.Text>}

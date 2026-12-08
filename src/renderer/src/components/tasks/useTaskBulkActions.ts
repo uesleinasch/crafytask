@@ -3,6 +3,7 @@ import { App } from 'antd'
 import { CATEGORY_LABELS, STATUS_LABELS, type TaskCategory, type TaskStatus } from '@shared/types'
 import { localDateString } from '@shared/dueState'
 import { TaskMenuChangedContext } from '@renderer/components/taskMenuContext'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { plural, runsCancelNotice, todayToggle } from './bulkActionText'
 
 export interface TaskBulkActions {
@@ -24,7 +25,9 @@ export function useTaskBulkActions(onDone?: () => void): TaskBulkActions {
       message.success(success)
     } catch (error) {
       console.error('[useTaskBulkActions]', error)
-      message.error(error instanceof Error ? error.message : 'Não foi possível concluir a ação')
+      message.error(
+        error instanceof Error ? errorMessage(error) : 'Não foi possível concluir a ação'
+      )
     } finally {
       onChanged()
       onDone?.()

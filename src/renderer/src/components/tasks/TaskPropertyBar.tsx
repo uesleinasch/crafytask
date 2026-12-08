@@ -30,6 +30,7 @@ import {
   type OptionalPill
 } from './propertyPills'
 import { useTaskDirConfirm } from './useTaskDirConfirm'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 
 type OptionalKey = 'programado' | 'recorrencia' | 'tags' | 'link'
 
@@ -130,7 +131,9 @@ function PropertyBar({ task, update }: TaskPropertyBarProps): React.JSX.Element 
       if (await confirmDir(task.id, { project_id }))
         await update({ project_id }, { confirmDir: true })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : 'Não foi possível trocar o projeto')
+      message.error(
+        error instanceof Error ? errorMessage(error) : 'Não foi possível trocar o projeto'
+      )
     }
   }
 

@@ -15,6 +15,7 @@ import { effectiveWorkingDir } from '@shared/workingDir'
 import { JiraStatusSelect } from '@renderer/components/jira/JiraStatusSelect'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { sameOwner, useTerminalStore } from '@renderer/stores/terminalStore'
+import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useTaskDirConfirm } from './useTaskDirConfirm'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -182,7 +183,7 @@ function EnvironmentSection({ task, refreshTask }: TaskDetailsPanelProps): React
     try {
       return await action()
     } catch (error) {
-      message.error(error instanceof Error ? error.message : fallback)
+      message.error(error instanceof Error ? errorMessage(error) : fallback)
       return null
     }
   }
