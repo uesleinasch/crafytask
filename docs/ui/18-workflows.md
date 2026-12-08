@@ -70,7 +70,7 @@ do projeto").
   vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos · N apoios", com a
   lista na dica, o apoio como "apoio de <cargo> (<time>)", a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
 - **Skills**: Skill, Origem, Agentes que usam (a partir de `md`) e `⋯`.
-- **Excluir** (`catalogDelete.tsx`): agente usado em workflow ou cargo, ou skill vinculada a algum
+- **Excluir** (`catalogDelete.tsx`): agente usado em workflow, cargo ou como apoio de um membro, ou skill vinculada a algum
   agente, é recusado num aviso "Não dá para excluir…" com a lista de onde é usado. O main também
   recusa (agente em workflow ou cargo, skill em passo de workflow) e a mensagem dele vira o mesmo
   aviso.
