@@ -1624,9 +1624,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
               <span className="ct-ellipsis" title=${w.name + (tm ? ' · ' + tm.name : '')}>${w.name}${tm ? html`<${Text} type="secondary"> · ${tm.name}<//>` : null}</span>
             </div>`; })}</div>
           </div>`)}
-          <${Text} type="secondary">Cancelar mantém ${what === 'projeto' ? 'o projeto e a pasta de agora' : 'a pasta de agora'}. Confirmar grava a mudança e ${hit.length === 1 ? 'a execução roda' : 'as execuções rodam'} na pasta nova.<//>
+          <${Text} type="secondary">Manter a pasta deixa ${what === 'projeto' ? 'o projeto e a pasta como estão' : 'a pasta como está'}. Rodar na pasta nova grava a mudança e ${hit.length === 1 ? 'a execução roda' : 'as execuções rodam'} lá.<//>
         <//>`,
-        okText: 'Confirmar', cancelText: 'Cancelar', onOk: apply
+        okText: 'Rodar na pasta nova', cancelText: 'Manter a pasta', onOk: apply
       });
     };
     const [jiraStatus, setJiraStatus] = useState(t.jira ? t.jira.status : null);

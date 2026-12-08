@@ -453,8 +453,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   (Alterar, Herdar do projeto) ou o projeto da tarefa, quando ela tem execução com acesso total na
   fila e a pasta efetiva dessa execução muda, abre antes de gravar a confirmação de acesso total
   (§11) "Rodar com acesso total em outra pasta?": quantas execuções estão na fila, a pasta De → Para
-  e cada execução afetada (chip Na fila, `#id` em mono, workflow e time com reticências). Cancelar
-  mantém o valor antigo (o campo volta sozinho, nada foi gravado); Confirmar grava. Trocar o projeto
+  e cada execução afetada (chip Na fila, `#id` em mono, workflow e time com reticências). **Manter a
+  pasta** (foco inicial) deixa o valor antigo (o campo volta sozinho, nada foi gravado); **Rodar na
+  pasta nova** grava. Trocar o projeto
   de uma tarefa com pasta própria não muda a pasta e não pergunta. No protótipo, "Task do Jira"
   tem a execução #63 (Triagem de issues do Jira, acesso total) na fila.
 
@@ -1276,7 +1277,9 @@ Concluída e Só marcada.
   usuário não confirmou (dar acesso total a um workflow ou time, trocar a pasta de uma execução na
   fila)
   usa `modal.confirm` com `ShieldAlert` em `warning`, sem botão `danger` (não apaga nada), e foco
-  inicial no Cancelar quando a mudança já foi feita pelo usuário em outro campo. O corpo diz o que
+  inicial no Cancelar quando a mudança já foi feita pelo usuário em outro campo. Quando a escolha
+  tem verbo claro, os dois botões o dizem (na troca de pasta da tarefa, "Manter a pasta" no lugar
+  do Cancelar e "Rodar na pasta nova" no do Confirmar). O corpo diz o que
   muda e onde: caminho inteiro em mono, quebrando em qualquer ponto (`overflow-wrap: anywhere`,
   nunca reticências, porque o usuário precisa ver a pasta toda) e a lista do que é afetado.
 - **Sair com mudança não salva:** só pergunta quando a tela não consegue salvar sozinha (o aviso de

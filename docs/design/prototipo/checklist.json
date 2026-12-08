@@ -2563,11 +2563,11 @@
     {
       "id": "W.66",
       "fase": "W",
-      "titulo": "Detalhe da tarefa: trocar a pasta ou o projeto com execução de acesso total na fila abre \"Rodar com acesso total em outra pasta?\" antes de gravar, com a pasta de → para e as execuções afetadas; Cancelar mantém o valor antigo · P01 #1121",
+      "titulo": "Detalhe da tarefa: trocar a pasta ou o projeto com execução de acesso total na fila abre \"Rodar com acesso total em outra pasta?\" antes de gravar, com a pasta de → para e as execuções afetadas; Manter a pasta (foco inicial) deixa o valor antigo e Rodar na pasta nova grava · P01 #1121",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.tsx",
-        "padroes": ["Rodar com acesso total em outra pasta\\?", "Cancelar mantém"]
+        "padroes": ["Rodar com acesso total em outra pasta\\?", "Manter a pasta", "Rodar na pasta nova"]
       }
     },
     {
