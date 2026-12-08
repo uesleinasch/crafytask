@@ -248,7 +248,9 @@ describe('agentes e skills', () => {
         ]
       }
     ])
-    expect(() => deleteAgent(db, rev.id)).toThrow('O agente está em uso pelos membros: Dev (Core).')
+    expect(() => deleteAgent(db, rev.id)).toThrow(
+      'O agente está em uso pelos membros: apoio de Dev (Core).'
+    )
   })
 
   it('recusa apagar skill usada em nó; vínculo com agente não impede', () => {

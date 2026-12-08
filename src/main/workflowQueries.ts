@@ -390,7 +390,9 @@ export function deleteAgent(db: SqliteLike, id: number): void {
   }
   const members = agentMembers(db, id)
   if (members.length > 0) {
-    const names = members.map((m) => `${m.role} (${m.team_name})`).join(', ')
+    const names = members
+      .map((m) => `${m.support ? 'apoio de ' : ''}${m.role} (${m.team_name})`)
+      .join(', ')
     throw new Error(`O agente está em uso pelos membros: ${names}.`)
   }
   db.prepare('DELETE FROM agents WHERE id = ?').run(id)
