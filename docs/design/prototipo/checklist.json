@@ -2713,6 +2713,64 @@
           "rootNeedsRename"
         ]
       }
+    },
+    {
+      "id": "W.72",
+      "fase": "W",
+      "titulo": "Painel do membro: \"Agente principal\" e a seção \"Agentes de apoio\" (seletor, \"Quando usar\" até 300 caracteres, Abrir agente, tirar, \"Adicionar agente de apoio\" desligado com dica no limite de 8) · A05 #1149",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/**/*.tsx",
+        "padroes": ["Agente principal", "Agentes de apoio", "Quando usar", "Adicionar agente de apoio"]
+      }
+    },
+    {
+      "id": "W.73",
+      "fase": "W",
+      "titulo": "Cartão do membro no organograma mostra \"+N de apoio\" (BotMessageSquare) com os nomes na dica · A05 #1149",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/teams/OrgNode.tsx",
+        "padroes": ["BotMessageSquare", "de apoio"]
+      }
+    },
+    {
+      "id": "W.74",
+      "fase": "W",
+      "titulo": "Problemas do organograma avisam \"Diga quando usar <agente>\" e o agente de projeto do Claude Code usado como apoio · A05 #1149",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/teams/**/*.{ts,tsx}",
+        "padrao": "Diga quando usar"
+      }
+    },
+    {
+      "id": "W.75",
+      "fase": "W",
+      "titulo": "Catálogo de agentes conta o uso como apoio (\"apoio de <cargo> (<time>)\") e a página do agente tem a seção \"Apoio de\" · A05 #1149",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["'apoio de ' \\+", "Apoio de"]
+      }
+    },
+    {
+      "id": "W.76",
+      "fase": "W",
+      "titulo": "Log da execução mostra \"Chamou o agente de apoio <nome>\" (BotMessageSquare) e o apoio recusado (BotOff) · A07 #1151",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Chamou o agente de apoio", "BotOff"]
+      }
+    },
+    {
+      "id": "W.77",
+      "fase": "W",
+      "titulo": "Agentes de apoio no painel, no cartão, no catálogo e no log da execução conferidos no app nos dois temas, com nome longo e \"Quando usar\" longo sem vazar · A05 #1149, A07 #1151",
+      "check": {
+        "tipo": "manual"
+      }
     }
   ]
 }
