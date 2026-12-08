@@ -2227,12 +2227,33 @@ button.ct-teamchip:focus-visible {
   vector-effect: non-scaling-stroke;
 }
 
+.ct-wf-mini .ct-mn-ring,
+.ct-wf-mini .ct-mn-gap {
+  vector-effect: non-scaling-stroke;
+}
+
+.ct-wf-mini .ct-mn-ring {
+  fill: none;
+  stroke: var(--ant-color-text);
+  stroke-width: 6.25;
+}
+
+.ct-wf-mini .ct-mn-gap {
+  fill: var(--ant-color-bg-elevated);
+  stroke: var(--ant-color-bg-elevated);
+  stroke-width: 3.75;
+}
+
 .ct-wf-legend {
   display: grid;
   grid-template-columns: 10px 16px minmax(0, 1fr);
   align-items: center;
   gap: 6px 8px;
   font-size: 12px;
+}
+
+.ct-wf-legend-run {
+  grid-template-columns: 16px minmax(0, 1fr);
 }
 
 .ct-wf-legend i {

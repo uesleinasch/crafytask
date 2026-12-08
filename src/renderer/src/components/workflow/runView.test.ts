@@ -12,6 +12,7 @@ import {
   formatSeconds,
   loopLabels,
   miniRunColor,
+  miniRunShape,
   nodeRuns,
   parseStepLog,
   pausedLoop,
@@ -357,5 +358,44 @@ describe('miniRunColor', () => {
   it('passo que não chegou e canvas sem execução ficam na borda', () => {
     expect(miniRunColor(false, 'nao_chegou')).toBe('var(--ant-color-border)')
     expect(miniRunColor(false, undefined)).toBe('var(--ant-color-border)')
+  })
+})
+
+describe('miniRunShape', () => {
+  it('passo que chegou fica cheio em textSecondary, sem contorno', () => {
+    for (const state of ['ok', 'falhou', 'rodando', 'pausada', 'cancelada', 'recusada'] as const)
+      expect(miniRunShape(false, state)).toEqual({
+        fill: 'var(--ant-color-text-secondary)',
+        stroke: 'none',
+        strokeWidth: 0,
+        dashed: false,
+        ring: false
+      })
+  })
+
+  it('passo que não chegou fica sem preenchimento, com contorno tracejado na borda', () => {
+    for (const state of ['nao_chegou', undefined] as const)
+      expect(miniRunShape(false, state)).toEqual({
+        fill: 'none',
+        stroke: 'var(--ant-color-border)',
+        strokeWidth: 1,
+        dashed: true,
+        ring: false
+      })
+  })
+
+  it('selecionado mantém a forma do estado na cor primária e ganha o anel', () => {
+    expect(miniRunShape(true, 'ok')).toMatchObject({
+      fill: 'var(--ant-color-primary)',
+      dashed: false,
+      ring: true
+    })
+    expect(miniRunShape(true, 'nao_chegou')).toMatchObject({
+      fill: 'none',
+      stroke: 'var(--ant-color-primary)',
+      strokeWidth: 1.5,
+      dashed: true,
+      ring: true
+    })
   })
 })

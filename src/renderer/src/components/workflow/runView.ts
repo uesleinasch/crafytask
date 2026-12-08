@@ -35,6 +35,33 @@ export function miniRunColor(selected: boolean, state: RunChipState | undefined)
     : 'var(--ant-color-border)'
 }
 
+export interface MiniRunShape {
+  fill: string
+  stroke: string
+  strokeWidth: number
+  dashed: boolean
+  ring: boolean
+}
+
+export function miniRunShape(selected: boolean, state: RunChipState | undefined): MiniRunShape {
+  const reached = !!state && state !== 'nao_chegou'
+  if (reached)
+    return {
+      fill: selected ? 'var(--ant-color-primary)' : 'var(--ant-color-text-secondary)',
+      stroke: 'none',
+      strokeWidth: 0,
+      dashed: false,
+      ring: selected
+    }
+  return {
+    fill: 'none',
+    stroke: selected ? 'var(--ant-color-primary)' : 'var(--ant-color-border)',
+    strokeWidth: selected ? 1.5 : 1,
+    dashed: true,
+    ring: selected
+  }
+}
+
 export const ACTIVE_RUN: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
 
 export function elapsedSeconds(from: string | null, to: string | null, now: Date): number | null {

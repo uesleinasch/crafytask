@@ -193,9 +193,15 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   Condição e Fim), com contorno em `colorBorder` e o selecionado com contorno de 2 px em
   `colorText`; cada nó tem a dica "Tipo · título". O minimapa é focável e, no hover ou no foco, abre
   o `Popover` "Tipos de nó" com amostra, ícone e nome. Na execução e no organograma (sem
-  `typeColors`) o selecionado segue na cor primária. Na execução, os passos que já rodaram (estado
-  diferente de "Não chegou", vindo de `nodeRuns` pela prop `runStates`) ficam em `colorTextSecondary`
-  (`miniRunColor` em `runView.ts`) e cada nó tem a dica "Tipo · título · estado". Organizar usa `@dagrejs/dagre`
+  `typeColors`) o selecionado segue na cor primária; no organograma os demais nós ficam em
+  `colorBorder` (`miniRunColor` em `runView.ts`). Na execução (prop `runStates`, vinda de
+  `nodeRuns`) o estado vai na forma, não só no tom (`miniRunShape` em `runView.ts`, desenhado por
+  `RunMiniNode`): passo que chegou (estado diferente de "Não chegou") fica cheio em
+  `colorTextSecondary`; o que não chegou fica sem preenchimento, só com contorno tracejado de 1 px em
+  `colorBorder`; o selecionado mantém a forma na cor primária e ganha um anel de 1,25 px em
+  `colorText`, 2,5 px para fora do nó. Esse minimapa também é focável e, no hover ou no foco, abre o
+  `Popover` "Passos no minimapa" com as amostras Chegou, Não chegou e Selecionado; cada nó tem a
+  dica "Tipo · título · estado". Organizar usa `@dagrejs/dagre`
   (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
   orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
   impede arrastar, ligar, religar e soltar da paleta no canvas ("Edição travada" no rodapé) e trava o

@@ -55,7 +55,7 @@ import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { CHART_COLORS, WORKFLOW_NODE_SLOT } from '@renderer/theme/semantic'
 import { NODE_ICONS } from './workflowIcons'
 import { RUN_STATES, type RunChipState } from './runStateMeta'
-import { miniRunColor } from './runView'
+import { miniRunColor, miniRunShape, type MiniRunShape } from './runView'
 import {
   GRID,
   NODE_LABELS,
@@ -108,6 +108,7 @@ interface CanvasContextValue {
   selectEdge: (id: string) => void
   renderNode: (node: WorkflowNode, selected: boolean, sides: HandleSides) => ReactNode
   titleOf: (id: string) => string
+  runStateOf: (id: string) => RunChipState | undefined
 }
 
 const CanvasContext = createContext<CanvasContextValue | null>(null)
@@ -216,6 +217,74 @@ function MiniNode(p: MiniMapNodeProps): React.JSX.Element {
     >
       <title>{titleOf(p.id)}</title>
     </rect>
+  )
+}
+
+const miniShapeStyle = (shape: MiniRunShape): React.CSSProperties => ({
+  fill: shape.fill,
+  stroke: shape.stroke,
+  strokeWidth: shape.strokeWidth,
+  strokeDasharray: shape.dashed ? '2 1.5' : undefined
+})
+
+function RunMiniNode(p: MiniMapNodeProps): React.JSX.Element {
+  const { titleOf, runStateOf } = useCanvas()
+  const shape = miniRunShape(p.selected, runStateOf(p.id))
+  const box = { x: p.x, y: p.y, width: p.width, height: p.height, rx: p.borderRadius }
+  return (
+    <g>
+      {shape.ring && (
+        <>
+          {/* anel de 1,25px a 2,5px do nó: dois traços sem escala, porque o minimapa não expõe o zoom */}
+          <rect {...box} className="ct-mn-ring" />
+          <rect {...box} className="ct-mn-gap" />
+        </>
+      )}
+      <rect
+        {...box}
+        className="react-flow__minimap-node"
+        shapeRendering={p.shapeRendering}
+        style={miniShapeStyle(shape)}
+      >
+        <title>{titleOf(p.id)}</title>
+      </rect>
+    </g>
+  )
+}
+
+const RUN_LEGEND: { label: string; selected: boolean; state: RunChipState }[] = [
+  { label: 'Chegou', selected: false, state: 'ok' },
+  { label: 'Não chegou', selected: false, state: 'nao_chegou' },
+  { label: 'Selecionado', selected: true, state: 'ok' }
+]
+
+function RunLegend(): React.JSX.Element {
+  return (
+    <div className="ct-wf-legend ct-wf-legend-run">
+      {RUN_LEGEND.map(({ label, selected, state }) => {
+        const shape = miniRunShape(selected, state)
+        return (
+          <Fragment key={label}>
+            <svg width={16} height={12} aria-hidden>
+              <rect x={3} y={3} width={10} height={6} rx={1.5} style={miniShapeStyle(shape)} />
+              {shape.ring && (
+                <rect
+                  x={0.75}
+                  y={0.75}
+                  width={14.5}
+                  height={10.5}
+                  rx={2.5}
+                  fill="none"
+                  stroke="var(--ant-color-text)"
+                  strokeWidth={1.25}
+                />
+              )}
+            </svg>
+            <span>{label}</span>
+          </Fragment>
+        )
+      })}
+    </div>
   )
 }
 
@@ -535,7 +604,8 @@ function CanvasInner({
         if (!n) return ''
         const state = runStates?.get(id)?.state
         return `${NODE_LABELS[n.type]} · ${nodeTitle(n)}${state ? ` · ${RUN_STATES[state].label}` : ''}`
-      }
+      },
+      runStateOf: (id) => runStates?.get(id)?.state
     }),
     [orientation, renderNode, onSelect, graph.nodes, runStates]
   )
@@ -704,13 +774,34 @@ function CanvasInner({
                   />
                 </div>
               </Popover>
+            ) : runStates ? (
+              <Popover
+                placement="topRight"
+                trigger={['hover', 'focus']}
+                title="Passos no minimapa"
+                content={<RunLegend />}
+              >
+                <div
+                  className="ct-wf-mini"
+                  tabIndex={0}
+                  role="group"
+                  aria-label="Minimapa da execução: cheio já chegou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar"
+                >
+                  <MiniMap
+                    position="bottom-right"
+                    pannable
+                    zoomable
+                    nodeComponent={RunMiniNode}
+                    style={{ width: 168, height: 104 }}
+                  />
+                </div>
+              </Popover>
             ) : (
               <MiniMap
                 position="bottom-right"
                 pannable
                 zoomable
-                nodeColor={(n) => miniRunColor(!!n.selected, runStates?.get(n.id)?.state)}
-                nodeComponent={runStates ? MiniNode : undefined}
+                nodeColor={(n) => miniRunColor(!!n.selected, undefined)}
                 style={{ width: 168, height: 104 }}
               />
             ))}
