@@ -8,8 +8,9 @@ import type {
 } from '@shared/types'
 import { effectiveRunSettings, FULL_ACCESS, resolveModel } from '@shared/workflowGraph'
 import { memberIdentity } from '@shared/teamTree'
+import { agentHandle } from '@shared/claudeAgents'
 
-export { FULL_ACCESS, memberIdentity }
+export { agentHandle, FULL_ACCESS, memberIdentity }
 
 export const MCP_SERVER_NAME = 'pamis'
 export const MCP_SERVER_TOOLS = `mcp__${MCP_SERVER_NAME}`
@@ -55,11 +56,6 @@ export function canDelegate(input: ClaudeStepInput): boolean {
   const ctx = input.member
   if (!ctx || ctx.delegationBlocked) return false
   return ctx.member.can_delegate && input.node?.can_delegate !== false && ctx.reports.length > 0
-}
-
-export function agentHandle(agent: Agent): string | null {
-  if (agent.source === 'claude') return agent.external_name?.trim() || null
-  return `crafytask-agent-${agent.id}`
 }
 
 export function supportHandles(

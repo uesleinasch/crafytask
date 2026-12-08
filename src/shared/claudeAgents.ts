@@ -17,13 +17,19 @@ export const findClaudeAgent = (
 ): ClaudeItem | undefined =>
   agent?.source === 'claude' ? found.find((i) => i.name === agent.external_name?.trim()) : undefined
 
+export function agentHandle(agent: AgentRef & Pick<Agent, 'id'>): string | null {
+  if (agent.source === 'claude') return agent.external_name?.trim() || null
+  return `crafytask-agent-${agent.id}`
+}
+
 export function projectAgentNotice(
   agent: AgentRef | null | undefined,
-  found: readonly ClaudeItem[]
+  found: readonly ClaudeItem[],
+  role = ''
 ): string | null {
   const item = findClaudeAgent(agent, found)
   if (!item || item.source !== 'projeto') return null
-  return `${item.name} é do projeto ${item.project}: só roda quando o passo usa a pasta desse projeto.`
+  return `${item.name}${role} é do projeto ${item.project}: só roda quando o passo usa a pasta desse projeto.`
 }
 
 export const projectAgentIssues = (
