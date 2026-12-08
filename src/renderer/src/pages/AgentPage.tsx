@@ -23,6 +23,7 @@ import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
 import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
+import { useLeaveGuard } from '@renderer/components/workflow/useLeaveGuard'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
 import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import {
@@ -231,6 +232,8 @@ function AgentEditor({
     reload: onReload,
     gone: onGone
   })
+
+  useLeaveGuard(sync.conflict, 'Este agente')
 
   const persist = (patch: Partial<Omit<Agent, 'id'>>): void => {
     if (isNew || readOnly) return

@@ -124,7 +124,9 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   `useRemoteChanges` e `sameCatalogItem`). Sem edição pendente (campo sendo digitado ou corpo ainda
   não gravado), recarrega sozinha; com edição pendente, para de gravar e mostra acima do cabeçalho o
   aviso "Este agente…" / "Esta skill mudou fora desta tela…", com "Manter as minhas" e "Carregar a
-  versão nova". Enquanto o aviso está aberto, sair da tela não grava. Item excluído por fora leva a
+  versão nova". Enquanto o aviso está aberto, sair da tela não grava e, por isso, pergunta "Sair sem
+  salvar?" com Ficar e Descartar, pela mesma guarda do editor de workflow (`useLeaveGuard`, ver
+  abaixo). Item excluído por fora leva a
   "Agente não encontrado" / "Skill não encontrada". Falha ao ler o arquivo do Claude Code mostra
   `LoadErrorAlert` com Tentar de novo.
 - Abaixo de `lg`, a lateral desce para baixo do editor.
@@ -168,7 +170,16 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   workflow e compara com a última versão gravada (`useRemoteChanges` + `remoteDecision`). Sem
   mudança pendente, recarrega sozinho; com mudança pendente, para de gravar e mostra um `Alert` de
   aviso com "Manter as minhas" (grava por cima) e "Carregar a versão nova" (descarta as suas). Enquanto o
-  aviso está aberto, sair da tela não grava e Rodar espera a escolha. Workflow excluído por fora
+  aviso está aberto, sair da tela não grava e Rodar espera a escolha. Por isso, com o aviso aberto,
+  sair da tela pergunta antes: `modal.confirm` "Sair sem salvar?" (`TriangleAlert` em `warning`),
+  com Ficar (foco inicial: fecha o modal e mantém a tela e as edições) e Descartar (`danger`: sai
+  sem gravar). A guarda é o `useLeaveGuard` (`components/workflow/`; decisão pura e testada em
+  `leaveGuard.ts`), ligado só enquanto o aviso está aberto. Como o app usa `HashRouter`, sem
+  `useBlocker`, ela segura as gravações de rota (`history.pushState`/`replaceState`, por onde passam
+  sidebar, voltar da tela, paleta, `app:navigate` e qualquer `navigate`), o clique em link
+  `href="#/…"` e o `popstate` (voltar e avançar do histórico, desfeito com `history.go` e refeito no
+  Descartar). Mudar só a query da mesma tela (`?tab=`, `?member=`) passa direto. Sem o aviso, nada
+  pergunta e a tela grava ao sair. Workflow excluído por fora
   leva a "Este workflow não existe mais". Falha ao ler o workflow (outra que não "não encontrado")
   mostra "Não deu para carregar o workflow" com Tentar de novo (`LoadErrorAlert`).
 - **Rodar** (botão ou `Ctrl+Enter`) recusa com Claude Code bloqueado ou com a gravação falha.

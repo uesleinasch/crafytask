@@ -33,6 +33,7 @@ import { PageContainer } from '@renderer/components/shell/PageContainer'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { LiveDot } from '@renderer/components/chips/LiveDot'
 import { ExternalChangeAlert, SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
+import { useLeaveGuard } from '@renderer/components/workflow/useLeaveGuard'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
 import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
 import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
@@ -155,6 +156,7 @@ function TeamView({ initial, onGone }: { initial: Team; onGone: () => void }): R
     }
   })
   const { run: serial, saved, blocked: conflictOpen } = sync
+  useLeaveGuard(sync.conflict || org.conflict, 'Este time')
 
   const change = (patch: UpdateTeamInput): void => {
     setTeam((t) => {

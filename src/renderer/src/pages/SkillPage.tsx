@@ -10,6 +10,7 @@ import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useCatalogItem } from '@renderer/hooks/useCatalogItem'
 import { useCatalogSync } from '@renderer/components/workflow/useCatalogSync'
+import { useLeaveGuard } from '@renderer/components/workflow/useLeaveGuard'
 import { useClaudeDiscovery } from '@renderer/hooks/useWorkflows'
 import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import {
@@ -167,6 +168,8 @@ function SkillEditor({
     reload: onReload,
     gone: onGone
   })
+
+  useLeaveGuard(sync.conflict, 'Esta skill')
 
   const persist = (
     patch: Partial<Pick<AgentSkill, 'name' | 'description' | 'body' | 'team_id'>>
