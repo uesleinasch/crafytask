@@ -1208,7 +1208,9 @@ Concluída e Só marcada.
   membro. O painel do nó Membro no editor mostra "Agente principal" e "Apoio" (nomes com
   reticências e a lista na dica), e o cartão do nó soma as skills dos apoios. Na execução, o log
   mostra "Chamou o agente de apoio <nome>" numa linha própria (`text`, peso 500) com
-  `BotMessageSquare` e o recusado pela lista fechada com `BotOff`, no tom das tools. No limite de
+  `BotMessageSquare`, "Ver instrução" (recolhido) para a instrução que o membro mandou e a
+  resposta do apoio na linha seguinte, e o recusado pela lista fechada com `BotOff`, no tom das
+  tools; falha do apoio que não é recusa sai como erro. No limite de
   8, o motivo também aparece em texto secundário abaixo do botão, não só na dica.
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro

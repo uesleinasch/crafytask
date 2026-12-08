@@ -353,14 +353,17 @@ Code não abre, a tela mostra o motivo e "Tentar de novo".
 
 No passo de um membro, a chamada a um agente de apoio (`tool_use` `Agent`, ou `Task` no Claude Code
 antigo) vira a linha "Chamou o agente de apoio <nome>" com `BotMessageSquare`, no texto normal (não
-secundário), e **Ver instrução** abre a instrução que o membro mandou e, quando volta, a resposta do
-apoio. O nome sai de `supportAgentCall` (`runView.ts`): `crafytask-agent-<id>` casa pelo id com os
-apoios do membro na cópia do organograma (`team_snapshot`, `support_agents` com `agent_name`); o
-resto casa pelo nome do agente no Claude Code (`external_name`) ou pelo nome. Sem casar, fica o nome
-técnico, e é o que aparece em execução de antes da lista de apoios na cópia. Se o Claude Code recusa
-a chamada (`tool_result` com erro), vem logo abaixo "Recusado: …" com `BotOff`: para um agente fora
-da lista, "<nome> não é agente de apoio de <cargo>."; nos outros casos, o erro como veio. Membro sem
-apoio e nó Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do apoio
+secundário), e **Ver instrução** abre e fecha a instrução que o membro mandou (`aria-expanded`).
+Quando o apoio responde, a resposta vem na linha seguinte, com `←`. O nome sai de
+`supportAgentCall` (`runView.ts`): `crafytask-agent-<id>` casa pelo id com os apoios do membro na
+cópia do organograma (`team_snapshot`, `support_agents` com `agent_name`); o resto casa pelo nome do
+agente no Claude Code (`external_name`) ou pelo nome. Sem casar, fica o nome técnico, e é o que
+aparece em execução de antes da lista de apoios na cópia. Se o Claude Code recusa a chamada
+(`tool_result` com erro de permissão ou de agente inexistente), vem logo abaixo "Recusado: …" com
+`BotOff`, no tom das tools: para um agente fora da lista, "<nome> não é agente de apoio de <cargo>,
+que segue com os da lista."; nos outros casos, o erro como veio. Outro erro do apoio (abortou, por
+exemplo) não é recusa: sai como erro, "O agente de apoio <nome> falhou: …". Membro sem apoio e nó
+Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do apoio
 (`--forward-subagent-text`) e o custo por apoio ficam de fora: o custo do passo já soma os apoios.
 
 ## Sidebar
