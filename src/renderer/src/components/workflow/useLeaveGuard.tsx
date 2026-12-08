@@ -27,7 +27,6 @@ export function useLeaveGuard(active: boolean, subject: string): void {
     const confirm = (leave: () => void): void => {
       modal.confirm({
         title: 'Sair sem salvar?',
-        width: 440,
         focusable: { autoFocusButton: 'cancel' },
         icon: (
           <TriangleAlert
