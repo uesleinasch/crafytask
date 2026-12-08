@@ -489,8 +489,9 @@ describe('chamada de agente de apoio', () => {
       {
         kind: 'agent',
         text: 'Chamou o agente de apoio Arquiteto',
-        call: { instruction: 'Planeje a fila.', answer: 'Plano pronto.' }
-      }
+        instruction: 'Planeje a fila.'
+      },
+      { kind: 'text', text: '← Plano pronto.' }
     ])
   })
 
@@ -501,16 +502,23 @@ describe('chamada de agente de apoio', () => {
       {
         kind: 'agent',
         text: 'Chamou o agente de apoio design-reviewer',
-        call: { instruction: 'Planeje a fila.' }
+        instruction: 'Planeje a fila.'
       },
       {
         kind: 'refused',
-        text: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend.'
+        text: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend, que segue com os da lista.'
       }
     ])
     expect(parseStepLog(callLog(true, "Agent type 'x' not found"), member, agents)[1].text).toBe(
       "Recusado: Agent type 'x' not found"
     )
+  })
+
+  it('falha do apoio não vira recusa', () => {
+    expect(parseStepLog(callLog(true, 'Aborted'), member, agents)[1]).toEqual({
+      kind: 'error',
+      text: 'O agente de apoio Arquiteto falhou: Aborted'
+    })
   })
 
   it('membro sem apoio e passo sem membro mostram a tool como antes', () => {

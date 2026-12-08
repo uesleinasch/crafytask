@@ -306,7 +306,7 @@ export type LogKind = 'sys' | 'text' | 'tool' | 'error' | 'result' | 'agent' | '
 export interface LogLine {
   kind: LogKind
   text: string
-  call?: { instruction: string; answer?: string }
+  instruction?: string
 }
 
 export interface SupportCall {
@@ -341,14 +341,19 @@ export function supportAgentCall(
   return { handle, name, instruction }
 }
 
-function refusalText(
+function supportCallError(
   error: string,
   call: SupportCall,
   member: SupportMember | null | undefined
-): string {
-  return /denied by permission rule/.test(error) && member && call.name === call.handle
-    ? `Recusado: ${call.name} não é agente de apoio de ${member.role}.`
-    : `Recusado: ${error}`
+): LogLine {
+  if (/denied by permission rule/.test(error) && member && call.name === call.handle)
+    return {
+      kind: 'refused',
+      text: `Recusado: ${call.name} não é agente de apoio de ${member.role}, que segue com os da lista.`
+    }
+  if (/denied by permission rule|not found/.test(error))
+    return { kind: 'refused', text: `Recusado: ${error}` }
+  return { kind: 'error', text: `O agente de apoio ${call.name} falhou: ${error}` }
 }
 
 function parseLine(line: string): Json | null {
@@ -387,7 +392,7 @@ export function parseStepLog(
   agents?: readonly Pick<Agent, 'id' | 'name' | 'external_name'>[]
 ): LogLine[] {
   const lines: LogLine[] = []
-  const calls = new Map<string, { call: SupportCall; line: LogLine }>()
+  const calls = new Map<string, SupportCall>()
   let failed = false
   for (const row of raw.split('\n')) {
     const json = parseLine(row.trim())
@@ -397,18 +402,15 @@ export function parseStepLog(
         member && member.support_agents?.length !== 0 ? supportAgentCall(ev, member, agents) : null
       const called = ev.type === 'tool_result' ? calls.get(ev.toolUseId) : undefined
       if (call && ev.type === 'tool_use') {
-        const line: LogLine = {
+        calls.set(ev.id, call)
+        lines.push({
           kind: 'agent',
           text: `Chamou o agente de apoio ${call.name}`,
-          call: { instruction: call.instruction }
-        }
-        calls.set(ev.id, { call, line })
-        lines.push(line)
+          instruction: call.instruction
+        })
       } else if (called && ev.type === 'tool_result') {
-        if (ev.isError)
-          lines.push({ kind: 'refused', text: refusalText(ev.text, called.call, member) })
-        else if (ev.text.trim())
-          called.line.call = { instruction: called.call.instruction, answer: ev.text.trim() }
+        if (ev.isError) lines.push(supportCallError(ev.text, called, member))
+        else if (ev.text.trim()) lines.push({ kind: 'text', text: `← ${ev.text.trim()}` })
       } else if (ev.type === 'init')
         lines.push({
           kind: 'sys',
