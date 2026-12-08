@@ -65,6 +65,7 @@ import { useTeams } from '@renderer/hooks/useTeams'
 import { entryOf } from '@renderer/components/teams/teamMeta'
 import { inlineEditStyle } from '@renderer/lib/inlineEdit'
 import { ExternalChangeAlert, SaveIndicator } from '@renderer/components/workflow/CatalogEditor'
+import { useLeaveGuard } from '@renderer/components/workflow/useLeaveGuard'
 import { useSaveState } from '@renderer/components/workflow/useSaveState'
 import { useRemoteChanges } from '@renderer/components/workflow/useRemoteChanges'
 import { notFoundAsNull, sameData } from '@renderer/components/workflow/editorSync'
@@ -269,6 +270,7 @@ function WorkflowEditor({
       onGone()
     }
   })
+  useLeaveGuard(sync.conflict, 'Este workflow')
   const { run: serial, saved, blocked: conflictOpen } = sync
   const persist = useCallback(
     () =>
