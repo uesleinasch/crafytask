@@ -31,6 +31,7 @@ import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/wo
 import {
   buildClaudeArgs,
   canDelegate,
+  closedAgentList,
   oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
@@ -338,7 +339,7 @@ function spawnClaude(
   prompt: string,
   logPath: string,
   signal: AbortSignal,
-  timeoutMs: number,
+  env: NodeJS.ProcessEnv,
   onText: (text: string) => void
 ): Promise<SpawnResult> {
   return new Promise((resolve) => {
@@ -352,7 +353,7 @@ function spawnClaude(
 
     const child = spawn(ctx.binary, args, {
       cwd: ctx.cwd,
-      env: { ...process.env, MCP_TOOL_TIMEOUT: String(timeoutMs) },
+      env,
       stdio: ['pipe', 'pipe', 'pipe'],
       detached: true
     })
@@ -456,6 +457,7 @@ async function startStep(
     node: l.node,
     agent: l.agent,
     supportAgents: l.support,
+    installedAgents: installed.map((a) => a.name),
     member: l.member && {
       member: l.member,
       teamName: team?.name ?? '',
@@ -498,7 +500,11 @@ async function startStep(
       l.prompt,
       join(dir, `${l.step.id}.jsonl`),
       l.signal,
-      toolTimeoutMs,
+      {
+        ...process.env,
+        MCP_TOOL_TIMEOUT: String(toolTimeoutMs),
+        ...(closedAgentList(input) ? { CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS: '1' } : {})
+      },
       (text) => emit({ run_id: run.id, status: 'rodando', step_id: l.step.id, text })
     )
     return { ...result, identity: stepIdentity(input) }

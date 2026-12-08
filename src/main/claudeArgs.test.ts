@@ -5,6 +5,8 @@ import {
   MAX_ARG_BYTES,
   agentHandle,
   buildClaudeArgs,
+  closedAgentList,
+  deniedAgents,
   memberIdentity,
   oversizedAgentsJson,
   stepIdentity,
@@ -312,7 +314,9 @@ describe('agentes de apoio', () => {
   }
 
   it('membro sem apoio gera os mesmos argumentos de antes', () => {
-    expect(buildClaudeArgs({ ...noSupport, supportAgents: [] })).toEqual([
+    const input = { ...noSupport, supportAgents: [], installedAgents: ['general-purpose', 'x:y'] }
+    expect(closedAgentList(input)).toBe(false)
+    expect(buildClaudeArgs(input)).toEqual([
       '-p',
       '--output-format',
       'stream-json',
@@ -455,6 +459,42 @@ describe('agentes de apoio', () => {
       'crafytask-agent-13'
     ])
     expect(oversizedAgentsJson({ ...input, supportAgents: [] })).toBeNull()
+  })
+
+  describe('lista fechada', () => {
+    const installedList = ['code-reviewer', 'chefe', 'outro', 'meu-plugin:auditor']
+    const closed: ClaudeStepInput = {
+      ...noSupport,
+      agent: agent({ source: 'claude', external_name: 'chefe' }),
+      supportAgents: [
+        { agent: tester, whenToUse: '' },
+        { agent: installed, whenToUse: '' }
+      ],
+      installedAgents: installedList
+    }
+    const denied = (args: string[]): string[] =>
+      args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--max-budget-usd'))
+
+    it('nega os instalados fora da lista, sem negar apoio nem principal', () => {
+      expect(closedAgentList(closed)).toBe(true)
+      expect(deniedAgents(closed, installedList)).toEqual(['outro', 'meu-plugin:auditor'])
+    })
+
+    it('sem membro ou sem apoio não nega nada', () => {
+      expect(deniedAgents({ ...closed, member: null }, installedList)).toEqual([])
+      expect(deniedAgents({ ...closed, supportAgents: [] }, installedList)).toEqual([])
+      expect(closedAgentList({ ...closed, member: null })).toBe(false)
+    })
+
+    it('junta Agent(...) com a tool de delegação numa flag só', () => {
+      const args = buildClaudeArgs({ ...closed, member: ctx({ reports: [] }) })
+      expect(args.filter((a) => a === '--disallowedTools')).toHaveLength(1)
+      expect(denied(args)).toEqual([DELEGATE_TOOL, 'Agent(outro)', 'Agent(meu-plugin:auditor)'])
+    })
+
+    it('quem pode delegar só nega os agentes', () => {
+      expect(denied(buildClaudeArgs(closed))).toEqual(['Agent(outro)', 'Agent(meu-plugin:auditor)'])
+    })
   })
 })
 
