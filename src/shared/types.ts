@@ -1123,6 +1123,19 @@ export type WorkflowRunOrigin = 'manual' | 'agenda' | 'task' | 'time' | 'mcp' | 
 
 export type TeamIntakeMode = 'cadeia' | 'isolado'
 
+export interface TaskDirPatch {
+  working_dir?: string | null
+  project_id?: number | null
+}
+
+export interface TaskDirChange {
+  run_id: number
+  workflow: string
+  team: string | null
+  from: string
+  to: string
+}
+
 export interface WorkflowRunSummary {
   id: number
   workflow_id: number

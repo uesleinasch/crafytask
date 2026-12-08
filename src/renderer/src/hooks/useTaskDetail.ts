@@ -6,7 +6,7 @@ interface UseTaskDetailReturn {
   timeEntries: TimeEntry[]
   loading: boolean
   refreshTask: () => Promise<void>
-  updateTask: (data: UpdateTaskInput) => Promise<void>
+  updateTask: (data: UpdateTaskInput, options?: { confirmDir?: boolean }) => Promise<void>
   updateStatus: (status: TaskStatus) => Promise<void>
   archiveTask: () => Promise<void>
   unarchiveTask: () => Promise<void>
@@ -39,8 +39,8 @@ export function useTaskDetail(taskId: number): UseTaskDetailReturn {
   }, [refreshTask])
 
   const updateTask = useCallback(
-    async (data: UpdateTaskInput): Promise<void> => {
-      await window.api.updateTask(taskId, data)
+    async (data: UpdateTaskInput, options?: { confirmDir?: boolean }): Promise<void> => {
+      await window.api.updateTask(taskId, data, options)
       await refreshTask()
     },
     [taskId, refreshTask]

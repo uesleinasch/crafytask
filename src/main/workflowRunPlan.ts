@@ -1,5 +1,13 @@
 import { join } from 'node:path'
-import type { Agent, AgentSkill, Workflow, WorkflowNode, WorkflowRunStatus } from '@shared/types'
+import type {
+  Agent,
+  AgentSkill,
+  TaskDirChange,
+  TaskDirPatch,
+  Workflow,
+  WorkflowNode,
+  WorkflowRunStatus
+} from '@shared/types'
 import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
 import { effectiveWorkingDir } from '@shared/workingDir'
 import type { SqliteLike } from './tagQueries'
@@ -267,6 +275,60 @@ export function fullAccessDirChanges(checks: RunDirCheck[]): string[] {
     .map((c) => `permissão total na pasta ${c.dir} (workflow "${c.workflow}")`)
   return [...new Set(changes)]
 }
+
+export interface QueuedFullAccessRun {
+  run_id: number
+  workflow: Pick<Workflow, 'name' | 'working_dir' | 'project_id'>
+  team_id: number | null
+  team: string | null
+}
+
+export function queuedTaskDirChanges(
+  db: SqliteLike,
+  taskId: number,
+  patch: TaskDirPatch,
+  runs: QueuedFullAccessRun[],
+  home: string
+): TaskDirChange[] {
+  if (runs.length === 0 || (patch.working_dir === undefined && patch.project_id === undefined)) {
+    return []
+  }
+  const dirs = (): string[] =>
+    runs.map((r) =>
+      runWorkingDir(readRunDirs(db, { ...r.workflow, team_id: r.team_id }, taskId), home)
+    )
+  const before = dirs()
+  const after = rolledBack(db, () => {
+    if (patch.working_dir !== undefined) {
+      db.prepare('UPDATE tasks SET working_dir = ? WHERE id = ?').run(
+        patch.working_dir || null,
+        taskId
+      )
+    }
+    if (patch.project_id !== undefined) {
+      db.prepare('UPDATE tasks SET project_id = ? WHERE id = ?').run(patch.project_id, taskId)
+    }
+    return dirs()
+  })
+  return runs.flatMap((r, i) =>
+    before[i] === after[i]
+      ? []
+      : [
+          {
+            run_id: r.run_id,
+            workflow: r.workflow.name,
+            team: r.team,
+            from: before[i],
+            to: after[i]
+          }
+        ]
+  )
+}
+
+export const taskDirChangeTexts = (changes: TaskDirChange[]): string[] =>
+  fullAccessDirChanges(
+    changes.map((c) => ({ workflow: c.workflow, fullAccess: true, confirmed: c.from, dir: c.to }))
+  )
 
 const ROLLBACK = Symbol('rollback')
 

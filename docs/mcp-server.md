@@ -88,7 +88,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`) e o time com as execuções do recebimento mais recente (`team`). |
 | `create_task` | Cria uma task; projeto/contexto por nome ou id, tags criadas se não existirem. Aceita `scheduled_time`/`scheduled_end_time` (exigem `scheduled_date`) e `due_time` (exige `due_date`), em `HH:MM`, `external_url` (`http(s)`), `waiting_for` (quem ou o quê a task aguarda, até 120 caracteres), `time_limit_minutes`, `recurrence` (`daily`/`weekly`/`monthly`), `working_dir` (caminho absoluto) e `start_command` (terminal da task), `git_branch` (sem espaço, até 200 caracteres) e `pr_url` (`http(s)`). Com `subtasks` (até 30; `name`, `description`, `status`, `category`, `energy`, `due_date`, `project`, `tags`) cria a task e as subtarefas numa transação só: falhou uma, nada é criado. Subtarefa herda projeto e tags da task; não combina com `parent_task_id` nem pede `confirm_token`. A resposta traz a task compacta (`detail=full` para inteira) e, com `subtasks`, a lista `{id, name, status}`. `milestone` (nome ou id de um marco do projeto da task) põe a task no marco. |
 | `update_task` | Altera campos de uma task; passar `tags`/`contexts` substitui a lista inteira. Horários em `HH:MM`, `null` remove; limpar a data remove a hora dela, limpar o início remove o fim. `external_url` aceita `http(s)` ou `null` (remove); `waiting_for` aceita texto ou `null`. Fim ≤ início ou hora sem data → erro `validation`. Também aceita `time_limit_minutes`, `recurrence` (`null` remove), `working_dir`, `start_command`, `git_branch` e `pr_url` (`null` remove). A resposta traz a task compacta (`detail=full` para inteira). `milestone` (nome ou id de um marco do projeto da task) põe a task no marco; `null` tira, e trocar de projeto tira do marco antigo. |
-| `bulk_update_tasks` | Altera status/projeto/arquivamento de várias tasks; acima do `bulkThreshold` exige `confirm_token`. O status segue as regras de status abaixo; as tasks recusadas voltam em `status_refused`, e as demais mudam. |
+| `bulk_update_tasks` | Altera status/projeto/arquivamento de várias tasks; acima do `bulkThreshold` exige `confirm_token`. O status segue as regras de status abaixo; as tasks recusadas voltam em `status_refused`, e as demais mudam. Trocar o projeto de task com execução de acesso total na fila que mudaria de pasta é recusado (ver [Token do passo e limites da delegação](#token-do-passo-e-limites-da-delegacao)). |
 | `delete_tasks` | Deleta tasks permanentemente, incluindo subtarefas em cascata, e cancela as execuções de workflow ainda não encerradas delas (o preview traz `workflow_runs`); sempre exige `confirm_token`. |
 | `organize_overview` | Retrato GTD: inbox, sem projeto, atrasadas, bloqueadas, someday, métricas. Atrasada = prazo antes de `today`, ou em `today` com `due_time` já passado. |
 | `list_structure` | Projetos, contextos, tags (com uso), áreas e metas num só payload. |
@@ -260,8 +260,13 @@ A mesma regra vale para mais dois caminhos. `manage_structure` pede `confirm_tok
 `working_dir` de um projeto muda a pasta de um workflow com `total`: um workflow do projeto, ou um
 na fila por uma task dele. `create_task`/`update_task` com `team` pedem quando um workflow de
 entrada do time, com `total`, rodaria na pasta da task e não na dele; o `project` e o
-`working_dir` da mesma chamada já contam. A pasta é lida pela mesma cadeia da execução, com a
-escrita aplicada e desfeita numa transação. A execução agendada não pede: não há quem confirme.
+`working_dir` da mesma chamada já contam. `update_task` com `working_dir` ou `project` também pede
+quando a troca muda a pasta de uma execução com `total` que está na fila desta task (pasta própria
+da task não muda ao trocar o projeto, então aí não pede); com `team` na mesma chamada, um só
+`confirm_token` cobre as duas coisas. `bulk_update_tasks` com `project` recusa (`app_state`) as
+tasks nesse caso: mova-as uma a uma com `update_task`. A pasta é lida pela mesma cadeia da
+execução, com a escrita aplicada e desfeita numa transação. A execução agendada não pede: não há
+quem confirme.
 Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
 comando.
 

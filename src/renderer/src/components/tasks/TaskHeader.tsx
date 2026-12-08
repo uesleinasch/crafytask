@@ -81,7 +81,7 @@ interface TaskHeaderProps {
   onDelete: () => Promise<void>
   onOpenJiraFields: () => void
   onWorkingDirChange: () => Promise<void>
-  onUpdate: (data: UpdateTaskInput) => Promise<void>
+  onUpdate: (data: UpdateTaskInput, options?: { confirmDir?: boolean }) => Promise<void>
   onShowRelations: () => void
   teamChip: React.ReactNode
   runWorkflow: React.ReactNode

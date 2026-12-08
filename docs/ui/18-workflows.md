@@ -255,7 +255,10 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   no ADR 0003.
 - **Pasta da run**: a da task (ou do projeto dela), depois a do workflow, a do projeto do
   workflow, a do time e por fim a pasta pessoal (`runWorkingDir` em `workflowRunPlan.ts`). O modal
-  Rodar mostra a que vale. O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
+  Rodar mostra a que vale. A pasta só é fixada quando a execução sai da fila; por isso trocar a
+  pasta ou o projeto de uma task com execução de acesso total na fila pede confirmação antes
+  (`taskDirChanges` em `workflowService.ts`, modal no detalhe da tarefa, `confirm_token` no
+  `update_task`; ver [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md)). O passo recebe em `--max-budget-usd` o menor entre o teto por passo e o
   que sobra do teto do time.
 - **Atalhos**: `Delete`/`Backspace` apaga a seleção (o Início fica), `Ctrl+Z` desfaz,
   `Ctrl+Shift+Z` (ou `Ctrl+Y`) refaz, `Ctrl+C` copia, `Ctrl+V` cola, `Ctrl+D` duplica, `Ctrl+A`
