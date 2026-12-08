@@ -450,8 +450,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   aparecem em task do Jira.
 
   **Pasta de execução com acesso total** (mockup P01 #1121): trocar o diretório no Ambiente
-  (Alterar, Herdar do projeto) ou o projeto da tarefa, quando ela tem execução com acesso total na
-  fila e a pasta efetiva dessa execução muda, abre antes de gravar a confirmação de acesso total
+  (Alterar, Herdar do projeto, ou o botão Terminal da tarefa sem pasta) ou o projeto da tarefa,
+  quando ela tem execução com acesso total na fila e a pasta efetiva dessa execução muda, abre
+  antes de gravar a confirmação de acesso total
   (§11) "Rodar com acesso total em outra pasta?": quantas execuções estão na fila, a pasta De → Para
   e cada execução afetada (chip Na fila, `#id` em mono, workflow e time com reticências). **Manter a
   pasta** (foco inicial) deixa o valor antigo (o campo volta sozinho, nada foi gravado); **Rodar na
