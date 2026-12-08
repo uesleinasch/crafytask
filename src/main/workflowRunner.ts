@@ -29,6 +29,7 @@ import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
 import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/workflowGraph'
 import {
+  agentHandle,
   buildClaudeArgs,
   canDelegate,
   oversizedAgentsJson,
@@ -90,7 +91,8 @@ import {
   runsToStart,
   skillPluginDir,
   skillPluginFiles,
-  stepSkills
+  stepSkills,
+  withSupportSkills
 } from './workflowRunPlan'
 import { readClaudeBinaryPref } from './workflowPrefsStore'
 
@@ -143,11 +145,21 @@ interface RunContext {
   sub: boolean
 }
 
+type SupportAgent = NonNullable<ClaudeStepInput['supportAgents']>[number]
+
+function supportOf(member: TeamMember | null): SupportAgent[] {
+  return (member?.support_agents ?? []).flatMap((s) => {
+    const agent = wq.getAgent(workflowDb(), s.agent_id)
+    return agent ? [{ agent, whenToUse: s.when_to_use }] : []
+  })
+}
+
 interface StepLaunch {
   step: WorkflowRunStep
   node: WorkflowNode
   member: TeamMember | null
   agent: Agent | null
+  support: SupportAgent[]
   prompt: string
   session: StepSession
   budgetUsd: number | null
@@ -245,7 +257,12 @@ function killGroup(child: ChildProcess, signal: NodeJS.Signals): void {
 }
 
 function writeSkillPlugin(ctx: RunContext, l: StepLaunch): string | null {
-  const skills = stepSkills(wq.listSkills(workflowDb()), l.agent, l.node, ctx.team?.id ?? null)
+  const skills = stepSkills(
+    wq.listSkills(workflowDb()),
+    withSupportSkills(l.agent, l.support),
+    l.node,
+    ctx.team?.id ?? null
+  )
   const files = skillPluginFiles(skills)
   if (files.length === 1) return null
   const dir = skillPluginDir(runsDir(), ctx.run.id, l.step.id)
@@ -415,11 +432,10 @@ async function startStep(
   l: StepLaunch
 ): Promise<SpawnResult & { identity: string }> {
   const { run, workflow, team, members } = ctx
-  const refusal = claudeAgentRefusal(
-    l.agent,
-    discoverInstalledClaude(wq.listClaudeProjectDirs(workflowDb())).agents,
-    ctx.cwd
-  )
+  const installed = discoverInstalledClaude(wq.listClaudeProjectDirs(workflowDb())).agents
+  const refusal = [l.agent, ...l.support.map((s) => s.agent)]
+    .map((agent) => claudeAgentRefusal(agent, installed, ctx.cwd))
+    .find(Boolean)
   if (refusal) {
     return { ok: false, output: null, error: refusal, sessionId: null, costUsd: 0, identity: '' }
   }
@@ -439,12 +455,17 @@ async function startStep(
     mcpConfigPath,
     node: l.node,
     agent: l.agent,
+    supportAgents: l.support,
     member: l.member && {
       member: l.member,
       teamName: team?.name ?? '',
       boss: members.find((m) => m.id === l.member?.reports_to_member_id) ?? null,
       reports: directReports(members, l.member.id),
-      delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION)
+      delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION),
+      support: l.support.flatMap(({ agent, whenToUse }) => {
+        const handle = agentHandle(agent)
+        return handle ? [{ handle, name: agent.name, whenToUse }] : []
+      })
     },
     workflow,
     team,
@@ -452,7 +473,7 @@ async function startStep(
     budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
   if (canDelegate(input)) entry.tree?.delegates.add(l.step.id)
-  const agentsJson = oversizedAgentsJson(l.agent)
+  const agentsJson = oversizedAgentsJson(input)
 
   try {
     mkdirSync(dir, { recursive: true })
@@ -552,6 +573,7 @@ async function runStep(
       node,
       member,
       agent,
+      support: supportOf(member),
       prompt: req.prompt,
       session: req.session,
       budgetUsd: req.budgetUsd,
@@ -764,6 +786,7 @@ export async function delegateToMember(
       node,
       member: target,
       agent,
+      support: supportOf(target),
       prompt: instruction,
       session,
       budgetUsd: remainingUsd(tree),
