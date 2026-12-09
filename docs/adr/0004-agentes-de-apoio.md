@@ -87,6 +87,26 @@ claude -p --output-format stream-json --verbose --model haiku
   respostas: um apoio num modelo mais caro que o principal pode passar do teto do passo em uma
   resposta. Fica registrado; nada muda no runner.
 
+## Como ficou
+
+A decisão entrou como descrita, com a lista fechada dos ajustes acima. O que mudou ou foi além:
+
+- **`agentHandle`** nasceu em `claudeArgs.ts` e foi para `src/shared/claudeAgents.ts`, para a
+  tela mostrar o mesmo nome técnico que o runner usa. `claudeArgs.ts` o reexporta e monta a lista
+  de `memberIdentity` com `supportHandles`, a mesma que o `my_team` devolve.
+- **Recusa antes do passo:** `claudeAgentRefusal` vale também para cada apoio do Claude Code. Se
+  um apoio sumiu ou é de um projeto fora da pasta da execução, o passo falha antes de rodar, como
+  já acontecia com o principal.
+- **Tela, além do painel do membro:** os apoios aparecem na prévia "O que o Claude Code recebe"
+  (pelo nome técnico), na página do agente (seção "Apoio de"), no "Usado em" do catálogo de
+  agentes e no nó Membro do editor de workflow (campo "Apoio" e as skills que vêm dos apoios).
+- **Execução:** além da chamada, a tela mostra a resposta do apoio numa linha com `←` (vem no
+  `tool_result`, não precisa de `--forward-subagent-text`) e a instrução que o membro mandou,
+  recolhível em "Ver instrução". A recusa de agente fora da lista e a falha do apoio têm linhas
+  próprias. A instrução recolhível não está no protótipo.
+- A linha `$ claude -p …` do log simulado do protótipo é ilustrativa: não foi planejada nem
+  implementada.
+
 ## Consequências
 
 - O custo do passo (`total_cost_usd`) já soma os subagentes: a execução não mostra custo por apoio

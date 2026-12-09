@@ -64,9 +64,21 @@ abrir.
    abaixo dele. Dê a cada membro um **cargo** e uma responsabilidade.
 3. Puxe da base de um membro até o topo de outro para mudar quem responde a quem. Marque **Pode
    delegar** em quem distribui trabalho.
-4. Na aba **Entrada**, adicione os workflows que rodam quando o time recebe uma tarefa, em ordem.
+4. Para um cargo com mais de uma especialidade, dê **agentes de apoio** ao membro. No painel do
+   membro, em **Agentes de apoio**, clique em **Adicionar agente de apoio** (até 8), escolha o
+   agente e escreva o **Quando usar**: é o que o membro lê para decidir quem chamar. Exemplo: o
+   cargo Dev, com o agente principal Programador e dois apoios:
+    - **Revisor**: "Quando terminar uma mudança, para revisar o diff antes de entregar."
+    - **Testador**: "Quando a mudança precisar de teste novo ou de rodar os testes."
+
+    O agente principal conduz o passo; os apoios são chamados por ele no mesmo passo, quando o
+    trabalho pede. Membro com apoio só chama os agentes da lista. Apoio não é subordinado: o próprio
+    membro escolhe o apoio dentro do passo, a chamada não conta como delegação e o custo entra no do
+    passo. Subordinado é outro cargo do organograma, que recebe trabalho por delegação, roda com
+    sessão própria e conta nos limites de delegação do time.
+5. Na aba **Entrada**, adicione os workflows que rodam quando o time recebe uma tarefa, em ordem.
    Use o nó **Membro** nesses workflows para chamar um cargo do time.
-5. Em **Configuração**, confira a pasta de trabalho e os limites por execução (profundidade,
+6. Em **Configuração**, confira a pasta de trabalho e os limites por execução (profundidade,
    delegações e teto de gasto).
 
 ## 6. Entregar tarefas ao time
