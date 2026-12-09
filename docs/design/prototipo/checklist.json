@@ -2572,6 +2572,16 @@
       }
     },
     {
+      "id": "W.79",
+      "fase": "W",
+      "titulo": "Minimapa do editor, da execução e do organograma: clicar leva o canvas até o ponto, no mesmo zoom, e o rótulo acessível diz \"Clique para ir até o ponto\" · Q03 #1143",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/WfCanvas.tsx",
+        "padroes": ["onClick=\\{goToPoint\\}", "setCenter\\(point\\.x, point\\.y", "[Cc]lique para ir até o ponto"]
+      }
+    },
+    {
       "id": "W.66",
       "fase": "W",
       "titulo": "Detalhe da tarefa: trocar a pasta ou o projeto com execução de acesso total na fila abre \"Rodar com acesso total em outra pasta?\" antes de gravar, com a pasta de → para e as execuções afetadas; Manter a pasta (foco inicial) deixa o valor antigo e Rodar na pasta nova grava · P01 #1121",

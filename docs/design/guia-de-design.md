@@ -1086,7 +1086,9 @@ Concluída e Só marcada.
   canvas. Selecionado: mantém a forma do estado na cor primária e ganha um anel de 1,25px em `text`,
   2,5px para fora do nó. O minimapa da execução é focável e, ao passar o mouse ou focar, abre o
   `Popover` "Passos no minimapa" com as três amostras (Chegou, Não chegou, Selecionado); a dica
-  "Tipo · título · estado" continua em cada nó, inclusive nos que não chegaram.
+  "Tipo · título · estado" continua em cada nó, inclusive nos que não chegaram. Nos três (editor,
+  execução e organograma), clicar no minimapa leva o canvas até o ponto, no mesmo zoom; o cursor
+  vira a mãozinha de clique.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
   Apagar; no fundo Colar, Selecionar tudo, Organizar e
