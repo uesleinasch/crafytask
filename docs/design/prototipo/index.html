@@ -6185,13 +6185,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const many = n > 1;
     const one = hit.length === 1;
     const tasksHit = new Set(hit.map(x => x.r.task)).size;
-    const whose = !many ? 'desta tarefa' : tasksHit === n ? 'das ' + n + ' tarefas selecionadas' : 'de ' + tasksHit + ' das ' + n + ' tarefas selecionadas';
     const groups = hit.reduce((acc, x) => { const g = acc.find(y => y.from === x.from && y.to === x.to); if (g) g.runs.push(x); else acc.push({ from: x.from, to: x.to, runs: [x] }); return acc; }, []);
     modal.confirm({
       title: 'Rodar com acesso total em outra pasta?', width: 480, autoFocusButton: 'cancel',
       icon: lu('ShieldAlert', { style: { color: 'var(--ct-warning)', fontSize: 22, marginInlineEnd: 12 } }),
       content: html`<${Flex} vertical gap=${12} style=${{ minWidth: 0 }}>
-        <span>${one ? 'Uma execução ' + whose + ' está' : hit.length + ' execuções ' + whose + ' estão'} na fila com acesso total. Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.</span>
+        <span>${many
+          ? (tasksHit === 1 ? 'Uma' : tasksHit) + ' das ' + n + ' tarefas selecionadas ' + (tasksHit === 1 ? 'tem' : 'têm') + (one ? ' uma execução' : ' ' + hit.length + ' execuções')
+          : (one ? 'Uma execução desta tarefa está' : hit.length + ' execuções desta tarefa estão')} na fila com acesso total. Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.</span>
         ${groups.map((g, i) => html`<div key=${i} className="ct-dirchange">
           <${Text} type="secondary">De<//><span className="ct-mono ct-dirchange-path">${g.from}</span>
           <${Text} type="secondary">Para<//><span className="ct-mono ct-dirchange-path" style=${{ fontWeight: 600 }}>${g.to}</span>
@@ -7599,7 +7600,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
 
   const RECV = {
-    1: { current: { task: 740, at: '15:22' }, waiting: [{ task: 731, at: '16:01' }], done: [{ task: 698, at: '16/11 18:40', state: 'ok', cost: 3.12, n: 3 }, { task: 711, at: '16/11 10:05', state: 'falhou', cost: 0.84, n: 3, note: 'Cadeia interrompida no 2º: o 3º em cadeia foi cancelado, o isolado rodou.' }] },
+    1: { current: { task: 740, at: '15:22' }, waiting: [{ task: 731, at: '16:01' }, { task: 702, at: '16:20' }], done: [{ task: 698, at: '16/11 18:40', state: 'ok', cost: 3.12, n: 3 }, { task: 711, at: '16/11 10:05', state: 'falhou', cost: 0.84, n: 3, note: 'Cadeia interrompida no 2º: o 3º em cadeia foi cancelado, o isolado rodou.' }] },
     2: { current: null, waiting: [], done: [] }
   };
   const RECV_STATES = { andando: ['ok', 'rodando', 'fila'], parada: ['ok', 'pausada', 'fila'], concluida: ['ok', 'ok', 'ok'], novo: ['rodando', 'fila', 'fila'], cancelada: ['ok', 'rodando', 'cancelada'] };
