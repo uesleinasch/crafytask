@@ -2113,6 +2113,7 @@ button.ct-teamchip:focus-visible {
 .ct-wf-canvas .react-flow__controls,
 .ct-wf-canvas .react-flow__minimap {
   overflow: hidden;
+  cursor: pointer;
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius);
 }
