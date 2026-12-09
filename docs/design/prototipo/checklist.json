@@ -12,7 +12,8 @@
     "F8": "Janelas auxiliares",
     "F9": "Limpeza do legado",
     "W": "Workflows e Times",
-    "R": "Marca Pamis"
+    "R": "Marca Pamis",
+    "N": "Notificações"
   },
   "itens": [
     {
@@ -2812,6 +2813,104 @@
         "tipo": "manual"
       },
       "validado": "2026-12-08"
+    },
+    {
+      "id": "N.1",
+      "fase": "N",
+      "titulo": "Header: sino (Bell) com Badge de não lidas, na cor de Aguardando quando há pergunta, abrindo o painel de notificações · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/**/*.{ts,tsx}",
+        "padroes": ["\\bBell\\b", "[Nn]otificações: "]
+      }
+    },
+    {
+      "id": "N.2",
+      "fase": "N",
+      "titulo": "Painel de notificações (Drawer à direita): Todas, Não lidas e Precisam de você, grupo das perguntas no topo e dias, Marcar todas como lidas e Ver todas · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Precisam de você", "Marcar todas como lidas", "Ver todas", "somem em 30 dias"]
+      }
+    },
+    {
+      "id": "N.3",
+      "fase": "N",
+      "titulo": "Tela /notifications com item Notificações no rodapé da sidebar (contador das perguntas), filtros de origem e status, busca, tabela agrupada por dia, lote e detalhe com contexto · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["/notifications", "Mostrar só elas", "Marcar como não lidas", "Nenhuma notificação com esses filtros"]
+      }
+    },
+    {
+      "id": "N.4",
+      "fase": "N",
+      "titulo": "Resposta das perguntas: Confirmar/Negar, texto com Ctrl+Enter, permissão de ferramenta com \"Sempre permitir … neste workflow\", e a linha de respondida · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Sempre permitir", "Ctrl\\+Enter envia", "Você respondeu"]
+      }
+    },
+    {
+      "id": "N.5",
+      "fase": "N",
+      "titulo": "Editor de workflow: nó Pergunta na paleta e no canvas (confirmar ou negar com saídas Sim e Não, ou texto), prazo opcional e saída {{no.<id>.saida}} · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Tipo de resposta", "Sem prazo: espera você", "A execução para e pergunta a você"]
+      }
+    },
+    {
+      "id": "N.6",
+      "fase": "N",
+      "titulo": "Execução: estado Aguardando você no passo e o alerta \"Aguardando sua resposta\" com a resposta no lugar e Ver notificação · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Aguardando você", "Aguardando sua resposta", "Ver notificação"]
+      }
+    },
+    {
+      "id": "N.7",
+      "fase": "N",
+      "titulo": "Membro do time: Switch Modo iterativo (desligado por padrão) e a linha no cartão do organograma · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Modo iterativo", "pergunta a você"]
+      }
+    },
+    {
+      "id": "N.8",
+      "fase": "N",
+      "titulo": "Configurações → Notificações: notificação do sistema por origem e retenção de 30 dias · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Notificação do sistema por origem", "Sempre no painel"]
+      }
+    },
+    {
+      "id": "N.9",
+      "fase": "N",
+      "titulo": "Backend: tabela notifications e pedido de permissão do passo pelo --permission-prompt-tool · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["CREATE TABLE IF NOT EXISTS notifications", "permission-prompt-tool"]
+      }
+    },
+    {
+      "id": "N.10",
+      "fase": "N",
+      "titulo": "Sino, painel, tela de notificações, nó Pergunta, execução aguardando, modo iterativo e Configurações → Notificações conferidos no app nos dois temas, com textos longos · mockup #1162",
+      "check": {
+        "tipo": "manual"
+      }
     }
   ]
 }

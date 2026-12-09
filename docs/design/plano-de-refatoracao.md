@@ -276,6 +276,31 @@ R02 → R03 → R04 → R05 → R07 → R06 → validação visual → R08.
 | Validação visual                           | Usuário confere a marca no app rodando, nos dois temas                                                                                                                                        | R.8            |
 | R08 Release (#1133)                        | Página da release explicando a migração                                                                                                                                                       | —              |
 
+## N — Notificações
+
+Painel e tela de notificações, épico Pamis #1160. Tudo o que a Pamis conta ou pergunta ao usuário
+passa a ter histórico, estado e resposta; as perguntas dos workflows (nó Pergunta), dos membros em
+modo iterativo e os pedidos de permissão de ferramenta voltam a quem perguntou. Decisões nas notas
+da #1160 (origens na primeira entrega, tabela `notifications` com retenção de 30 dias para lidas e
+respondidas, pergunta que sobrevive ao app fechado e retoma o passo por `--resume`, permissão só sem
+acesso total). Guia §7 (sino) e §8 "Notificações", "Workflows e Times" (nó Pergunta, Aguardando
+você, Modo iterativo) e "Configurações"; protótipo: sino no header, `#notificacoes`, editor "Com
+pergunta", execuções "Pergunta", "Permissão" e "Time: delegação", Designer no organograma do time
+Jacto e Configurações → Notificações. Mockup primeiro: o código só começa depois do "aprovado" no
+artefato; as subtarefas de código saem do plano de atuação (#1163).
+
+| Subtarefa                                        | Entrega                                                                                                                                                                                                                                                             | Fecha      |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Mockup (#1162)                                   | Protótipo e artefato com o sino, o painel, a tela, o nó Pergunta, a execução aguardando, o modo iterativo e Configurações → Notificações; guia, este plano e os itens N do checklist (falham até o código)                                                          | —          |
+| Serviço e tabela `notifications`                 | Sem tela: tabela, serviço único que grava e emite o evento ao renderer, retenção de 30 dias, notificação do sistema por origem; todas as origens (workflow, time, prazo, integrações, MCP `notify`, sistema) passam por ele                                         | N.9 (tabela) |
+| Sino e painel                                    | `NotifBell` no `ShellHeader` e o `Drawer` com as três abas, grupos, marcar como lida e a peça de resposta                                                                                                                                                         | N.1, N.2, N.4 |
+| Tela `/notifications`                            | Rota, item no rodapé da sidebar com contador, filtros, tabela agrupada por dia, lote, detalhe e lista abaixo de `md`                                                                                                                                                 | N.3        |
+| Nó Pergunta e execução aguardando                | Tipo `pergunta` no grafo (`workflowGraph.ts`, validação e saídas), propriedades e cartão no editor, estado `aguardando` da execução e do passo, retomada por `--resume` depois da resposta (também com o app reaberto), tempo esperando fora do limite do passo | N.5, N.6   |
+| Permissão de ferramenta                          | `--permission-prompt-tool` do MCP da Pamis nos passos sem acesso total, pedido no painel, "Sempre permitir neste workflow" grava a regra nas ferramentas permitidas                                                                                                | N.4, N.9   |
+| Modo iterativo do membro                         | Coluna no membro, `Switch` no painel, linha no cartão, tool `ask_user` só com o modo ligado e a instrução na identidade do membro                                                                                                                                    | N.7        |
+| Configurações → Notificações                     | Seção nova com o liga/desliga por origem e a retenção                                                                                                                                                                                                              | N.8        |
+| Validação visual                                 | Usuário confere tudo no app rodando, nos dois temas, com textos longos                                                                                                                                                                                             | N.10       |
+
 ## Riscos
 
 | Risco                                            | Como tratar                                                                                                          |

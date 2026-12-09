@@ -310,10 +310,10 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionBoundary raiz
 └─ Layout
    ├─ Sider ............ RegionBoundary "navegação"
-   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Terminais, Arquivo, Configurações, Recolher
+   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Notificações, Terminais, Arquivo, Configurações, Recolher
    └─ Layout
       ├─ Header ........ RegionBoundary "barra superior"
-      │   menu · título · captura · timers · Ctrl+K · aparência · Nova tarefa
+      │   menu · título · captura · timers · Ctrl+K · aparência · sino · Nova tarefa
       ├─ Content ....... RegionBoundary por rota (reset ao trocar de rota ou de id)
       │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos, canvas de workflow,
       │      execução e organograma
@@ -338,6 +338,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
   | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
   | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas esperando você          |
+  | Rodapé       | Notificações                        | `Bell`                             | `/notifications`                                         | perguntas esperando sua resposta           |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
   | Rodapé       | Configurações                       | `Settings`                         | `/settings`                                              | —                                          |
@@ -352,7 +353,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   (`minmax(max-content, 1fr) · 200–520px · minmax(max-content, 1fr)`: os lados nunca ficam
   menores que o conteúdo, e com folga ficam iguais, o que centraliza a captura): à esquerda, botão de menu (só abaixo de `md`) e título da tela; **no
   centro, o campo "Capturar para o Inbox…"** (Enter grava, mesmo IPC da captura rápida); à direita,
-  pílula com os timers rodando, busca `Ctrl+K`, menu de aparência e "Nova tarefa". "Nova tarefa"
+  pílula com os timers rodando, busca `Ctrl+K`, menu de aparência, o sino de notificações e "Nova tarefa". "Nova tarefa"
   fica só com o ícone abaixo de `lg`; o texto "Ctrl K" dentro do botão Buscar aparece a partir de
   `xxl`. O centro dá à captura uma posição fixa, que não anda com o tamanho do título nem com
   quantos botões há à direita; posição estável vira memória espacial e a captura, que é a ação de
@@ -377,6 +378,10 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   pílulas opcionais de novo e volta o foco ao nome. Um formulário rotulado campo a campo repetiria a
   tela de detalhe com outra cara; as pílulas são a mesma peça, então o que se aprende num lugar
   vale no outro.
+- **Sino de notificações** (`Bell`, botão padrão do header, mockup #1162): `Badge` pequeno com o
+  número de não lidas, na cor primária; com pergunta esperando resposta, na cor de Aguardando
+  (`warning`). Dica e rótulo acessível dizem as duas contas ("Notificações: 6 não lidas, 3 precisam
+  de você"). Abre e fecha o painel de notificações (§8 Notificações).
 - **Pílula de timers:** ponto ao vivo, tempo do timer mais recente e o contador de timers; clicar
   abre o `Popover` com a lista. Abaixo de `md` ela continua no header, compacta: só o ponto e o
   tempo, sem contador, com o mesmo popover.
@@ -677,7 +682,7 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
 
 - **Navegação interna** (232px, fixa ao rolar): busca de configuração no topo (filtra por nome e
   palavras-chave, como "tema", "worklog", "porta"); grupos **Aplicativo** (Geral, Aparência, Fluxo de
-  trabalho, Terminal, Backup) e **Integrações** (Notion, Google, Jira, Servidor MCP, Ditado (Handy)),
+  trabalho, Notificações, Terminal, Backup) e **Integrações** (Notion, Google, Jira, Servidor MCP, Ditado (Handy)),
   e Sobre no fim. Integração mostra um `Badge` de estado (conectado, desligado, erro) com o texto no
   tooltip. A seção aberta fica salva. Abaixo de `md` a navegação vira um `Select` agrupado. O
   conteúdo da seção tem largura máxima de 780px.
@@ -1039,6 +1044,65 @@ janela não tem sobra em volta do cartão para desenhá-la; a borda separa do qu
   "Carregando os timers…". Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões são
   `no-drag` (no Electron, clique em região de arraste não chega ao elemento).
 
+### Notificações
+
+Um lugar para tudo o que a Pamis quer contar ou perguntar ao usuário (mockup #1162, épico #1160;
+protótipo: o sino no header e `#notificacoes`). Origens, com ícone lucide: Workflow (`Waypoints`),
+Time (`UsersRound`), Prazo (`CalendarClock`), Integrações (`RefreshCw`, com Notion, Jira ou Google
+depois do rótulo), MCP (`Cable`, a tool `notify`) e Sistema (`Monitor`: desbloqueio, captura rápida,
+backup). Pergunta usa `MessageCircleQuestion` e pedido de permissão `ShieldQuestion`, no lugar do
+ícone da origem. Cor do ícone: `warning` para pergunta esperando e aviso, `error` só para falha,
+`textSecondary` no resto.
+
+**Estados** (chip de ícone + texto, cores dos status de tarefa): Não lida `Mail` (Próximas), Lida
+`MailOpen` (Inbox), Aguardando resposta `MessageCircleQuestion` (Aguardando), Respondida
+`CircleCheck` (Finalizada) e Expirada `Hourglass` (Inbox; prazo vencido ou execução cancelada antes
+da resposta). Não lidas e perguntas esperando ficam sempre; lidas e respondidas somem depois de 30
+dias. A pergunta pendente sobrevive ao app fechado.
+
+**Resposta** (a mesma peça no painel, na tela, na execução e na delegação; só o usuário responde,
+pelo app): Confirmar ou negar com Confirmar (primário, `Check`) e Negar (`X`, padrão, não
+vermelho); Texto com `TextArea` (2 a 6 linhas, até 2.000 caracteres), "Ctrl+Enter envia" e
+Responder (`Send`, desligado vazio); Permissão de ferramenta com a ferramenta e a entrada num bloco
+mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" e Permitir
+(primário, `ShieldCheck`) e Negar. Respondida, vira a linha `CircleCheck` "Você respondeu
+<resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lida e avisa por
+`message` que a execução segue.
+
+- **Painel** (`Drawer` à direita, 420px; tela cheia abaixo de `sm`): título Notificações e, no
+  `extra`, Marcar todas como lidas (`CheckCheck`) e Configurar notificações (`Settings2`, abre
+  Configurações → Notificações). `Segmented` em bloco: Todas, Não lidas e Precisam de você (contas
+  em mono; "Para você" abaixo de `sm`). Em Todas, as perguntas esperando ficam no grupo "Precisam de
+  você" no topo, e o resto vem agrupado por dia (Hoje, Ontem, "Domingo, 15 de novembro"), do mais
+  novo ao mais velho. Item: ícone em quadro de 28px, origem e hora (mono) com reticências, ponto
+  primário de não lida, título e texto em até 2 linhas, contexto (workflow, execução, passo, membro,
+  tarefa) numa linha com reticências, a resposta quando é pergunta e o botão Marcar como lida/não
+  lida (`MailOpen`/`Mail`). Não lida tem o fundo `primarySoft` e o título em 600. Clicar no item
+  marca como lida e leva ao que gerou (execução, tarefa, time, Configurações). Rodapé: "Lidas e
+  respondidas somem em 30 dias" e Ver todas (`ArrowRight`), que abre a tela com o filtro da aba.
+  Vazio: `Empty` com o texto da aba ("Nenhuma pergunta esperando você.", "Tudo lido.").
+- **Tela `/notifications`** (item Notificações no rodapé da sidebar, `Bell`, contador das perguntas
+  esperando): texto da tela e contas em mono; `Alert` de aviso "3 perguntas esperam sua resposta"
+  com Mostrar só elas, quando há pergunta e o filtro não é esse; barra com busca (título, texto e
+  contexto), Origem e Status (`Select` com ícone) e Marcar todas como lidas. Lista no molde do
+  Arquivo: `Table` agrupada por dia, seleção com barra em lote (Marcar como lidas, Marcar como não
+  lidas), colunas ícone, Notificação (título com reticências até 520px, em 600 quando não lida, e
+  o texto numa linha), Origem (a partir de `lg`), Contexto (a partir de `xxl`), Status (chip) e Hora
+  (mono). Abaixo de `md`, os mesmos itens do painel em lista. Clicar abre o detalhe: a partir de
+  `xl` num `Card` de 380–420px à direita (fixo no topo ao rolar; sem escolha, a primeira pergunta
+  esperando), abaixo disso num `Drawer`. Detalhe: origem, chip de estado, título (16/600, quebra
+  em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
+  que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
+  iterativo", Tarefa, todos com link e reticências), e os botões do destino ("Abrir execução #66")
+  e Marcar como lida/não lida. Filtro sem resultado: `Empty` com Limpar filtros.
+- **Configurações → Notificações** (§8 Configurações): card "Notificação do sistema por origem" com
+  um `Switch` por origem (todos ligados por padrão) e a regra fixa "Sempre no painel" (desligar só
+  cala o aviso do sistema); card "Guardar no painel" com a retenção de 30 dias (informativa) e o
+  atalho para os avisos de prazo em Fluxo de trabalho.
+- **Texto nunca vaza:** título e texto do item cortam em 2 linhas, origem e contexto com
+  reticências e `title`, a entrada da ferramenta quebra em qualquer ponto, e o detalhe quebra o
+  título.
+
 ### Workflows e Times
 
 Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#workflow`, `#execucao`,
@@ -1049,7 +1113,9 @@ fase W do `checklist.json`.
 **Estados.** Execução e passo usam um chip de ícone + texto com as cores dos status de tarefa, sem
 cor nova: Na fila `Clock` e Cancelada `Ban` (cor do Inbox), Rodando `CirclePlay` (Executando, com o
 ponto ao vivo), Pausada `CirclePause` (Aguardando), Concluída `CircleCheck` (Finalizada), Falhou
-`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox).
+`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox),
+Aguardando você `MessageCircleQuestion` (Aguardando; passo parado numa pergunta ou num pedido de
+permissão, mockup #1162).
 O estado da fila do time numa tarefa segue a mesma regra: Trabalhando, Na fila, Fila parada,
 Concluída e Só marcada.
 
@@ -1130,7 +1196,11 @@ Concluída e Só marcada.
   linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
   onde vem, sessão, delega ou não), cada uma com ícone e reticências; chips de skill de 20px
   (tracejado quando a skill vale só naquele passo); prompt da Instrução em até 2 linhas. A Condição
-  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. Selecionado:
+  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. A
+  **Pergunta** (`MessageCircleQuestion`, sétima cor da paleta categórica no minimapa) mostra o tipo
+  de resposta (`SquareCheck` Confirmar ou negar, `TextCursorInput` Texto), a pergunta em até 2
+  linhas e o prazo (`Bell`, "Sem prazo: espera você" ou "Expira em 4 h"); em Confirmar ou negar tem
+  as saídas Sim e Não como a Condição, em Texto uma saída só. Selecionado:
   borda e anel de 1px na cor primária. Erro: borda `error` e `CircleX` com a lista na dica; aviso:
   `TriangleAlert` em `warning`. Na execução o chip de estado fica sobre a borda superior direita, o
   nó que não chegou fica tracejado e esmaecido, a borda dos demais ganha a cor do estado, e o corpo
@@ -1170,6 +1240,17 @@ Concluída e Só marcada.
   passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
   A Condição por IA tem o campo Modelo (vazio usa haiku). Abaixo de 768px o canvas só mostra: dá para
   ver, rodar e mudar as opções.
+  **Nó Pergunta** (mockup #1162): para a execução e pergunta ao usuário. Propriedades: `Alert`
+  informativo (`BellRing`) "A execução para e pergunta a você" (a pergunta chega no sino e em
+  Notificações, só você responde, pelo app, o tempo esperando não conta no limite do passo e a
+  pergunta sobrevive ao app fechado); Tipo de resposta em `Segmented` (Confirmar ou negar, Texto;
+  trocar para Texto junta as saídas numa, trocar de volta leva a saída para Sim); Pergunta em
+  `TextArea` com as mesmas variáveis do prompt; Prazo (`Select` Sem prazo, padrão, 1 h, 4 h, 1 dia;
+  ao expirar, Confirmar ou negar segue por Não e Texto termina como falhou); Saída
+  `{{no.<id>.saida}}` (Sim ou Não, ou o texto) e, em Confirmar ou negar, Saídas como na Condição.
+  Problemas: "Escreva a pergunta." e saída Sim ou Não solta são erro. A Pergunta aparece em
+  `{{no.<id>.saida}}` nos prompts dos passos seguintes. Exemplo no editor: "Com pergunta"
+  (workflow Publicar release).
 - **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
   passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
   por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
@@ -1177,7 +1258,19 @@ Concluída e Só marcada.
   duração, custo, sessões, Cancelar e Rodar de novo; com acesso total (do workflow ou herdado do
   time), Rodar de novo confirma antes com "Rodar de novo com acesso total?" (Voltar e Rodar com
   acesso total, mockup Q02 #1142). Pausada no limite do laço oferece Voltas a
-  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera. O aviso de falha tem Ver
+  mais, Seguir pela outra saída e Encerrar. **Aguardando você** (mockup #1162): um nó Pergunta, um
+  pedido de permissão de ferramenta (só em workflow sem acesso total, pelo
+  `--permission-prompt-tool` do Pamis no comando do passo) ou a pergunta de um membro em modo
+  iterativo (na delegação) põem no topo um `Alert` de aviso (`MessageCircleQuestion`) "Aguardando
+  sua resposta desde 16:18: <pergunta>", com o texto, a resposta no próprio alerta (a mesma peça do
+  painel de notificações), a nota "O tempo esperando não conta no limite de N min do passo. Pode
+  fechar o app: a pergunta fica no sino e, quando você responder, o passo retoma pela sessão do
+  Claude Code (--resume)" e o botão Ver notificação. O passo fica com o chip Aguardando você e o log
+  mostra o pedido (`⏸`) e, depois, a resposta (`✓` permitiu, `⊘` negou). Respondida, a execução
+  volta a Rodando (Negar no nó Pergunta segue por Não). Aguardando segura a vez do time, como a
+  pausa, mas não ocupa uma das duas vagas. A delegação de um membro em modo iterativo mostra a
+  pergunta e a resposta no detalhe dela. Exemplos: "Pergunta" (#66), "Permissão" (#67) e "Time:
+  delegação" (#62, o Designer pergunta). Na fila mostra por quem espera. O aviso de falha tem Ver
   nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
 - **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
@@ -1203,8 +1296,15 @@ Concluída e Só marcada.
   ramos sob o escolhido. A paleta tem a busca no tamanho padrão (a mesma regra da paleta do
   editor), Novo membro solto logo abaixo dela, fora dos grupos, e os agentes (arrastar um agente
   cria o membro); o painel do membro tem cargo, responsabilidade, agente principal, agentes de
-  apoio, reporta a, pode delegar, workflows que dispara, Tornar líder, Desligar do chefe e Apagar
-  (recusado com a lista quando o membro é usado).
+  apoio, reporta a, pode delegar, modo iterativo, workflows que dispara, Tornar líder, Desligar do
+  chefe e Apagar (recusado com a lista quando o membro é usado).
+- **Modo iterativo** (mockup #1162): `Switch` no painel do membro, desligado por padrão (o membro
+  trabalha sozinho até o fim). A ajuda muda com o estado: desligado, "o membro trabalha sozinho até
+  o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão"; ligado, "quando
+  faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no sino e o passo espera
+  a resposta, sem contar no limite de tempo". Ligado, o cartão ganha a linha
+  `MessageCircleQuestion` "Modo iterativo: pergunta a você" e "O que o Claude Code recebe" ganha a
+  instrução de perguntar só o que só o usuário decide. No protótipo, o Designer do time Jacto.
 - **Agentes de apoio** (ADR 0004): o agente do membro se chama **agente principal** e conduz o
   passo; abaixo dele, a seção "Agentes de apoio" com a contagem em mono ("2 de 8") e a ajuda "O
   membro decide sozinho quando chamar cada um". Cada apoio é uma linha separada por borda, sem
