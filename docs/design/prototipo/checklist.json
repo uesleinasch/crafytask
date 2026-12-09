@@ -2537,6 +2537,17 @@
       }
     },
     {
+      "id": "W.80",
+      "fase": "W",
+      "titulo": "Execução: Rodar de novo com acesso total confirma antes com \"Rodar de novo com acesso total?\" (Voltar, Rodar com acesso total) e fica desligado na sub-execução de um membro · Q02 #1142",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/pages/WorkflowRunPage.tsx",
+        "padroes": ["Rodar de novo com acesso total\\?", "Rodar com acesso total", "Sub-execução de um membro: rode de novo a execução que a disparou"]
+      }
+    },
+    {
       "id": "W.64",
       "fase": "W",
       "titulo": "Campo Destino do painel da ligação trava junto com o canvas (Travar ou só leitura), com a dica \"Edição travada: destrave o canvas para mudar o destino.\" · C22 #1118",
@@ -2568,17 +2579,6 @@
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.tsx",
         "padroes": ["Rodar com acesso total em outra pasta\\?", "Manter a pasta", "Rodar na pasta nova"]
-      }
-    },
-    {
-      "id": "W.80",
-      "fase": "W",
-      "titulo": "Execução: Rodar de novo com acesso total confirma antes com \"Rodar de novo com acesso total?\" (Voltar, Rodar com acesso total) · Q02 #1142",
-      "guarda": true,
-      "check": {
-        "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/pages/WorkflowRunPage.tsx",
-        "padroes": ["Rodar de novo com acesso total\\?", "Rodar com acesso total"]
       }
     },
     {
