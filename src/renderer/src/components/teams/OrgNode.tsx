@@ -2,6 +2,7 @@ import { Tooltip, Typography } from 'antd'
 import { Handle } from '@xyflow/react'
 import {
   Bot,
+  BotMessageSquare,
   CircleSlash,
   CircleX,
   Cpu,
@@ -49,10 +50,15 @@ export function OrgNodeCard({
   const model =
     agent?.model ?? (view.team.default_model ? `${view.team.default_model} · do time` : null)
   const state = error ? ' · com erro' : issues.length ? ' · com aviso' : ''
+  const support = member.support_agents.length
+  const supportNames = member.support_agents
+    .map((s) => view.agents.find((a) => a.id === s.agent_id)?.name)
+    .filter(Boolean)
+    .join(', ')
   return (
     <div
       className={`ct-wf-node${selected ? ' sel' : ''}${error ? ' error' : ''}`}
-      aria-label={`${leader ? 'Líder' : 'Membro'}: ${title}${state}`}
+      aria-label={`${leader ? 'Líder' : 'Membro'}: ${title}${support ? ` · ${plural(support, 'agente de apoio', 'agentes de apoio')}` : ''}${state}`}
     >
       {!(leader && view.leaderIds.length === 1) && <Handle type="target" position={sides.target} />}
       <div className="ct-wf-node-head">
@@ -80,6 +86,13 @@ export function OrgNodeCard({
           <Row icon={agent.source === 'claude' ? Lock : Bot} text={agent.name} />
         ) : (
           <Row icon={CircleX} text="Sem agente" tone="error" />
+        )}
+        {support > 0 && (
+          <Row
+            icon={BotMessageSquare}
+            text={`+${support} de apoio`}
+            tip={`Apoio: ${supportNames}`}
+          />
         )}
         <Row icon={Cpu} text={model ?? 'modelo herdado'} />
         {member.can_delegate && subs > 0 ? (

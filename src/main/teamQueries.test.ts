@@ -347,7 +347,14 @@ describe('membros', () => {
     const agent = createAgent(db, { name: 'Dev' })
     const member = createMember(db, { team_id: team.id, role: 'CEO', agent_id: agent.id })
     expect(agentMembers(db, agent.id)).toEqual([
-      { member_id: member.id, role: 'CEO', team_id: team.id, team_name: 'Produto', support: false }
+      {
+        member_id: member.id,
+        role: 'CEO',
+        team_id: team.id,
+        team_name: 'Produto',
+        support: false,
+        when_to_use: ''
+      }
     ])
     expect(() => deleteAgent(db, agent.id)).toThrow(/CEO \(Produto\)/)
     deleteMember(db, member.id)

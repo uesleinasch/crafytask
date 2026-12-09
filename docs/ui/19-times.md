@@ -56,7 +56,8 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
 
 - **Cartão do membro**: coroa (`Crown`) e "Líder" (todo membro sem chefe) ou `UserRound` e "Membro", cargo (reticências e
   dica), ícone de erro/aviso com os problemas na dica; agente (`Lock` se do Claude Code, "Sem
-  agente" em erro), modelo (do agente, senão do time, senão "modelo herdado"), "Delega a N
+  agente" em erro), "+N de apoio" (`BotMessageSquare`, nomes na dica; só com agente de apoio),
+  modelo (do agente, senão do time, senão "modelo herdado"), "Delega a N
   subordinados", "Não delega" ou "Ninguém abaixo" e quantos workflows dispara. Entrada no topo (o
   líder único não tem; com mais de um líder, todos têm) e saída na base.
 - **Reporta a**: puxar da base do chefe ao topo do subordinado troca o chefe dele (cada um tem um
@@ -70,11 +71,18 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   nos plugins e na pasta `.claude` dos projetos; usar um deles cria o registro do agente
   (`useClaudeAgents`). Arrastar ou dar duplo clique cria o membro sob o líder
   (o primeiro vira o líder), seleciona e abre o painel.
-- **Painel do membro**: problemas no topo, Cargo, Responsabilidade, Agente (agrupado em Do time,
-  Globais e Do Claude Code — este também com os agentes descobertos e ainda não usados —, com
-  "Abrir agente"), Reporta a (sem quem está abaixo dele), Abaixo
+- **Painel do membro**: problemas no topo, Cargo, Responsabilidade, Agente principal (agrupado em
+  Do time, Globais e Do Claude Code — este também com os agentes descobertos e ainda não usados —,
+  com "Abrir agente"), **Agentes de apoio** (ADR 0004: contagem "N de 8" em mono; cada apoio é uma
+  linha com o seletor nos mesmos grupos, sem o principal e sem os já escolhidos, Abrir agente
+  (`ExternalLink`), tirar (`X`) e "Quando usar" até 300 caracteres, com borda de aviso quando
+  vazio; "Adicionar agente de apoio" abre o menu agrupado e fica desligado, com o motivo na dica e
+  abaixo do botão, no limite de `MAX_SUPPORT_AGENTS` ou sem agente livre; escolher um agente
+  descoberto do Claude Code cria o registro como no principal; trocar o principal por um apoio
+  tira esse agente da lista, `withMainAgent` em `orgChart.ts`), Reporta a (sem quem está abaixo dele), Abaixo
   dele, Pode delegar (com os limites do time), Workflows que dispara, "O que o Claude Code recebe"
-  (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa), **Tornar líder**
+  (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa, com os apoios
+  pelo nome técnico de `agentHandle`), **Tornar líder**
   (põe todos os líderes atuais abaixo dele), **Desligar do chefe** e **Apagar membro**. Com mais
   de um líder, Reporta a vira um seletor também para os líderes. Sem seleção: Resumo (líderes,
   membros, níveis), Regras e Atalhos; ligação selecionada: quem responde a quem e Desligar.
@@ -83,8 +91,10 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   subordinados passam ao chefe dele.
 - **Problemas**: time sem líder, cargo vazio, sem agente (erros), "O time tem N líderes", "Pode
   delegar, mas ninguém responde a ele", agente de projeto do Claude Code ("só roda quando o passo
-  usa a pasta desse projeto") e níveis abaixo do líder acima do limite de delegação do time ("nunca
-  recebe tarefa") (avisos). Fora da pasta, o runner falha o passo com o motivo. Cargo vazio ou organograma inválido não são gravados: o
+  usa a pasta desse projeto", também para o apoio, marcado "(apoio)"), "Diga quando usar
+  <agente>" para apoio sem texto e níveis abaixo do líder acima do limite de delegação do time ("nunca
+  recebe tarefa") (avisos); lista de apoio inválida (`checkSupportAgents`: repetido, o principal,
+  de outro time, acima do limite) é erro. Fora da pasta, o runner falha o passo com o motivo. Cargo vazio ou organograma inválido não são gravados: o
   indicador fica em "não salvo" até corrigir.
 - **Menu do botão direito**: no membro Tornar líder, Abrir agente, Desligar do chefe e Apagar; na
   ligação Desligar; no fundo Novo membro

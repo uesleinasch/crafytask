@@ -12,6 +12,8 @@ import {
   orgPayload,
   removeMember,
   unlinkMember,
+  updateMember,
+  withMainAgent,
   type OrgDraft
 } from './orgChart'
 
@@ -31,6 +33,7 @@ const m = (
   pos_x: id * 300,
   pos_y: 0,
   workflow_ids: [],
+  support_agents: [],
   ...extra
 })
 
@@ -123,7 +126,13 @@ describe('makeLeader e removeMember', () => {
 describe('addMember, problemas e gravação', () => {
   it('o membro novo ganha id negativo e responde ao líder; o primeiro vira líder', () => {
     const { members, member } = addMember(org, 1, { role: '', agent_id: null, x: 10, y: 30 })
-    expect(member).toMatchObject({ id: -1, reports_to_member_id: 1, pos_x: 16, pos_y: 32 })
+    expect(member).toMatchObject({
+      id: -1,
+      reports_to_member_id: 1,
+      pos_x: 16,
+      pos_y: 32,
+      support_agents: []
+    })
     expect(addMember(members, 1, { role: 'X', agent_id: 7, x: 0, y: 0 }).member.id).toBe(-2)
     expect(
       addMember([], 1, { role: 'X', agent_id: 7, x: 0, y: 0 }).member.reports_to_member_id
@@ -179,6 +188,85 @@ describe('addMember, problemas e gravação', () => {
     expect(orgIssues(members, [claude])).toEqual([])
   })
 
+  it('avisa o apoio sem "quando usar" e o apoio de projeto do Claude Code', () => {
+    const team = [
+      { id: 7, team_id: null, name: 'Dev' },
+      { id: 8, team_id: null, name: 'Revisor', source: 'local' },
+      {
+        id: 9,
+        team_id: null,
+        name: 'design-reviewer',
+        source: 'claude',
+        external_name: 'design-reviewer'
+      }
+    ] as Agent[]
+    const found = [
+      {
+        name: 'design-reviewer',
+        description: '',
+        model: null,
+        source: 'projeto' as const,
+        plugin: null,
+        project: 'Pamis',
+        path: '/code/crafytask/.claude/agents/design-reviewer.md'
+      }
+    ]
+    const members = [
+      m(1, 'A', null, {
+        support_agents: [
+          { agent_id: 8, when_to_use: '  ' },
+          { agent_id: 9, when_to_use: 'revisar a tela' }
+        ]
+      })
+    ]
+    expect(orgIssues(members, team, found)).toEqual([
+      {
+        level: 'aviso',
+        node_id: '1',
+        message: 'Diga quando usar Revisor: é o que o membro lê para escolher o agente de apoio.'
+      },
+      {
+        level: 'aviso',
+        node_id: '1',
+        message:
+          'design-reviewer (apoio) é do projeto Pamis: só roda quando o passo usa a pasta desse projeto.'
+      }
+    ])
+  })
+
+  it('lista de apoio inválida vira erro do membro', () => {
+    const team = [
+      { id: 7, team_id: null, name: 'Dev' },
+      { id: 8, team_id: 2, name: 'De outro time' }
+    ] as Agent[]
+    const principal = [m(1, 'A', null, { support_agents: [{ agent_id: 7, when_to_use: 'x' }] })]
+    expect(orgIssues(principal, team)).toEqual([
+      { level: 'erro', node_id: '1', message: 'O agente principal não entra como apoio.' }
+    ])
+    const other = [m(1, 'A', null, { support_agents: [{ agent_id: 8, when_to_use: 'x' }] })]
+    expect(orgIssues(other, team)).toEqual([
+      { level: 'erro', node_id: '1', message: 'Agente de outro time não pode ser apoio.' }
+    ])
+  })
+
+  it('trocar o principal por um apoio tira o agente da lista de apoio', () => {
+    const member = m(1, 'A', null, {
+      support_agents: [
+        { agent_id: 8, when_to_use: 'revisar' },
+        { agent_id: 9, when_to_use: 'testar' }
+      ]
+    })
+    expect(withMainAgent(member, 8)).toEqual({
+      agent_id: 8,
+      support_agents: [{ agent_id: 9, when_to_use: 'testar' }]
+    })
+    expect(withMainAgent(member, 5).support_agents).toEqual(member.support_agents)
+    const later = { ...member, support_agents: [{ agent_id: 9, when_to_use: 'digitado depois' }] }
+    expect(updateMember([later], 1, (x) => withMainAgent(x, 8))[0].support_agents).toEqual([
+      { agent_id: 9, when_to_use: 'digitado depois' }
+    ])
+  })
+
   it('traduz os ids novos já gravados', () => {
     const draft = [m(1, 'A', null), m(-1, 'B', 1), m(-2, 'C', -1)]
     const payload = orgPayload(draft, new Map([[-1, 40]]))
@@ -188,6 +276,10 @@ describe('addMember, problemas e gravação', () => {
       [-2, 40]
     ])
     expect(payload[0]).not.toHaveProperty('team_id')
+    const support = [{ agent_id: 8, when_to_use: 'revisar' }]
+    expect(orgPayload([m(1, 'A', null, { support_agents: support })], new Map())[0]).toMatchObject({
+      support_agents: support
+    })
   })
 
   it('organiza só quando todos estão empilhados', () => {

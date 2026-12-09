@@ -90,13 +90,34 @@ describe('uso', () => {
       { workflow_id: 1, workflow_name: 'Deploy' },
       { workflow_id: 2, workflow_name: 'Revisão' }
     ],
-    members: [{ member_id: 1, role: 'Executor', team_id: 1, team_name: 'Core' }]
+    members: [
+      {
+        member_id: 1,
+        role: 'Executor',
+        team_id: 1,
+        team_name: 'Core',
+        support: false,
+        when_to_use: ''
+      }
+    ]
   }
   it('resume e lista onde o agente é usado', () => {
     expect(usageSummary(usage)).toBe('2 workflows · 1 cargo')
     expect(usageSummary(undefined)).toBeNull()
     expect(usageSummary({ ...usage, workflows: [] })).toBe('1 cargo')
     expect(usagePlaces(usage)).toEqual(['Deploy', 'Revisão', 'Executor (Core)'])
+  })
+  it('conta e nomeia o uso como apoio', () => {
+    const support = {
+      ...usage,
+      workflows: [],
+      members: [
+        ...usage.members,
+        { ...usage.members[0], member_id: 2, role: 'Dev', support: true, when_to_use: 'revisar' }
+      ]
+    }
+    expect(usageSummary(support)).toBe('1 cargo · 1 apoio')
+    expect(usagePlaces(support)).toEqual(['Executor (Core)', 'apoio de Dev (Core)'])
   })
   it('agentes que usam a skill', () => {
     const agents = [agent({ id: 1, skill_ids: [5] }), agent({ id: 2, skill_ids: [6] })]

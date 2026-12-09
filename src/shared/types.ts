@@ -1460,6 +1460,7 @@ export interface AgentMemberUsage {
   team_id: number
   team_name: string
   support: boolean
+  when_to_use: string
 }
 
 export interface AgentUsage {

@@ -215,7 +215,8 @@ describe('agentes e skills', () => {
             role: 'Executor',
             team_id: team.id,
             team_name: 'Core',
-            support: false
+            support: false,
+            when_to_use: ''
           }
         ]
       }
@@ -236,11 +237,20 @@ describe('agentes e skills', () => {
         agent_id: rev.id,
         workflows: [],
         members: [
-          { member_id: member.id, role: 'Dev', team_id: team.id, team_name: 'Core', support: true }
+          {
+            member_id: member.id,
+            role: 'Dev',
+            team_id: team.id,
+            team_name: 'Core',
+            support: true,
+            when_to_use: 'revisar'
+          }
         ]
       }
     ])
-    expect(() => deleteAgent(db, rev.id)).toThrow('O agente está em uso pelos membros: Dev (Core).')
+    expect(() => deleteAgent(db, rev.id)).toThrow(
+      'O agente está em uso pelos membros: apoio de Dev (Core).'
+    )
   })
 
   it('recusa apagar skill usada em nó; vínculo com agente não impede', () => {
