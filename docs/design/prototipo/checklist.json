@@ -2571,6 +2571,17 @@
       }
     },
     {
+      "id": "W.80",
+      "fase": "W",
+      "titulo": "Execução: Rodar de novo com acesso total confirma antes com \"Rodar de novo com acesso total?\" (Voltar, Rodar com acesso total) · Q02 #1142",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/pages/WorkflowRunPage.tsx",
+        "padroes": ["Rodar de novo com acesso total\\?", "Rodar com acesso total"]
+      }
+    },
+    {
       "id": "W.70",
       "fase": "W",
       "titulo": "A pasta de execução com acesso total confere a troca de diretório e de projeto da tarefa no main (IPC e update_task do MCP), como projectDirChanges · P01 #1121",

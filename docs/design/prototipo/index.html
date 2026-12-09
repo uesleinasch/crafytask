@@ -6856,7 +6856,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     </div>`;
   }
   function WorkflowRunPage({ mode, go, screens, openTerminal }) {
-    const { message } = AntApp.useApp();
+    const { message, modal } = AntApp.useApp();
     const [intent] = useState(() => takeIntent('execucao'));
     const [runId, setRunId] = useState(intent && intent.run || 59);
     const [over, setOver] = useState({});
@@ -6912,7 +6912,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const st = sim.steps.slice().reverse().find(x => x.node === s.id);
       if (st) { setSelStep(st.id); setSelPending(null); } else { setSelStep(null); setSelPending(s.id); }
     };
-    const rerun = () => { const r = wfStartRun(wf.id, { origin: run.origin, task: run.task, input: run.input }); setRunId(r.id); message.success(r.status === 'fila' ? 'Execução #' + r.id + ' na fila: o workflow já tem outra em andamento.' : 'Execução #' + r.id + ' começou com a mesma entrada.'); };
+    const rerun = () => {
+      const start = () => { const r = wfStartRun(wf.id, { origin: run.origin, task: run.task, input: run.input }); setRunId(r.id); message.success(r.status === 'fila' ? 'Execução #' + r.id + ' na fila: o workflow já tem outra em andamento.' : 'Execução #' + r.id + ' começou com a mesma entrada.'); };
+      if (wfPerm(wf) !== 'total') return start();
+      modal.confirm({ title: 'Rodar de novo com acesso total?', content: 'O Claude Code roda sem pedir permissão para nada (--dangerously-skip-permissions), com a mesma entrada.', okText: 'Rodar com acesso total', cancelText: 'Voltar', onOk: start });
+    };
 
     const stepRow = s => {
       const rs = RUN_STATE[s.state];

@@ -1164,7 +1164,9 @@ Concluída e Só marcada.
   passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
   por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
   trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
-  duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
+  duração, custo, sessões, Cancelar e Rodar de novo; com acesso total (do workflow ou herdado do
+  time), Rodar de novo confirma antes com "Rodar de novo com acesso total?" (Voltar e Rodar com
+  acesso total, mockup Q02 #1142). Pausada no limite do laço oferece Voltas a
   mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera. O aviso de falha tem Ver
   nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
 - **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
