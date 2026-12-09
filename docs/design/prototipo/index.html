@@ -590,7 +590,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 731, name: 'Corrigir rolagem do terminal ao redimensionar', status: 'proximas', category: 'prioridade', project: 13, contexts: ['@dev'], due: '2026-11-18', secs: 1860, energy: 'medio', today: true },
     { id: 698, name: 'Revisar PR de sync de worklog do Jira', status: 'aguardando', category: 'normal', project: 13, contexts: ['@dev', '@github'], due: null, secs: 600, energy: 'baixo', waiting: 'Revisor externo' },
     { id: 702, name: 'Planejar sprint 48 com o time', status: 'proximas', category: 'urgente', project: 4, contexts: ['@reunião', '@dev', '@telefone'], due: '2026-11-17', dueTime: '14:00', secs: 0, energy: 'alto', today: true },
-    { id: 740, name: 'Ajustar sincronização de pedidos com o ERP', status: 'proximas', category: 'prioridade', project: 4, contexts: ['@dev'], due: '2026-11-20', dueTime: '18:00', secs: 3120, energy: 'medio', blocked: true, jira: { key: 'CONNECT-1234', type: 'História', status: 'Em andamento' } },
+    { id: 740, name: 'Ajustar sincronização de pedidos com o ERP', status: 'proximas', category: 'prioridade', project: 4, ownDir: '~/Code/squad/erp-sync', contexts: ['@dev'], due: '2026-11-20', dueTime: '18:00', secs: 3120, energy: 'medio', blocked: true, jira: { key: 'CONNECT-1234', type: 'História', status: 'Em andamento' } },
     { id: 705, name: 'Reunião diária', status: 'executando', category: 'time_leak', project: 4, contexts: ['@reunião'], due: null, secs: 4380, energy: 'baixo', running: true, leak: 2 },
     { id: 706, name: 'Responder e-mails do fornecedor', status: 'inbox', category: 'normal', project: null, contexts: [], due: null, secs: 0, energy: 'baixo' },
     { id: 707, name: 'Ideia: modo apresentação para a revisão semanal', status: 'inbox', category: 'normal', project: 13, contexts: [], due: null, secs: 0, energy: 'medio' },
@@ -1231,6 +1231,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const removeTasks = ids => { setTasks(ts => ts.filter(t => !ids.includes(t.id)).map(t => ({ ...t, subtasks: t.subtasks.filter(s => !ids.includes(s.id)) }))); setSel([]); };
     const toggleToday = ids => { const n = new Set(today); const add = ids.some(id => !n.has(id)); ids.forEach(id => add ? n.add(id) : n.delete(id)); setToday(n); message.success(add ? 'No plano de hoje' : 'Fora do plano de hoje'); };
     const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
+    const moveToProject = (ids, proj) => {
+      const apply = () => { updateTasks(ids, { project: proj }); message.success(proj ? (ids.length === 1 ? 'Movida para ' : 'Movidas para ') + P[proj].name : 'Sem projeto'); };
+      const dirOf = (t, p) => t.ownDir || (p && P[p] ? P[p].workingDir : null);
+      const hit = WF_RUNS.filter(r => r.status === 'fila' && !r.sampleOnly && ids.includes(r.task) && wfPerm(wfOf(r.wf)) === 'total')
+        .map(r => { const task = findTask(r.task); const wd = wfDir(wfOf(r.wf)).dir; return { r, task, from: dirOf(task, task.project) || wd, to: dirOf(task, proj) || wd }; })
+        .filter(x => x.from !== x.to);
+      if (!hit.length) return apply();
+      confirmDirChange(modal, mode, hit, 'projeto', apply, ids.length);
+    };
 
     const menuFor = r => {
       const many = selIds.length > 1 && selIds.includes(r.id);
@@ -1272,7 +1281,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (kind === 'status') { updateTasks(ids, { status: val }); message.success(plural(n, 'tarefa marcada', 'tarefas marcadas') + ' como ' + STATUS[val].label); }
         if (kind === 'cat') { updateTasks(ids, { category: val }); message.success('Categoria: ' + CATEGORY[val].label); }
         if (kind === 'team') setSendIds(ids);
-        if (kind === 'proj') { updateTasks(ids, { project: Number(val) || null }); message.success(Number(val) ? 'Movida para ' + P[val].name : 'Sem projeto'); }
+        if (kind === 'proj') moveToProject(ids, Number(val) || null);
         if (kind === 'ctx') updateTasks([r.id], t => ({ contexts: t.contexts.includes(val) ? t.contexts.filter(x => x !== val) : t.contexts.concat(val) }));
         if (kind === 'jira') message.info(val === 'open' ? 'Abre ' + r.jira.key + ' no navegador' : val === 'fields' ? 'Abre o painel Campos do Jira · ' + r.jira.key : 'Busca as transições da issue');
         if (kind === 'jirast') { updateTasks([r.id], t => ({ jira: { ...t.jira, status: val } })); message.success('Transição enviada ao Jira: ' + val); }
@@ -1510,7 +1519,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Button} size="small" type="link" onClick=${() => setSel([])}>Limpar<//>
           <div style=${{ flex: 1 }}></div>
           <${Select} size="small" placeholder="Marcar como…" value=${null} style=${{ width: 150 }} options=${Object.entries(STATUS).map(([k, v]) => ({ value: k, label: v.label }))} onChange=${v => { updateTasks(selIds, { status: v }); message.success(plural(selIds.length, 'tarefa marcada', 'tarefas marcadas') + ' como ' + STATUS[v].label); }} />
-          <${Select} size="small" placeholder="Mover para projeto…" value=${null} style=${{ width: 180 }} options=${PROJECTS.map(p => ({ value: p.id, label: p.name }))} onChange=${v => { updateTasks(selIds, { project: v }); message.success('Movidas para ' + P[v].name); }} />
+          <${Select} size="small" placeholder="Mover para projeto…" value=${null} style=${{ width: 180 }} options=${PROJECTS.map(p => ({ value: p.id, label: p.name }))} onChange=${v => moveToProject(selIds, v)} />
           <${Button} size="small" icon=${lu('SendHorizontal')} onClick=${() => setSendIds(selIds)}>Enviar ao time…<//>
           <${Button} size="small" icon=${html`<${I.ScheduleOutlined} />`} onClick=${() => toggleToday(selIds)}>Hoje<//>
           <${Button} size="small" icon=${html`<${I.ContainerOutlined} />`} onClick=${() => { const n = selIds.length; removeTasks(selIds); message.success(plural(n, 'tarefa arquivada', 'tarefas arquivadas')); }}>Arquivar<//>
@@ -1619,24 +1628,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const hit = WF_RUNS.filter(r => r.task === t.id && r.status === 'fila' && !r.sampleOnly && wfPerm(wfOf(r.wf)) === 'total')
         .map(r => ({ r, from: before || wfDir(wfOf(r.wf)).dir, to: after || wfDir(wfOf(r.wf)).dir })).filter(x => x.from !== x.to);
       if (!hit.length) return apply();
-      const groups = hit.reduce((acc, x) => { const g = acc.find(y => y.from === x.from && y.to === x.to); if (g) g.runs.push(x.r); else acc.push({ from: x.from, to: x.to, runs: [x.r] }); return acc; }, []);
-      modal.confirm({
-        title: 'Rodar com acesso total em outra pasta?', width: 480, autoFocusButton: 'cancel',
-        icon: lu('ShieldAlert', { style: { color: 'var(--ct-warning)', fontSize: 22, marginInlineEnd: 12 } }),
-        content: html`<${Flex} vertical gap=${12} style=${{ minWidth: 0 }}>
-          <span>${hit.length === 1 ? 'Uma execução desta tarefa está na fila com acesso total' : hit.length + ' execuções desta tarefa estão na fila com acesso total'}. Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.</span>
-          ${groups.map((g, i) => html`<div key=${i} className="ct-dirchange">
-            <${Text} type="secondary">De<//><span className="ct-mono ct-dirchange-path">${g.from}</span>
-            <${Text} type="secondary">Para<//><span className="ct-mono ct-dirchange-path" style=${{ fontWeight: 600 }}>${g.to}</span>
-            <div className="ct-dirchange-runs">${g.runs.map(r => { const w = wfOf(r.wf); const tm = r.team ? teamOf(r.team) : null; return html`<div key=${r.id} className="ct-dirchange-run">
-              <${LChip} def=${RUN_STATE.fila} mode=${mode} /><span className="ct-mono">#${r.id}</span>
-              <span className="ct-ellipsis" title=${w.name + (tm ? ' · ' + tm.name : '')}>${w.name}${tm ? html`<${Text} type="secondary"> · ${tm.name}<//>` : null}</span>
-            </div>`; })}</div>
-          </div>`)}
-          <${Text} type="secondary">Manter a pasta deixa ${what === 'projeto' ? 'o projeto e a pasta como estão' : 'a pasta como está'}. Rodar na pasta nova grava a mudança e ${hit.length === 1 ? 'a execução roda' : 'as execuções rodam'} lá.<//>
-        <//>`,
-        okText: 'Rodar na pasta nova', cancelText: 'Manter a pasta', onOk: apply
-      });
+      confirmDirChange(modal, mode, hit, what, apply, 1);
     };
     const [jiraStatus, setJiraStatus] = useState(t.jira ? t.jira.status : null);
     const [subs, setSubs] = useState(t.subtasks);
@@ -5574,6 +5566,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   };
 
   const WF_RUNS = [
+    { id: 65, wf: 4, status: 'fila', origin: 'time', team: 1, task: 702, recv: { pos: 1, of: 1, mode: 'isolado' }, start: '17/11 16:20', dur: 0, cost: 0 },
     { id: 63, wf: 4, status: 'fila', origin: 'time', team: 1, task: 740, recv: { pos: 3, of: 3, mode: 'isolado' }, start: '17/11 15:22', dur: 0, cost: 0 },
     { id: 62, wf: 7, status: 'rodando', origin: 'time', team: 1, task: 740, recv: { pos: 2, of: 3, mode: 'cadeia' }, start: '17/11 15:31', dur: 1820, cost: 1.07, stopAt: 1, deleg: DELEG_62 },
     { id: 61, wf: 6, status: 'ok', origin: 'time', team: 1, task: 740, recv: { pos: 1, of: 3, mode: 'cadeia' }, start: '17/11 15:22', dur: 512, cost: 0.38 },
@@ -6188,6 +6181,32 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const PERM = { restrita: { label: 'Restrita', icon: 'ShieldCheck' }, total: { label: 'Acesso total', icon: 'ShieldAlert' } };
   const wfDir = wf => wf.dir ? { dir: wf.dir, from: null } : wf.project && P[wf.project] && P[wf.project].workingDir ? { dir: P[wf.project].workingDir, from: 'do projeto' } : teamOf(wf.team) ? { dir: teamOf(wf.team).dir, from: 'do time' } : { dir: '~', from: 'padrão' };
   const wfPerm = wf => wf.permission || (teamOf(wf.team) || {}).permission || 'restrita';
+  function confirmDirChange(modal, mode, hit, what, apply, n) {
+    const many = n > 1;
+    const one = hit.length === 1;
+    const tasksHit = new Set(hit.map(x => x.r.task)).size;
+    const whose = !many ? 'desta tarefa' : tasksHit === n ? 'das ' + n + ' tarefas selecionadas' : 'de ' + tasksHit + ' das ' + n + ' tarefas selecionadas';
+    const groups = hit.reduce((acc, x) => { const g = acc.find(y => y.from === x.from && y.to === x.to); if (g) g.runs.push(x); else acc.push({ from: x.from, to: x.to, runs: [x] }); return acc; }, []);
+    modal.confirm({
+      title: 'Rodar com acesso total em outra pasta?', width: 480, autoFocusButton: 'cancel',
+      icon: lu('ShieldAlert', { style: { color: 'var(--ct-warning)', fontSize: 22, marginInlineEnd: 12 } }),
+      content: html`<${Flex} vertical gap=${12} style=${{ minWidth: 0 }}>
+        <span>${one ? 'Uma execução ' + whose + ' está' : hit.length + ' execuções ' + whose + ' estão'} na fila com acesso total. Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.</span>
+        ${groups.map((g, i) => html`<div key=${i} className="ct-dirchange">
+          <${Text} type="secondary">De<//><span className="ct-mono ct-dirchange-path">${g.from}</span>
+          <${Text} type="secondary">Para<//><span className="ct-mono ct-dirchange-path" style=${{ fontWeight: 600 }}>${g.to}</span>
+          <div className="ct-dirchange-runs">${g.runs.map(({ r, task }) => { const w = wfOf(r.wf); const tm = r.team ? teamOf(r.team) : null; const label = [w.name, tm && tm.name, many && task && task.name].filter(Boolean).join(' · '); return html`<div key=${r.id} className="ct-dirchange-run">
+            <${LChip} def=${RUN_STATE.fila} mode=${mode} /><span className="ct-mono">#${r.id}</span>
+            <span className="ct-ellipsis" title=${label}>${w.name}${tm ? html`<${Text} type="secondary"> · ${tm.name}<//>` : null}${many && task ? html`<${Text} type="secondary"> · ${task.name}<//>` : null}</span>
+          </div>`; })}</div>
+        </div>`)}
+        <${Text} type="secondary">${many
+          ? 'Manter a pasta não move nenhuma das ' + n + ' tarefas. Rodar na pasta nova move todas e ' + (one ? 'a execução roda' : 'as execuções rodam') + ' lá.'
+          : 'Manter a pasta deixa ' + (what === 'projeto' ? 'o projeto e a pasta como estão' : 'a pasta como está') + '. Rodar na pasta nova grava a mudança e ' + (one ? 'a execução roda' : 'as execuções rodam') + ' lá.'}<//>
+      <//>`,
+      okText: 'Rodar na pasta nova', cancelText: 'Manter a pasta', onOk: apply
+    });
+  }
   const KBD = keys => html`<${Space} size=${4}>${keys.split('+').map(k => html`<kbd key=${k} className="ct-kbd">${k}</kbd>`)}<//>`;
   const PermLabel = ({ p }) => p === 'total'
     ? html`<span style=${{ color: 'var(--ct-warning)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><${Lu} n="ShieldAlert" />Acesso total</span>`
@@ -6866,7 +6885,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [tick, setTick] = useState(0);
     const [extra, setExtra] = useState(2);
     const [open, setOpen] = useState({});
-    const run0 = WF_RUNS.find(r => r.id === runId) || WF_RUNS[1];
+    const run0 = WF_RUNS.find(r => r.id === runId) || WF_RUNS.find(r => r.id === 62);
     const run = { ...run0, base: run0.status, ...(over[run0.id] || {}) };
     const wf = wfOf(run.wf);
     const graph = useMemo(() => WF_GRAPHS[wf.id](), [wf.id]);

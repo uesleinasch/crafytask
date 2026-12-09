@@ -2571,6 +2571,16 @@
       }
     },
     {
+      "id": "W.78",
+      "fase": "W",
+      "titulo": "Mover para projeto (menu de contexto e barra de seleção) com execução de acesso total na fila abre o mesmo \"Rodar com acesso total em outra pasta?\", com o nome da tarefa em cada execução quando há várias; Manter a pasta não move nenhuma e Rodar na pasta nova move todas · Q01 #1141",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/tasks/*.{ts,tsx}",
+        "padroes": ["Manter a pasta não move nenhuma", "bulkMoveToProject\\([^)]*confirmDir: true"]
+      }
+    },
+    {
       "id": "W.70",
       "fase": "W",
       "titulo": "A pasta de execução com acesso total confere a troca de diretório e de projeto da tarefa no main (IPC e update_task do MCP), como projectDirChanges · P01 #1121",

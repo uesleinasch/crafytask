@@ -460,6 +460,14 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   de uma tarefa com pasta própria não muda a pasta e não pergunta. No protótipo, "Task do Jira"
   tem a execução #63 (Triagem de issues do Jira, acesso total) na fila.
 
+  "Mover para projeto" da lista (menu de contexto e barra de seleção, mockup Q01 #1141) abre o
+  mesmo modal antes de mover. Com mais de uma tarefa, o texto diz de quantas das selecionadas são as
+  execuções ("Uma execução de 1 das 2 tarefas selecionadas está na fila…") e cada execução leva
+  também o nome da tarefa, depois do workflow e do time, na mesma linha com reticências. A escolha
+  vale para o lote inteiro: **Manter a pasta** não move nenhuma tarefa e **Rodar na pasta nova**
+  move todas. No protótipo, a #702 (Planejar sprint 48) tem a execução #65 na fila, com pasta
+  herdada de Squad Connect; a #740 tem pasta própria e não pergunta.
+
 ## 8. Responsividade e telas
 
 Breakpoints do antd para a casca; container queries para componentes dentro de painéis
