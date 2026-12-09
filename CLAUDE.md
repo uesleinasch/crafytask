@@ -177,7 +177,7 @@ header, and the extra height can be scrolled by a programmatic `scrollIntoView` 
 ## Database
 
 - File: `app.getPath('userData')/ticktask.db` (em dev, `ticktask-dev/` — ver **Commands**). Opened with `journal_mode = WAL` and `foreign_keys = ON`. `initDatabase()` runs at startup.
-- 30 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_entry_workflows`.
+- 31 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_member_agents`, `team_entry_workflows`.
 - **Migrations are imperative, inline in `initDatabase()`** — `CREATE TABLE IF NOT EXISTS` plus guarded `ALTER TABLE`s. Changing a `CHECK` constraint requires the create-new-table-and-copy dance (see the `tasks_new` rebuild around `src/main/database.ts:375`, used to widen the task `status` CHECK). There is no migration framework — follow the existing pattern.
 - All queries use better-sqlite3 prepared statements; multi-step writes use `db.transaction(...)`.
 - `tasks.status_changed_at` (when the status last changed, used by the health indicators in
@@ -492,6 +492,20 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `~/.claude`, plugins e `<pasta>/.claude` dos projetos ativos). O Claude Code roda sem o agente
   quando não o acha (código 0), então `claudeAgentRefusal` falha o passo antes, se o agente sumiu ou
   é de um projeto fora da pasta da execução.
+- **Agentes de apoio do membro.** Decisão em `docs/adr/0004-agentes-de-apoio.md`. Tabela
+  `team_member_agents` (agente, `when_to_use`, ordem; criada em `ensureTeamSchema`), lida em
+  `TeamMember.support_agents` e validada por `checkSupportAgents` (`shared/teamTree.ts`: sem
+  repetido, sem o principal, só agente visível ao time, no máximo `MAX_SUPPORT_AGENTS`). No passo,
+  os apoios viram subagentes nativos: os locais entram no mesmo JSON de `--agents` do principal,
+  como `agentHandle` (`shared/claudeAgents.ts`: `crafytask-agent-<id>`, ou o `external_name` do
+  Claude Code), com `disallowedTools` que tira `Agent`, `delegate_to_member` e `run_workflow`; os do
+  Claude Code não entram no JSON. `memberIdentity` ganha o bloco "Seus agentes de apoio" e manda
+  chamar pela tool `Agent` com `run_in_background false`. **Lista fechada** (`closedAgentList`,
+  `deniedAgents` em `claudeArgs.ts`): membro com apoio roda com
+  `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1` no `env` do passo (tira os embutidos) mais
+  `--disallowedTools "Agent(<nome>)"` para cada instalado fora da lista (`discoverInstalledClaude`);
+  membro sem apoio fica como antes. Subagente em background gera vários `result` no `stream-json`:
+  o runner fica com o último, que traz o texto final e o custo total.
 
 ## MCP server
 
