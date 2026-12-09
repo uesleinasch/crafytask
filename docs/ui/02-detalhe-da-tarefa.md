@@ -233,9 +233,8 @@ Cada seção usa `Field` (rótulo de 92px à esquerda, controle à direita).
   execução afetada (Na fila, `#id`, workflow · time). **Manter a pasta** (foco inicial) não grava
   nada; **Rodar na pasta nova** grava. O main recusa a mesma troca sem essa confirmação
   (`task:update`, `terminal:setTaskWorkspace`, `terminal:pickDirectory`, `task:bulkMoveToProject`;
-  regra em `taskDirChanges`). Mover de projeto pelo menu de contexto ou pela barra de seleção não
-  pergunta: se alguma tarefa cair nesse caso, nada é movido e o aviso de erro diz para confirmar a
-  troca no detalhe da tarefa. Tarefa com pasta própria: trocar o projeto não muda a pasta e não
+  regra em `taskDirChanges`). Mover de projeto pelo menu de contexto ou pela barra de seleção abre o
+  mesmo modal (ver `01-lista-de-tarefas.md`). Tarefa com pasta própria: trocar o projeto não muda a pasta e não
   pergunta. Com diretório, **Comando ao abrir o terminal** (mono, grava
   ao sair ou com Enter). **Abrir terminal** mostra o painel de terminal na sessão desta task (sem
   diretório, pede a pasta antes; se o painel já mostra esta task, não fecha). Erros dessas ações

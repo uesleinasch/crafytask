@@ -1170,16 +1170,20 @@ function setupIpcHandlers(): void {
       throw new Error(`Não foi possível mudar ${refused.length} tarefa(s). ${refused.join('; ')}`)
     }
   })
-  ipcMain.handle('task:bulkMoveToProject', (_, ids: number[], projectId: number | null) => {
-    const taskIds = normalizeTaskIds(ids)
-    if (taskIds.length === 0) return
+  ipcMain.handle(
+    'task:bulkMoveToProject',
+    (_, ids: number[], projectId: number | null, options?: { confirmDir?: boolean }) => {
+      const taskIds = normalizeTaskIds(ids)
+      if (taskIds.length === 0) return
 
-    for (const id of taskIds) assertTaskDirConfirmed(id, { project_id: projectId }, false)
-    moveTasksToProject(taskIds, projectId)
-    for (const id of taskIds) {
-      autoSyncTask(id)
+      for (const id of taskIds)
+        assertTaskDirConfirmed(id, { project_id: projectId }, options?.confirmDir)
+      moveTasksToProject(taskIds, projectId)
+      for (const id of taskIds) {
+        autoSyncTask(id)
+      }
     }
-  })
+  )
 
   // Archive
   ipcMain.handle('task:archive', (_, id: number) => {
