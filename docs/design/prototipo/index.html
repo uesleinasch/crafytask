@@ -442,7 +442,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-nt-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 6px 10px 10px; border-radius: 8px; cursor: pointer; min-width: 0; }
 .ct-nt-item:hover { background: var(--ct-bg); }
 .ct-nt-item.unread { background: var(--ct-primary-soft); }
-.ct-nt-item:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 1px; }
+.ct-nt-item.unread:hover { background: color-mix(in srgb, var(--ct-primary-soft) 70%, var(--ct-bg)); }
+.ct-nt-open { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
+.ct-nt-open:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
 .ct-nt-ico { width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--ct-border); background: var(--ct-surface); font-size: 15px; }
 .ct-nt-title { font-weight: 500; color: var(--ct-text); }
 .ct-nt-item.unread .ct-nt-title { font-weight: 600; }
@@ -733,7 +735,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ] },
     { type: 'group', label: 'Automação', children: [
       { key: 'times', lu: 'UsersRound', icon: 'TeamOutlined', label: 'Times', route: '/teams', count: 2, countTitle: 'Jacto: 1 tarefa em andamento, 1 esperando' },
-      { key: 'workflows', lu: 'Waypoints', icon: 'ApartmentOutlined', label: 'Workflows', route: '/workflows', count: 1, countTitle: '1 execução pausada esperando você' }
+      { key: 'workflows', lu: 'Waypoints', icon: 'ApartmentOutlined', label: 'Workflows', route: '/workflows', count: 3, countTitle: '1 execução pausada e 2 aguardando sua resposta' }
     ] }
   ];
   const NAV_FOOT = [
@@ -753,7 +755,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : {
           key: it.key, icon: it.lu ? html`<span className="anticon"><${Lu} n=${it.lu} /></span>` : createElement(I[it.icon]), title: it.countTitle ? `${it.label} · ${it.countTitle}` : it.label,
           label: it.count || it.dot
-            ? html`<${Flex} justify="space-between" align="center">${it.label}<${Tooltip} title=${it.countTitle} placement="right">${it.dot ? html`<${Badge} status="warning" />` : html`<${Badge} count=${it.count} size="small" color=${it.key === 'terminais' ? 'var(--ct-text-3)' : 'var(--ct-primary)'} />`}<//><//>`
+            ? html`<${Flex} justify="space-between" align="center">${it.label}<${Tooltip} title=${it.countTitle} placement="right">${it.dot ? html`<${Badge} status="warning" />` : html`<${Badge} count=${it.count} size="small" color=${it.key === 'terminais' ? 'var(--ct-text-3)' : it.key === 'notificacoes' && it.count ? 'var(--ct-warning)' : 'var(--ct-primary)'} />`}<//><//>`
             : it.label
         });
   }
@@ -813,6 +815,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const nPending = notifs.filter(isPending).length;
     ROUTE_OF.notificacoes.count = nPending;
     ROUTE_OF.notificacoes.countTitle = nPending ? plural(nPending, 'precisa de você', 'precisam de você') : '';
+    const wfWaiting = notifs.filter(n => isPending(n) && n.origin === 'workflow' && n.ctx && n.ctx.run).length;
+    ROUTE_OF.workflows.count = 1 + wfWaiting;
+    ROUTE_OF.workflows.countTitle = '1 execução pausada' + (wfWaiting ? ' e ' + plural(wfWaiting, 'aguardando', 'aguardando') + ' sua resposta' : '');
     const openProject = id => { setProjectId(id); go('projeto'); };
     const { message } = AntApp.useApp();
     const mcpMig = useMcpMigration();
@@ -7145,7 +7150,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const alerts = [];
     if (pendingAsk) alerts.push(html`<${Alert} key="ask" type="warning" showIcon icon=${lu('MessageCircleQuestion')}
-      message=${html`<span style=${{ overflowWrap: 'anywhere' }}><b>Aguardando sua resposta desde ${pendingAsk.at}: ${pendingAsk.title}</b></span>`}
+      message=${html`<span style=${{ overflowWrap: 'anywhere' }}><b>Aguardando sua resposta desde <span className="ct-mono">${pendingAsk.at}</span>: ${pendingAsk.title}</b></span>`}
       description=${html`<${Flex} vertical gap=${10}>
         <span style=${{ overflowWrap: 'anywhere' }}>${pendingAsk.body}</span>
         <${NotifAnswer} n=${pendingAsk} size="small" />
@@ -8677,7 +8682,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Tarefa', 'Seção Workflow', 'Waypoints'], ['Tarefa', 'Rodar workflow (cabeçalho e seção)', 'Play'], ['Tarefa', 'Escolher o workflow (cabeçalho)', 'ChevronDown'], ['Tarefa', 'Selo do time / Sem time', 'UsersRound'],
     ['Tarefas', 'Enviar ao time… (lote e menu da linha)', 'SendHorizontal'], ['Tarefas', 'Filtro e coluna Time', 'UsersRound'], ['Times', 'Aba Tarefas', 'ListTodo'], ['Times', 'Tirar do time', 'UserMinus'],
     ['Selo do time', 'Trabalhando', 'CirclePlay'], ['Selo do time', 'Na fila', 'Clock'], ['Selo do time', 'Fila parada', 'CirclePause'], ['Selo do time', 'Concluída', 'CircleCheck'], ['Selo do time', 'Só marcada', 'CircleDashed'], ['Tarefa', 'Bloco Time', 'UsersRound'], ['Tarefa', 'Enviar de novo ao time', 'SendHorizontal'], ['Tarefa', 'Cancelar fila', 'CircleStop'], ['Tarefa', 'Status muda sozinho', 'Info'],
-    ['Times', 'Agentes de apoio (painel, cartão, Apoio de)', 'BotMessageSquare'], ['Times', 'Adicionar agente de apoio', 'Plus'], ['Times', 'Tirar agente de apoio', 'X'], ['Execução', 'Chamou o agente de apoio', 'BotMessageSquare'], ['Execução', 'Agente de apoio recusado', 'BotOff']
+    ['Times', 'Agentes de apoio (painel, cartão, Apoio de)', 'BotMessageSquare'], ['Times', 'Adicionar agente de apoio', 'Plus'], ['Times', 'Tirar agente de apoio', 'X'], ['Execução', 'Chamou o agente de apoio', 'BotMessageSquare'], ['Execução', 'Agente de apoio recusado', 'BotOff'],
+    ['Nós', 'Pergunta', 'MessageCircleQuestion'], ['Nó', 'Resposta: confirmar ou negar', 'SquareCheck'], ['Nó', 'Resposta em texto', 'TextCursorInput'], ['Nó', 'Prazo da pergunta', 'Bell'], ['Painel', 'A execução para e pergunta a você', 'BellRing'],
+    ['Execução', 'Aguardando você', 'MessageCircleQuestion'], ['Execução', 'Pedido de permissão', 'ShieldQuestion'], ['Execução', 'Ver notificação', 'Bell'], ['Times', 'Modo iterativo: pergunta a você', 'MessageCircleQuestion']
   ];
   function WfIconsPage({ mode }) {
     return html`<div className="ct-page"><${Flex} vertical gap=${20}>
@@ -8728,6 +8735,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const c = n.ctx || {}; const w = c.wf ? wfOf(c.wf) : null; const m = c.member ? memberOf(c.member) : null;
     return [w ? w.name : null, c.run ? 'Execução #' + c.run : null, c.step ? 'Passo ' + c.step : null, m ? m.role + ' · ' + teamOf(m.team).name : c.team ? 'Time ' + teamOf(c.team).name : null, c.task ? 'Tarefa #' + c.task : null].filter(Boolean).join(' · ');
   };
+  const monoNums = s => s.split(/(#\d+)/).map((p, i) => i % 2 ? html`<span key=${i} className="ct-mono">${p}</span>` : p);
   const nTarget = n => {
     const c = n.ctx || {};
     if (c.run) return { label: 'Abrir execução #' + c.run, icon: 'Waypoints', go: go => goWith(go, 'execucao', { run: c.run }) };
@@ -8809,8 +8817,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   function NotifItem({ n, onOpen }) {
     const open = () => onOpen(n);
-    return html`<div className=${'ct-nt-item' + (n.read ? '' : ' unread')} role="button" tabIndex=${0} aria-label=${(n.read ? '' : 'Não lida: ') + n.title}
-        onClick=${open} onKeyDown=${e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}>
+    return html`<div className=${'ct-nt-item' + (n.read ? '' : ' unread')} role="listitem" onClick=${open}>
       <span className="ct-nt-ico" style=${{ color: nTone(n) }}><${Lu} n=${nIcon(n)} /></span>
       <div style=${{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 12, color: 'var(--ct-text-3)' }}>
@@ -8818,9 +8825,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <span className="ct-mono" style=${{ flex: 'none' }}>${n.at}</span>
           ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
         </div>
-        <span className="ct-nt-title ct-clamp2">${n.title}</span>
+        <button type="button" className="ct-nt-open" aria-label=${(n.read ? '' : 'Não lida: ') + n.title} onClick=${e => { e.stopPropagation(); open(); }}><span className="ct-nt-title ct-clamp2">${n.title}</span></button>
         <span className="ct-clamp2" style=${{ fontSize: 13, color: 'var(--ct-text-2)' }}>${n.body}</span>
-        ${nCtx(n) ? html`<span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-3)' }}>${nCtx(n)}</span>` : null}
+        ${nCtx(n) ? html`<span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-3)' }}>${monoNums(nCtx(n))}</span>` : null}
         ${n.ask ? html`<div style=${{ marginTop: 6 }}><${NotifAnswer} n=${n} size="small" /></div>` : null}
       </div>
       <${Tooltip} title=${n.read ? 'Marcar como não lida' : 'Marcar como lida'}>
@@ -8873,13 +8880,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <//>`}>
       <${Segmented} block value=${view} onChange=${setView} style=${{ marginBottom: 8, flex: 'none' }}
         options=${[{ value: 'todas', label: 'Todas' }, { value: 'nao_lidas', label: count('Não lidas', unread.length) }, { value: 'voce', label: count(screens.sm ? 'Precisam de você' : 'Para você', pend.length) }]} />
-      <div style=${{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 12 }} role="list" aria-label="Notificações">
-        ${groups.length ? groups.map(g => html`<div key=${g.key} role="presentation">
+      <div style=${{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 12 }}>
+        ${groups.length ? groups.map(g => html`<div key=${g.key}>
           <div className="ct-nt-group">
             ${g.icon ? html`<span style=${{ color: 'var(--ct-warning)', display: 'inline-flex' }}><${Lu} n=${g.icon} /></span>` : null}
             <${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//>
           </div>
-          <div className="ct-nt-list">${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} />`)}</div>
+          <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} />`)}</div>
         </div>`)
         : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description=${view === 'voce' ? 'Nenhuma pergunta esperando você.' : view === 'nao_lidas' ? 'Tudo lido.' : 'Nenhuma notificação. Avisos de workflows, prazos e integrações chegam aqui.'} />`}
       </div>
@@ -8908,9 +8915,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${w || c.run || m || t || c.team ? html`<${Section} icon=${lu('Link')} title="Contexto">
         ${w ? html`<${Field} label="Workflow"><a className="ct-ellipsis" onClick=${() => goWith(go, 'workflow', { wf: w.id })}>${w.name}</a><//>` : null}
         ${c.run ? html`<${Field} label="Execução"><a className="ct-mono" onClick=${() => goWith(go, 'execucao', { run: c.run })}>#${c.run}</a><//>` : null}
-        ${c.step ? html`<${Field} label="Passo"><span className="ct-ellipsis" title=${c.step}>${c.step}</span><//>` : null}
+        ${c.step ? html`<${Field} label="Passo">${c.run ? html`<a className="ct-ellipsis" title=${c.step} onClick=${() => goWith(go, 'execucao', { run: c.run })}>${c.step}</a>` : html`<span className="ct-ellipsis" title=${c.step}>${c.step}</span>`}<//>` : null}
         ${c.team ? html`<${Field} label="Time"><${TeamLabel} id=${c.team} /><//>` : null}
-        ${m ? html`<${Field} label="Membro"><span className="ct-ellipsis">${m.role}${m.iterative ? html` <${Text} type="secondary" style=${{ fontSize: 12 }}>· modo iterativo<//>` : null}</span><//>` : null}
+        ${m ? html`<${Field} label="Membro"><span className="ct-ellipsis"><a onClick=${() => goWith(go, 'time', { team: m.team })}>${m.role}</a>${m.iterative ? html` <${Text} type="secondary" style=${{ fontSize: 12 }}>· modo iterativo<//>` : null}</span><//>` : null}
         ${t ? html`<${Field} label="Tarefa"><a className="ct-ellipsis" onClick=${() => go('tarefa')}><span className="ct-mono">#${t.id}</span> ${t.name}</a><//>` : null}
       <//>` : null}
       <${Divider} style=${{ margin: '2px 0' }} />
@@ -8930,8 +8937,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [selId, setSelId] = useState(intent && intent.id || null);
     const [sel, setSel] = useState([]);
     const wide = screens.xl;
+    const showOrigin = screens.lg && (!wide || screens.xxl);
     const needle = q.trim().toLowerCase();
-    const stMatch = n => st === 'all' || (st === 'nao_lida' ? !n.read : st === 'lida' ? n.read && !isPending(n) : nState(n) === st);
+    const stMatch = n => st === 'all' || nState(n) === st;
     const list = notifs.filter(n => (org === 'all' || n.origin === org) && stMatch(n) && (!needle || (n.title + ' ' + n.body + ' ' + nCtx(n)).toLowerCase().includes(needle)));
     const pend = notifs.filter(isPending); const unread = notifs.filter(n => !n.read);
     const curId = selId || (wide ? (pend[0] || list[0] || {}).id : null);
@@ -8941,15 +8949,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const cols = [
       { title: '', key: 'ico', width: 44, render: (_, n) => html`<span className="ct-nt-ico" style=${{ color: nTone(n) }} aria-hidden="true"><${Lu} n=${nIcon(n)} /></span>` },
-      { title: 'Notificação', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? 520 : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      { title: 'Notificação', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? (screens.xxl ? 360 : 260) : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
             <a className="ct-ellipsis" aria-current=${n.id === curId ? 'true' : undefined} style=${{ color: n.id === curId ? 'var(--ct-primary)' : 'var(--ct-text)', fontWeight: n.read ? 500 : 600 }} onClick=${() => pick(n)}>${n.title}</a>
           </span>
-          <span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${screens.lg ? n.body : nOrigin(n) + ' · ' + n.body}</span>
+          <span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${showOrigin ? n.body : nOrigin(n) + ' · ' + n.body}</span>
         </div>` },
-      screens.lg ? { title: 'Origem', key: 'origin', width: 160, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 148, fontSize: 13 }} title=${nOrigin(n)}>${nOrigin(n)}</span>` } : null,
-      screens.xxl ? { title: 'Contexto', key: 'ctx', width: 240, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 228, fontSize: 13, color: 'var(--ct-text-2)' }} title=${nCtx(n)}>${nCtx(n) || '—'}</span>` } : null,
+      showOrigin ? { title: 'Origem', key: 'origin', width: 160, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 148, fontSize: 13 }} title=${nOrigin(n)}>${nOrigin(n)}</span>` } : null,
+      screens.xxl ? { title: 'Contexto', key: 'ctx', width: 240, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 228, fontSize: 13, color: 'var(--ct-text-2)' }} title=${nCtx(n)}>${nCtx(n) ? monoNums(nCtx(n)) : '—'}</span>` } : null,
       { title: 'Status', key: 'st', width: 184, render: (_, n) => html`<${LChip} def=${NSTATE[nState(n)]} mode=${mode} />` },
       { title: 'Hora', key: 'at', width: 64, align: 'right', render: (_, n) => html`<span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${n.at}</span>` }
     ].filter(Boolean);
@@ -8973,9 +8981,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : screens.md ? html`<${Table} rowKey="id" size=${screens.xxl ? 'middle' : 'small'} columns=${columns} dataSource=${data} pagination=${false} scroll=${{ x: 'max-content' }}
           rowSelection=${{ selectedRowKeys: sel, onChange: setSel, getCheckboxProps: r => ({ disabled: !!r.isGroup, style: r.isGroup ? { display: 'none' } : null }) }}
           onRow=${r => r.isGroup ? {} : { onClick: e => { if (!e.target.closest('.ant-checkbox-wrapper, button, a')) pick(r); }, style: { cursor: 'pointer' } }} rowClassName=${r => r.isGroup ? 'ct-grouprow' : ''} />`
-        : html`<div role="list" aria-label="Notificações">${groups.map(g => html`<div key=${g.key}>
+        : html`<div>${groups.map(g => html`<div key=${g.key}>
             <div className="ct-nt-group"><${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//></div>
-            <div className="ct-nt-list">${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${pick} />`)}</div>
+            <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${pick} />`)}</div>
           </div>`)}</div>`;
 
     return html`<div className=${isMobile ? 'ct-page-narrow' : 'ct-page'}>
@@ -8989,7 +8997,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${toolbar}
       ${wide ? html`<div style=${{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
           <div style=${{ flex: 1, minWidth: 0 }}>${body}</div>
-          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 380, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe da notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
+          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 340, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe da notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
         </div>` : body}
       ${!wide ? html`<${Drawer} placement="right" open=${!!cur} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>` : null}
       ${sel.length ? html`<div className="ct-bulkbar"><div className="ct-bulkbar-inner">

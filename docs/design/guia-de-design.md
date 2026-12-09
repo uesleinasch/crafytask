@@ -289,7 +289,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Abas do inspetor      | Tempo `Timer` · Detalhes `FileText` · Relações `Network`                                                                                                                                                                                       |
 | `HealthCard`          | em dia `CircleCheck` · Inbox `Inbox` · sem próxima ação `CircleArrowRight` · projetos parados `CirclePause` · aguardando `Hourglass` · próximas paradas `Clock` · prazos vencidos `CalendarX` · revisão `ClipboardCheck` · someday `Lightbulb` |
 | Janelas auxiliares    | Captura `Inbox` · Fechar `X` · Capturado `CircleCheck` · Pausar `Pause` · Abrir Pamis `Maximize2` |
-| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Terminal `SquareTerminal` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
+| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Terminal `SquareTerminal` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Notificações `Bell` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
 | Passos da revisão     | `collect` `Download` · `inbox` `Inbox` · `mind` `Brain` · `next` `CircleArrowRight` · `past` `History` · `upcoming` `CalendarDays` · `waiting` `Hourglass` · `projects` `FolderKanban` · `someday` `Lightbulb` · `creative` `Rocket`           |
 | Menu da tarefa e ações em massa | Abrir `FileText` · timer `Play`/`Pause` · hoje `CalendarDays` · marcar como `CircleCheck` · categoria `Flag` · projeto `Folder` · marco `Milestone` (só na lista do projeto) · contextos `MapPin` · copiar `Copy` · Jira `Plug` · abrir no Jira `ExternalLink` · campos do Jira `SlidersHorizontal` · arquivar `Archive` · excluir `Trash2` |
 | Projetos              | abas pelo status (`LayoutGrid` em Todos, `FolderOpen` ativo, `Lightbulb` someday, `CircleCheck` concluído, `Archive` arquivado) · busca `Search` · Cards `LayoutGrid` · Tabela `Table2` · novo `Plus` · mais `Ellipsis` · resultado desejado `Target` · próxima ação `CircleArrowRight` · sem próxima ação `TriangleAlert` · área `TrendingUp` · meta `Trophy` · prazo `CalendarDays` · marcos `Milestone` (Início `Rocket`, Desenvolvimento `Milestone`, Fim `FlagTriangleRight`, concluir `Check`, concluído `CircleCheck`, reabrir `Undo2`) · abrir `FolderOpen` · marcar como `CircleCheck` · excluir `Trash2` · terminal `SquareTerminal` |
@@ -301,7 +301,8 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Dashboard             | Agora `Gauge` · tarefas abertas `ListTodo` · No período `CalendarRange` · Exportar PDF `FileDown` · alternar gráfico e tabela `ChartColumn`/`Table2` · Tempo focado `Timer` · concluídas `CircleCheck` · sessões `Zap` · média por sessão `History` · para onde foi o tempo `FolderOpen` (área `TrendingUp`) · tarefas com mais tempo `ListOrdered` · categoria `Flag` · energia `Zap` · quando você foca `Clock` · constância `CalendarDays` · diferença `ArrowUp`/`ArrowDown`/`Minus` |
 | Aparência             | Seguir o sistema `Monitor` · Claro `Sun` · Escuro `Moon` · densidade `Rows4` (ir para compacta) / `Rows3` (ir para confortável) |
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
-| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`). Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
+| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Pergunta `MessageCircleQuestion` (confirmar ou negar `SquareCheck`, texto `TextCursorInput`, prazo `Bell`, aviso do painel `BellRing`) · Fim `FlagTriangleRight` · laço `Repeat`. Execução: Aguardando você `MessageCircleQuestion` · pedido de permissão `ShieldQuestion` · Ver notificação `Bell`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`) · Modo iterativo `MessageCircleQuestion`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
+| Notificações          | sino `Bell` · origens: Workflow `Waypoints`, Time `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor` · pergunta `MessageCircleQuestion` · permissão `ShieldQuestion` · estados: não lida `Mail`, lida `MailOpen`, respondida `CircleCheck`, expirada `Hourglass` · marcar como lida `MailOpen` / não lida `Mail` · marcar todas `CheckCheck` · configurar `Settings2` · Ver todas `ArrowRight` · Confirmar `Check` · Negar `X` · Permitir `ShieldCheck` · Responder `Send` · grupo por dia `CalendarDays` · contexto `Link` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -337,7 +338,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Conhecimento | Cadernos                            | `NotebookTabs`                     | `/notebooks`                                             | —                                          |
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
   | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
-  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas esperando você          |
+  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas ou aguardando sua resposta |
   | Rodapé       | Notificações                        | `Bell`                             | `/notifications`                                         | perguntas esperando sua resposta           |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
@@ -1075,25 +1076,29 @@ mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste w
   em mono; "Para você" abaixo de `sm`). Em Todas, as perguntas esperando ficam no grupo "Precisam de
   você" no topo, e o resto vem agrupado por dia (Hoje, Ontem, "Domingo, 15 de novembro"), do mais
   novo ao mais velho. Item: ícone em quadro de 28px, origem e hora (mono) com reticências, ponto
-  primário de não lida, título e texto em até 2 linhas, contexto (workflow, execução, passo, membro,
-  tarefa) numa linha com reticências, a resposta quando é pergunta e o botão Marcar como lida/não
-  lida (`MailOpen`/`Mail`). Não lida tem o fundo `primarySoft` e o título em 600. Clicar no item
+  primário de não lida, título (um botão, que leva o foco do teclado) e texto em até 2 linhas,
+  contexto (workflow, execução, passo, membro, tarefa; números em mono) numa linha com reticências, a resposta quando é pergunta e o botão Marcar como lida/não
+  lida (`MailOpen`/`Mail`). Cada grupo é uma lista (`role="list"`, itens `listitem`). Não lida tem
+  o fundo `primarySoft` (um pouco mais claro no hover) e o título em 600. Clicar no item
   marca como lida e leva ao que gerou (execução, tarefa, time, Configurações). Rodapé: "Lidas e
   respondidas somem em 30 dias" e Ver todas (`ArrowRight`), que abre a tela com o filtro da aba.
   Vazio: `Empty` com o texto da aba ("Nenhuma pergunta esperando você.", "Tudo lido.").
 - **Tela `/notifications`** (item Notificações no rodapé da sidebar, `Bell`, contador das perguntas
-  esperando): texto da tela e contas em mono; `Alert` de aviso "3 perguntas esperam sua resposta"
+  esperando em `warning`): texto da tela e contas em mono; `Alert` de aviso "3 perguntas esperam sua resposta"
   com Mostrar só elas, quando há pergunta e o filtro não é esse; barra com busca (título, texto e
-  contexto), Origem e Status (`Select` com ícone) e Marcar todas como lidas. Lista no molde do
+  contexto), Origem e Status (`Select` com ícone; o status é exclusivo: não lida, lida, aguardando
+  resposta, respondida, expirada) e Marcar todas como lidas. Lista no molde do
   Arquivo: `Table` agrupada por dia, seleção com barra em lote (Marcar como lidas, Marcar como não
-  lidas), colunas ícone, Notificação (título com reticências até 520px, em 600 quando não lida, e
-  o texto numa linha), Origem (a partir de `lg`), Contexto (a partir de `xxl`), Status (chip) e Hora
+  lidas), colunas ícone, Notificação (título com reticências até 640px, 260px em `xl` e 360px em
+  `xxl` ao lado do detalhe, em 600 quando não lida, e o texto numa linha), Origem (a partir de `lg`,
+  e em `xl` só a partir de `xxl`, quando divide a largura com o detalhe; sem ela, a origem vai na
+  segunda linha), Contexto (a partir de `xxl`), Status (chip) e Hora
   (mono). Abaixo de `md`, os mesmos itens do painel em lista. Clicar abre o detalhe: a partir de
-  `xl` num `Card` de 380–420px à direita (fixo no topo ao rolar; sem escolha, a primeira pergunta
+  `xl` num `Card` de 340–420px à direita (fixo no topo ao rolar; sem escolha, a primeira pergunta
   esperando), abaixo disso num `Drawer`. Detalhe: origem, chip de estado, título (16/600, quebra
   em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
   que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
-  iterativo", Tarefa, todos com link e reticências), e os botões do destino ("Abrir execução #66")
+  iterativo", Tarefa; Passo leva à execução e Membro ao organograma do time, todos com reticências), e os botões do destino ("Abrir execução #66")
   e Marcar como lida/não lida. Filtro sem resultado: `Empty` com Limpar filtros.
 - **Configurações → Notificações** (§8 Configurações): card "Notificação do sistema por origem" com
   um `Switch` por origem (todos ligados por padrão) e a regra fixa "Sempre no painel" (desligar só
@@ -1345,7 +1350,7 @@ Concluída e Só marcada.
   para a fila do time e quais workflows de entrada rodam. O status da tarefa segue a fila sozinho:
   fila andando = Executando, execução pausada = Aguardando, tudo concluído = Próximas, para revisar.
 - **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N na fila") levam à
-  aba Execuções; o item Workflows da sidebar conta as pausadas que esperam você.
+  aba Execuções; o item Workflows da sidebar conta as pausadas e as que aguardam sua resposta.
 - **Texto nunca vaza:** nome de workflow, agente, skill, time, membro, cargo e título de nó cortam
   com reticências e mostram o texto inteiro no tooltip, em card, chip, célula, nó e item de paleta
   (onde o `title` do protótipo é a dica de arrastar, o código mostra o nome inteiro). O protótipo

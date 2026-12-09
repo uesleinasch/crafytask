@@ -2881,7 +2881,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
-        "padroes": ["Modo iterativo", "pergunta a você"]
+        "padroes": ["Modo iterativo: pergunta a você"]
       }
     },
     {
@@ -2902,6 +2902,26 @@
         "tipo": "contem-todos",
         "arquivos": "src/main/**/*.ts",
         "padroes": ["CREATE TABLE IF NOT EXISTS notifications", "permission-prompt-tool"]
+      }
+    },
+    {
+      "id": "N.11",
+      "fase": "N",
+      "titulo": "Sidebar: Notificações no rodapé da navegação (navigation.ts) com a rota /notifications · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/navigation.ts",
+        "padroes": ["/notifications", "Notificações"]
+      }
+    },
+    {
+      "id": "N.12",
+      "fase": "N",
+      "titulo": "Tipos compartilhados: nó 'pergunta' no grafo do workflow (src/shared) · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/shared/**/*.ts",
+        "padroes": ["'pergunta'"]
       }
     },
     {
