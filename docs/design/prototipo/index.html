@@ -426,6 +426,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-log .tool { color: var(--ct-text-2); }
 .ct-wf-log .err { color: var(--ct-error); }
 .ct-wf-log .agent { color: var(--ct-text); font-weight: 500; }
+.ct-wf-log-row { display: flex; align-items: flex-start; gap: 6px; }
+.ct-wf-log-row > span { flex: 1; min-width: 0; }
+.ct-wf-log-toggle.ct-wf-log-toggle { flex: none; height: auto; padding: 0; }
+.ct-wf-log-detail { margin: 4px 0 0 18px; color: var(--ct-text-2); font-weight: 400; }
 .ct-wf-log svg { vertical-align: -2px; }
 .ct-wf-step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ct-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .ct-wf-step:hover { background: var(--ct-bg); }
@@ -5809,7 +5813,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const lines = [{ k: 'sys', t: '$ ' + stepCommand(st, wf) }];
     if (sess && sess.agentNote && st.session.mode !== 'nova') lines.push({ k: 'sys', t: '# Agente diferente na mesma sessão: as instruções de ' + n.title + ' vão no início do prompt.' });
     const body = n.type === 'membro' && n.id === 'lead'
-      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__pamis__read_notes #' + (run.task || '')], ['agent', 'Chamou o agente de apoio Analista de issues', 'BotMessageSquare'], ['text', '  ← 2 riscos: a fila não tem teste de carga; o frontend depende do status novo do backend.']].concat((st.deleg || []).reduce((o, d) => o.concat(
+      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__pamis__read_notes #' + (run.task || '')], ['agent', 'Chamou o agente de apoio Analista de issues', 'BotMessageSquare', 'Leia as issues do Jira ligadas à task e aponte riscos e dependências antes de eu dividir o trabalho.'], ['text', '  ← 2 riscos: a fila não tem teste de carga; o frontend depende do status novo do backend.']].concat((st.deleg || []).reduce((o, d) => o.concat(
           d.state === 'recusada' ? [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], ['sys', '⊘ Recusada: ' + d.reason]]
           : [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], d.state === 'rodando' ? ['sys', '  … esperando ' + memberOf(d.member).role] : ['text', '  ← ' + d.output]]), []))
       : n.id === 'rev'
@@ -5819,7 +5823,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         : n.id === 'test'
           ? [['tool', '▸ Bash npm run test'], ['text', 'Test Files 41 passed (42)']]
           : [['text', 'Vou ler as notas da task e o CLAUDE.md antes de mexer.'], ['tool', '▸ Read CLAUDE.md'], ['tool', '▸ Read src/renderer/src/lib/taskGrouping.ts'], ['tool', '▸ Edit src/renderer/src/lib/taskGrouping.ts (+18 −4)'], ['tool', '▸ Bash npx vitest run src/renderer/src/lib/taskGrouping.test.ts']];
-    body.forEach(([k, t, ic]) => lines.push({ k, t, ic }));
+    body.forEach(([k, t, ic, ins]) => lines.push({ k, t, ic, ins }));
     if (st.state === 'falhou') lines.push({ k: 'err', t: '✕ ' + (run.error || 'Falhou.') });
     else if (st.state === 'ok') lines.push({ k: 'text', t: stepOutput(st, steps, run) }, { k: 'sys', t: 'Resultado · ' + fmtSecs(st.dur) + ' · ' + usd(st.cost) + ' · sessão ' + st.session.id });
     return lines;
@@ -5827,6 +5831,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   const NODE_W = 232;
   const nodeH = n => n.type === 'condicao' ? 140 : n.type === 'agente' ? 150 : n.type === 'membro' ? 172 : n.type === 'org' ? ((n.support || []).length ? 172 : 150) : n.type === 'instrucao' ? 128 : 96;
+  function LogLine({ l }) {
+    const [open, setOpen] = useState(false);
+    const head = html`${l.ic ? html`<${Lu} n=${l.ic} size=${14} /> ` : null}${l.t}`;
+    if (!l.ins) return html`<div className=${l.k}>${head}</div>`;
+    return html`<div className=${l.k}>
+      <div className="ct-wf-log-row"><span>${head}</span><${Button} size="small" type="link" className="ct-wf-log-toggle" aria-expanded=${open} onClick=${() => setOpen(!open)}>${open ? 'Ocultar instrução' : 'Ver instrução'} <${Lu} n=${open ? 'ChevronUp' : 'ChevronDown'} size=${14} /><//></div>
+      ${open ? html`<div className="ct-wf-log-detail">${l.ins}</div>` : null}
+    </div>`;
+  }
   const outPos = (n, out) => ({ x: n.x + NODE_W, y: n.y + (out === 'sim' ? 62 : out === 'nao' ? 90 : 24) });
   const inPos = n => ({ x: n.x, y: n.y + 24 });
   function edgePath(a, b, loop) {
@@ -6933,7 +6946,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const earlier = allDeleg.slice(0, allDeleg.indexOf(allDeleg.find(x => x.id === d.id))).some(x => x.member === d.member && x.sid);
       const last = team && d.depth >= team.maxDepth;
       const log = d.state === 'recusada' ? [{ k: 'sys', t: '▸ delegate_to_member chamado por ' + by.role }, { k: 'tool', t: '⊘ ' + d.reason }, { k: 'sys', t: 'Nenhum processo aberto. O motivo voltou a ' + by.role + ' como resultado da tool.' }]
-        : [{ k: 'sys', t: '$ claude -p ' + ((m.support || []).length ? "--agents '{principal + " + plural(m.support.length, 'apoio', 'apoios') + "}' " : '') + '--agent ' + agentHandle(ag) + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__pamis__delegate_to_member' : '') }, { k: 'text', t: d.instruction }].concat(d.member === 2 ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio Arquiteto' }, { k: 'text', t: '  ← Plano: fila em src/queue/retry.ts, reenvio com espera crescente, teste de integração.' }, { k: 'tool', ic: 'BotOff', t: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend. Ele seguiu com os da lista.' }] : []).concat([{ k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }]).concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' }))).concat(d.member === 2 && d.state === 'ok' ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio code-reviewer' }, { k: 'text', t: '  ← Diff limpo: só sugeriu nomear a constante do intervalo de reenvio.' }] : [])
+        : [{ k: 'sys', t: '$ claude -p ' + ((m.support || []).length ? "--agents '{principal + " + plural(m.support.length, 'apoio', 'apoios') + "}' " : '') + '--agent ' + agentHandle(ag) + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__pamis__delegate_to_member' : '') }, { k: 'text', t: d.instruction }].concat(d.member === 2 ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio Arquiteto', ins: 'Planeje a fila de reenvio: onde mora o código, como reenvia e qual teste prova que funciona.' }, { k: 'text', t: '  ← Plano: fila em src/queue/retry.ts, reenvio com espera crescente, teste de integração.' }, { k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio design-reviewer', ins: 'Confira se a tela de pedidos segue o protótipo.' }, { k: 'tool', ic: 'BotOff', t: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend, que segue com os da lista.' }] : []).concat([{ k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }]).concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' }))).concat(d.member === 2 && d.state === 'ok' ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio code-reviewer' }, { k: 'text', t: '  ← Diff limpo: só sugeriu nomear a constante do intervalo de reenvio.' }] : [])
           .concat(d.state === 'ok' ? [{ k: 'text', t: d.output }, { k: 'sys', t: 'Resultado · ' + fmtSecs(d.dur) + ' · ' + usd(d.cost) + ' · sessão ' + d.sid }] : []);
       return html`<${Flex} vertical gap=${10}>
         <${Flex} align="center" gap=${8} wrap="wrap">
@@ -6952,7 +6965,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>
         ${d.state === 'recusada' ? html`<${Alert} type="warning" showIcon icon=${lu('CircleSlash')} message="Delegação recusada" description=${d.reason + ' A tool devolveu o motivo a ' + by.role + ', que seguiu com o que tinha. A execução não cai.'} />` : null}
         <${Tabs} size="small" items=${[
-          { key: 'log', label: html`<${Space} size=${4}>${d.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${d.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`, children: html`<div className="ct-wf-log" role="log">${log.map((l, i) => html`<div key=${i} className=${l.k}>${l.ic ? html`<${Lu} n=${l.ic} size=${14} /> ` : null}${l.t}</div>`)}${d.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
+          { key: 'log', label: html`<${Space} size=${4}>${d.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${d.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`, children: html`<div className="ct-wf-log" role="log">${log.map((l, i) => html`<${LogLine} key=${i} l=${l} />`)}${d.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
           { key: 'ins', label: html`<${Space} size=${4}>${lu('MessageSquareText')}Instrução<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${d.instruction}</div>` },
           { key: 'out', label: html`<${Space} size=${4}>${lu('CornerDownRight')}Saída<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${d.output || (d.state === 'recusada' ? 'Não rodou.' : 'Ainda sem saída.')}</div>` }
         ]} />
@@ -6978,7 +6991,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>` : null}
         <${Tabs} size="small" activeKey=${tab} onChange=${setTab} items=${[
           { key: 'log', label: html`<${Space} size=${4}>${sel.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${sel.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`,
-            children: html`<div className="ct-wf-log" role="log" aria-live=${sel.state === 'rodando' ? 'polite' : 'off'}>${shown.map((l, i) => html`<div key=${i} className=${l.k}>${l.ic ? html`<${Lu} n=${l.ic} size=${14} /> ` : null}${l.t}</div>`)}${sel.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
+            children: html`<div className="ct-wf-log" role="log" aria-live=${sel.state === 'rodando' ? 'polite' : 'off'}>${shown.map((l, i) => html`<${LogLine} key=${i} l=${l} />`)}${sel.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
           { key: 'prompt', label: html`<${Space} size=${4}>${lu('MessageSquareText')}Prompt<//>`, children: sel.n.type === 'inicio' || sel.n.type === 'fim' ? html`<${Text} type="secondary">Este nó não chama o Claude Code.<//>` : html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${resolve(sel)}</div>` },
           { key: 'saida', label: html`<${Space} size=${4}>${lu('CornerDownRight')}Saída<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${stepOutput(sel, sim.steps, run) || 'Ainda sem saída.'}</div>` }
         ]} />
