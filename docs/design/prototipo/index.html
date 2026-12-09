@@ -437,6 +437,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-var { cursor: pointer; font-family: var(--ct-mono); font-size: 12px; }
 .ct-wf-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--ct-border); border-radius: 8px; cursor: pointer; background: var(--ct-surface); }
 .ct-wf-opt.on { border-color: var(--ct-primary); box-shadow: 0 0 0 1px var(--ct-primary); }
+.ct-nt-list { display: flex; flex-direction: column; gap: 2px; }
+.ct-nt-group { display: flex; align-items: center; gap: 8px; padding: 12px 4px 6px; }
+.ct-nt-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 6px 10px 10px; border-radius: 8px; cursor: pointer; min-width: 0; }
+.ct-nt-item:hover { background: var(--ct-bg); }
+.ct-nt-item.unread { background: var(--ct-primary-soft); }
+.ct-nt-item:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 1px; }
+.ct-nt-ico { width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--ct-border); background: var(--ct-surface); font-size: 15px; }
+.ct-nt-title { font-weight: 500; color: var(--ct-text); }
+.ct-nt-item.unread .ct-nt-title { font-weight: 600; }
+.ct-nt-tool { border: 1px solid var(--ct-border); border-radius: 8px; padding: 8px 10px; background: var(--ct-bg); font-family: var(--ct-mono); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
 </style>
 <div id="root"><div class="ct-boot">Carregando protótipo…</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -727,14 +737,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ] }
   ];
   const NAV_FOOT = [
+    { key: 'notificacoes', lu: 'Bell', icon: 'BellOutlined', label: 'Notificações', route: '/notifications', count: 3, countTitle: '3 precisam de você' },
     { key: 'terminais', icon: 'CodeOutlined', label: 'Terminais', count: 2, countTitle: "2 terminais abertos · Ctrl+'", action: true },
     { key: 'arquivo', icon: 'ContainerOutlined', label: 'Arquivo', route: '/archived' },
     { key: 'ajustes', icon: 'SettingOutlined', label: 'Configurações', route: '/settings' }
   ];
   const ROUTE_DOCS = { janelas: '12-janelas-auxiliares', calendario: '04-calendario', revisao: '07-revisao-semanal', horizontes: '06-horizontes', rotulos: '09-contextos-e-tags', cadernos: '17-cadernos', dashboard: '08-dashboard', arquivo: '10-arquivadas', ajustes: '11-configuracoes' };
   const ROUTE_OF = Object.fromEntries(NAV.flatMap(g => g.children).concat(NAV_FOOT).map(i => [i.key, i]));
-  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones' };
-  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones'];
+  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones', notificacoes: 'Notificações' };
+  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones', 'notificacoes'];
 
   function toMenu(items, collapsed) {
     return items.map(it => it.type === 'group'
@@ -797,6 +808,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [capture, setCapture] = useState('');
     const [term, setTerm] = useState(false);
     const [projectId, setProjectId] = useState(13);
+    const [notifOpen, setNotifOpen] = useState(false);
+    const notifs = useNotifs();
+    const nPending = notifs.filter(isPending).length;
+    ROUTE_OF.notificacoes.count = nPending;
+    ROUTE_OF.notificacoes.countTitle = nPending ? plural(nPending, 'precisa de você', 'precisam de você') : '';
     const openProject = id => { setProjectId(id); go('projeto'); };
     const { message } = AntApp.useApp();
     const mcpMig = useMcpMigration();
@@ -873,6 +889,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : route === 'agente' ? html`<${AgentPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'skill' ? html`<${SkillPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'wf-icones' ? html`<${WfIconsPage} mode=${mode} />`
+      : route === 'notificacoes' ? html`<${NotificationsPage} mode=${mode} go=${go} screens=${screens} isMobile=${isMobile} />`
       : html`<${Placeholder} route=${route} go=${go} />`;
 
     return html`<${Layout} className="ct-shell" hasSider=${!isMobile}>
@@ -898,6 +915,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
                 <${RunningPill} go=${go} compact=${!screens.md} />
                 <${Tooltip} title="Buscar e comandos (Ctrl+K)"><${Button} aria-label="Buscar" icon=${html`<${I.SearchOutlined} />`} onClick=${() => setPalette(true)}>${screens.xxl ? html`<span>Buscar <${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12, marginInlineStart: 6 }}>Ctrl K<//></span>` : null}<//><//>
                 <${Dropdown} menu=${prefsMenu} trigger=${['click']}><${Button} aria-label="Aparência" icon=${createElement(themeIcon)} /><//>
+                <${NotifBell} notifs=${notifs} open=${notifOpen} onToggle=${() => setNotifOpen(o => !o)} />
                 <${Tooltip} title=${screens.lg ? '' : 'Nova tarefa'}><${Button} type="primary" aria-label="Nova tarefa" icon=${html`<${I.PlusOutlined} />`} onClick=${() => setNewTask(true)}>${screens.lg ? 'Nova tarefa' : null}<//><//>
               </div>
             </div>
@@ -929,6 +947,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <div>$ <span className="ct-live" style=${{ display: 'inline-block', background: '#ECEAF6', borderRadius: 1, width: 7, height: 14, animation: 'none', verticalAlign: 'middle' }}></span></div>
         </div>
       <//>
+      <${NotifDrawer} open=${notifOpen} onClose=${() => setNotifOpen(false)} notifs=${notifs} mode=${mode} go=${go} screens=${screens} />
       <${CommandPalette} open=${palette} onClose=${() => setPalette(false)} go=${k => { go(k); setPalette(false); }} />
       <${NewTaskModal} open=${newTask} onClose=${() => setNewTask(false)} mode=${mode} screens=${screens} go=${go} />
       <${BrandNoticeModal} open=${brandNotice} onClose=${closeBrandNotice} mcpMig=${mcpMig} goMcp=${() => { try { localStorage.setItem('ct:settings', 'mcp'); } catch (e) {} closeBrandNotice(); go('ajustes'); }} />
@@ -2902,6 +2921,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'geral', label: 'Geral', icon: 'SettingOutlined', keywords: 'iniciar sistema bandeja fechar captura atalho' },
       { key: 'aparencia', label: 'Aparência', icon: 'BgColorsOutlined', keywords: 'tema escuro claro densidade compacta' },
       { key: 'fluxo', label: 'Fluxo de trabalho', icon: 'FieldTimeOutlined', keywords: 'jornada time leak calendário notificações avisos prazo semana notas notion' },
+      { key: 'notificacoes', label: 'Notificações', icon: 'BellOutlined', isNew: true, keywords: 'sino painel aviso sistema origem pergunta permissão retenção 30 dias' },
       { key: 'terminal', label: 'Terminal', icon: 'CodeOutlined', keywords: 'shell timer comando' },
       { key: 'backup', label: 'Backup', icon: 'DatabaseOutlined', keywords: 'restaurar pasta snapshot' }
     ] },
@@ -2987,6 +3007,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           geral: 'Como a Pamis abre, fecha e captura.',
           aparencia: 'Tema e densidade. Valem para as três janelas.',
           fluxo: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.',
+          notificacoes: 'O que também aparece como notificação do sistema e quanto tempo o painel guarda.',
           terminal: 'Shell e comportamento do terminal embutido.',
           backup: 'Cópias do banco, das imagens das notas, dos desenhos e das configurações.',
           notion: 'Envia as tarefas para um banco "GTD APP" no Notion. Só ida: o Notion não altera o app.',
@@ -3076,6 +3097,25 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${SettingsCard} title="Notas">
           <${SettingRow} title="Enviar notas ao Notion a cada" desc="Intervalo do envio automático das notas da tarefa aberta, com o Notion conectado.">
             <${Select} defaultValue=${60} style=${{ width: 120 }} options=${[30, 60, 300].map(v => ({ value: v, label: v < 60 ? v + ' s' : v / 60 + ' min' }))} />
+          <//>
+        <//>
+      <//>`,
+
+      notificacoes: html`<${Flex} vertical gap=${16}>
+        <${SettingsCard} title="Notificação do sistema por origem">
+          ${NOTIF_ORIGIN_KEYS.map(k => html`<${SettingRow} key=${k} title=${html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><${Lu} n=${NORIGIN[k].icon} style=${{ color: 'var(--ct-text-3)' }} />${NORIGIN[k].label}</span>`} desc=${NORIGIN[k].desc}>
+            <${Switch} defaultChecked aria-label=${'Notificação do sistema: ' + NORIGIN[k].label} />
+          <//>`)}
+          <${SettingRow} title="Sempre no painel" desc="Desligar uma origem só cala o aviso do sistema. O item continua no sino e em Notificações, e as perguntas continuam esperando você.">
+            <${Tag} bordered=${false} icon=${html`<${I.InfoCircleOutlined} />`}>Comportamento fixo<//>
+          <//>
+        <//>
+        <${SettingsCard} title="Guardar no painel">
+          <${SettingRow} title="Lidas e respondidas somem depois de 30 dias" desc="Não lidas e perguntas esperando resposta ficam até você agir, mesmo com o app fechado.">
+            <${Tag} bordered=${false} icon=${html`<${I.InfoCircleOutlined} />`}>30 dias<//>
+          <//>
+          <${SettingRow} title="Quais avisos de prazo existem" desc="Véspera, no dia, 15 minutos antes e na hora ficam em Fluxo de trabalho.">
+            <${Button} onClick=${() => go('fluxo')}>Abrir Fluxo de trabalho<//>
           <//>
         <//>
       <//>`,
@@ -5381,7 +5421,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 4, team: 1, role: 'Revisor de código', resp: 'Revisa o diff e responde APROVADO ou REPROVADO com o motivo.', agent: 2, parent: 1, workflows: [1], canDelegate: false, x: 704, y: 240,
       support: [{ agent: 11, when: 'Quando o diff corrige um bug que voltou depois de uma entrega, ou quando o teste que falha não deixa claro por que falha: ele reproduz o problema na branch, acha a causa no histórico do git e diz se a correção do diff ataca a causa ou só o sintoma, antes de você responder APROVADO.' }] },
     { id: 5, team: 1, role: 'Testador', resp: 'Escreve e roda os testes que o engenheiro pede.', agent: 9, parent: 2, workflows: [], canDelegate: false, x: 32, y: 448 },
-    { id: 6, team: 1, role: 'Designer', resp: 'Confere a tela contra o protótipo e o guia antes da revisão.', agent: 6, parent: 3, workflows: [], canDelegate: false, x: 368, y: 448 },
+    { id: 6, team: 1, role: 'Designer', resp: 'Confere a tela contra o protótipo e o guia antes da revisão.', agent: 6, parent: 3, workflows: [], canDelegate: false, iterative: true, x: 368, y: 448 },
     { id: 7, team: 2, role: 'Secretário', resp: 'Esclarece a task: próxima ação, contexto e prazo.', agent: 3, parent: null, workflows: [2], canDelegate: true, x: 200, y: 32 },
     { id: 8, team: 2, role: 'Escritor', resp: 'Escreve textos e resumos no caderno Diário.', agent: 4, parent: 7, workflows: [3], canDelegate: false, x: 200, y: 240 }
   ];
@@ -5408,7 +5448,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     dg('d2', 2, 1, 1, 'ok', 'Implemente a fila de reenvio de pedidos no erp-sync, com teste de integração.', { sid: 'a4e10b7c', dur: 402, cost: 0.52, output: 'Fila de reenvio pronta em src/queue/retry.ts (+86 −6). Pedi os testes ao Testador: 4 casos, todos passam.', children: [
       dg('d3', 5, 2, 2, 'ok', 'Escreva testes para a fila de reenvio: vazia, um item, falha e repetição.', { sid: '3c9d52e8', dur: 151, cost: 0.09, output: '4 testes novos em retry.test.ts. npx vitest run: todos passam.' })
     ] }),
-    dg('d4', 3, 1, 1, 'rodando', 'Mostre o estado do reenvio na tela de pedidos, com ícone e texto.', { sid: 'f17b2a90', dur: 140, cost: 0.31 })
+    dg('d4', 3, 1, 1, 'rodando', 'Mostre o estado do reenvio na tela de pedidos, com ícone e texto.', { sid: 'f17b2a90', dur: 140, cost: 0.31, children: [
+      dg('d5', 6, 3, 2, 'aguardando', 'Confira a coluna Reenvio da tela de pedidos contra o protótipo antes da revisão.', { sid: '9be0c4d1', dur: 64, cost: 0.06, notif: 'n3' })
+    ] })
   ] };
   const loopDeleg = (k, refused) => {
     const p = 'k' + k;
@@ -5433,6 +5475,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     membro: { label: 'Membro', icon: 'UserRound', desc: 'Chama um membro do time: o agente dele, com cargo e chefe; pode delegar' },
     instrucao: { label: 'Instrução', icon: 'MessageSquareText', desc: 'Claude Code sem agente: use uma skill, um subagente ou uma ferramenta' },
     condicao: { label: 'Condição', icon: 'Split', desc: 'Escolhe Sim ou Não pela saída anterior' },
+    pergunta: { label: 'Pergunta', icon: 'MessageCircleQuestion', desc: 'Para e pergunta a você: confirmar ou negar, ou resposta em texto' },
     fim: { label: 'Fim', icon: 'FlagTriangleRight', desc: 'Encerra a execução como ok ou falhou' }
   };
   const SESSION_MODE = {
@@ -5444,6 +5487,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     fila: { label: 'Na fila', icon: 'Clock', light: STATUS.inbox.light, dark: STATUS.inbox.dark },
     rodando: { label: 'Rodando', icon: 'CirclePlay', light: STATUS.executando.light, dark: STATUS.executando.dark },
     pausada: { label: 'Pausada', icon: 'CirclePause', light: STATUS.aguardando.light, dark: STATUS.aguardando.dark },
+    aguardando: { label: 'Aguardando você', icon: 'MessageCircleQuestion', light: STATUS.aguardando.light, dark: STATUS.aguardando.dark },
     ok: { label: 'Concluída', icon: 'CircleCheck', light: STATUS.finalizada.light, dark: STATUS.finalizada.dark },
     falhou: { label: 'Falhou', icon: 'CircleX', light: CATEGORY.urgente.light, dark: CATEGORY.urgente.dark },
     cancelada: { label: 'Cancelada', icon: 'Ban', light: STATUS.inbox.light, dark: STATUS.inbox.dark },
@@ -5471,7 +5515,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 5, name: 'Corrigir bug com teste', description: 'O executor corrige, os testes rodam e o laço volta até passarem.', team: 1, project: 4, task: true, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '~/Code/squad/erp-sync', runs7: 4, cost7: 2.87 },
     { id: 6, name: 'Planejar a task', description: 'O Tech Lead lê a task e escreve o plano nas notas: partes, quem faz e critério de pronto.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 1, timeout: 20, dir: '', runs7: 6, cost7: 1.32 },
     { id: 7, name: 'Implementar com o time', description: 'O Tech Lead delega aos engenheiros, o revisor confere e o laço volta até aprovar.', team: 1, project: 4, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 2, timeout: 40, dir: '', runs7: 5, cost7: 7.9 },
-    { id: 8, name: 'Organizar a task', description: 'O Secretário esclarece a task: próxima ação, contexto e prazo.', team: 2, project: null, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 0.5, timeout: 10, dir: '', runs7: 0, cost7: 0 }
+    { id: 8, name: 'Organizar a task', description: 'O Secretário esclarece a task: próxima ação, contexto e prazo.', team: 2, project: null, task: false, schedule: null, model: null, session: 'unica', permission: null, budget: 0.5, timeout: 10, dir: '', runs7: 0, cost7: 0 },
+    { id: 9, name: 'Publicar release', description: 'Escreve as notas da versão, pergunta se pode publicar e só então cria a tag.', team: null, project: 13, task: false, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', budget: 1, timeout: 20, dir: '', runs7: 2, cost7: 0.64 }
   ];
   const wfOf = id => WF_LIST.find(w => w.id === id);
   const lin = steps => {
@@ -5559,6 +5604,23 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         { id: 'e5', from: 'cond', out: 'nao', to: 'lead', loop: true, max: 3 }
       ]
     }),
+    9: () => ({
+      nodes: [
+        { id: 'inicio', type: 'inicio', x: 32, y: 160, title: 'Início' },
+        { id: 'notas', type: 'agente', x: 304, y: 160, title: 'Documentador', agent: 10, prompt: 'Escreva as notas da release {{entrada}} a partir dos commits desde a última tag, no modelo de docs/releases.', model: null, session: 'padrao', skills: [] },
+        { id: 'ok', type: 'pergunta', x: 592, y: 160, title: 'Publicar?', ask: 'confirmar', deadline: null, prompt: 'Publicar a release {{entrada}}? As notas estão prontas:\n{{no.notas.saida}}' },
+        { id: 'tag', type: 'instrucao', x: 880, y: 48, title: 'Criar a tag', prompt: 'Crie a tag anotada {{entrada}} em production e acompanhe o workflow de release até publicar.', model: 'haiku', session: 'padrao', skills: [] },
+        { id: 'fim', type: 'fim', x: 1168, y: 48, title: 'Publicada', result: 'ok' },
+        { id: 'adiada', type: 'fim', x: 880, y: 304, title: 'Adiada', result: 'ok' }
+      ],
+      edges: [
+        { id: 'e1', from: 'inicio', out: 'main', to: 'notas' },
+        { id: 'e2', from: 'notas', out: 'main', to: 'ok' },
+        { id: 'e3', from: 'ok', out: 'sim', to: 'tag' },
+        { id: 'e4', from: 'tag', out: 'main', to: 'fim' },
+        { id: 'e5', from: 'ok', out: 'nao', to: 'adiada' }
+      ]
+    }),
     8: () => lin([
       { id: 'sec', type: 'membro', title: 'Secretário', member: 7, prompt: 'Esclareça a task {{task.nome}}: próxima ação, contexto e prazo. Use as tools da Pamis.' },
       { id: 'fim', type: 'fim', title: 'Fim', result: 'ok' }
@@ -5566,6 +5628,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   };
 
   const WF_RUNS = [
+    { id: 67, wf: 1, status: 'aguardando', origin: 'task', task: 698, start: '17/11 16:13', dur: 96, cost: 0.12, permAt: 1, notif: 'n2' },
+    { id: 66, wf: 9, status: 'aguardando', origin: 'manual', input: 'v3.17.0', start: '17/11 16:16', dur: 140, cost: 0.18, notif: 'n1' },
     { id: 65, wf: 4, status: 'fila', origin: 'time', team: 1, task: 702, recv: { pos: 1, of: 1, mode: 'isolado' }, start: '17/11 16:20', dur: 0, cost: 0 },
     { id: 63, wf: 4, status: 'fila', origin: 'time', team: 1, task: 740, recv: { pos: 3, of: 3, mode: 'isolado' }, start: '17/11 15:22', dur: 0, cost: 0 },
     { id: 62, wf: 7, status: 'rodando', origin: 'time', team: 1, task: 740, recv: { pos: 2, of: 3, mode: 'cadeia' }, start: '17/11 15:31', dur: 1820, cost: 1.07, stopAt: 1, deleg: DELEG_62 },
@@ -5576,12 +5640,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 57, wf: 1, status: 'ok', origin: 'task', task: 698, start: '17/11 11:05', dur: 744, cost: 1.12 },
     { id: 56, wf: 1, status: 'falhou', origin: 'task', task: 698, start: '17/11 10:51', dur: 161, cost: 0.31, error: 'O login do Claude Code expirou às 10:53. Rode claude /login (ou claude setup-token, para rotinas) e rode de novo.' },
     { id: 55, wf: 2, status: 'ok', origin: 'agenda', start: '17/11 06:00', dur: 205, cost: 0.05 },
+    { id: 54, wf: 9, status: 'ok', origin: 'manual', input: 'v3.16.0', answer: 'Confirmado', start: '14/11 09:04', dur: 310, cost: 0.46 },
     { id: 50, wf: 4, status: 'ok', origin: 'agenda', start: '14/11 08:30', dur: 388, cost: 0.35 },
     { id: 47, wf: 2, status: 'cancelada', origin: 'manual', start: '13/11 19:02', dur: 40, cost: 0.01 },
     { id: 44, wf: 3, status: 'ok', origin: 'agenda', start: '14/11 17:00', dur: 260, cost: 0.21 },
     { id: 64, wf: 7, status: 'pausada', origin: 'time', team: 1, task: 740, recv: { pos: 2, of: 3, mode: 'cadeia' }, start: '17/11 15:31', dur: 2410, cost: 4.17, deleg: DELEG_64, sampleOnly: true }
   ];
-  const ACTIVE = ['rodando', 'pausada', 'fila'];
+  const ACTIVE = ['rodando', 'pausada', 'aguardando', 'fila'];
   const runsNotice = ids => { const n = WF_RUNS.filter(r => !r.sampleOnly && ACTIVE.includes(r.status) && ids.includes(r.task)).length; return n ? ' ' + plural(n, 'execução de workflow ainda não encerrada é cancelada', 'execuções de workflow ainda não encerradas são canceladas') + '.' : ''; };
   const lastRun = wfId => WF_RUNS.find(r => r.wf === wfId && !r.sampleOnly);
   const activeRun = wfId => WF_RUNS.find(r => r.wf === wfId && !r.sampleOnly && ACTIVE.includes(r.status));
@@ -5669,6 +5734,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       else if (n.type === 'membro' && !memberOf(n.member)) add('erro', 'Escolha o membro deste passo.');
       else if (n.type === 'membro' && memberOf(n.member).team !== wf.team) add('erro', 'Este membro é de outro time.');
       if (isExec(n) && !(n.prompt || '').trim()) add('erro', 'O prompt está vazio.');
+      if (n.type === 'pergunta' && !(n.prompt || '').trim()) add('erro', 'Escreva a pergunta.');
+      if (n.type === 'pergunta' && n.ask !== 'texto') ['sim', 'nao'].forEach(o => { if (!edges.some(e => e.from === n.id && e.out === o)) add('erro', 'A saída ' + (o === 'sim' ? 'Sim' : 'Não') + ' não leva a nenhum nó.'); });
+      if (n.type === 'pergunta' && n.ask === 'texto' && !edges.some(e => e.from === n.id)) add('aviso', 'Saída solta: a execução termina depois da resposta.');
       if (n.type === 'condicao') {
         const c = n.cond;
         if (c.kind === 'ia' ? !(c.criterio || '').trim() : (c.rule === 'contem' || c.rule === 'regex') && !(c.value || '').trim()) add('erro', 'A condição não tem critério.');
@@ -5734,6 +5802,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         st.cost = Math.round((0.06 + ((k * 17) % 25) / 100) * 100) / 100;
         if (execN === stopAt) st.state = stopState;
         if (resumed) st.state = run.status === 'cancelada' ? 'cancelada' : 'rodando';
+        if (base === 'aguardando' && execN === run.permAt) { st.perm = true; st.state = run.answer ? 'rodando' : 'aguardando'; }
+      } else if (cur.type === 'pergunta') {
+        if (base === 'aguardando' && !run.permAt && !run.answer) st.state = 'aguardando';
+        else {
+          st.answer = run.answer || (cur.ask === 'texto' ? 'Pode seguir.' : 'Confirmado');
+          st.decision = cur.ask === 'texto' ? null : st.answer === 'Negado' ? 'nao' : 'sim';
+          if (base === 'aguardando') resumed = true;
+        }
       } else if (cur.type === 'condicao') {
         st.dur = cur.cond.kind === 'ia' ? 3 : 0;
         st.cost = cur.cond.kind === 'ia' ? 0.01 : 0;
@@ -5756,7 +5832,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         st.decision = want;
         e = edges.find(x => x.from === cur.id && x.out === want);
         if (e && e.loop) loops[e.id] = used + 1;
-      } else e = edges.find(x => x.from === cur.id);
+      } else if (cur.type === 'pergunta' && cur.ask !== 'texto') e = edges.find(x => x.from === cur.id && x.out === st.decision);
+      else e = edges.find(x => x.from === cur.id);
       if (!e) break;
       edgeState[e.id] = { taken: true, loops: e.loop ? loops[e.id] : 0, max: e.loop ? e.max + (run.extra || 0) : 0 };
       cur = byId[e.to];
@@ -5767,8 +5844,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   function stepOutput(st, steps, run) {
     if (st.state === 'falhou') return run.error || 'O passo falhou.';
-    if (st.state === 'rodando' || st.state === 'cancelada') return null;
+    if (st.state === 'rodando' || st.state === 'cancelada' || st.state === 'aguardando') return null;
     const n = st.n; const i = steps.indexOf(st);
+    if (n.type === 'pergunta') return n.ask === 'texto' ? st.answer : (st.decision === 'sim' ? 'Sim' : 'Não') + '. Você respondeu ' + st.answer.toLowerCase() + ' pelo app.';
+    if (n.id === 'notas') return 'Notas da ' + (run.input || 'versão') + ' em docs/releases: 3 recursos, 2 correções e 9 commits desde a v3.16.0.';
+    if (n.id === 'tag') return 'Tag ' + (run.input || '') + ' criada em production; o workflow de release começou.';
     const next = steps.slice(i + 1).find(s => s.n.type === 'condicao');
     const rejected = next && next.decision === 'nao';
     if (n.type === 'inicio') return run.task ? 'Entrada: task #' + run.task + ' · ' + ((TASKS.find(t => t.id === run.task) || {}).name || '') : 'Entrada: ' + (run.input || 'sem texto');
@@ -5795,12 +5875,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__pamis__delegate_to_member');
     if (st.session.mode === 'continuar') parts.push('--resume ' + st.session.id);
     if (st.session.mode === 'bifurcar') parts.push('--resume ' + st.session.from + ' --fork-session');
-    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__pamis') + '"');
+    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__pamis') + '" --permission-prompt-tool mcp__pamis__ask_permission');
     parts.push('--max-budget-usd ' + wf.budget.toFixed(2), mb ? '--mcp-config <token do passo>' : '--mcp-config <pamis>');
     return parts.join(' ');
   }
   function stepLog(st, steps, wf, run) {
     const n = st.n;
+    if (n.type === 'pergunta') return [{ k: 'sys', t: 'Pergunta enviada ao sino e a Notificações às 16:18, sem chamar o Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || 'Esperando sua resposta. O app pode fechar: a pergunta fica guardada e a execução segue quando você responder.' }];
     if (!isExec(n)) return [{ k: 'sys', t: n.type === 'condicao' ? (n.cond.kind === 'ia' ? 'claude -p --model ' + n.cond.model + ' (pergunta curta: “' + n.cond.criterio + '”)' : 'Regra conferida na Pamis, sem chamar o Claude Code.') : 'Sem chamada ao Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || '' }];
     const sess = wfSessions(WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().nodes : [], WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().edges : [], wf.session)[n.id];
     const lines = [{ k: 'sys', t: '$ ' + stepCommand(st, wf) }];
@@ -5817,13 +5898,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ? [['tool', '▸ Bash npm run test'], ['text', 'Test Files 41 passed (42)']]
           : [['text', 'Vou ler as notas da task e o CLAUDE.md antes de mexer.'], ['tool', '▸ Read CLAUDE.md'], ['tool', '▸ Read src/renderer/src/lib/taskGrouping.ts'], ['tool', '▸ Edit src/renderer/src/lib/taskGrouping.ts (+18 −4)'], ['tool', '▸ Bash npx vitest run src/renderer/src/lib/taskGrouping.test.ts']];
     body.forEach(([k, t, ic, ins]) => lines.push({ k, t, ic, ins }));
+    if (st.perm) lines.push({ k: 'tool', t: '▸ WebFetch https://www.electronjs.org/docs/latest/api/notification' }, { k: 'sys', t: st.state === 'aguardando' ? '⏸ WebFetch está fora da lista do workflow: pediu sua permissão às 16:15. O tempo esperando não conta no limite de ' + wf.timeout + ' min do passo.' : run.answer === 'Negado' ? '⊘ Você negou. O passo retomou pela sessão ' + st.session.id + ' (--resume) sem a ferramenta.' : '✓ Você permitiu. O passo retomou pela sessão ' + st.session.id + ' (--resume).' });
     if (st.state === 'falhou') lines.push({ k: 'err', t: '✕ ' + (run.error || 'Falhou.') });
     else if (st.state === 'ok') lines.push({ k: 'text', t: stepOutput(st, steps, run) }, { k: 'sys', t: 'Resultado · ' + fmtSecs(st.dur) + ' · ' + usd(st.cost) + ' · sessão ' + st.session.id });
     return lines;
   }
 
   const NODE_W = 232;
-  const nodeH = n => n.type === 'condicao' ? 140 : n.type === 'agente' ? 150 : n.type === 'membro' ? 172 : n.type === 'org' ? ((n.support || []).length ? 172 : 150) : n.type === 'instrucao' ? 128 : 96;
+  const nodeH = n => n.type === 'pergunta' ? (n.ask === 'texto' ? 128 : 172) : n.type === 'condicao' ? 140 : n.type === 'agente' ? 150 : n.type === 'membro' ? 172 : n.type === 'org' ? ((n.support || []).length ? 172 : 150) + (n.iterative ? 22 : 0) : n.type === 'instrucao' ? 128 : 96;
   function LogLine({ l }) {
     const [open, setOpen] = useState(false);
     const head = html`${l.ic ? html`<${Lu} n=${l.ic} size=${14} /> ` : null}${l.t}`;
@@ -5844,7 +5926,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const dx = Math.max(48, (b.x - a.x) / 2);
     return { d: `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   }
-  const NODE_TINT = { inicio: 0, agente: 1, membro: 2, instrucao: 3, condicao: 4, fim: 5 };
+  const NODE_TINT = { inicio: 0, agente: 1, membro: 2, instrucao: 3, condicao: 4, fim: 5, pergunta: 6 };
   const nodeTint = (type, mode) => type in NODE_TINT ? CHART[mode].cat[NODE_TINT[type]] : null;
   function relinkRefusal(g, e, to) {
     const tn = g.nodes.find(x => x.id === to);
@@ -5899,6 +5981,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     }
     if (n.type === 'instrucao' && !step) rows.push(html`<div key="pr" className="ct-wf-prompt">${n.prompt || 'Sem prompt'}</div>`);
     if (n.type === 'condicao') rows.push(row(n.cond.kind === 'ia' ? 'Sparkles' : 'ListFilter', condText(n.cond), { key: 'cd' }));
+    if (n.type === 'pergunta') {
+      rows.push(row(n.ask === 'texto' ? 'TextCursorInput' : 'SquareCheck', n.ask === 'texto' ? 'Resposta em texto' : 'Confirmar ou negar', { key: 'ak' }));
+      if (!step) rows.push(html`<div key="pq" className="ct-wf-prompt">${n.prompt || 'Sem pergunta'}</div>`);
+      rows.push(row('Bell', n.deadline ? 'Expira em ' + n.deadline : 'Sem prazo: espera você', { key: 'dl' }));
+    }
     if (n.type === 'fim') rows.push(row(n.result === 'falhou' ? 'CircleX' : 'CircleCheck', n.result === 'falhou' ? 'Termina como falhou' : 'Termina como ok', { key: 'rs' }));
     if (step && (step.dur || step.cost || step.iter > 1)) rows.push(html`<div key="st" className="ct-wf-node-row ct-mono"><${Lu} n="Timer" /><span>${[step.iter > 1 ? 'volta ' + step.iter : null, step.dur ? fmtSecs(step.dur) : null, step.cost ? usd(step.cost) : null].filter(Boolean).join(' · ')}</span></div>`);
     const outHandle = out => readOnly ? html`<span className="ct-wf-handle out" style=${{ left: '100%', top: out === 'main' ? 24 : '50%' }}></span>`
@@ -5916,10 +6003,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>
         ${err || warn ? html`<${Tooltip} title=${problems.map(p => p.text).join(' ')}><span style=${{ color: err ? 'var(--ct-error)' : 'var(--ct-warning)', display: 'inline-flex' }} aria-label=${err ? 'Erro' : 'Aviso'}><${Lu} n=${err ? 'CircleX' : 'TriangleAlert'} /></span><//>` : null}
       </div>
-      ${n.type === 'condicao' ? html`<div className="ct-wf-out" style=${{ position: 'relative' }}><${Lu} n="Check" />Sim${outHandle('sim')}</div>
+      ${n.type === 'condicao' || (n.type === 'pergunta' && n.ask !== 'texto') ? html`<div className="ct-wf-out" style=${{ position: 'relative' }}><${Lu} n="Check" />Sim${outHandle('sim')}</div>
         <div className="ct-wf-out" style=${{ position: 'relative', marginBottom: 6 }}><${Lu} n="X" />Não${outHandle('nao')}</div>` : null}
       ${rows.length ? html`<div className="ct-wf-node-body">${rows}</div>` : null}
-      ${n.type !== 'fim' && n.type !== 'condicao' ? outHandle('main') : null}
+      ${n.type !== 'fim' && n.type !== 'condicao' && !(n.type === 'pergunta' && n.ask !== 'texto') ? outHandle('main') : null}
       ${rs ? html`<span className="ct-wf-state"><${LChip} def=${rs} mode=${mode} live=${run.state === 'rodando'}>${run.state === 'pausada' ? 'Pausada no limite' : run.state === 'ok' ? 'Ok' : null}<//></span>` : null}
     </div>`;
   }
@@ -6235,7 +6322,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${sub ? html`<span className="ct-ellipsis" style=${{ display: 'block', fontSize: 12, color: 'var(--ct-text-3)' }}>${sub}</span>` : null}
       </span>
     </button>`;
-    const nodes = (wf.team ? ['agente', 'membro', 'instrucao', 'condicao', 'fim'] : ['agente', 'instrucao', 'condicao', 'fim']).filter(k => match(NODE_TYPES[k].label));
+    const nodes = (wf.team ? ['agente', 'membro', 'instrucao', 'condicao', 'pergunta', 'fim'] : ['agente', 'instrucao', 'condicao', 'pergunta', 'fim']).filter(k => match(NODE_TYPES[k].label));
     const members = wf.team ? WF_MEMBERS.filter(m => m.team === wf.team && match(m.role)) : [];
     const agents = WF_AGENTS.filter(a => visibleTo(a, wf.team) && match(a.name));
     const skills = WF_SKILLS.filter(s => visibleTo(s, wf.team) && match(s.name));
@@ -6323,7 +6410,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const set = (patch, noCk) => updateNode(n.id, patch, noCk);
     const a = n.type === 'agente' ? agentOf(n.agent) : null;
     const title = n.type === 'inicio' ? null : F('Título', html`<${Input} value=${n.title} onFocus=${checkpoint} onChange=${e => set({ title: e.target.value }, true)} />`);
-    const vars = ['{{anterior}}', '{{entrada}}', '{{task.nome}}', '{{task.notas}}'].concat(graph.nodes.filter(x => isExec(x) && x.id !== n.id).map(x => '{{no.' + x.id + '.saida}}'));
+    const vars = ['{{anterior}}', '{{entrada}}', '{{task.nome}}', '{{task.notas}}'].concat(graph.nodes.filter(x => (isExec(x) || x.type === 'pergunta') && x.id !== n.id).map(x => '{{no.' + x.id + '.saida}}'));
     const prompt = isExec(n) ? F('Prompt', html`<div>
       <${Input.TextArea} autoSize=${{ minRows: 4, maxRows: 10 }} value=${n.prompt} status=${(n.prompt || '').trim() ? '' : 'error'} placeholder="O que este passo deve fazer" onFocus=${checkpoint} onChange=${e => set({ prompt: e.target.value }, true)} />
       <${Flex} gap=${4} wrap="wrap" style=${{ marginTop: 6 }}>${vars.map(v => { const ref = v.startsWith('{{no.') ? graph.nodes.find(x => '{{no.' + x.id + '.saida}}' === v) : null; return html`<${Tooltip} key=${v} title=${ref ? 'Saída de ' + ref.title : 'Inserir variável'}><${Tag} bordered=${false} className="ct-wf-var" style=${{ margin: 0 }} onClick=${() => { checkpoint(); set({ prompt: (n.prompt || '') + ((n.prompt || '').endsWith(' ') || !n.prompt ? '' : ' ') + v }, true); }}>${v}<//><//>`; })}<//>
@@ -6356,6 +6443,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Select} size="small" placeholder="Adicionar skill só neste passo" value=${null} options=${skillOpts} onChange=${v => set({ skills: extras.concat(v) })} style=${{ width: '100%' }} />
         <//>`, 'Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó.');
     };
+    const outsField = () => F('Saídas', html`<${Flex} vertical gap=${8}>${['sim', 'nao'].map(o => {
+      const e = graph.edges.find(x => x.from === n.id && x.out === o);
+      const to = e && graph.nodes.find(x => x.id === e.to);
+      return html`<${Flex} key=${o} align="center" gap=${8} wrap="wrap">
+        <${Lu} n=${o === 'sim' ? 'Check' : 'X'} /><span style=${{ width: 30 }}>${o === 'sim' ? 'Sim' : 'Não'}</span><${Lu} n="ArrowRight" style=${{ color: 'var(--ct-text-3)' }} />
+        ${to ? html`<a onClick=${() => setSelected({ kind: 'node', id: to.id })}>${to.title}</a>` : html`<${Text} type="danger" style=${{ fontSize: 13 }}>solta: puxe a saída até um nó<//>`}
+        ${e && e.loop ? html`<a onClick=${() => setSelected({ kind: 'edge', id: e.id })}><${Tag} bordered=${false} style=${{ margin: 0 }}><${Lu} n="Repeat" /> laço até ${e.max}×<//></a>` : null}
+      <//>`;
+    })}<//>`);
     let body = null;
     if (n.type === 'inicio') {
       const tr = triggerOf(wf);
@@ -6418,15 +6514,31 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             'A IA lê a saída do passo anterior e escolhe Sim ou Não. É uma chamada curta, perto de US$ 0,01.')}
           ${F('Modelo', html`<${AutoComplete} value=${c.model || ''} options=${[{ value: 'haiku' }, { value: 'sonnet' }, { value: 'opus' }]} placeholder="haiku" onChange=${v => setC({ model: v || 'haiku' }, true)} style=${{ width: '100%' }} />`, 'Vazio usa haiku, o mais barato.')}
         </div>`}
-        ${F('Saídas', html`<${Flex} vertical gap=${8}>${['sim', 'nao'].map(o => {
-          const e = graph.edges.find(x => x.from === n.id && x.out === o);
-          const to = e && graph.nodes.find(x => x.id === e.to);
-          return html`<${Flex} key=${o} align="center" gap=${8} wrap="wrap">
-            <${Lu} n=${o === 'sim' ? 'Check' : 'X'} /><span style=${{ width: 30 }}>${o === 'sim' ? 'Sim' : 'Não'}</span><${Lu} n="ArrowRight" style=${{ color: 'var(--ct-text-3)' }} />
-            ${to ? html`<a onClick=${() => setSelected({ kind: 'node', id: to.id })}>${to.title}</a>` : html`<${Text} type="danger" style=${{ fontSize: 13 }}>solta: puxe a saída até um nó<//>`}
-            ${e && e.loop ? html`<a onClick=${() => setSelected({ kind: 'edge', id: e.id })}><${Tag} bordered=${false} style=${{ margin: 0 }}><${Lu} n="Repeat" /> laço até ${e.max}×<//></a>` : null}
-          <//>`;
-        })}<//>`)}
+        ${outsField()}
+      <//>`;
+    } else if (n.type === 'pergunta') {
+      const setAsk = v => {
+        if (v === n.ask) return;
+        checkpoint();
+        setGraph(g => ({ ...g, nodes: g.nodes.map(x => x.id === n.id ? { ...x, ask: v } : x),
+          edges: v === 'texto' ? g.edges.filter(e => !(e.from === n.id && e.out === 'nao')).map(e => e.from === n.id ? { ...e, out: 'main' } : e) : g.edges.map(e => e.from === n.id ? { ...e, out: 'sim' } : e) }));
+      };
+      const ref = '{{no.' + n.id + '.saida}}';
+      body = html`<${Form} layout="vertical" component="div">
+        ${title}
+        <${Alert} type="info" showIcon icon=${lu('BellRing')} style=${{ marginBottom: 14 }} message="A execução para e pergunta a você"
+          description="A pergunta chega no sino e em Notificações; só você responde, pelo app. O tempo esperando não conta no limite do passo. Pode fechar o app: a pergunta fica guardada e a execução segue quando você responder." />
+        ${F('Tipo de resposta', html`<${Segmented} block value=${n.ask} onChange=${setAsk} options=${[{ value: 'confirmar', icon: lu('SquareCheck'), label: 'Confirmar ou negar' }, { value: 'texto', icon: lu('TextCursorInput'), label: 'Texto' }]} />`,
+          n.ask === 'texto' ? 'Você escreve a resposta. Uma saída só.' : 'Dois botões, Confirmar e Negar. Confirmar segue por Sim; Negar, por Não.')}
+        ${F('Pergunta', html`<div>
+          <${Input.TextArea} autoSize=${{ minRows: 3, maxRows: 8 }} value=${n.prompt} status=${(n.prompt || '').trim() ? '' : 'error'} placeholder="Ex.: Publicar a release {{entrada}}?" onFocus=${checkpoint} onChange=${e => set({ prompt: e.target.value }, true)} />
+          <${Flex} gap=${4} wrap="wrap" style=${{ marginTop: 6 }}>${vars.map(v => html`<${Tag} key=${v} bordered=${false} className="ct-wf-var" style=${{ margin: 0 }} onClick=${() => { checkpoint(); set({ prompt: (n.prompt || '') + ((n.prompt || '').endsWith(' ') || !n.prompt ? '' : ' ') + v }, true); }}>${v}<//>`)}<//>
+        </div>`, 'As variáveis viram texto antes de a pergunta chegar a você.')}
+        ${F('Prazo', html`<${Select} value=${n.deadline || 'sem'} onChange=${v => set({ deadline: v === 'sem' ? null : v })} style=${{ width: '100%' }}
+            options=${[{ value: 'sem', label: 'Sem prazo' }, { value: '1 h', label: '1 hora' }, { value: '4 h', label: '4 horas' }, { value: '1 dia', label: '1 dia' }]} />`,
+          n.deadline ? (n.ask === 'texto' ? 'Sem resposta no prazo, a pergunta expira e a execução termina como falhou.' : 'Sem resposta no prazo, a pergunta expira e a execução segue por Não.') : 'Espera até você responder, mesmo com o app fechado.')}
+        ${F('Saída', html`<${Flex} align="center" gap=${8} wrap="wrap"><${Tag} bordered=${false} className="ct-wf-var" style=${{ margin: 0 }}>${ref}<//><${Text} type="secondary" style=${{ fontSize: 13 }}>${n.ask === 'texto' ? 'o texto que você escreveu' : 'Sim ou Não'}<//><//>`, 'Use nos próximos passos para levar a resposta adiante.')}
+        ${n.ask === 'texto' ? null : outsField()}
       <//>`;
     } else if (n.type === 'fim') {
       body = html`<${Form} layout="vertical" component="div">
@@ -6689,6 +6801,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         : it.type === 'agente' ? { ...b, type: 'agente', title: 'Agente', agent: null, prompt: '' }
         : it.type === 'instrucao' ? { ...b, type: 'instrucao', title: 'Instrução', prompt: '' }
         : it.type === 'condicao' ? { ...b, type: 'condicao', title: 'Condição', cond: { kind: 'regra', rule: 'deu_certo', value: '', criterio: '', model: 'haiku' } }
+        : it.type === 'pergunta' ? { ...b, type: 'pergunta', title: 'Pergunta', ask: 'confirmar', deadline: null, prompt: '' }
         : { ...b, type: 'fim', title: 'Fim', result: 'ok' };
       setGraph(g => ({ ...g, nodes: g.nodes.concat([n]) }));
       setSelected({ kind: 'node', id: n.id });
@@ -6814,7 +6927,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const palette = html`<${WfPalette} wf=${wf} onAdd=${addCenter} />`;
     const runTip = errs.length ? 'Corrija ' + errs.length + (errs.length === 1 ? ' erro' : ' erros') + ' para rodar' : act ? 'Já há uma execução em andamento: esta entra na fila (Ctrl+Enter)' : 'Rodar (Ctrl+Enter)';
 
-    const WF_SAMPLES = [{ value: 'revisar', label: 'Revisar PR' }, { value: 'bug', label: 'Laço com regra' }, { value: 'time', label: 'Com membros' }, { value: 'erros', label: 'Com erros' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
+    const WF_SAMPLES = [{ value: 'revisar', label: 'Revisar PR' }, { value: 'bug', label: 'Laço com regra' }, { value: 'time', label: 'Com membros' }, { value: 'wf9', label: 'Com pergunta' }, { value: 'erros', label: 'Com erros' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
     const head = html`<div className="ct-wf-head">
       <div className="ct-wf-row">
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => go('workflows')}>Workflows<//>
@@ -6887,10 +7000,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [extra, setExtra] = useState(2);
     const [open, setOpen] = useState({});
     const run0 = WF_RUNS.find(r => r.id === runId) || WF_RUNS.find(r => r.id === 62);
-    const run = { ...run0, base: run0.status, ...(over[run0.id] || {}) };
+    const notifs = useNotifs();
+    const askN = run0.notif ? notifs.find(x => x.id === run0.notif) : null;
+    const answered = askN && askN.state === 'respondida';
+    const run = { ...run0, base: run0.status, ...(answered ? { status: askN.answer === 'Negado' && !run0.permAt ? 'ok' : 'rodando', answer: askN.answer } : {}), ...(over[run0.id] || {}) };
     const wf = wfOf(run.wf);
     const graph = useMemo(() => WF_GRAPHS[wf.id](), [wf.id]);
-    const sim = useMemo(() => wfSimulate(graph, run, wf), [graph, run.id, run.status, run.after, run.extra]);
+    const sim = useMemo(() => wfSimulate(graph, run, wf), [graph, run.id, run.status, run.after, run.extra, run.answer]);
     const sess = useMemo(() => wfSessions(graph.nodes, graph.edges, wf.session), [graph]);
     useEffect(() => { setTick(0); setSelStep(null); setSelPending(null); }, [runId]);
     useEffect(() => { if (run.status !== 'rodando') return; const t = setInterval(() => setTick(x => x + 1), 1000); return () => clearInterval(t); }, [run.status, runId]);
@@ -6908,7 +7024,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const exitTo = exitEdge ? graph.nodes.find(n => n.id === exitEdge.to) : null;
     const failStep = sim.steps.find(s => s.state === 'falhou');
     const team = run.team ? teamOf(run.team) : null;
+    const dAsk = d => d.notif ? notifs.find(x => x.id === d.notif) : null;
+    const dState = d => d.state === 'aguardando' && dAsk(d) && dAsk(d).state === 'respondida' ? 'rodando' : d.state;
     const allDeleg = sim.steps.reduce((o, s) => o.concat(flatDeleg(s.deleg).map(d => ({ ...d, step: s }))), []);
+    const pendingAsk = askN && isPending(askN) ? askN : allDeleg.map(dAsk).find(x => x && isPending(x)) || null;
     const selChild = selStep ? allDeleg.find(d => d.id === selStep) : null;
     const usedDeleg = allDeleg.filter(d => d.state !== 'recusada').length;
     const depthMax = allDeleg.filter(d => d.state !== 'recusada').reduce((a, d) => Math.max(a, d.depth), 0);
@@ -6948,7 +7067,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </button>`;
     };
 
-    const delegRow = (d, pad) => {
+    const delegRow = (d0, pad) => {
+      const d = { ...d0, state: dState(d0) };
       const rs = RUN_STATE[d.state]; const m = memberOf(d.member);
       const kids = d.children || []; const isOpen = open[d.id] !== false;
       return html`<div key=${d.id}>
@@ -6966,7 +7086,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const lines = sel ? stepLog(sel, sim.steps, wf, run) : [];
     const shown = sel && sel.state === 'rodando' ? lines.slice(0, Math.min(lines.length, 2 + Math.floor(tick / 2))) : lines;
     const childDetail = selChild ? (() => {
-      const d = selChild; const m = memberOf(d.member); const by = memberOf(d.by); const ag = agentOf(m.agent);
+      const d = { ...selChild, state: dState(selChild) }; const m = memberOf(d.member); const by = memberOf(d.by); const ag = agentOf(m.agent);
       const earlier = allDeleg.slice(0, allDeleg.indexOf(allDeleg.find(x => x.id === d.id))).some(x => x.member === d.member && x.sid);
       const last = team && d.depth >= team.maxDepth;
       const log = d.state === 'recusada' ? [{ k: 'sys', t: '▸ delegate_to_member chamado por ' + by.role }, { k: 'tool', t: '⊘ ' + d.reason }, { k: 'sys', t: 'Nenhum processo aberto. O motivo voltou a ' + by.role + ' como resultado da tool.' }]
@@ -6987,6 +7107,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//><//>` : null}
           <${Field} label="Custo"><span className="ct-mono" style=${{ fontSize: 13 }}>${d.cost ? usd(d.cost) : '—'}</span><//>
         </div>
+        ${d.state === 'aguardando' && dAsk(d) ? html`<${Alert} type="warning" showIcon icon=${lu('MessageCircleQuestion')} message=${m.role + ' pergunta a você (modo iterativo)'}
+          description=${html`<${Flex} vertical gap=${8}><span style=${{ overflowWrap: 'anywhere' }}>${dAsk(d).body}</span><${NotifAnswer} n=${dAsk(d)} size="small" /><//>`} />` : null}
         ${d.state === 'recusada' ? html`<${Alert} type="warning" showIcon icon=${lu('CircleSlash')} message="Delegação recusada" description=${d.reason + ' A tool devolveu o motivo a ' + by.role + ', que seguiu com o que tinha. A execução não cai.'} />` : null}
         <${Tabs} size="small" items=${[
           { key: 'log', label: html`<${Space} size=${4}>${d.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${d.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`, children: html`<div className="ct-wf-log" role="log">${log.map((l, i) => html`<${LogLine} key=${i} l=${l} />`)}${d.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
@@ -7022,6 +7144,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//>`;
 
     const alerts = [];
+    if (pendingAsk) alerts.push(html`<${Alert} key="ask" type="warning" showIcon icon=${lu('MessageCircleQuestion')}
+      message=${html`<span style=${{ overflowWrap: 'anywhere' }}><b>Aguardando sua resposta desde ${pendingAsk.at}: ${pendingAsk.title}</b></span>`}
+      description=${html`<${Flex} vertical gap=${10}>
+        <span style=${{ overflowWrap: 'anywhere' }}>${pendingAsk.body}</span>
+        <${NotifAnswer} n=${pendingAsk} size="small" />
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>O tempo esperando não conta no limite de ${wf.timeout} min do passo. Pode fechar o app: a pergunta fica no sino e, quando você responder, o passo retoma pela sessão do Claude Code (--resume).${team ? ' A fila do time ' + team.name + ' espera junto.' : ''}<//>
+      <//>`}
+      action=${html`<${Button} size="small" icon=${lu('Bell')} onClick=${() => goWith(go, 'notificacoes', { id: pendingAsk.id })}>Ver notificação<//>`} />`);
     if (run.status === 'pausada' && le) alerts.push(html`<${Alert} key="p" type="warning" showIcon icon=${lu('CirclePause')}
       message=${html`<span><b>Pausada: o laço ${loopCond.title} → ${loopTo.title} chegou ao limite de ${le.max} voltas.</b></span>`}
       description=${html`<${Flex} vertical gap=${10}>
@@ -7047,7 +7177,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (run.status === 'cancelada') alerts.push(html`<${Alert} key="c" type="info" showIcon icon=${lu('Ban')} message="Execução cancelada" description="Os passos que já rodaram e as transcrições ficam guardados por 7 dias." />`);
 
     const origin = ORIGIN[run.origin];
-    const RUN_SAMPLES = [{ value: 59, label: 'Rodando' }, { value: 58, label: 'Pausada no limite' }, { value: 56, label: 'Falhou' }, { value: 57, label: 'Concluída' }, { value: 60, label: 'Na fila' }, { value: 62, label: 'Time: delegação' }, { value: 64, label: 'Time: pausada' }, { value: 63, label: 'Time: na fila' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
+    const RUN_SAMPLES = [{ value: 59, label: 'Rodando' }, { value: 58, label: 'Pausada no limite' }, { value: 66, label: 'Pergunta' }, { value: 67, label: 'Permissão' }, { value: 56, label: 'Falhou' }, { value: 57, label: 'Concluída' }, { value: 60, label: 'Na fila' }, { value: 62, label: 'Time: delegação' }, { value: 64, label: 'Time: pausada' }, { value: 63, label: 'Time: na fila' }, { value: 'sumiu', label: 'Não existe mais' }, { value: 'falha', label: 'Erro ao carregar' }];
     const head = html`<div className="ct-wf-head">
       <div className="ct-wf-row">
         <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'runs' })}>Execuções<//>
@@ -7153,7 +7283,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const agents = empty ? WF_AGENTS.filter(a => a.source === 'claude' && inTeam(a)) : WF_AGENTS.filter(a => inTeam(a) && (src === 'all' || a.source === src) && match(a.name, a.description));
     const skills = empty ? WF_SKILLS.filter(s => s.source === 'claude' && inTeam(s)) : WF_SKILLS.filter(s => inTeam(s) && (src === 'all' || s.source === src) && match(s.name, s.description));
     const runs = empty ? [] : WF_RUNS.filter(r => !r.sampleOnly && inTeam(wfOf(r.wf)) && (!fWf || r.wf === fWf) && (!fSt || r.status === fSt) && (!fTeam || r.team === fTeam) && (!fTask || r.task === fTask));
-    const actives = WF_RUNS.filter(r => !r.sampleOnly && (r.status === 'rodando' || r.status === 'pausada')).length;
+    const actives = WF_RUNS.filter(r => !r.sampleOnly && (r.status === 'rodando' || r.status === 'pausada' || r.status === 'aguardando')).length;
 
     const openWf = id => goWith(go, 'workflow', { wf: id });
     const openRun = id => goWith(go, 'execucao', { run: id });
@@ -7320,7 +7450,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (tab === 'runs') body = html`<div>
       <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
         <${Select} allowClear placeholder="Todos os workflows" value=${fWf || undefined} onChange=${v => setFWf(v || null)} style=${{ width: 220 }} aria-label="Filtrar por workflow" options=${WF_LIST.map(w => ({ value: w.id, label: w.name }))} />
-        <${Select} allowClear placeholder="Todos os estados" value=${fSt || undefined} onChange=${v => setFSt(v || null)} style=${{ width: 180 }} aria-label="Filtrar por estado" options=${['rodando', 'pausada', 'fila', 'ok', 'falhou', 'cancelada'].map(k => ({ value: k, label: html`<span><${Lu} n=${RUN_STATE[k].icon} /> ${RUN_STATE[k].label}</span>` }))} />
+        <${Select} allowClear placeholder="Todos os estados" value=${fSt || undefined} onChange=${v => setFSt(v || null)} style=${{ width: 180 }} aria-label="Filtrar por estado" options=${['rodando', 'pausada', 'aguardando', 'fila', 'ok', 'falhou', 'cancelada'].map(k => ({ value: k, label: html`<span><${Lu} n=${RUN_STATE[k].icon} /> ${RUN_STATE[k].label}</span>` }))} />
         <${Select} allowClear placeholder="Recebidas por time" value=${fTeam || undefined} onChange=${v => setFTeam(v || null)} style=${{ width: 180 }} aria-label="Filtrar por time" options=${WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` }))} />
         <${Select} allowClear showSearch optionFilterProp="title" placeholder="Todas as tasks" value=${fTask || undefined} onChange=${v => setFTask(v || null)} style=${{ width: 200 }} aria-label="Filtrar por task" options=${Array.from(new Set(WF_RUNS.filter(r => r.task && !r.sampleOnly).map(r => r.task))).map(id => ({ value: id, title: '#' + id, label: html`<span className="ct-mono">#${id}</span>` }))} />
         <div style=${{ flex: 1 }}></div>
@@ -7974,6 +8104,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${row('Cpu', a && a.model ? a.model : 'modelo herdado', 'md')}
         ${n.canDelegate && n.subs ? row('Forward', 'Delega a ' + plural(n.subs, 'subordinado', 'subordinados'), 'dg') : row('CircleSlash', n.subs ? 'Não delega' : 'Ninguém abaixo', 'dg')}
         ${row('Waypoints', n.workflows.length ? plural(n.workflows.length, 'workflow', 'workflows') + ' que dispara' : 'Não dispara workflow', 'wf')}
+        ${n.iterative ? row('MessageCircleQuestion', 'Modo iterativo: pergunta a você', 'it') : null}
       </div>
       ${readOnly ? null : html`<span className="ct-wf-handle out" role="button" aria-label=${'Ligar ' + (n.title || 'membro') + ' a um subordinado'} style=${{ left: '50%', top: '100%' }} onPointerDown=${e => onHandle(e, n, 'main')}></span>`}
     </div>`;
@@ -8048,7 +8179,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const ident = 'Você é ' + (n.title || '<cargo>') + ' do time ' + team.name + '. ' + (chief ? 'Responde a ' + chief.title + '. ' : 'Você lidera o time. ') + (subs.length && n.canDelegate ? 'Abaixo de você: ' + subs.map(s => s.title + ' (' + (s.resp || 'sem responsabilidade escrita') + ')').join('; ') + '. Para passar trabalho a um deles use delegate_to_member. Se não precisar, entregue a resposta.' : 'Entregue a resposta ao terminar.');
     const sup = n.support || [];
     const supLines = sup.map(s => agentOf(s.agent)).filter(Boolean).map((x, i) => '- ' + agentHandle(x) + ' (' + x.name + ')' + ((sup[i].when || '').trim() ? ': ' + sup[i].when.trim() : ''));
-    const identFull = ident + (supLines.length ? '\n\nSeus agentes de apoio:\n' + supLines.join('\n') + '\nPara usar um deles chame a tool Agent com subagent_type igual ao nome antes dos parênteses e run_in_background false. Escolha pelo que cada um faz; se nenhum servir, faça você mesmo.' : '');
+    const identFull = ident + (n.iterative ? ' Se faltar uma decisão que só o usuário pode tomar, pergunte com ask_user e espere a resposta; no resto, decida e siga.' : '') + (supLines.length ? '\n\nSeus agentes de apoio:\n' + supLines.join('\n') + '\nPara usar um deles chame a tool Agent com subagent_type igual ao nome antes dos parênteses e run_in_background false. Escolha pelo que cada um faz; se nenhum servir, faça você mesmo.' : '');
     const supIds = sup.map(s => s.agent);
     const agentGroups = keep => [
       ['Do time ' + team.name, WF_AGENTS.filter(x => x.team === team.id)],
@@ -8102,6 +8233,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${F('Abaixo dele', subs.length ? html`<${Flex} gap=${4} wrap="wrap">${subs.map(s => html`<${Tag} key=${s.id} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="UserRound" /><span className="ct-ellipsis">${s.title}</span><//>`)}<//>` : html`<${Text} type="secondary" style=${{ fontSize: 13 }}>Ninguém<//>`)}
           ${F('Pode delegar', html`<${Switch} checked=${!!n.canDelegate} disabled=${!subs.length} onChange=${v => update(n.id, { canDelegate: v })} aria-label="Pode delegar" />`,
             subs.length ? 'Só a quem está logo abaixo: ' + subs.map(s => s.title).join(', ') + '. Limites do time: até ' + team.maxDepth + ' níveis, ' + team.maxDeleg + ' delegações e ' + usd(team.budgetRun) + ' por execução.' : 'Sem ninguém abaixo, não há a quem delegar.')}
+          ${F('Modo iterativo', html`<${Switch} checked=${!!n.iterative} onChange=${v => update(n.id, { iterative: v })} aria-label="Modo iterativo" />`,
+            n.iterative ? 'Ligado: quando faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no sino e o passo espera a resposta, sem contar no limite de tempo.' : 'Desligado (padrão): o membro trabalha sozinho até o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão.')}
           ${F('Workflows que dispara', html`<${Select} mode="multiple" allowClear placeholder="Nenhum" value=${n.workflows} options=${wfOpts} onChange=${v => update(n.id, { workflows: v })} style=${{ width: '100%' }} aria-label="Workflows que dispara" />`,
             'Ele pode rodar estes sozinho, pela tool run_workflow. Viram sub-execuções e contam nos limites do time.')}
         <//>
@@ -8137,7 +8270,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const setTeam = patch => { setTeamRaw(t => ({ ...t, ...patch })); setSave('dirty'); };
     const toGraph = () => {
       const ms = WF_MEMBERS.filter(m => m.team === team.id);
-      return { nodes: ms.map(m => ({ id: 'm' + m.id, type: 'org', x: m.x, y: m.y, title: m.role, resp: m.resp, agent: m.agent, workflows: m.workflows.slice(), canDelegate: m.canDelegate, mid: m.id, support: (m.support || []).map(x => ({ ...x })) })),
+      return { nodes: ms.map(m => ({ id: 'm' + m.id, type: 'org', x: m.x, y: m.y, title: m.role, resp: m.resp, agent: m.agent, workflows: m.workflows.slice(), canDelegate: m.canDelegate, iterative: !!m.iterative, mid: m.id, support: (m.support || []).map(x => ({ ...x })) })),
         edges: ms.filter(m => m.parent).map(m => ({ id: 'r' + m.id, from: 'm' + m.parent, out: 'main', to: 'm' + m.id })) };
     };
     const [graph, setGraphRaw] = useState(toGraph);
@@ -8182,7 +8315,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const addNode = (it, x, y) => {
       checkpoint();
       const a = it.kind === 'agent' ? agentOf(it.id) : null;
-      const n = { id: nid(), type: 'org', x: Math.round(x / 16) * 16, y: Math.round(y / 16) * 16, title: a ? a.name : '', resp: '', agent: a ? a.id : null, workflows: [], canDelegate: false, support: [] };
+      const n = { id: nid(), type: 'org', x: Math.round(x / 16) * 16, y: Math.round(y / 16) * 16, title: a ? a.name : '', resp: '', agent: a ? a.id : null, workflows: [], canDelegate: false, iterative: false, support: [] };
       const first = !gRef.current.nodes.length;
       setGraph(g => ({ ...g, nodes: g.nodes.concat([n]), edges: first ? g.edges : g.edges.concat([{ id: 'r' + n.id, from: lRef.current, out: 'main', to: n.id }]) }));
       if (first) setLeaderRaw(n.id);
@@ -8566,6 +8699,307 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ]} />
       <//>
     <//></div>`;
+  }
+
+  const NORIGIN = {
+    workflow: { label: 'Workflow', icon: 'Waypoints', desc: 'Execução terminou, falhou ou pausou, teto de gasto, vez pulada na agenda, nó Pergunta e pedido de permissão.' },
+    time: { label: 'Time', icon: 'UsersRound', desc: 'Pergunta de membro em modo iterativo, tarefa recebida e cadeia interrompida.' },
+    prazo: { label: 'Prazo', icon: 'CalendarClock', desc: 'Na véspera, no dia, 15 minutos antes e na hora.' },
+    integracao: { label: 'Integrações', icon: 'RefreshCw', desc: 'Erro de sincronização do Notion, do Jira e do Google.' },
+    mcp: { label: 'MCP', icon: 'Cable', desc: 'Avisos da tool notify, como o fim de um trabalho longo do Claude Code.' },
+    sistema: { label: 'Sistema', icon: 'Monitor', desc: 'Tarefa desbloqueada, captura rápida e backup.' }
+  };
+  const NOTIF_ORIGIN_KEYS = Object.keys(NORIGIN);
+  const NSTATE = {
+    nao_lida: { label: 'Não lida', icon: 'Mail', light: STATUS.proximas.light, dark: STATUS.proximas.dark },
+    lida: { label: 'Lida', icon: 'MailOpen', light: STATUS.inbox.light, dark: STATUS.inbox.dark },
+    aguardando: { label: 'Aguardando resposta', icon: 'MessageCircleQuestion', light: STATUS.aguardando.light, dark: STATUS.aguardando.dark },
+    respondida: { label: 'Respondida', icon: 'CircleCheck', light: STATUS.finalizada.light, dark: STATUS.finalizada.dark },
+    expirada: { label: 'Expirada', icon: 'Hourglass', light: STATUS.inbox.light, dark: STATUS.inbox.dark }
+  };
+  const ASK_ICON = { confirmar: 'MessageCircleQuestion', texto: 'MessageCircleQuestion', permissao: 'ShieldQuestion' };
+  const isPending = n => !!n.ask && n.state === 'pendente';
+  const nState = n => n.ask && n.state !== 'pendente' ? n.state : isPending(n) ? 'aguardando' : n.read ? 'lida' : 'nao_lida';
+  const nDay = d => d === 0 ? 'Hoje' : d === 1 ? 'Ontem' : dayjs(TODAY).subtract(d, 'day').format('dddd, D [de] MMMM').replace(/^./, c => c.toUpperCase());
+  const nIcon = n => n.ask ? ASK_ICON[n.ask.kind] : NORIGIN[n.origin].icon;
+  const nTone = n => isPending(n) || n.tone === 'aviso' ? 'var(--ct-warning)' : n.tone === 'erro' ? 'var(--ct-error)' : 'var(--ct-text-2)';
+  const nOrigin = n => NORIGIN[n.origin].label + (n.sub ? ' · ' + n.sub : '') + (n.ask && n.ask.kind === 'permissao' ? ' · permissão' : '');
+  const nCtx = n => {
+    const c = n.ctx || {}; const w = c.wf ? wfOf(c.wf) : null; const m = c.member ? memberOf(c.member) : null;
+    return [w ? w.name : null, c.run ? 'Execução #' + c.run : null, c.step ? 'Passo ' + c.step : null, m ? m.role + ' · ' + teamOf(m.team).name : c.team ? 'Time ' + teamOf(c.team).name : null, c.task ? 'Tarefa #' + c.task : null].filter(Boolean).join(' · ');
+  };
+  const nTarget = n => {
+    const c = n.ctx || {};
+    if (c.run) return { label: 'Abrir execução #' + c.run, icon: 'Waypoints', go: go => goWith(go, 'execucao', { run: c.run }) };
+    if (c.task) return { label: 'Abrir tarefa #' + c.task, icon: 'ListTodo', go: go => go('tarefa') };
+    if (c.team) return { label: 'Abrir time', icon: 'UsersRound', go: go => goWith(go, 'time', { team: c.team }) };
+    if (c.wf) return { label: 'Abrir workflow', icon: 'Waypoints', go: go => goWith(go, 'workflow', { wf: c.wf }) };
+    if (c.settings) return { label: 'Abrir Configurações', icon: 'Settings', go: go => { try { localStorage.setItem('ct:settings', c.settings); } catch (e) {} go('ajustes'); } };
+    return null;
+  };
+
+  const NOTIFS = [
+    { id: 'n1', origin: 'workflow', day: 0, at: '16:18', read: false, title: 'Publicar a release v3.17.0?', body: 'As notas estão prontas em docs/releases: 3 recursos, 2 correções e 9 commits desde a v3.16.0. Confirmar cria a tag e começa o workflow de release.', ask: { kind: 'confirmar' }, state: 'pendente', ctx: { wf: 9, run: 66, step: 'Publicar?' } },
+    { id: 'n2', origin: 'workflow', day: 0, at: '16:15', read: false, title: 'Executor quer usar WebFetch', body: 'O passo pediu uma ferramenta fora da lista do workflow Revisar PR, que roda com permissão restrita.', ask: { kind: 'permissao', tool: 'WebFetch', input: 'https://www.electronjs.org/docs/latest/api/notification', rule: 'WebFetch(domain:electronjs.org)' }, state: 'pendente', ctx: { wf: 1, run: 67, step: 'Executor', task: 698 } },
+    { id: 'n3', origin: 'time', day: 0, at: '16:09', read: false, title: 'Designer pergunta: ícone com texto ou etiqueta na coluna Reenvio?', body: 'A tela de pedidos ganhou a coluna Reenvio e o protótipo não tem esse estado. As duas formas cabem em 1366px; a etiqueta destoa das outras colunas de status. Qual você prefere?', ask: { kind: 'texto' }, state: 'pendente', ctx: { wf: 7, run: 62, step: 'Tech Lead → Engenheiro de frontend → Designer', member: 6, team: 1, task: 740 } },
+    { id: 'n4', origin: 'workflow', day: 0, at: '16:02', read: false, tone: 'aviso', title: 'Corrigir bug com teste pausou no limite do laço', body: 'Os testes ainda falham depois de 3 voltas. Na execução, escolha entre mais voltas, seguir pela outra saída ou encerrar.', ctx: { wf: 5, run: 58, task: 711 } },
+    { id: 'n5', origin: 'workflow', day: 0, at: '15:58', read: false, tone: 'aviso', title: 'Execução #64 passou de 80% do teto do time', body: 'US$ 4,17 de US$ 5,00 no time Jacto. O próximo passo recebe só o que sobra em --max-budget-usd.', ctx: { wf: 7, run: 64, team: 1, task: 740 } },
+    { id: 'n14', origin: 'time', day: 0, at: '15:22', read: true, title: 'Time Jacto recebeu a #740', body: 'Ajustar sincronização de pedidos com o ERP: 3 workflows de entrada na fila, os dois primeiros em cadeia.', ctx: { team: 1, task: 740 } },
+    { id: 'n6', origin: 'prazo', day: 0, at: '13:45', read: true, title: 'Em 15 min: Planejar sprint 48 com o time', body: 'Prazo hoje às 14:00.', ctx: { task: 702 } },
+    { id: 'n8', origin: 'integracao', sub: 'Jira', day: 0, at: '11:40', read: false, tone: 'erro', title: 'A importação do Jira falhou', body: 'O Jira recusou o token da API (401). Gere outro token e cole em Configurações → Jira; as tasks já importadas continuam aqui.', ctx: { settings: 'jira' } },
+    { id: 'n9', origin: 'mcp', sub: 'Claude Code', day: 0, at: '11:05', read: true, title: 'Rolagem do terminal corrigida', body: 'O fit recalcula ao redimensionar e os testes passam. Falta conferir em 1366px com três painéis abertos.', ctx: { task: 731 } },
+    { id: 'n10', origin: 'sistema', day: 0, at: '10:12', read: true, title: 'Tarefa desbloqueada: #713 Treino de força — semana 46', body: 'Não depende mais de nenhuma tarefa aberta.', ctx: { task: 713 } },
+    { id: 'n7', origin: 'prazo', day: 0, at: '09:00', read: true, title: 'Prazo hoje: Planejar sprint 48 com o time', body: 'Vence às 14:00.', ctx: { task: 702 } },
+    { id: 'n11', origin: 'workflow', day: 1, at: '17:00', read: true, title: 'Resumo da semana: vez pulada na agenda', body: 'A execução anterior ainda estava ativa às 17:00. A próxima vez é sexta às 17:00.', ctx: { wf: 3 } },
+    { id: 'n16', origin: 'sistema', sub: 'Captura rápida', day: 1, at: '22:14', read: true, title: 'Capturado no Inbox: Responder e-mails do fornecedor', body: 'Criada pela captura rápida, sem projeto nem contexto.', ctx: { task: 706 } },
+    { id: 'n15', origin: 'sistema', sub: 'Backup', day: 1, at: '06:00', read: true, title: 'Backup automático criado', body: '2026-11-16_060000 · 48 MB. Ficam os 14 automáticos mais recentes; os manuais nunca são apagados.', ctx: { settings: 'backup' } },
+    { id: 'n12', origin: 'workflow', day: 3, at: '09:08', read: true, title: 'Publicar a release v3.16.0?', body: 'As notas estão prontas: 4 recursos, 1 correção e 12 commits desde a v3.15.2.', ask: { kind: 'confirmar' }, state: 'respondida', answer: 'Confirmado', answeredAt: '14/11 09:12', ctx: { wf: 9, run: 54, step: 'Publicar?' } },
+    { id: 'n13', origin: 'workflow', day: 4, at: '19:01', read: true, title: 'Organizador GTD quer usar WebSearch', body: 'O passo pediu uma ferramenta fora da lista do workflow Processar Inbox.', ask: { kind: 'permissao', tool: 'WebSearch', input: 'como esclarecer itens do inbox GTD', rule: 'WebSearch' }, state: 'expirada', reason: 'A execução #47 foi cancelada antes da resposta.', ctx: { wf: 2, run: 47, step: 'Organizador GTD' } },
+    { id: 'n17', origin: 'integracao', sub: 'Notion', day: 2, at: '10:14', read: true, tone: 'aviso', title: '2 tarefas demoraram a sincronizar com o Notion', body: 'O Notion respondeu 429 (muitas requisições). A Pamis tentou de novo e enviou as duas às 10:16.', ctx: { settings: 'notion' } }
+  ];
+  const nOrder = (a, b) => a.day - b.day || b.at.localeCompare(a.at);
+  const NSTORE = { list: NOTIFS.slice().sort(nOrder), subs: new Set() };
+  function useNotifs() {
+    const [, bump] = useState(0);
+    useEffect(() => { const f = () => bump(x => x + 1); NSTORE.subs.add(f); return () => { NSTORE.subs.delete(f); }; }, []);
+    return NSTORE.list;
+  }
+  function notifPatch(ids, patch) {
+    NSTORE.list = NSTORE.list.map(n => ids.includes(n.id) ? { ...n, ...patch } : n);
+    NSTORE.subs.forEach(f => f());
+  }
+
+  function NotifAnswer({ n, size }) {
+    const { message } = AntApp.useApp();
+    const [txt, setTxt] = useState('');
+    const [always, setAlways] = useState(false);
+    if (!n || !n.ask) return null;
+    const stop = e => e.stopPropagation();
+    if (n.state === 'respondida') return html`<div onClick=${stop} style=${{ display: 'flex', gap: 6, alignItems: 'baseline', fontSize: 13, color: 'var(--ct-text-2)', minWidth: 0 }}>
+      <span style=${{ color: 'var(--ct-success)', display: 'inline-flex', flex: 'none' }}><${Lu} n="CircleCheck" /></span>
+      <span style=${{ overflowWrap: 'anywhere', minWidth: 0 }}>Você respondeu <b style=${{ color: 'var(--ct-text)', fontWeight: 500 }}>${n.answer}</b>${n.always ? ' (sempre neste workflow)' : ''} às <span className="ct-mono">${n.answeredAt}</span>.</span>
+    </div>`;
+    if (n.state === 'expirada') return html`<div onClick=${stop} style=${{ display: 'flex', gap: 6, alignItems: 'baseline', fontSize: 13, color: 'var(--ct-text-2)' }}><${Lu} n="Hourglass" /><span style=${{ overflowWrap: 'anywhere' }}>Expirou sem resposta. ${n.reason}</span></div>`;
+    const send = (answer, extra) => {
+      notifPatch([n.id], { state: 'respondida', read: true, answer, answeredAt: '16:25', ...(extra || {}) });
+      message.success(n.ctx && n.ctx.run ? 'Resposta enviada: a execução #' + n.ctx.run + ' segue.' : 'Resposta enviada.');
+    };
+    const k = n.ask.kind;
+    if (k === 'texto') return html`<div onClick=${stop} style=${{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <${Input.TextArea} size=${size} autoSize=${{ minRows: 2, maxRows: 6 }} maxLength=${2000} value=${txt} onChange=${e => setTxt(e.target.value)} placeholder="Sua resposta" aria-label=${'Responder: ' + n.title}
+        onKeyDown=${e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && txt.trim()) { e.preventDefault(); send(txt.trim()); } }} />
+      <${Flex} align="center" gap=${8} justify="space-between" wrap="wrap">
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>Ctrl+Enter envia<//>
+        <${Button} size=${size} type="primary" icon=${lu('Send')} disabled=${!txt.trim()} onClick=${() => send(txt.trim())}>Responder<//>
+      <//>
+    </div>`;
+    if (k === 'permissao') return html`<div onClick=${stop} style=${{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+      <div className="ct-nt-tool"><b>${n.ask.tool}</b><div style=${{ color: 'var(--ct-text-2)' }}>${n.ask.input}</div></div>
+      <${Checkbox} checked=${always} onChange=${e => setAlways(e.target.checked)} style=${{ fontSize: 13 }}><span style=${{ overflowWrap: 'anywhere' }}>Sempre permitir <span className="ct-mono" style=${{ fontSize: 12 }}>${n.ask.rule}</span> neste workflow</span><//>
+      <${Flex} gap=${8} wrap="wrap">
+        <${Button} size=${size} type="primary" icon=${lu('ShieldCheck')} onClick=${() => send('Permitido', { always })}>Permitir<//>
+        <${Button} size=${size} icon=${lu('X')} onClick=${() => send('Negado')}>Negar<//>
+      <//>
+    </div>`;
+    return html`<div onClick=${stop}><${Flex} gap=${8} wrap="wrap">
+      <${Button} size=${size} type="primary" icon=${lu('Check')} onClick=${() => send('Confirmado')}>Confirmar<//>
+      <${Button} size=${size} icon=${lu('X')} onClick=${() => send('Negado')}>Negar<//>
+    <//></div>`;
+  }
+
+  function NotifItem({ n, onOpen }) {
+    const open = () => onOpen(n);
+    return html`<div className=${'ct-nt-item' + (n.read ? '' : ' unread')} role="button" tabIndex=${0} aria-label=${(n.read ? '' : 'Não lida: ') + n.title}
+        onClick=${open} onKeyDown=${e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}>
+      <span className="ct-nt-ico" style=${{ color: nTone(n) }}><${Lu} n=${nIcon(n)} /></span>
+      <div style=${{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 12, color: 'var(--ct-text-3)' }}>
+          <span className="ct-ellipsis" style=${{ flex: 1 }}>${nOrigin(n)}</span>
+          <span className="ct-mono" style=${{ flex: 'none' }}>${n.at}</span>
+          ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
+        </div>
+        <span className="ct-nt-title ct-clamp2">${n.title}</span>
+        <span className="ct-clamp2" style=${{ fontSize: 13, color: 'var(--ct-text-2)' }}>${n.body}</span>
+        ${nCtx(n) ? html`<span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-3)' }}>${nCtx(n)}</span>` : null}
+        ${n.ask ? html`<div style=${{ marginTop: 6 }}><${NotifAnswer} n=${n} size="small" /></div>` : null}
+      </div>
+      <${Tooltip} title=${n.read ? 'Marcar como não lida' : 'Marcar como lida'}>
+        <${Button} size="small" type="text" aria-label=${n.read ? 'Marcar como não lida' : 'Marcar como lida'} icon=${lu(n.read ? 'Mail' : 'MailOpen')}
+          onClick=${e => { e.stopPropagation(); notifPatch([n.id], { read: !n.read }); }} />
+      <//>
+    </div>`;
+  }
+
+  function notifGroups(list, pinPending) {
+    const pend = pinPending ? list.filter(isPending) : [];
+    const rest = list.filter(n => !pend.includes(n));
+    const days = Array.from(new Set(rest.map(n => n.day))).sort((a, b) => a - b);
+    return (pend.length ? [{ key: 'voce', name: 'Precisam de você', icon: 'MessageCircleQuestion', items: pend }] : [])
+      .concat(days.map(d => ({ key: 'd' + d, name: nDay(d), items: rest.filter(n => n.day === d) })));
+  }
+
+  function NotifBell({ notifs, open, onToggle }) {
+    const unread = notifs.filter(n => !n.read).length;
+    const pend = notifs.filter(isPending).length;
+    const tip = (unread ? plural(unread, 'não lida', 'não lidas') : 'Nenhuma não lida') + (pend ? ', ' + plural(pend, 'precisa', 'precisam') + ' de você' : '');
+    return html`<${Tooltip} title=${'Notificações: ' + tip}>
+      <${Badge} count=${unread} size="small" color=${pend ? 'var(--ct-warning)' : 'var(--ct-primary)'} offset=${[-4, 4]}>
+        <${Button} aria-label=${'Notificações, ' + tip} aria-expanded=${open} aria-haspopup="dialog" icon=${lu('Bell')} onClick=${onToggle} />
+      <//>
+    <//>`;
+  }
+
+  function NotifDrawer({ open, onClose, notifs, go, screens }) {
+    const [view, setView] = useState('todas');
+    const pend = notifs.filter(isPending);
+    const unread = notifs.filter(n => !n.read);
+    const list = view === 'nao_lidas' ? unread : view === 'voce' ? pend : notifs;
+    const groups = notifGroups(list, view === 'todas');
+    const openOne = n => {
+      notifPatch([n.id], { read: true });
+      const t = nTarget(n);
+      if (t) { t.go(go); onClose(); }
+    };
+    const count = (label, n) => html`<span>${label}${n ? html` <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>${n}</span>` : null}</span>`;
+    return html`<${Drawer} placement="right" open=${open} onClose=${onClose} width=${screens.sm ? 420 : '100%'} title="Notificações"
+        styles=${{ body: { padding: '12px 12px 0', display: 'flex', flexDirection: 'column', minHeight: 0 }, footer: { padding: '8px 16px' } }}
+        extra=${html`<${Space} size=${4}>
+          <${Tooltip} title="Marcar todas como lidas"><${Button} type="text" aria-label="Marcar todas como lidas" icon=${lu('CheckCheck')} disabled=${!unread.length} onClick=${() => notifPatch(unread.map(n => n.id), { read: true })} /><//>
+          <${Tooltip} title="Configurar notificações"><${Button} type="text" aria-label="Configurar notificações" icon=${lu('Settings2')} onClick=${() => { try { localStorage.setItem('ct:settings', 'notificacoes'); } catch (e) {} go('ajustes'); onClose(); }} /><//>
+        <//>`}
+        footer=${html`<${Flex} align="center" justify="space-between" gap=${8} wrap="wrap">
+          <${Text} type="secondary" style=${{ fontSize: 12 }}>Lidas e respondidas somem em 30 dias<//>
+          <${Button} type="link" style=${{ paddingInline: 0 }} onClick=${() => { goWith(go, 'notificacoes', { st: view === 'voce' ? 'aguardando' : view === 'nao_lidas' ? 'nao_lida' : 'all' }); onClose(); }}>Ver todas <${Lu} n="ArrowRight" /><//>
+        <//>`}>
+      <${Segmented} block value=${view} onChange=${setView} style=${{ marginBottom: 8, flex: 'none' }}
+        options=${[{ value: 'todas', label: 'Todas' }, { value: 'nao_lidas', label: count('Não lidas', unread.length) }, { value: 'voce', label: count(screens.sm ? 'Precisam de você' : 'Para você', pend.length) }]} />
+      <div style=${{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 12 }} role="list" aria-label="Notificações">
+        ${groups.length ? groups.map(g => html`<div key=${g.key} role="presentation">
+          <div className="ct-nt-group">
+            ${g.icon ? html`<span style=${{ color: 'var(--ct-warning)', display: 'inline-flex' }}><${Lu} n=${g.icon} /></span>` : null}
+            <${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//>
+          </div>
+          <div className="ct-nt-list">${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} />`)}</div>
+        </div>`)
+        : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description=${view === 'voce' ? 'Nenhuma pergunta esperando você.' : view === 'nao_lidas' ? 'Tudo lido.' : 'Nenhuma notificação. Avisos de workflows, prazos e integrações chegam aqui.'} />`}
+      </div>
+    <//>`;
+  }
+
+  function NotifDetail({ n, mode, go }) {
+    if (!n) return html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha uma notificação para ver o contexto e responder." />`;
+    const c = n.ctx || {}; const w = c.wf ? wfOf(c.wf) : null; const m = c.member ? memberOf(c.member) : null;
+    const t = c.task ? TASKS.find(x => x.id === c.task) : null; const tg = nTarget(n);
+    return html`<${Flex} vertical gap=${14} style=${{ minWidth: 0 }}>
+      <${Flex} align="center" gap=${8} wrap="wrap" style=${{ minWidth: 0 }}>
+        <span className="ct-nt-ico" style=${{ color: nTone(n) }}><${Lu} n=${nIcon(n)} /></span>
+        <span className="ct-ellipsis" style=${{ flex: '1 1 120px', fontSize: 13, color: 'var(--ct-text-2)' }}>${nOrigin(n)}</span>
+        <${LChip} def=${NSTATE[nState(n)]} mode=${mode} />
+      <//>
+      <div style=${{ minWidth: 0 }}>
+        <div style=${{ fontSize: 16, fontWeight: 600, lineHeight: 1.35, overflowWrap: 'anywhere' }}>${n.title}</div>
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>${nDay(n.day)} · <span className="ct-mono">${n.at}</span><//>
+      </div>
+      <${Paragraph} style=${{ margin: 0, overflowWrap: 'anywhere' }}>${n.body}<//>
+      ${n.ask ? html`<${Section} icon=${lu(nIcon(n))} title=${isPending(n) ? 'Sua resposta' : 'Resposta'}>
+        <${NotifAnswer} n=${n} />
+        ${isPending(n) ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>${n.ask.kind === 'permissao' ? 'Só o passo que pediu recebe a resposta. "Sempre permitir" grava a regra nas ferramentas permitidas do workflow.' : 'O tempo esperando não conta no limite do passo. Pode fechar o app: a execução segue quando você responder.'}<//>` : null}
+      <//>` : null}
+      ${w || c.run || m || t || c.team ? html`<${Section} icon=${lu('Link')} title="Contexto">
+        ${w ? html`<${Field} label="Workflow"><a className="ct-ellipsis" onClick=${() => goWith(go, 'workflow', { wf: w.id })}>${w.name}</a><//>` : null}
+        ${c.run ? html`<${Field} label="Execução"><a className="ct-mono" onClick=${() => goWith(go, 'execucao', { run: c.run })}>#${c.run}</a><//>` : null}
+        ${c.step ? html`<${Field} label="Passo"><span className="ct-ellipsis" title=${c.step}>${c.step}</span><//>` : null}
+        ${c.team ? html`<${Field} label="Time"><${TeamLabel} id=${c.team} /><//>` : null}
+        ${m ? html`<${Field} label="Membro"><span className="ct-ellipsis">${m.role}${m.iterative ? html` <${Text} type="secondary" style=${{ fontSize: 12 }}>· modo iterativo<//>` : null}</span><//>` : null}
+        ${t ? html`<${Field} label="Tarefa"><a className="ct-ellipsis" onClick=${() => go('tarefa')}><span className="ct-mono">#${t.id}</span> ${t.name}</a><//>` : null}
+      <//>` : null}
+      <${Divider} style=${{ margin: '2px 0' }} />
+      <${Flex} gap=${8} wrap="wrap">
+        ${tg ? html`<${Button} icon=${lu(tg.icon)} onClick=${() => tg.go(go)}>${tg.label}<//>` : null}
+        <${Button} icon=${lu(n.read ? 'Mail' : 'MailOpen')} onClick=${() => notifPatch([n.id], { read: !n.read })}>${n.read ? 'Marcar como não lida' : 'Marcar como lida'}<//>
+      <//>
+    <//>`;
+  }
+
+  function NotificationsPage({ mode, go, screens, isMobile }) {
+    const notifs = useNotifs();
+    const [intent] = useState(() => takeIntent('notificacoes'));
+    const [q, setQ] = useState('');
+    const [org, setOrg] = useState('all');
+    const [st, setSt] = useState(intent && intent.st || 'all');
+    const [selId, setSelId] = useState(intent && intent.id || null);
+    const [sel, setSel] = useState([]);
+    const wide = screens.xl;
+    const needle = q.trim().toLowerCase();
+    const stMatch = n => st === 'all' || (st === 'nao_lida' ? !n.read : st === 'lida' ? n.read && !isPending(n) : nState(n) === st);
+    const list = notifs.filter(n => (org === 'all' || n.origin === org) && stMatch(n) && (!needle || (n.title + ' ' + n.body + ' ' + nCtx(n)).toLowerCase().includes(needle)));
+    const pend = notifs.filter(isPending); const unread = notifs.filter(n => !n.read);
+    const curId = selId || (wide ? (pend[0] || list[0] || {}).id : null);
+    const cur = notifs.find(n => n.id === curId) || null;
+    const pick = n => { setSelId(n.id); if (!n.read) notifPatch([n.id], { read: true }); };
+    const groups = notifGroups(list, false);
+
+    const cols = [
+      { title: '', key: 'ico', width: 44, render: (_, n) => html`<span className="ct-nt-ico" style=${{ color: nTone(n) }} aria-hidden="true"><${Lu} n=${nIcon(n)} /></span>` },
+      { title: 'Notificação', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? 520 : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
+            <a className="ct-ellipsis" aria-current=${n.id === curId ? 'true' : undefined} style=${{ color: n.id === curId ? 'var(--ct-primary)' : 'var(--ct-text)', fontWeight: n.read ? 500 : 600 }} onClick=${() => pick(n)}>${n.title}</a>
+          </span>
+          <span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${screens.lg ? n.body : nOrigin(n) + ' · ' + n.body}</span>
+        </div>` },
+      screens.lg ? { title: 'Origem', key: 'origin', width: 160, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 148, fontSize: 13 }} title=${nOrigin(n)}>${nOrigin(n)}</span>` } : null,
+      screens.xxl ? { title: 'Contexto', key: 'ctx', width: 240, render: (_, n) => html`<span className="ct-ellipsis" style=${{ maxWidth: 228, fontSize: 13, color: 'var(--ct-text-2)' }} title=${nCtx(n)}>${nCtx(n) || '—'}</span>` } : null,
+      { title: 'Status', key: 'st', width: 184, render: (_, n) => html`<${LChip} def=${NSTATE[nState(n)]} mode=${mode} />` },
+      { title: 'Hora', key: 'at', width: 64, align: 'right', render: (_, n) => html`<span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${n.at}</span>` }
+    ].filter(Boolean);
+    const groupHeader = g => html`<${Flex} align="center" gap=${8}><${Lu} n="CalendarDays" style=${{ color: 'var(--ct-text-3)' }} /><${Text} strong>${g.name}<//><${Text} type="secondary" className="ct-mono">${g.items.length}<//><//>`;
+    const columns = cols.map((c, i) => ({ ...c, render: (v, r, idx) => r.isGroup ? (i === 0 ? groupHeader(r.group) : null) : c.render(v, r, idx), onCell: r => r.isGroup ? { colSpan: i === 0 ? cols.length : 0 } : {} }));
+    const data = groups.flatMap(g => [{ id: 'g:' + g.key, isGroup: true, group: g }].concat(g.items));
+
+    const toolbar = html`<${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
+      <${Input} allowClear placeholder="Buscar no título, texto e contexto" prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 320 }} aria-label="Buscar notificações" />
+      <${Select} value=${org} onChange=${setOrg} style=${{ width: 180 }} aria-label="Origem" popupMatchSelectWidth=${false}
+        options=${[{ value: 'all', label: 'Todas as origens' }].concat(NOTIF_ORIGIN_KEYS.map(k => ({ value: k, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><${Lu} n=${NORIGIN[k].icon} />${NORIGIN[k].label}</span>` })))} />
+      <${Select} value=${st} onChange=${setSt} style=${{ width: 210 }} aria-label="Status" popupMatchSelectWidth=${false}
+        options=${[{ value: 'all', label: 'Qualquer status' }].concat(Object.keys(NSTATE).map(k => ({ value: k, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><${Lu} n=${NSTATE[k].icon} />${NSTATE[k].label}</span>` })))} />
+      <div style=${{ flex: 1 }}></div>
+      <${Button} icon=${lu('CheckCheck')} disabled=${!unread.length} onClick=${() => notifPatch(unread.map(n => n.id), { read: true })}>Marcar todas como lidas<//>
+    <//>`;
+    const empty = !notifs.length
+      ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma notificação. Avisos de workflows, times, prazos, integrações, MCP e sistema chegam aqui." />`
+      : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma notificação com esses filtros."><${Button} onClick=${() => { setQ(''); setOrg('all'); setSt('all'); }}>Limpar filtros<//><//>`;
+    const body = !list.length ? empty
+      : screens.md ? html`<${Table} rowKey="id" size=${screens.xxl ? 'middle' : 'small'} columns=${columns} dataSource=${data} pagination=${false} scroll=${{ x: 'max-content' }}
+          rowSelection=${{ selectedRowKeys: sel, onChange: setSel, getCheckboxProps: r => ({ disabled: !!r.isGroup, style: r.isGroup ? { display: 'none' } : null }) }}
+          onRow=${r => r.isGroup ? {} : { onClick: e => { if (!e.target.closest('.ant-checkbox-wrapper, button, a')) pick(r); }, style: { cursor: 'pointer' } }} rowClassName=${r => r.isGroup ? 'ct-grouprow' : ''} />`
+        : html`<div role="list" aria-label="Notificações">${groups.map(g => html`<div key=${g.key}>
+            <div className="ct-nt-group"><${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//></div>
+            <div className="ct-nt-list">${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${pick} />`)}</div>
+          </div>`)}</div>`;
+
+    return html`<div className=${isMobile ? 'ct-page-narrow' : 'ct-page'}>
+      <${Flex} align="flex-start" gap="8px 16px" wrap="wrap" style=${{ marginBottom: 12 }}>
+        <${Text} type="secondary" style=${{ flex: '1 1 320px', minWidth: 0 }}>Tudo o que a Pamis quer contar ou perguntar a você. Não lidas e perguntas esperando resposta ficam até você agir; lidas e respondidas somem depois de 30 dias.<//>
+        <${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${plural(unread.length, 'não lida', 'não lidas')} · ${notifs.length} no total<//>
+      <//>
+      ${pend.length && st !== 'aguardando' ? html`<${Alert} type="warning" showIcon icon=${lu('MessageCircleQuestion')} style=${{ marginBottom: 12 }}
+        message=${plural(pend.length, 'pergunta espera', 'perguntas esperam') + ' sua resposta'} description="As execuções que perguntaram ficam paradas até você responder."
+        action=${html`<${Button} size="small" onClick=${() => setSt('aguardando')}>Mostrar só elas<//>`} />` : null}
+      ${toolbar}
+      ${wide ? html`<div style=${{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+          <div style=${{ flex: 1, minWidth: 0 }}>${body}</div>
+          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 380, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe da notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
+        </div>` : body}
+      ${!wide ? html`<${Drawer} placement="right" open=${!!cur} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>` : null}
+      ${sel.length ? html`<div className="ct-bulkbar"><div className="ct-bulkbar-inner">
+        <${Text} strong>${plural(sel.length, 'selecionada', 'selecionadas')}<//>
+        <${Button} size="small" type="link" onClick=${() => setSel([])}>Limpar<//>
+        <div style=${{ flex: 1 }}></div>
+        <${Button} size="small" icon=${lu('MailOpen')} onClick=${() => { notifPatch(sel, { read: true }); setSel([]); }}>Marcar como lidas<//>
+        <${Button} size="small" icon=${lu('Mail')} onClick=${() => { notifPatch(sel, { read: false }); setSel([]); }}>Marcar como não lidas<//>
+      </div></div>` : null}
+    </div>`;
   }
 
   function Placeholder({ route, go }) {
