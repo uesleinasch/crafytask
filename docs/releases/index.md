@@ -7,6 +7,7 @@ instaladores (`.deb` e AppImage) e a lista de commits da versão.
 
 | Versão | Data | Resumo |
 | --- | --- | --- |
+| [v4.1.0](v4.1.0.md) | 09/12/2026 | agentes de apoio do membro do time: até 8 por membro com "Quando usar", subagentes nativos do Claude Code, lista fechada, chamada visível na execução, MCP |
 | [v4.0.1](v4.0.1.md) | 08/12/2026 | correções: confirmação ao trocar a pasta de tarefa com execução de acesso total na fila, "Sair sem salvar?" com mudança externa, minimapa da execução por forma, .deb com a dependência do ALSA |
 | [v4.0.0](v4.0.0.md) | 07/12/2026 | CrafyTask agora é Pamis: marca nova, servidor MCP `pamis` com migração do registro, pacote `pamis` que substitui o `ticktask`, site e repositório novos |
 | [v3.24.0](v3.24.0.md) | 06/12/2026 | Workflows e Times: grafos de passos do Claude Code, times com organograma, fila e delegação, agenda, MCP |
