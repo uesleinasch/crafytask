@@ -214,7 +214,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   `colorBorder`; o selecionado mantém a forma na cor primária e ganha um anel de 1,25 px em
   `colorText`, 2,5 px para fora do nó. Esse minimapa também é focável e, no hover ou no foco, abre o
   `Popover` "Passos no minimapa" com as amostras Chegou, Não chegou e Selecionado; cada nó tem a
-  dica "Tipo · título · estado". Organizar usa `@dagrejs/dagre`
+  dica "Tipo · título · estado". Nos três minimapas, clicar leva o canvas até o ponto, no mesmo zoom
+  (`onClick` com `setCenter`); arrastar move a vista e a roda dá zoom. Organizar usa `@dagrejs/dagre`
   (`canvasLayout.ts`, puro): da esquerda para a direita no workflow, de cima para baixo na
   orientação vertical; o laço fica fora do cálculo, e o canvas se ajusta à tela depois. Travar
   impede arrastar, ligar, religar e soltar da paleta no canvas ("Edição travada" no rodapé) e trava o

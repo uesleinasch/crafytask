@@ -2571,6 +2571,16 @@
       }
     },
     {
+      "id": "W.79",
+      "fase": "W",
+      "titulo": "Minimapa do editor, da execução e do organograma: clicar leva o canvas até o ponto, no mesmo zoom, e o rótulo acessível diz \"Clique para ir até o ponto\" · Q03 #1143",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/WfCanvas.tsx",
+        "padroes": ["onClick=\\{goToPoint\\}", "setCenter\\(point\\.x, point\\.y", "[Cc]lique para ir até o ponto"]
+      }
+    },
+    {
       "id": "W.70",
       "fase": "W",
       "titulo": "A pasta de execução com acesso total confere a troca de diretório e de projeto da tarefa no main (IPC e update_task do MCP), como projectDirChanges · P01 #1121",
