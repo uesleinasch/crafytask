@@ -1,27 +1,24 @@
 import { Flex, Typography, theme } from 'antd'
-import type { TaskDirChange } from '@shared/types'
 import { RunStateChip } from '@renderer/components/workflow/RunStateChip'
-import { groupTaskDirChanges } from './taskDirChanges'
+import { groupTaskDirChanges, taskDirChangeText, type TaskDirChangeRow } from './taskDirChanges'
 
 export function TaskDirChangeBody({
   changes,
-  what
+  what,
+  selected = 1
 }: {
-  changes: TaskDirChange[]
+  changes: TaskDirChangeRow[]
   what: 'pasta' | 'projeto'
+  selected?: number
 }): React.JSX.Element {
   const { token } = theme.useToken()
-  const one = changes.length === 1
+  const text = taskDirChangeText(changes, what, selected)
+  const many = selected > 1
   const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' } as const
   const path = { ...mono, overflowWrap: 'anywhere', minWidth: 0 } as const
   return (
     <Flex vertical gap={12} style={{ minWidth: 0 }}>
-      <span>
-        {one
-          ? 'Uma execução desta tarefa está na fila com acesso total'
-          : `${changes.length} execuções desta tarefa estão na fila com acesso total`}
-        . Quando sair da fila, o Claude Code roda sem pedir permissão na pasta nova.
-      </span>
+      <span>{text.lead}</span>
       {groupTaskDirChanges(changes).map((group) => (
         <div
           key={`${group.from}\n${group.to}`}
@@ -52,7 +49,8 @@ export function TaskDirChangeBody({
             }}
           >
             {group.runs.map((run) => {
-              const label = run.team ? `${run.workflow} · ${run.team}` : run.workflow
+              const taskName = many ? run.task_name : undefined
+              const label = [run.workflow, run.team, taskName].filter(Boolean).join(' · ')
               return (
                 <Flex key={run.run_id} align="center" gap={8} style={{ minWidth: 0 }}>
                   <RunStateChip status="fila" />
@@ -60,6 +58,7 @@ export function TaskDirChangeBody({
                   <Typography.Text ellipsis={{ tooltip: label }} style={{ flex: 1, minWidth: 0 }}>
                     {run.workflow}
                     {run.team && <Typography.Text type="secondary"> · {run.team}</Typography.Text>}
+                    {taskName && <Typography.Text type="secondary"> · {taskName}</Typography.Text>}
                   </Typography.Text>
                 </Flex>
               )
@@ -67,11 +66,7 @@ export function TaskDirChangeBody({
           </Flex>
         </div>
       ))}
-      <Typography.Text type="secondary">
-        Manter a pasta deixa{' '}
-        {what === 'projeto' ? 'o projeto e a pasta como estão' : 'a pasta como está'}. Rodar na
-        pasta nova grava a mudança e {one ? 'a execução roda' : 'as execuções rodam'} lá.
-      </Typography.Text>
+      <Typography.Text type="secondary">{text.footer}</Typography.Text>
     </Flex>
   )
 }

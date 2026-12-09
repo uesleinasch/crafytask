@@ -124,7 +124,12 @@ rolável (`position: sticky; bottom: 12px`). É uma faixa flutuante (`colorBgEle
 - `{N} selecionada(s)` (anunciado por leitor de tela), **Selecionar todas (N)** quando faltam
   visíveis, **Limpar**;
 - `Select` **Marcar como…** (os 6 status; Executando desabilitado se alguma está bloqueada) e
-  `Select` **Mover para projeto…** (com busca e "Sem projeto"): aplicam ao escolher;
+  `Select` **Mover para projeto…** (com busca e "Sem projeto"): aplicam ao escolher. Mover de
+  projeto, aqui ou pelo menu de contexto, quando a pasta de alguma execução com acesso total na
+  fila mudaria, abre antes "Rodar com acesso total em outra pasta?" (`useTaskDirAsk`, prévia por
+  tarefa em `task:dirChanges`): com várias tarefas, o texto conta quantas das selecionadas têm
+  execução e cada execução leva o nome da tarefa. **Manter a pasta** não move nenhuma; **Rodar na
+  pasta nova** move todas (`task:bulkMoveToProject` com `confirmDir`);
 - **Enviar ao time…** (`SendHorizontal`, abre o modal "Enviar ao time", abaixo);
 - **Hoje** (planeja todas para hoje, ou tira do plano se todas já estão), **Arquivar** e
   **Excluir** (`danger`, pede confirmação com `modal.confirm`: "Excluir N tarefas?", que diz quantas execuções de

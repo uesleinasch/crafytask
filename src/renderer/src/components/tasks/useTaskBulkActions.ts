@@ -5,6 +5,8 @@ import { localDateString } from '@shared/dueState'
 import { TaskMenuChangedContext } from '@renderer/components/taskMenuContext'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { plural, runsCancelNotice, todayToggle } from './bulkActionText'
+import type { TaskDirChangeRow } from './taskDirChanges'
+import { useTaskDirAsk } from './useTaskDirConfirm'
 
 export interface TaskBulkActions {
   setStatus: (ids: number[], status: TaskStatus) => Promise<void>
@@ -18,6 +20,7 @@ export interface TaskBulkActions {
 export function useTaskBulkActions(onDone?: () => void): TaskBulkActions {
   const { message, modal } = App.useApp()
   const onChanged = useContext(TaskMenuChangedContext)
+  const askDir = useTaskDirAsk()
 
   const run = async (action: () => Promise<unknown>, success: string): Promise<void> => {
     try {
@@ -48,13 +51,16 @@ export function useTaskBulkActions(onDone?: () => void): TaskBulkActions {
         () => Promise.all(ids.map((id) => window.api.updateTask(id, { category }))),
         `Categoria: ${CATEGORY_LABELS[category]}`
       ),
-    moveToProject: (ids, projectId, projectName) =>
-      run(
-        () => window.api.bulkMoveToProject(ids, projectId),
+    moveToProject: async (ids, projectId, projectName) => {
+      const changes = await bulkDirChanges(ids, projectId).catch(() => [])
+      if (changes.length > 0 && !(await askDir(changes, 'projeto', ids.length))) return
+      return run(
+        () => window.api.bulkMoveToProject(ids, projectId, { confirmDir: changes.length > 0 }),
         projectId === null
           ? `${plural(ids.length, 'tarefa', 'tarefas')} sem projeto`
           : `${plural(ids.length, 'tarefa movida', 'tarefas movidas')} para ${projectName ?? 'o projeto'}`
-      ),
+      )
+    },
     toggleToday: (items) => {
       const { date, success } = todayToggle(items, localDateString(new Date()))
       return run(
@@ -87,4 +93,19 @@ export function useTaskBulkActions(onDone?: () => void): TaskBulkActions {
         })
     }
   }
+}
+
+async function bulkDirChanges(
+  ids: number[],
+  projectId: number | null
+): Promise<TaskDirChangeRow[]> {
+  const perTask = await Promise.all(
+    ids.map(async (id) => {
+      const changes = await window.api.taskDirChanges(id, { project_id: projectId })
+      if (changes.length === 0) return []
+      const name = ids.length > 1 ? (await window.api.getTask(id))?.name : undefined
+      return changes.map((change) => ({ ...change, task_id: id, task_name: name }))
+    })
+  )
+  return perTask.flat()
 }

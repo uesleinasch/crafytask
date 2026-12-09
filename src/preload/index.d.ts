@@ -246,7 +246,11 @@ interface API {
   deleteArchivedBefore: (cutoff: string) => Promise<number>
   countTaskActiveRuns: (target: number[] | string) => Promise<number>
   bulkUpdateStatus: (ids: number[], status: TaskStatus) => Promise<void>
-  bulkMoveToProject: (ids: number[], projectId: number | null) => Promise<void>
+  bulkMoveToProject: (
+    ids: number[],
+    projectId: number | null,
+    options?: { confirmDir?: boolean }
+  ) => Promise<void>
   archiveTask: (id: number) => Promise<void>
   unarchiveTask: (id: number) => Promise<void>
   taskTotals: (filters?: TaskListFilters) => Promise<{ count: number; seconds: number }>

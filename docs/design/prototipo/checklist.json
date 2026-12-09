@@ -2598,7 +2598,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/tasks/*.{ts,tsx}",
-        "padroes": ["Manter a pasta não move nenhuma", "bulkMoveToProject\\([^)]*confirmDir: true"]
+        "padroes": ["Manter a pasta não move nenhuma", "bulkMoveToProject\\([^)]*confirmDir"]
       }
     },
     {

@@ -232,7 +232,7 @@ export function taskDirChanges(taskId: number, patch: TaskDirPatch): TaskDirChan
 }
 
 export const TASK_DIR_UNCONFIRMED =
-  'A pasta desta tarefa mudaria para uma execução com acesso total na fila. Confirme a troca no detalhe da tarefa.'
+  'A pasta desta tarefa mudaria para uma execução com acesso total na fila. Faça a troca de novo para confirmar.'
 
 export function assertTaskDirConfirmed(
   taskId: number,

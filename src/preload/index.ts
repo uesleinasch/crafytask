@@ -308,8 +308,11 @@ const api = {
     ipcRenderer.invoke('task:countActiveRuns', target),
   bulkUpdateStatus: (ids: number[], status: TaskStatus): Promise<void> =>
     ipcRenderer.invoke('task:bulkUpdateStatus', ids, status),
-  bulkMoveToProject: (ids: number[], projectId: number | null): Promise<void> =>
-    ipcRenderer.invoke('task:bulkMoveToProject', ids, projectId),
+  bulkMoveToProject: (
+    ids: number[],
+    projectId: number | null,
+    options?: { confirmDir?: boolean }
+  ): Promise<void> => ipcRenderer.invoke('task:bulkMoveToProject', ids, projectId, options),
 
   // Archive
   archiveTask: (id: number): Promise<void> => ipcRenderer.invoke('task:archive', id),
