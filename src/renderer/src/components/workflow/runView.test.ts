@@ -20,6 +20,7 @@ import {
   runCounters,
   runMembers,
   stepTitle,
+  supportAgentCall,
   takenEdges
 } from './runView'
 
@@ -397,5 +398,133 @@ describe('miniRunShape', () => {
       dashed: true,
       ring: true
     })
+  })
+})
+
+describe('chamada de agente de apoio', () => {
+  const member = {
+    role: 'Engenheiro de backend',
+    support_agents: [
+      { agent_id: 7, when_to_use: 'planos', agent_name: 'Arquiteto' },
+      { agent_id: 9, when_to_use: 'issues', agent_name: 'Analista de issues' }
+    ]
+  }
+  const agents = [
+    { id: 7, name: 'Arquiteto', external_name: null },
+    { id: 9, name: 'Analista de issues', external_name: 'issue-analyst' }
+  ]
+  const use = (name: string, subagent_type: string) =>
+    ({
+      type: 'tool_use',
+      id: 'u1',
+      name,
+      input: { subagent_type, description: 'planejar', prompt: 'Planeje a fila.' }
+    }) as const
+
+  it('casa pelo id local', () => {
+    expect(supportAgentCall(use('Agent', 'crafytask-agent-7'), member, agents)).toEqual({
+      handle: 'crafytask-agent-7',
+      name: 'Arquiteto',
+      instruction: 'Planeje a fila.'
+    })
+  })
+
+  it('casa pelo nome do Claude Code', () => {
+    expect(supportAgentCall(use('Agent', 'issue-analyst'), member, agents)?.name).toBe(
+      'Analista de issues'
+    )
+  })
+
+  it('sem casar, fica o nome técnico', () => {
+    expect(supportAgentCall(use('Agent', 'design-reviewer'), member, agents)?.name).toBe(
+      'design-reviewer'
+    )
+  })
+
+  it('aceita o nome antigo Task e ignora outras tools', () => {
+    expect(supportAgentCall(use('Task', 'crafytask-agent-9'), member, agents)?.name).toBe(
+      'Analista de issues'
+    )
+    expect(supportAgentCall(use('Read', 'x'), member, agents)).toBeNull()
+  })
+
+  it('snapshot antigo sem a lista cai no nome técnico', () => {
+    expect(supportAgentCall(use('Agent', 'crafytask-agent-7'), { role: 'Dev' }, agents)?.name).toBe(
+      'crafytask-agent-7'
+    )
+  })
+
+  const callLog = (isError: boolean, text: string, handle = 'crafytask-agent-7'): string =>
+    [
+      line({
+        type: 'assistant',
+        message: {
+          content: [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'Agent',
+              input: { subagent_type: handle, prompt: 'Planeje a fila.' }
+            }
+          ]
+        }
+      }),
+      line({
+        type: 'user',
+        message: {
+          content: [
+            {
+              type: 'tool_result',
+              tool_use_id: 'u1',
+              is_error: isError,
+              content: [{ type: 'text', text }]
+            }
+          ]
+        }
+      })
+    ].join('\n')
+
+  it('no log, a chamada leva instrução e resposta', () => {
+    expect(parseStepLog(callLog(false, 'Plano pronto.'), member, agents)).toEqual([
+      {
+        kind: 'agent',
+        text: 'Chamou o agente de apoio Arquiteto',
+        instruction: 'Planeje a fila.'
+      },
+      { kind: 'text', text: '← Plano pronto.' }
+    ])
+  })
+
+  it('no log, a recusa vira linha própria', () => {
+    const denied =
+      "Agent type 'design-reviewer' has been denied by permission rule 'Agent(design-reviewer)' from cliArg."
+    expect(parseStepLog(callLog(true, denied, 'design-reviewer'), member, agents)).toEqual([
+      {
+        kind: 'agent',
+        text: 'Chamou o agente de apoio design-reviewer',
+        instruction: 'Planeje a fila.'
+      },
+      {
+        kind: 'refused',
+        text: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend, que segue com os da lista.'
+      }
+    ])
+    expect(parseStepLog(callLog(true, "Agent type 'x' not found"), member, agents)[1].text).toBe(
+      "Recusado: Agent type 'x' not found"
+    )
+  })
+
+  it('falha do apoio não vira recusa', () => {
+    expect(parseStepLog(callLog(true, 'Aborted'), member, agents)[1]).toEqual({
+      kind: 'error',
+      text: 'O agente de apoio Arquiteto falhou: Aborted'
+    })
+  })
+
+  it('membro sem apoio e passo sem membro mostram a tool como antes', () => {
+    expect(parseStepLog(callLog(false, 'ok'), { role: 'Dev', support_agents: [] })[0].kind).toBe(
+      'tool'
+    )
+    expect(parseStepLog(callLog(false, 'ok'))[0].kind).toBe('tool')
   })
 })

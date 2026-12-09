@@ -2770,7 +2770,8 @@
       "titulo": "Agentes de apoio no painel, no cartão, no catálogo e no log da execução conferidos no app nos dois temas, com nome longo e \"Quando usar\" longo sem vazar · A05 #1149, A07 #1151",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-08"
     }
   ]
 }

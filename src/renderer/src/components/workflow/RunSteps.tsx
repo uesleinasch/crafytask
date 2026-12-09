@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Alert, App, Button, Empty, Flex, Spin, Tabs, Tooltip, Typography } from 'antd'
 import {
   ArrowUpRight,
+  BotMessageSquare,
+  BotOff,
   ChevronDown,
   ChevronUp,
   CircleSlash,
@@ -39,7 +41,8 @@ import {
   parseStepLog,
   resumeCommand,
   stepTitle,
-  type LogKind
+  type LogKind,
+  type LogLine
 } from './runView'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -245,7 +248,40 @@ const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
   sys: Info,
   tool: Wrench,
   error: TriangleAlert,
-  result: CornerDownRight
+  result: CornerDownRight,
+  refused: BotOff
+}
+
+function SupportCallLine({ line }: { line: LogLine }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const detailId = useId()
+  return (
+    <div className="agent">
+      <div className="ct-wf-log-row">
+        <BotMessageSquare size={12} strokeWidth={2} aria-hidden />
+        <span>{line.text}</span>
+        {line.instruction && (
+          <Button
+            size="small"
+            type="link"
+            className="ct-wf-log-toggle"
+            aria-expanded={open}
+            aria-controls={detailId}
+            icon={open ? <ChevronUp {...ICON} /> : <ChevronDown {...ICON} />}
+            iconPlacement="end"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Ocultar instrução' : 'Ver instrução'}
+          </Button>
+        )}
+      </div>
+      {open && (
+        <div id={detailId} className="ct-wf-log-detail">
+          {line.instruction}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Field({
@@ -303,10 +339,10 @@ export function RunStepDetail({
   const { message } = App.useApp()
   const refused = step.status === 'recusada'
   const raw = useStepLog(run.id, refused ? null : step.id)
-  const lines = useMemo(() => (raw ? parseStepLog(raw) : []), [raw])
   const node = graph.nodes.find((n) => n.id === step.node_id)
   const delegated = step.node_type === 'delegacao'
   const member = members.find((m) => m.id === step.member_id)
+  const lines = useMemo(() => (raw ? parseStepLog(raw, member, agents) : []), [raw, member, agents])
   const by = members.find((m) => m.id === step.delegated_by_member_id)
   const agentId = member ? member.agent_id : node?.agent_id
   const agent = agents.find((a) => a.id === agentId)
@@ -365,6 +401,7 @@ export function RunStepDetail({
     ) : (
       <div className="ct-wf-log" role="log" aria-live={running ? 'polite' : 'off'}>
         {lines.map((l, i) => {
+          if (l.kind === 'agent') return <SupportCallLine key={i} line={l} />
           const LineIcon = LOG_ICONS[l.kind]
           return (
             <div key={i} className={l.kind}>
