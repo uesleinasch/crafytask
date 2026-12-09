@@ -301,7 +301,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Dashboard             | Agora `Gauge` · tarefas abertas `ListTodo` · No período `CalendarRange` · Exportar PDF `FileDown` · alternar gráfico e tabela `ChartColumn`/`Table2` · Tempo focado `Timer` · concluídas `CircleCheck` · sessões `Zap` · média por sessão `History` · para onde foi o tempo `FolderOpen` (área `TrendingUp`) · tarefas com mais tempo `ListOrdered` · categoria `Flag` · energia `Zap` · quando você foca `Clock` · constância `CalendarDays` · diferença `ArrowUp`/`ArrowDown`/`Minus` |
 | Aparência             | Seguir o sistema `Monitor` · Claro `Sun` · Escuro `Moon` · densidade `Rows4` (ir para compacta) / `Rows3` (ir para confortável) |
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
-| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
+| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`). Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -1147,8 +1147,9 @@ Concluída e Só marcada.
   Workflows; execução apagada, "Esta execução não existe mais. Execuções terminadas ficam 7 dias."
   com Execuções; time apagado, o `Result` 404 "Time não encontrado" com Ir para Times. Com vários nós selecionados (Ctrl+A), as propriedades mostram "N nós
   selecionados" com Duplicar e Apagar os passos. As propriedades do nó Agente e do nó Membro
-  terminam no mesmo campo Skills: as do agente (no Membro, o agente do cargo) em `Tag` sem borda,
-  só leitura, e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
+  terminam no mesmo campo Skills: as do agente (no Membro, o agente principal do cargo) em `Tag` sem borda,
+  só leitura, no Membro também as dos agentes de apoio (`BotMessageSquare`, dica "Do agente de apoio
+  <nome>"), e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
   neste passo" (só as skills que o time enxerga); soltar uma skill da paleta sobre um nó Agente ou
   Membro faz o mesmo. Trocar o agente ou o membro do nó tira das extras só as que o agente novo
   já tem, com uma `message` curta dizendo quais saíram; as outras extras ficam. O selo "Acesso total" (`ShieldAlert`)
@@ -1189,9 +1190,28 @@ Concluída e Só marcada.
   líder, Problemas avisa que a delegação de um não chega ao ramo do outro, e Tornar líder junta os
   ramos sob o escolhido. A paleta tem a busca no tamanho padrão (a mesma regra da paleta do
   editor), Novo membro solto logo abaixo dela, fora dos grupos, e os agentes (arrastar um agente
-  cria o membro); o painel do membro tem cargo, responsabilidade, agente, reporta a, pode delegar,
-  workflows que dispara, Tornar líder, Desligar do chefe e Apagar (recusado com a lista quando o
-  membro é usado).
+  cria o membro); o painel do membro tem cargo, responsabilidade, agente principal, agentes de
+  apoio, reporta a, pode delegar, workflows que dispara, Tornar líder, Desligar do chefe e Apagar
+  (recusado com a lista quando o membro é usado).
+- **Agentes de apoio** (ADR 0004): o agente do membro se chama **agente principal** e conduz o
+  passo; abaixo dele, a seção "Agentes de apoio" com a contagem em mono ("2 de 8") e a ajuda "O
+  membro decide sozinho quando chamar cada um". Cada apoio é uma linha separada por borda, sem
+  card: seletor do agente (os mesmos grupos Do time, Globais e Do Claude Code, sem o principal e
+  sem os já escolhidos), Abrir agente (`ExternalLink`) e tirar (`X`) como botões de texto com
+  dica, e o campo "Quando usar" (rótulo visível, até 300 caracteres, contagem só perto do limite,
+  borda de aviso quando vazio). "Adicionar agente de apoio" (`Plus`) abre o menu agrupado; no
+  limite de 8, ou sem agente livre, fica desligado com a dica do motivo. Trocar o principal por um
+  apoio tira esse agente da lista. O cartão ganha a linha "+N de apoio" (`BotMessageSquare`, nomes
+  na dica) e cresce de 150 para 172px; Problemas avisa "Diga quando usar <agente>" e o agente de
+  projeto usado como apoio. No catálogo, "Usado em" soma "N apoios" e a dica diz "apoio de
+  <cargo> (<time>)"; a página do agente tem a seção "Apoio de" com o "quando usar" de cada
+  membro. O painel do nó Membro no editor mostra "Agente principal" e "Apoio" (nomes com
+  reticências e a lista na dica), e o cartão do nó soma as skills dos apoios. Na execução, o log
+  mostra "Chamou o agente de apoio <nome>" numa linha própria (`text`, peso 500) com
+  `BotMessageSquare`, "Ver instrução" (recolhido) para a instrução que o membro mandou e a
+  resposta do apoio na linha seguinte, e o recusado pela lista fechada com `BotOff`, no tom das
+  tools; falha do apoio que não é recusa sai como erro. No limite de
+  8, o motivo também aparece em texto secundário abaixo do botão, não só na dica.
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
   atual ("delegado pelo X · nível N" numa delegação), quem espera a vez (Tirar da fila), "Fila

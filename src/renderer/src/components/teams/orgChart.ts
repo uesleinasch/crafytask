@@ -10,6 +10,7 @@ import {
   checkMemberRemoval,
   checkOrg,
   checkReportsTo,
+  checkSupportAgents,
   memberDepth,
   teamLeaders
 } from '@shared/teamTree'
@@ -38,7 +39,8 @@ export const toDraft = (m: TeamMember): OrgDraft => ({
   can_delegate: m.can_delegate,
   pos_x: m.pos_x,
   pos_y: m.pos_y,
-  workflow_ids: m.workflow_ids
+  workflow_ids: m.workflow_ids,
+  support_agents: m.support_agents
 })
 
 export const roleOf = (m: Pick<OrgDraft, 'role'> | undefined): string =>
@@ -120,6 +122,23 @@ export function orgIssues(
       issues.push({ level: 'erro', node_id, message: 'Escolha o agente deste cargo.' })
     const notice = projectAgentNotice(agent, found)
     if (notice) issues.push({ level: 'aviso', node_id, message: notice })
+    for (const s of m.support_agents) {
+      const support = agents?.find((a) => a.id === s.agent_id)
+      if (!support) continue
+      if (!s.when_to_use.trim())
+        issues.push({
+          level: 'aviso',
+          node_id,
+          message: `Diga quando usar ${support.name}: é o que o membro lê para escolher o agente de apoio.`
+        })
+      const supportNotice = projectAgentNotice(support, found, ' (apoio)')
+      if (supportNotice) issues.push({ level: 'aviso', node_id, message: supportNotice })
+    }
+    const visible = agents
+      ?.filter((a) => a.team_id === null || a.team_id === m.team_id)
+      .map((a) => a.id)
+    const supportError = visible && checkSupportAgents(m.agent_id, m.support_agents, visible)
+    if (supportError) issues.push({ level: 'erro', node_id, message: supportError })
     if (m.can_delegate && reportsOf(members, m.id).length === 0)
       issues.push({ level: 'aviso', node_id, message: 'Pode delegar, mas ninguém responde a ele.' })
   }
@@ -162,18 +181,28 @@ export function addMember(
     can_delegate: false,
     pos_x: snap(fields.x),
     pos_y: snap(fields.y),
-    workflow_ids: []
+    workflow_ids: [],
+    support_agents: []
   }
   return { members: [...members, member], member }
 }
 
+export type Patch = Partial<Omit<OrgDraft, 'id' | 'team_id'>>
+
 export function updateMember(
   members: OrgDraft[],
   id: number,
-  patch: Partial<Omit<OrgDraft, 'id' | 'team_id'>>
+  patch: Patch | ((member: OrgDraft) => Patch)
 ): OrgDraft[] {
-  return members.map((m) => (m.id === id ? { ...m, ...patch } : m))
+  return members.map((m) =>
+    m.id === id ? { ...m, ...(typeof patch === 'function' ? patch(m) : patch) } : m
+  )
 }
+
+export const withMainAgent = (member: OrgDraft, agentId: number): Patch => ({
+  agent_id: agentId,
+  support_agents: member.support_agents.filter((s) => s.agent_id !== agentId)
+})
 
 export function linkMember(
   members: OrgDraft[],
@@ -270,6 +299,7 @@ export function orgPayload(
     can_delegate: m.can_delegate,
     pos_x: m.pos_x,
     pos_y: m.pos_y,
-    workflow_ids: m.workflow_ids
+    workflow_ids: m.workflow_ids,
+    support_agents: m.support_agents
   }))
 }

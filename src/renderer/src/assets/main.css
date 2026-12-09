@@ -2443,6 +2443,7 @@ button.ct-teamchip:focus-visible {
 
 .ct-wf-log .tool,
 .ct-wf-log .sys,
+.ct-wf-log .refused,
 .ct-wf-log .result {
   display: flex;
   gap: 6px;
@@ -2462,6 +2463,34 @@ button.ct-teamchip:focus-visible {
 .ct-wf-log svg {
   flex: none;
   margin-top: 3px;
+}
+
+.ct-wf-log-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ant-color-text);
+  font-weight: 500;
+}
+
+.ct-wf-log-row > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.ct-wf-log .ct-wf-log-toggle {
+  flex: none;
+  height: auto;
+  padding: 0;
+}
+
+.ct-wf-log .ct-wf-log-toggle svg {
+  margin-top: 0;
+}
+
+.ct-wf-log-detail {
+  margin: 4px 0 0 18px;
+  color: var(--ant-color-text-secondary);
 }
 
 .ct-wf-drop .ct-wf-node.ct-wf-node {
@@ -2624,6 +2653,27 @@ button.ct-teamchip:focus-visible {
   padding: 8px 12px;
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius);
+}
+
+.ct-sup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ct-sup-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.ct-sup-when-label {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
 }
 
 .ct-wf-opt {

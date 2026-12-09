@@ -45,7 +45,7 @@ export function registerTeamTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Meu time',
       description:
-        'Quem você é no time (cargo e responsabilidade), seu chefe, seus subordinados diretos, se este passo pode delegar, a profundidade atual e a máxima, as delegações usadas na execução, o gasto e o que resta do teto, e os workflows da sua lista (para run_workflow).'
+        'Quem você é no time (cargo e responsabilidade), seu chefe, seus subordinados diretos, se este passo pode delegar, a profundidade atual e a máxima, as delegações usadas na execução, o gasto e o que resta do teto, os workflows da sua lista (para run_workflow) e seus agentes de apoio (support_agents: subagent_type, name, when_to_use), que você chama pela tool Agent com esse subagent_type, no mesmo passo.'
     },
     async () => {
       try {

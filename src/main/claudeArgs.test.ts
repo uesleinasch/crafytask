@@ -3,11 +3,15 @@ import type { Agent, TeamMember, WorkflowNode } from '@shared/types'
 import {
   DELEGATE_TOOL,
   MAX_ARG_BYTES,
+  agentHandle,
   buildClaudeArgs,
+  closedAgentList,
+  deniedAgents,
   memberIdentity,
   oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
+  supportHandles,
   type ClaudeStepInput,
   type MemberContext
 } from './claudeArgs'
@@ -112,10 +116,12 @@ describe('buildClaudeArgs', () => {
   })
 
   it('agente local grande demais para um argumento vai por arquivo', () => {
-    expect(oversizedAgentsJson(agent())).toBeNull()
-    expect(oversizedAgentsJson(agent({ source: 'claude', external_name: 'x' }))).toBeNull()
+    expect(oversizedAgentsJson({ ...base, agent: agent() })).toBeNull()
+    expect(
+      oversizedAgentsJson({ ...base, agent: agent({ source: 'claude', external_name: 'x' }) })
+    ).toBeNull()
     const big = agent({ instructions: 'ação '.repeat(MAX_ARG_BYTES / 6) })
-    const json = oversizedAgentsJson(big)
+    const json = oversizedAgentsJson({ ...base, agent: big })
     expect(json && JSON.parse(json)['crafytask-agent-7'].prompt).toBe(big.instructions)
     const args = buildClaudeArgs({ ...base, agent: big, agentsFile: '/run/1/5.agents.json' })
     expect(flag(args, '--agents')).toBe('/run/1/5.agents.json')
@@ -284,6 +290,211 @@ describe('buildClaudeArgs', () => {
       expect(args).not.toContain('--fork-session')
       expect(args).not.toContain('--system-prompt-snapshot')
     }
+  })
+})
+
+describe('agentes de apoio', () => {
+  const tester = agent({
+    id: 9,
+    name: 'Testador',
+    description: 'Escreve testes',
+    instructions: 'Você testa.',
+    model: 'haiku',
+    allowed_tools: ['Bash(npm test)', 'Read']
+  })
+  const reviewer = agent({ id: 10, name: 'Revisor', description: '', instructions: 'Revise.' })
+  const installed = agent({ id: 11, source: 'claude', external_name: ' code-reviewer ' })
+  const noSupport: ClaudeStepInput = {
+    ...base,
+    agent: agent({ allowed_tools: ['Read'] }),
+    member: ctx(),
+    node: node({ type: 'membro', member_id: 1 }),
+    pluginDir: '/run/1/plugin',
+    budget: { stepUsd: 1 }
+  }
+
+  it('membro sem apoio gera os mesmos argumentos de antes', () => {
+    const input = { ...noSupport, supportAgents: [], installedAgents: ['general-purpose', 'x:y'] }
+    expect(closedAgentList(input)).toBe(false)
+    expect(buildClaudeArgs(input)).toEqual([
+      '-p',
+      '--output-format',
+      'stream-json',
+      '--verbose',
+      '--mcp-config',
+      '/run/1/mcp.json',
+      '--strict-mcp-config',
+      '--agents',
+      JSON.stringify({
+        'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' }
+      }),
+      '--agent',
+      'crafytask-agent-7',
+      '--plugin-dir',
+      '/run/1/plugin',
+      '--append-system-prompt',
+      memberIdentity(ctx(), true),
+      '--permission-mode',
+      'default',
+      '--allowedTools',
+      'mcp__pamis',
+      'Read',
+      '--max-budget-usd',
+      '1'
+    ])
+  })
+
+  it('apoio local entra no JSON; o do Claude Code não', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent(),
+      supportAgents: [
+        { agent: tester, whenToUse: ' Para escrever testes ' },
+        { agent: reviewer, whenToUse: '' },
+        { agent: installed, whenToUse: 'Para revisar' }
+      ]
+    })
+    const disallowedTools = ['Agent', DELEGATE_TOOL, 'mcp__pamis__run_workflow']
+    expect(JSON.parse(flag(args, '--agents')!)).toEqual({
+      'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' },
+      'crafytask-agent-9': {
+        description: 'Para escrever testes',
+        prompt: 'Você testa.',
+        model: 'haiku',
+        disallowedTools
+      },
+      'crafytask-agent-10': { description: 'Revisor', prompt: 'Revise.', disallowedTools }
+    })
+    expect(flag(args, '--agent')).toBe('crafytask-agent-7')
+  })
+
+  it('o nome do apoio: external_name aparado ou crafytask-agent-<id>', () => {
+    expect(agentHandle(installed)).toBe('code-reviewer')
+    expect(agentHandle(tester)).toBe('crafytask-agent-9')
+    expect(agentHandle(agent({ source: 'claude', external_name: ' ' }))).toBeNull()
+  })
+
+  it('my_team e a identidade listam o apoio pelo nome técnico, sem o que não tem nome', () => {
+    const broken = agent({ id: 12, source: 'claude', external_name: null })
+    expect(
+      supportHandles([
+        { agent: tester, whenToUse: 'Para escrever testes' },
+        { agent: installed, whenToUse: '' },
+        { agent: broken, whenToUse: 'x' }
+      ])
+    ).toEqual([
+      { handle: 'crafytask-agent-9', name: 'Testador', whenToUse: 'Para escrever testes' },
+      { handle: 'code-reviewer', name: installed.name, whenToUse: '' }
+    ])
+  })
+
+  it('membro sem principal e com apoio local: --agents sem --agent', () => {
+    const args = buildClaudeArgs({ ...base, supportAgents: [{ agent: tester, whenToUse: '' }] })
+    expect(Object.keys(JSON.parse(flag(args, '--agents')!))).toEqual(['crafytask-agent-9'])
+    expect(args).not.toContain('--agent')
+  })
+
+  it('principal instalado com apoio do Claude Code: sem --agents', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ source: 'claude', external_name: 'chefe' }),
+      supportAgents: [{ agent: installed, whenToUse: '' }]
+    })
+    expect(args).not.toContain('--agents')
+    expect(flag(args, '--agent')).toBe('chefe')
+  })
+
+  it('--allowedTools junta as ferramentas do principal e dos apoios', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      agent: agent({ allowed_tools: ['Read', 'mcp__crafytask__get_task'] }),
+      supportAgents: [
+        { agent: tester, whenToUse: '' },
+        { agent: agent({ id: 12, allowed_tools: ['-x', 'Write'] }), whenToUse: '' }
+      ]
+    })
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, args.indexOf('--disallowedTools'))).toEqual([
+      'mcp__pamis',
+      'Read',
+      'mcp__pamis__get_task',
+      'Bash(npm test)',
+      'Write'
+    ])
+  })
+
+  it('com acesso total não há --allowedTools', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      supportAgents: [{ agent: tester, whenToUse: '' }],
+      workflow: { default_model: null, permission_mode: 'total' }
+    })
+    expect(args).not.toContain('--allowedTools')
+  })
+
+  it('stepIdentity muda com a lista de apoio e com o "quando usar"', () => {
+    const support = (whenToUse: string): ClaudeStepInput['supportAgents'] => [
+      { agent: tester, whenToUse }
+    ]
+    const withCtx = (whenToUse: string): ClaudeStepInput => ({
+      ...noSupport,
+      supportAgents: support(whenToUse),
+      member: ctx({ support: [{ handle: 'crafytask-agent-9', name: 'Testador', whenToUse }] })
+    })
+    const ids = [stepIdentity(noSupport), stepIdentity(withCtx('a')), stepIdentity(withCtx('b'))]
+    expect(new Set(ids).size).toBe(3)
+    expect(stepIdentity(withCtx('a'))).toBe(stepIdentity(withCtx('a')))
+  })
+
+  it('oversizedAgentsJson devolve o JSON com os apoios quando passa do limite', () => {
+    const big = agent({ id: 13, instructions: 'ação '.repeat(MAX_ARG_BYTES / 6) })
+    const input: ClaudeStepInput = {
+      ...base,
+      agent: agent(),
+      supportAgents: [{ agent: big, whenToUse: '' }]
+    }
+    const json = oversizedAgentsJson(input)
+    expect(json && Object.keys(JSON.parse(json))).toEqual([
+      'crafytask-agent-7',
+      'crafytask-agent-13'
+    ])
+    expect(oversizedAgentsJson({ ...input, supportAgents: [] })).toBeNull()
+  })
+
+  describe('lista fechada', () => {
+    const installedList = ['code-reviewer', 'chefe', 'outro', 'meu-plugin:auditor']
+    const closed: ClaudeStepInput = {
+      ...noSupport,
+      agent: agent({ source: 'claude', external_name: 'chefe' }),
+      supportAgents: [
+        { agent: tester, whenToUse: '' },
+        { agent: installed, whenToUse: '' }
+      ],
+      installedAgents: installedList
+    }
+    const denied = (args: string[]): string[] =>
+      args.slice(args.indexOf('--disallowedTools') + 1, args.indexOf('--max-budget-usd'))
+
+    it('nega os instalados fora da lista, sem negar apoio nem principal', () => {
+      expect(closedAgentList(closed)).toBe(true)
+      expect(deniedAgents(closed, installedList)).toEqual(['outro', 'meu-plugin:auditor'])
+    })
+
+    it('sem membro ou sem apoio não nega nada', () => {
+      expect(deniedAgents({ ...closed, member: null }, installedList)).toEqual([])
+      expect(deniedAgents({ ...closed, supportAgents: [] }, installedList)).toEqual([])
+      expect(closedAgentList({ ...closed, member: null })).toBe(false)
+    })
+
+    it('junta Agent(...) com a tool de delegação numa flag só', () => {
+      const args = buildClaudeArgs({ ...closed, member: ctx({ reports: [] }) })
+      expect(args.filter((a) => a === '--disallowedTools')).toHaveLength(1)
+      expect(denied(args)).toEqual([DELEGATE_TOOL, 'Agent(outro)', 'Agent(meu-plugin:auditor)'])
+    })
+
+    it('quem pode delegar só nega os agentes', () => {
+      expect(denied(buildClaudeArgs(closed))).toEqual(['Agent(outro)', 'Agent(meu-plugin:auditor)'])
+    })
   })
 })
 

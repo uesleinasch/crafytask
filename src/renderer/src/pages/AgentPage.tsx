@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Alert, App, AutoComplete, Button, Dropdown, Flex, Select, Tooltip, Typography } from 'antd'
 import {
   Bot,
+  BotMessageSquare,
   CopyPlus,
   Ellipsis,
   Lock,
@@ -9,6 +10,7 @@ import {
   Puzzle,
   SlidersHorizontal,
   Trash2,
+  TriangleAlert,
   UserRound,
   UsersRound,
   Waypoints,
@@ -383,7 +385,8 @@ function AgentEditor({
     []
   )
   const workflows = usage?.workflows ?? []
-  const members = usage?.members ?? []
+  const members = usage?.members.filter((m) => !m.support) ?? []
+  const supporters = usage?.members.filter((m) => m.support) ?? []
 
   const inspector = (
     <Flex vertical gap={20}>
@@ -506,6 +509,42 @@ function AgentEditor({
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             Nenhum cargo usa este agente. No organograma de um time, arraste o agente para criar um
             membro.
+          </Typography.Text>
+        )}
+      </Section>
+      <Section icon={BotMessageSquare} title="Apoio de" extra={supporters.length}>
+        {supporters.length ? (
+          supporters.map((m) => (
+            <Flex key={m.member_id} vertical gap={2} style={{ minWidth: 0 }}>
+              <UsageLink
+                icon={UserRound}
+                label={`${m.role} · ${m.team_name}`}
+                href={`/teams/${m.team_id}?member=${m.member_id}`}
+              />
+              {m.when_to_use.trim() ? (
+                <Typography.Paragraph
+                  type="secondary"
+                  ellipsis={{ rows: 2, tooltip: m.when_to_use }}
+                  style={{
+                    margin: 0,
+                    paddingInlineStart: 22,
+                    fontSize: 12,
+                    overflowWrap: 'anywhere'
+                  }}
+                >
+                  {m.when_to_use}
+                </Typography.Paragraph>
+              ) : (
+                <Typography.Text type="warning" style={{ paddingInlineStart: 22, fontSize: 12 }}>
+                  <TriangleAlert {...ICON} style={{ verticalAlign: -2 }} /> Sem “quando usar”
+                </Typography.Text>
+              )}
+            </Flex>
+          ))
+        ) : (
+          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+            Nenhum membro chama este agente como apoio. No painel do membro, use Adicionar agente de
+            apoio.
           </Typography.Text>
         )}
       </Section>

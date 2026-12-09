@@ -209,10 +209,48 @@ describe('agentes e skills', () => {
       {
         agent_id: dev.id,
         workflows: [{ workflow_id: wf.id, workflow_name: 'Deploy' }],
-        members: [{ member_id: member.id, role: 'Executor', team_id: team.id, team_name: 'Core' }]
+        members: [
+          {
+            member_id: member.id,
+            role: 'Executor',
+            team_id: team.id,
+            team_name: 'Core',
+            support: false,
+            when_to_use: ''
+          }
+        ]
       }
     ])
     expect(usage.some((u) => u.agent_id === idle.id)).toBe(false)
+  })
+
+  it('agente usado só como apoio aparece no uso e não pode ser apagado', () => {
+    const rev = createAgent(db, { name: 'Revisor' })
+    const team = createTeam(db, { name: 'Core' })
+    const member = createMember(db, {
+      team_id: team.id,
+      role: 'Dev',
+      support_agents: [{ agent_id: rev.id, when_to_use: 'revisar' }]
+    })
+    expect(listAgentUsage(db)).toEqual([
+      {
+        agent_id: rev.id,
+        workflows: [],
+        members: [
+          {
+            member_id: member.id,
+            role: 'Dev',
+            team_id: team.id,
+            team_name: 'Core',
+            support: true,
+            when_to_use: 'revisar'
+          }
+        ]
+      }
+    ])
+    expect(() => deleteAgent(db, rev.id)).toThrow(
+      'O agente está em uso pelos membros: apoio de Dev (Core).'
+    )
   })
 
   it('recusa apagar skill usada em nó; vínculo com agente não impede', () => {
@@ -299,11 +337,42 @@ describe('runs', () => {
         {
           ...lead,
           agent_name: 'Dev',
-          agent_instructions: 'Programe.'
+          agent_instructions: 'Programe.',
+          support_agents: []
         }
       ]
     })
     expect(createRun(db, { workflow_id: global.id, origin: 'manual' }).team_snapshot).toBeNull()
+  })
+
+  it('a cópia do organograma leva os agentes de apoio com o nome da época', () => {
+    const team = createTeam(db, { name: 'T' })
+    const rev = createAgent(db, { name: 'Revisor' })
+    createMember(db, {
+      team_id: team.id,
+      role: 'Dev',
+      support_agents: [{ agent_id: rev.id, when_to_use: 'revisar' }]
+    })
+    const wf = createWorkflow(db, { name: 'W', team_id: team.id })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateAgent(db, rev.id, { name: 'Outro nome' })
+
+    expect(getRun(db, run.id)?.team_snapshot?.members[0].support_agents).toEqual([
+      { agent_id: rev.id, when_to_use: 'revisar', agent_name: 'Revisor' }
+    ])
+  })
+
+  it('cópia antiga, sem agentes de apoio, sai com a lista vazia', () => {
+    const team = createTeam(db, { name: 'T' })
+    createMember(db, { team_id: team.id, role: 'Dev' })
+    const wf = createWorkflow(db, { name: 'W', team_id: team.id })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    raw
+      .prepare(
+        `UPDATE workflow_runs SET team_snapshot = json_remove(team_snapshot, '$.members[0].support_agents')`
+      )
+      .run()
+    expect(getRun(db, run.id)?.team_snapshot?.members[0].support_agents).toEqual([])
   })
 
   it('recusa workflow inexistente', () => {

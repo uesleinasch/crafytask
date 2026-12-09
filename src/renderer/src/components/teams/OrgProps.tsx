@@ -3,6 +3,7 @@ import {
   Button,
   Collapse,
   Divider,
+  Dropdown,
   Flex,
   Form,
   Input,
@@ -10,25 +11,31 @@ import {
   Switch,
   Tag,
   Tooltip,
-  Typography
+  Typography,
+  theme
 } from 'antd'
 import {
+  Bot,
   Crown,
   ExternalLink,
   FileText,
   Info,
   Keyboard,
+  Lock,
   Network,
+  Plus,
   SlidersHorizontal,
   Spline,
   Trash2,
   Unplug,
-  UserRound
+  UserRound,
+  X
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { UseClaudeAgentsReturn } from '@renderer/hooks/useClaudeAgents'
-import type { Agent, Workflow } from '@shared/types'
-import { memberIdentity } from '@shared/teamTree'
+import type { Agent, MemberSupportAgent, Workflow } from '@shared/types'
+import { MAX_SUPPORT_AGENTS, MAX_WHEN_TO_USE, memberIdentity } from '@shared/teamTree'
+import { agentHandle } from '@shared/claudeAgents'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { KeyCombo } from '@renderer/components/shell/Kbd'
 import {
@@ -40,7 +47,16 @@ import {
 import { F, Head } from '@renderer/components/workflow/WfProps'
 import { formatUsd } from '@renderer/components/workflow/workflowCentral'
 import type { Selection } from '@renderer/components/workflow/workflowEditor'
-import { memberOfEdge, memberOfNode, orgLevels, reportsOf, roleOf, type OrgDraft } from './orgChart'
+import {
+  memberOfEdge,
+  memberOfNode,
+  orgLevels,
+  reportsOf,
+  roleOf,
+  withMainAgent,
+  type OrgDraft,
+  type Patch
+} from './orgChart'
 import type { OrgView } from './OrgNode'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -53,15 +69,13 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Limpa a seleção']
 ]
 
-type Patch = Partial<Omit<OrgDraft, 'id' | 'team_id'>>
-
 export interface OrgPropsProps {
   view: OrgView
   claude: UseClaudeAgentsReturn
   workflows: Workflow[]
   selection: Selection
   savedId: (id: number) => number
-  onUpdate: (id: number, patch: Patch, key?: string) => void
+  onUpdate: (id: number, patch: Patch | ((member: OrgDraft) => Patch), key?: string) => void
   onLink: (bossId: number, memberId: number) => void
   onLeader: (id: number) => void
   onUnlink: (id: number) => void
@@ -137,6 +151,7 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
     onRemove
   } = props
   const navigate = useNavigate()
+  const { token } = theme.useToken()
   const { team, members, agents } = view
   if (!selection || selection.kind === 'nodes') return <Summary view={view} />
 
@@ -188,11 +203,12 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
   walk(member.id)
   const agent = agents.find((a) => a.id === member.agent_id)
   const issues = view.issues.filter((i) => i.node_id === selection.id)
-  const set = (patch: Patch, key?: string): void => onUpdate(member.id, patch, key)
+  const set = (patch: Patch | ((m: OrgDraft) => Patch), key?: string): void =>
+    onUpdate(member.id, patch, key)
   const title = roleOf(member)
 
   const option = (a: Agent): AgentOption => ({ value: a.id, label: a.name })
-  const agentGroups = [
+  const allGroups = [
     {
       label: `Do time ${team.name}`,
       options: agents.filter((a) => a.team_id === team.id && a.source !== 'claude').map(option)
@@ -210,7 +226,35 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
         claude.pending
       )
     }
-  ].filter((g) => g.options.length)
+  ]
+  const groupsWhere = (keep: (v: number | string) => boolean): typeof allGroups =>
+    allGroups
+      .map((g) => ({ ...g, options: g.options.filter((o) => keep(o.value)) }))
+      .filter((g) => g.options.length)
+  const agentGroups = groupsWhere(() => true)
+  const pick = (v: number | string, then: (id: number) => void): void => {
+    if (typeof v === 'number') return then(v)
+    void claude.adopt(v.slice(CLAUDE_AGENT.length)).then((picked) => picked && then(picked.id))
+  }
+  const support = member.support_agents
+  const supportIds = support.map((s) => s.agent_id)
+  const free = (v: number | string): boolean =>
+    typeof v !== 'number' || (v !== member.agent_id && !supportIds.includes(v))
+  const setSupport = (list: MemberSupportAgent[], key?: string): void =>
+    set({ support_agents: list }, key)
+  const addGroups = groupsWhere(free)
+  const blocked =
+    support.length >= MAX_SUPPORT_AGENTS
+      ? `Limite de ${MAX_SUPPORT_AGENTS} agentes de apoio por membro. Tire um para pôr outro.`
+      : addGroups.length
+        ? null
+        : 'Todos os agentes que o time enxerga já estão neste membro.'
+  const optionIcon = (v: number | string): React.JSX.Element =>
+    typeof v === 'string' || agents.find((a) => a.id === v)?.source === 'claude' ? (
+      <Lock {...ICON} />
+    ) : (
+      <Bot {...ICON} />
+    )
   const workflowOptions = workflows
     .filter((w) => w.team_id === null || w.team_id === team.id)
     .map((w) => ({ value: w.id, label: w.name }))
@@ -220,7 +264,12 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
       member: { ...member, id: savedId(member.id), role: member.role.trim() || '<cargo>' },
       teamName: team.name,
       boss,
-      reports: subs.map((s) => ({ ...s, id: savedId(s.id) }))
+      reports: subs.map((s) => ({ ...s, id: savedId(s.id) })),
+      support: support.flatMap((s) => {
+        const a = agents.find((x) => x.id === s.agent_id)
+        const handle = a && agentHandle(a)
+        return a && handle ? [{ handle, name: a.name, whenToUse: s.when_to_use }] : []
+      })
     },
     delegate
   )
@@ -260,24 +309,19 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             />
           </F>
           <F
-            label="Agente"
-            extra="Instruções, modelo, ferramentas e skills vêm do agente. O membro só dá o cargo e o lugar na árvore."
+            label="Agente principal"
+            extra="Conduz o passo. Instruções, modelo, ferramentas e skills vêm do agente; o membro dá o cargo e o lugar na árvore."
           >
             <Select
               showSearch={{ optionFilterProp: 'label' }}
               placeholder="Escolha o agente"
-              aria-label="Agente"
+              aria-label="Agente principal"
               value={agent?.id}
               status={agent ? undefined : 'error'}
               loading={claude.busy}
               disabled={claude.busy}
               options={agentGroups}
-              onChange={(v: number | string) => {
-                if (typeof v === 'number') return set({ agent_id: v })
-                void claude
-                  .adopt(v.slice(CLAUDE_AGENT.length))
-                  .then((picked) => picked && set({ agent_id: picked.id }))
-              }}
+              onChange={(v: number | string) => pick(v, (id) => set((m) => withMainAgent(m, id)))}
               style={{ width: '100%' }}
             />
             {agent && (
@@ -292,6 +336,145 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
               </Button>
             )}
           </F>
+          <Form.Item
+            style={{ marginBottom: 14 }}
+            label={
+              <span>
+                Agentes de apoio
+                <Typography.Text
+                  type="secondary"
+                  className="ct-wf-mono"
+                  style={{ color: token.colorTextTertiary, marginInlineStart: 4 }}
+                >
+                  {support.length} de {MAX_SUPPORT_AGENTS}
+                </Typography.Text>
+              </span>
+            }
+            extra="O membro decide sozinho quando chamar cada um. Ferramentas e skills deles somam às do principal."
+          >
+            <div className="ct-sup-list">
+              {support.length ? (
+                support.map((s, i) => {
+                  const sa = agents.find((a) => a.id === s.agent_id)
+                  const name = sa?.name ?? 'agente'
+                  const whenId = `sup-when-${member.id}-${s.agent_id}`
+                  const replace = (patch: Partial<MemberSupportAgent>, key?: string): void =>
+                    setSupport(
+                      support.map((y, j) => (j === i ? { ...y, ...patch } : y)),
+                      key
+                    )
+                  return (
+                    <div key={s.agent_id} className="ct-sup-row">
+                      <Flex align="center" gap={4} style={{ minWidth: 0 }}>
+                        <Select
+                          showSearch={{ optionFilterProp: 'label' }}
+                          value={s.agent_id}
+                          aria-label={`Agente de apoio ${i + 1}`}
+                          loading={claude.busy}
+                          disabled={claude.busy}
+                          options={groupsWhere((v) => v === s.agent_id || free(v))}
+                          onChange={(v: number | string) =>
+                            pick(v, (id) =>
+                              set((m) => ({
+                                support_agents: m.support_agents.map((y) =>
+                                  y.agent_id === s.agent_id ? { ...y, agent_id: id } : y
+                                )
+                              }))
+                            )
+                          }
+                          style={{ flex: 1, minWidth: 0 }}
+                        />
+                        <Tooltip
+                          title={`Abrir ${name}${sa?.source === 'claude' ? ' (só leitura)' : ''}`}
+                        >
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<ExternalLink {...ICON} />}
+                            aria-label={`Abrir agente ${name}`}
+                            disabled={!sa}
+                            onClick={() => sa && void navigate(catalogRoute('agents', sa))}
+                          />
+                        </Tooltip>
+                        <Tooltip title="Tirar dos agentes de apoio">
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<X {...ICON} />}
+                            aria-label={`Tirar ${name} dos agentes de apoio`}
+                            onClick={() => setSupport(support.filter((_, j) => j !== i))}
+                          />
+                        </Tooltip>
+                      </Flex>
+                      <label className="ct-sup-when-label" htmlFor={whenId}>
+                        Quando usar
+                      </label>
+                      <Input.TextArea
+                        id={whenId}
+                        autoSize={{ minRows: 1, maxRows: 4 }}
+                        maxLength={MAX_WHEN_TO_USE}
+                        showCount={s.when_to_use.length > MAX_WHEN_TO_USE - 60}
+                        status={s.when_to_use.trim() ? undefined : 'warning'}
+                        placeholder="Ex.: antes de entregar, para revisar o próprio diff"
+                        value={s.when_to_use}
+                        onChange={(e) =>
+                          replace({ when_to_use: e.target.value }, `when:${member.id}:${i}`)
+                        }
+                      />
+                    </div>
+                  )
+                })
+              ) : (
+                <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                  Nenhum. O agente principal faz tudo sozinho.
+                </Typography.Text>
+              )}
+              <Tooltip title={blocked}>
+                <span style={{ alignSelf: 'start', display: 'inline-flex' }}>
+                  <Dropdown
+                    trigger={['click']}
+                    disabled={!!blocked || claude.busy}
+                    menu={{
+                      items: addGroups.map((g) => ({
+                        type: 'group' as const,
+                        key: g.label,
+                        label: g.label,
+                        children: g.options.map((o) => ({
+                          key: String(o.value),
+                          icon: optionIcon(o.value),
+                          label: (
+                            <span
+                              className="ct-ellipsis"
+                              style={{ display: 'block', maxWidth: 240 }}
+                              title={o.label}
+                            >
+                              {o.label}
+                            </span>
+                          )
+                        }))
+                      })),
+                      style: { maxHeight: 320, overflowY: 'auto' },
+                      onClick: ({ key }) =>
+                        pick(/^\d+$/.test(key) ? Number(key) : key, (id) =>
+                          set((m) => ({
+                            support_agents: [...m.support_agents, { agent_id: id, when_to_use: '' }]
+                          }))
+                        )
+                    }}
+                  >
+                    <Button icon={<Plus {...ICON} />} disabled={!!blocked} loading={claude.busy}>
+                      Adicionar agente de apoio
+                    </Button>
+                  </Dropdown>
+                </span>
+              </Tooltip>
+              {blocked && (
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {blocked}
+                </Typography.Text>
+              )}
+            </div>
+          </Form.Item>
           <F
             label="Reporta a"
             extra={soleLeader ? undefined : 'Quem está abaixo dele não aparece: fecharia um ciclo.'}

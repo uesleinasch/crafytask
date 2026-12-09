@@ -381,6 +381,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-node-body { display: flex; flex-direction: column; gap: 4px; padding: 2px 12px 10px; font-size: 12px; color: var(--ct-text-2); }
 .ct-wf-node-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ct-wf-node-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ct-sup-list { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-sup-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-bottom: 10px; border-bottom: 1px solid var(--ct-border); }
+.ct-sup-when-label { font-size: 12px; color: var(--ct-text-2); }
 .ct-wf-prompt { color: var(--ct-text-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ct-wf-out { display: flex; align-items: center; justify-content: flex-end; gap: 6px; height: 28px; padding: 0 16px 0 12px; border-top: 1px solid var(--ct-border); font-size: 12px; color: var(--ct-text-2); }
 .ct-wf-handle { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--ct-surface); border: 2px solid var(--ct-border-strong); transform: translate(-50%, -50%); z-index: 4; }
@@ -422,6 +425,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-log .sys { color: var(--ct-text-3); }
 .ct-wf-log .tool { color: var(--ct-text-2); }
 .ct-wf-log .err { color: var(--ct-error); }
+.ct-wf-log .agent { color: var(--ct-text); font-weight: 500; }
+.ct-wf-log-row { display: flex; align-items: flex-start; gap: 6px; }
+.ct-wf-log-row > span { flex: 1; min-width: 0; }
+.ct-wf-log-toggle.ct-wf-log-toggle { flex: none; height: auto; padding: 0; }
+.ct-wf-log-detail { margin: 4px 0 0 18px; color: var(--ct-text-2); font-weight: 400; }
+.ct-wf-log svg { vertical-align: -2px; }
 .ct-wf-step { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ct-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .ct-wf-step:hover { background: var(--ct-bg); }
 .ct-wf-step.on { background: var(--ct-primary-soft); }
@@ -5353,7 +5362,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 6, name: 'design-reviewer', team: null, source: 'claude', project: 'Pamis', model: null, external: '.claude/agents/design-reviewer.md', description: 'Revisor de design da Pamis: compara o diff com o protótipo e o guia.', tools: ['Read', 'Grep', 'Glob', 'Bash'], skills: [], usedIn: [] },
     { id: 7, name: 'code-reviewer', team: null, source: 'claude', model: 'opus', external: '~/.claude/agents/code-reviewer.md', description: 'Revisa bugs, segurança e convenções com filtro de confiança.', tools: ['Read', 'Grep', 'Glob'], skills: [], usedIn: [] },
     { id: 8, name: 'Arquiteto', team: 1, source: 'local', model: 'opus', description: 'Planeja a implementação: lê o código, divide em partes e define o critério de pronto.', tools: ['Read', 'Grep', 'Glob', 'mcp__pamis'], skills: [7], usedIn: [] },
-    { id: 9, name: 'Testador', team: 1, source: 'local', model: 'haiku', description: 'Escreve o teste que falha antes da correção e roda a suíte.', tools: ['Read', 'Edit', 'Bash', 'mcp__pamis'], skills: [], usedIn: [] }
+    { id: 9, name: 'Testador', team: 1, source: 'local', model: 'haiku', description: 'Escreve o teste que falha antes da correção e roda a suíte.', tools: ['Read', 'Edit', 'Bash', 'mcp__pamis'], skills: [], usedIn: [] },
+    { id: 10, name: 'Documentador', team: null, source: 'local', model: 'haiku', description: 'Atualiza a documentação e as notas de versão a partir do diff.', tools: ['Read', 'Grep', 'Edit'], skills: [1], usedIn: [] },
+    { id: 11, name: 'Investigador de bugs e regressões em produção', team: null, source: 'local', model: 'sonnet', description: 'Reproduz o bug, acha a causa e propõe a menor correção.', tools: ['Read', 'Grep', 'Bash'], skills: [], usedIn: [] }
   ];
   const WF_SKILLS = [
     { id: 1, name: 'conventional-commits', team: null, source: 'local', description: 'Use ao commitar: tipo(escopo): descrição imperativa, minúscula, sem ponto final.' },
@@ -5369,10 +5380,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const visibleTo = (item, team) => item.team === null || item.team === team;
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
   const WF_MEMBERS = [
-    { id: 1, team: 1, role: 'Tech Lead', resp: 'Lê a task, divide o trabalho e decide quem faz cada parte.', agent: 8, parent: null, workflows: [4], canDelegate: true, x: 368, y: 32 },
-    { id: 2, team: 1, role: 'Engenheiro de backend', resp: 'Implementa serviços, filas e integrações do erp-sync, com teste.', agent: 1, parent: 1, workflows: [5], canDelegate: true, x: 32, y: 240 },
-    { id: 3, team: 1, role: 'Engenheiro de frontend', resp: 'Implementa telas seguindo o guia de design do produto.', agent: 1, parent: 1, workflows: [], canDelegate: true, x: 368, y: 240 },
-    { id: 4, team: 1, role: 'Revisor de código', resp: 'Revisa o diff e responde APROVADO ou REPROVADO com o motivo.', agent: 2, parent: 1, workflows: [1], canDelegate: false, x: 704, y: 240 },
+    { id: 1, team: 1, role: 'Tech Lead', resp: 'Lê a task, divide o trabalho e decide quem faz cada parte.', agent: 8, parent: null, workflows: [4], canDelegate: true, x: 368, y: 32,
+      support: [{ agent: 5, when: 'Antes de dividir o trabalho, para ler o board e anotar riscos e dependências da task.' }] },
+    { id: 2, team: 1, role: 'Engenheiro de backend', resp: 'Implementa serviços, filas e integrações do erp-sync, com teste.', agent: 1, parent: 1, workflows: [5], canDelegate: true, x: 32, y: 240,
+      support: [{ agent: 8, when: 'Quando a mudança tocar mais de um serviço: planeje com ele antes de codar.' }, { agent: 7, when: 'Antes de entregar, para revisar o próprio diff.' }] },
+    { id: 3, team: 1, role: 'Engenheiro de frontend', resp: 'Implementa telas seguindo o guia de design do produto.', agent: 1, parent: 1, workflows: [], canDelegate: true, x: 368, y: 240,
+      support: [{ agent: 6, when: '' }] },
+    { id: 4, team: 1, role: 'Revisor de código', resp: 'Revisa o diff e responde APROVADO ou REPROVADO com o motivo.', agent: 2, parent: 1, workflows: [1], canDelegate: false, x: 704, y: 240,
+      support: [{ agent: 11, when: 'Quando o diff corrige um bug que voltou depois de uma entrega, ou quando o teste que falha não deixa claro por que falha: ele reproduz o problema na branch, acha a causa no histórico do git e diz se a correção do diff ataca a causa ou só o sintoma, antes de você responder APROVADO.' }] },
     { id: 5, team: 1, role: 'Testador', resp: 'Escreve e roda os testes que o engenheiro pede.', agent: 9, parent: 2, workflows: [], canDelegate: false, x: 32, y: 448 },
     { id: 6, team: 1, role: 'Designer', resp: 'Confere a tela contra o protótipo e o guia antes da revisão.', agent: 6, parent: 3, workflows: [], canDelegate: false, x: 368, y: 448 },
     { id: 7, team: 2, role: 'Secretário', resp: 'Esclarece a task: próxima ação, contexto e prazo.', agent: 3, parent: null, workflows: [2], canDelegate: true, x: 200, y: 32 },
@@ -5380,6 +5395,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   ];
   const memberOf = id => WF_MEMBERS.find(m => m.id === id);
   const membersOfAgent = id => WF_MEMBERS.filter(m => m.agent === id);
+  const MAX_SUPPORT = 8;
+  const supportersOf = id => WF_MEMBERS.filter(m => (m.support || []).some(s => s.agent === id));
+  const agentHandle = a => a.source === 'claude' ? a.name : 'crafytask-agent-' + a.id;
+  const supportSkills = mb => ((mb && mb.support) || []).reduce((o, s) => { const x = agentOf(s.agent); return x ? o.concat(x.skills.filter(id => !o.some(y => y.id === id)).map(id => ({ id, from: x.name }))) : o; }, []);
+  const agentUses = id => membersOfAgent(id).map(m => m.role + ' (' + teamOf(m.team).name + ')').concat(supportersOf(id).map(m => 'apoio de ' + m.role + ' (' + teamOf(m.team).name + ')'));
   const entryOf = id => { for (const t of WF_TEAMS) { const i = (t.entry || []).findIndex(e => e.wf === id); if (i >= 0) return { team: t, pos: i + 1, mode: t.entry[i].mode, on: t.entry[i].on }; } return null; };
   const TEAM_Q = {
     andando: { label: 'Trabalhando', icon: 'CirclePlay', light: STATUS.executando.light, dark: STATUS.executando.dark },
@@ -5775,7 +5795,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const mb = st.n.type === 'membro' ? memberOf(st.n.member) : null;
     const a = st.n.type === 'agente' ? agentOf(st.n.agent) : mb ? agentOf(mb.agent) : null;
     const parts = ['claude -p --output-format stream-json --verbose', '--model ' + st.model];
-    if (a) parts.push(a.source === 'claude' ? '--agent ' + a.name : "--agents '{…}' --agent " + a.name.toLowerCase().replace(/\s+/g, '-'));
+    const nSup = mb ? (mb.support || []).length : 0;
+    const supJson = nSup ? "--agents '{" + plural(nSup, 'apoio', 'apoios') + "}' " : '';
+    if (a) parts.push(a.source === 'claude' ? supJson + '--agent ' + a.name : "--agents '{principal" + (nSup ? ' + ' + plural(nSup, 'apoio', 'apoios') : '') + "}' --agent " + agentHandle(a));
     if (mb) parts.push('--append-system-prompt "<você é ' + mb.role + ' do time ' + teamOf(mb.team).name + '…>"');
     if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__pamis__delegate_to_member');
     if (st.session.mode === 'continuar') parts.push('--resume ' + st.session.id);
@@ -5791,7 +5813,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const lines = [{ k: 'sys', t: '$ ' + stepCommand(st, wf) }];
     if (sess && sess.agentNote && st.session.mode !== 'nova') lines.push({ k: 'sys', t: '# Agente diferente na mesma sessão: as instruções de ' + n.title + ' vão no início do prompt.' });
     const body = n.type === 'membro' && n.id === 'lead'
-      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__pamis__read_notes #' + (run.task || '')]].concat((st.deleg || []).reduce((o, d) => o.concat(
+      ? [['text', run.wf === 6 ? 'Vou ler a task e o código antes de dividir.' : 'Vou ler o plano nas notas e dividir o trabalho.'], ['tool', '▸ mcp__pamis__read_notes #' + (run.task || '')], ['agent', 'Chamou o agente de apoio Analista de issues', 'BotMessageSquare', 'Leia as issues do Jira ligadas à task e aponte riscos e dependências antes de eu dividir o trabalho.'], ['text', '  ← 2 riscos: a fila não tem teste de carga; o frontend depende do status novo do backend.']].concat((st.deleg || []).reduce((o, d) => o.concat(
           d.state === 'recusada' ? [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], ['sys', '⊘ Recusada: ' + d.reason]]
           : [['tool', '▸ delegate_to_member "' + memberOf(d.member).role + '" "' + d.instruction + '"'], d.state === 'rodando' ? ['sys', '  … esperando ' + memberOf(d.member).role] : ['text', '  ← ' + d.output]]), []))
       : n.id === 'rev'
@@ -5801,14 +5823,23 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         : n.id === 'test'
           ? [['tool', '▸ Bash npm run test'], ['text', 'Test Files 41 passed (42)']]
           : [['text', 'Vou ler as notas da task e o CLAUDE.md antes de mexer.'], ['tool', '▸ Read CLAUDE.md'], ['tool', '▸ Read src/renderer/src/lib/taskGrouping.ts'], ['tool', '▸ Edit src/renderer/src/lib/taskGrouping.ts (+18 −4)'], ['tool', '▸ Bash npx vitest run src/renderer/src/lib/taskGrouping.test.ts']];
-    body.forEach(([k, t]) => lines.push({ k, t }));
+    body.forEach(([k, t, ic, ins]) => lines.push({ k, t, ic, ins }));
     if (st.state === 'falhou') lines.push({ k: 'err', t: '✕ ' + (run.error || 'Falhou.') });
     else if (st.state === 'ok') lines.push({ k: 'text', t: stepOutput(st, steps, run) }, { k: 'sys', t: 'Resultado · ' + fmtSecs(st.dur) + ' · ' + usd(st.cost) + ' · sessão ' + st.session.id });
     return lines;
   }
 
   const NODE_W = 232;
-  const nodeH = n => n.type === 'condicao' ? 140 : n.type === 'agente' ? 150 : n.type === 'membro' ? 172 : n.type === 'org' ? 150 : n.type === 'instrucao' ? 128 : 96;
+  const nodeH = n => n.type === 'condicao' ? 140 : n.type === 'agente' ? 150 : n.type === 'membro' ? 172 : n.type === 'org' ? ((n.support || []).length ? 172 : 150) : n.type === 'instrucao' ? 128 : 96;
+  function LogLine({ l }) {
+    const [open, setOpen] = useState(false);
+    const head = html`${l.ic ? html`<${Lu} n=${l.ic} size=${14} /> ` : null}${l.t}`;
+    if (!l.ins) return html`<div className=${l.k}>${head}</div>`;
+    return html`<div className=${l.k}>
+      <div className="ct-wf-log-row"><span>${head}</span><${Button} size="small" type="link" className="ct-wf-log-toggle" aria-expanded=${open} onClick=${() => setOpen(!open)}>${open ? 'Ocultar instrução' : 'Ver instrução'} <${Lu} n=${open ? 'ChevronUp' : 'ChevronDown'} size=${14} /><//></div>
+      ${open ? html`<div className="ct-wf-log-detail">${l.ins}</div>` : null}
+    </div>`;
+  }
   const outPos = (n, out) => ({ x: n.x + NODE_W, y: n.y + (out === 'sim' ? 62 : out === 'nao' ? 90 : 24) });
   const inPos = n => ({ x: n.x, y: n.y + 24 });
   function edgePath(a, b, loop) {
@@ -5869,8 +5900,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (step && step.session) rows.push(html`<div key="ss" className="ct-wf-node-row"><${Lu} n=${step.session.mode === 'nova' ? (step.session.from ? 'SquarePlus' : 'MessagesSquare') : SESSION_MODE[step.session.mode].icon} /><span><span className="ct-mono">${step.session.id.slice(0, 4)}</span> · ${step.session.mode === 'continuar' ? 'continua' : step.session.mode === 'bifurcar' ? 'bifurcada' : 'nova'}</span></div>`);
     if (sess && sess.agentNote && !step) rows.push(html`<${Tooltip} key="an" title=${'O Claude Code não troca de agente no meio de uma sessão. As instruções de ' + (a ? a.name : 'este agente') + ' vão no início do prompt deste passo.'}><div className="ct-wf-node-row"><${Lu} n="Info" /><span>Agente muda: instruções no prompt</span></div><//>`);
     if (n.type === 'agente' || n.type === 'membro') {
-      const skills = (a ? a.skills : []).map(id => ({ id, extra: false })).concat((n.skills || []).map(id => ({ id, extra: true })));
-      if (skills.length) rows.push(html`<div key="sk" style=${{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>${skills.map(s => { const sk = skillOf(s.id); return sk ? html`<${Tooltip} key=${s.id} title=${s.extra ? 'Skill só neste passo' : 'Skill do agente'}><span className=${'ct-wf-chip' + (s.extra ? ' extra' : '')}><${Lu} n="Puzzle" />${sk.name}</span><//>` : null; })}</div>`);
+      const own = a ? a.skills : [];
+      const skills = own.map(id => ({ id, extra: false })).concat(n.type === 'membro' ? supportSkills(memberOf(n.member)).filter(x => !own.includes(x.id)).map(x => ({ id: x.id, extra: false, from: x.from })) : []).concat((n.skills || []).map(id => ({ id, extra: true })));
+      if (skills.length) rows.push(html`<div key="sk" style=${{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>${skills.map(s => { const sk = skillOf(s.id); return sk ? html`<${Tooltip} key=${s.id} title=${s.extra ? 'Skill só neste passo' : s.from ? 'Skill do agente de apoio ' + s.from : 'Skill do agente'}><span className=${'ct-wf-chip' + (s.extra ? ' extra' : '')}><${Lu} n="Puzzle" />${sk.name}</span><//>` : null; })}</div>`);
     }
     if (n.type === 'instrucao' && !step) rows.push(html`<div key="pr" className="ct-wf-prompt">${n.prompt || 'Sem prompt'}</div>`);
     if (n.type === 'condicao') rows.push(row(n.cond.kind === 'ia' ? 'Sparkles' : 'ListFilter', condText(n.cond), { key: 'cd' }));
@@ -6290,14 +6322,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { label: 'Do Claude Code', options: WF_AGENTS.filter(x => x.source === 'claude') }
     ].filter(g => g.options.length).map(g => ({ label: g.label, options: g.options.map(x => ({ value: x.id, label: x.name })) }));
 
-    const skillsField = ag => {
+    const skillsField = (ag, mb) => {
       const extras = n.skills || [];
-      const skillOpts = WF_SKILLS.filter(s => visibleTo(s, wf.team) && !extras.includes(s.id) && !(ag && ag.skills.includes(s.id))).map(s => ({ value: s.id, label: s.name }));
+      const fromSup = supportSkills(mb).filter(x => !(ag && ag.skills.includes(x.id)));
+      const skillOpts = WF_SKILLS.filter(s => visibleTo(s, wf.team) && !extras.includes(s.id) && !(ag && ag.skills.includes(s.id)) && !fromSup.some(x => x.id === s.id)).map(s => ({ value: s.id, label: s.name }));
       return F('Skills', html`<${Flex} vertical gap=${8}>
           <${Flex} gap=${4} wrap="wrap">
             ${(ag ? ag.skills : []).map(id => html`<${Tooltip} key=${'a' + id} title="Do agente: mude no editor do agente"><${Tag} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//><//>`)}
+            ${fromSup.map(x => html`<${Tooltip} key=${'s' + x.id} title=${'Do agente de apoio ' + x.from + ': mude no editor do agente'}><${Tag} bordered=${false} style=${{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }}><${Lu} n="BotMessageSquare" /><span className="ct-ellipsis">${skillOf(x.id).name}</span><//><//>`)}
             ${extras.map(id => html`<${Tag} key=${'x' + id} closable style=${{ margin: 0, borderStyle: 'dashed', display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%' }} onClose=${e => { e.preventDefault(); set({ skills: extras.filter(x => x !== id) }); }}><${Lu} n="Puzzle" /><span className="ct-ellipsis">${skillOf(id).name}</span><//>`)}
-            ${!(ag && ag.skills.length) && !extras.length ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Nenhuma skill<//>` : null}
+            ${!(ag && ag.skills.length) && !fromSup.length && !extras.length ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Nenhuma skill<//>` : null}
           <//>
           <${Select} size="small" placeholder="Adicionar skill só neste passo" value=${null} options=${skillOpts} onChange=${v => set({ skills: extras.concat(v) })} style=${{ width: '100%' }} />
         <//>`, 'Tracejadas valem só neste passo. Também dá para arrastar uma skill da paleta para cima do nó.');
@@ -6334,14 +6368,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             options=${WF_MEMBERS.filter(x => x.team === wf.team).map(x => ({ value: x.id, label: x.role }))} onChange=${v => set({ member: v, title: !n.title || n.title === 'Membro' || (mb && n.title === mb.role) ? memberOf(v).role : n.title })} />
           ${mb ? html`<a style=${{ fontSize: 12, display: 'inline-block', marginTop: 6 }} onClick=${() => goWith(go, 'time', { team: mb.team, tab: 'org', member: mb.id })}><${Lu} n="Network" /> Abrir no organograma</a>` : null}</div>`)}
         ${mb ? html`<div style=${{ border: '1px solid var(--ct-border)', borderRadius: 8, padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
-          <${Field} label="Agente"><a onClick=${() => goWith(go, 'agente', { id: mb.agent })} className="ct-ellipsis"><${Lu} n="Bot" /> ${agentOf(mb.agent).name}</a><//>
+          <${Field} label="Agente principal"><a onClick=${() => goWith(go, 'agente', { id: mb.agent })} className="ct-ellipsis"><${Lu} n="Bot" /> ${agentOf(mb.agent).name}</a><//>
+          ${(mb.support || []).length ? html`<${Field} label="Apoio"><${Tooltip} title=${mb.support.map(x => agentOf(x.agent).name).join(', ')}><span className="ct-ellipsis"><${Lu} n="BotMessageSquare" /> ${mb.support.map(x => agentOf(x.agent).name).join(', ')}</span><//><//>` : null}
           <${Field} label="Reporta a">${chief ? chief.role : html`<span><${Lu} n="Crown" /> Líder do time</span>`}<//>
           <${Field} label="Delega">${mb.canDelegate && subs.length ? html`<span>Só a ${subs.map(s => s.role).join(', ')}</span>` : html`<${Text} type="secondary">Não delega<//>`}<//>
           ${mb.canDelegate && subs.length && team ? html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Limites do time: até ${team.maxDepth} níveis, ${team.maxDeleg} delegações e ${usd(team.budgetRun)} por execução.<//>` : null}
         </div>` : null}
         ${title}${prompt}${model}
         ${F('Sessão do Claude Code', html`<${Text} type="secondary" style=${{ fontSize: 13 }}><${Lu} n="MessagesSquare" /> Cada membro tem a própria sessão na execução. Numa volta do laço, ele continua a dele; o contexto entre membros passa pelo texto.<//>`)}
-        ${skillsField(mb ? agentOf(mb.agent) : null)}
+        ${skillsField(mb ? agentOf(mb.agent) : null, mb)}
       <//>`;
     } else if (n.type === 'instrucao') {
       body = html`<${Form} layout="vertical" component="div">
@@ -6642,7 +6677,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const addCenter = it => { const c = api.current ? api.current.center() : { x: 400, y: 200 }; addNode(it, c.x, c.y); };
     const addSkill = (nodeId, skillId) => {
       const n = graphRef.current.nodes.find(z => z.id === nodeId); const mb = n.type === 'membro' ? memberOf(n.member) : null; const a = mb ? agentOf(mb.agent) : agentOf(n.agent);
-      if ((a && a.skills.includes(skillId)) || (n.skills || []).includes(skillId)) { message.info('Este passo já usa ' + skillOf(skillId).name + '.'); return; }
+      if ((a && a.skills.includes(skillId)) || supportSkills(mb).some(x => x.id === skillId) || (n.skills || []).includes(skillId)) { message.info('Este passo já usa ' + skillOf(skillId).name + '.'); return; }
       updateNode(nodeId, { skills: (n.skills || []).concat(skillId) });
       message.success(skillOf(skillId).name + ' só neste passo');
     };
@@ -6911,7 +6946,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const earlier = allDeleg.slice(0, allDeleg.indexOf(allDeleg.find(x => x.id === d.id))).some(x => x.member === d.member && x.sid);
       const last = team && d.depth >= team.maxDepth;
       const log = d.state === 'recusada' ? [{ k: 'sys', t: '▸ delegate_to_member chamado por ' + by.role }, { k: 'tool', t: '⊘ ' + d.reason }, { k: 'sys', t: 'Nenhum processo aberto. O motivo voltou a ' + by.role + ' como resultado da tool.' }]
-        : [{ k: 'sys', t: '$ claude -p --agent ' + ag.name.toLowerCase().replace(/\s+/g, '-') + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__pamis__delegate_to_member' : '') }, { k: 'text', t: d.instruction }, { k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }].concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' })))
+        : [{ k: 'sys', t: '$ claude -p ' + ((m.support || []).length ? "--agents '{principal + " + plural(m.support.length, 'apoio', 'apoios') + "}' " : '') + '--agent ' + agentHandle(ag) + (earlier ? ' --resume ' + d.sid : '') + ' --append-system-prompt "<você é ' + m.role + ' do time ' + team.name + '. Responde a ' + by.role + '…>" --max-budget-usd ' + (team.budgetRun - sim.cost).toFixed(2) + ' --mcp-config <token do passo>' + (last || !(m.canDelegate && WF_MEMBERS.some(x => x.parent === m.id)) ? ' --disallowedTools mcp__pamis__delegate_to_member' : '') }, { k: 'text', t: d.instruction }].concat(d.member === 2 ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio Arquiteto', ins: 'Planeje a fila de reenvio: onde mora o código, como reenvia e qual teste prova que funciona.' }, { k: 'text', t: '  ← Plano: fila em src/queue/retry.ts, reenvio com espera crescente, teste de integração.' }, { k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio design-reviewer', ins: 'Confira se a tela de pedidos segue o protótipo.' }, { k: 'tool', ic: 'BotOff', t: 'Recusado: design-reviewer não é agente de apoio de Engenheiro de backend, que segue com os da lista.' }] : []).concat([{ k: 'tool', t: '▸ Read src/queue/retry.ts' }, { k: 'tool', t: '▸ Bash npx vitest run src/queue' }]).concat((d.children || []).map(k => ({ k: 'tool', t: '▸ delegate_to_member "' + memberOf(k.member).role + '" "' + k.instruction + '"' }))).concat(d.member === 2 && d.state === 'ok' ? [{ k: 'agent', ic: 'BotMessageSquare', t: 'Chamou o agente de apoio code-reviewer' }, { k: 'text', t: '  ← Diff limpo: só sugeriu nomear a constante do intervalo de reenvio.' }] : [])
           .concat(d.state === 'ok' ? [{ k: 'text', t: d.output }, { k: 'sys', t: 'Resultado · ' + fmtSecs(d.dur) + ' · ' + usd(d.cost) + ' · sessão ' + d.sid }] : []);
       return html`<${Flex} vertical gap=${10}>
         <${Flex} align="center" gap=${8} wrap="wrap">
@@ -6930,7 +6965,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>
         ${d.state === 'recusada' ? html`<${Alert} type="warning" showIcon icon=${lu('CircleSlash')} message="Delegação recusada" description=${d.reason + ' A tool devolveu o motivo a ' + by.role + ', que seguiu com o que tinha. A execução não cai.'} />` : null}
         <${Tabs} size="small" items=${[
-          { key: 'log', label: html`<${Space} size=${4}>${d.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${d.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`, children: html`<div className="ct-wf-log" role="log">${log.map((l, i) => html`<div key=${i} className=${l.k}>${l.t}</div>`)}${d.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
+          { key: 'log', label: html`<${Space} size=${4}>${d.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${d.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`, children: html`<div className="ct-wf-log" role="log">${log.map((l, i) => html`<${LogLine} key=${i} l=${l} />`)}${d.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
           { key: 'ins', label: html`<${Space} size=${4}>${lu('MessageSquareText')}Instrução<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${d.instruction}</div>` },
           { key: 'out', label: html`<${Space} size=${4}>${lu('CornerDownRight')}Saída<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${d.output || (d.state === 'recusada' ? 'Não rodou.' : 'Ainda sem saída.')}</div>` }
         ]} />
@@ -6956,7 +6991,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         </div>` : null}
         <${Tabs} size="small" activeKey=${tab} onChange=${setTab} items=${[
           { key: 'log', label: html`<${Space} size=${4}>${sel.state === 'rodando' ? html`<span className="ct-live"></span>` : lu('ScrollText')}${sel.state === 'rodando' ? 'Log ao vivo' : 'Log'}<//>`,
-            children: html`<div className="ct-wf-log" role="log" aria-live=${sel.state === 'rodando' ? 'polite' : 'off'}>${shown.map((l, i) => html`<div key=${i} className=${l.k}>${l.t}</div>`)}${sel.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
+            children: html`<div className="ct-wf-log" role="log" aria-live=${sel.state === 'rodando' ? 'polite' : 'off'}>${shown.map((l, i) => html`<${LogLine} key=${i} l=${l} />`)}${sel.state === 'rodando' ? html`<div className="sys"><${Lu} n="LoaderCircle" spin /> trabalhando…</div>` : null}</div>` },
           { key: 'prompt', label: html`<${Space} size=${4}>${lu('MessageSquareText')}Prompt<//>`, children: sel.n.type === 'inicio' || sel.n.type === 'fim' ? html`<${Text} type="secondary">Este nó não chama o Claude Code.<//>` : html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${resolve(sel)}</div>` },
           { key: 'saida', label: html`<${Space} size=${4}>${lu('CornerDownRight')}Saída<//>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 13 }}>${stepOutput(sel, sim.steps, run) || 'Ainda sem saída.'}</div>` }
         ]} />
@@ -7127,7 +7162,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       items: [{ key: 'open', icon: lu(a.source === 'claude' ? 'Eye' : 'Pencil'), label: a.source === 'claude' ? 'Ver' : 'Editar' }].concat(a.source === 'claude' ? [] : [{ type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }]),
       onClick: ({ key }) => {
         if (key === 'open') goWith(go, 'agente', { id: a.id });
-        if (key === 'del') { const mbs = membersOfAgent(a.id); if (a.usedIn.length || mbs.length) refuseDelete('agente', a, a.usedIn.map(id => wfOf(id).name).concat(mbs.map(m => m.role + ' · ' + teamOf(m.team).name))); else modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Agente excluído') }); }
+        if (key === 'del') { const uses = agentUses(a.id); if (a.usedIn.length || uses.length) refuseDelete('agente', a, a.usedIn.map(id => wfOf(id).name).concat(uses)); else modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Agente excluído') }); }
       }
     });
     const skillUsers = s => WF_AGENTS.filter(a => a.skills.includes(s.id));
@@ -7172,7 +7207,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, a) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${a.team} /></div>` } : null,
       { title: 'Modelo', key: 'model', width: 100, render: (_, a) => a.model ? html`<span className="ct-mono">${a.model}</span>` : html`<${Text} type="secondary">herda<//>` },
       screens.xl ? { title: 'Skills', key: 'skills', width: 200, render: (_, a) => a.skills.length ? html`<${Flex} gap=${4} style=${{ minWidth: 0, maxWidth: 184 }}>${a.skills.slice(0, 2).map(id => html`<span key=${id} className="ct-wf-chip"><${Lu} n="Puzzle" />${skillOf(id).name}</span>`)}${a.skills.length > 2 ? html`<${Text} type="secondary">+${a.skills.length - 2}<//>` : null}<//>` : html`<${Text} type="secondary">—<//>` } : null,
-      screens.md ? { title: 'Usado em', key: 'used', width: 150, render: (_, a) => { const mbs = membersOfAgent(a.id); return a.usedIn.length || mbs.length ? html`<${Tooltip} title=${a.usedIn.map(id => wfOf(id).name).concat(mbs.map(m => m.role + ' (' + teamOf(m.team).name + ')')).join(', ')}><span>${[a.usedIn.length ? plural(a.usedIn.length, 'workflow', 'workflows') : null, mbs.length ? plural(mbs.length, 'cargo', 'cargos') : null].filter(Boolean).join(' · ')}</span><//>` : html`<${Text} type="secondary">—<//>`; } } : null,
+      screens.md ? { title: 'Usado em', key: 'used', width: 150, render: (_, a) => { const mbs = membersOfAgent(a.id); const sups = supportersOf(a.id); return a.usedIn.length || mbs.length || sups.length ? html`<${Tooltip} title=${a.usedIn.map(id => wfOf(id).name).concat(agentUses(a.id)).join(', ')}><span className="ct-ellipsis" style=${{ display: 'block' }}>${[a.usedIn.length ? plural(a.usedIn.length, 'workflow', 'workflows') : null, mbs.length ? plural(mbs.length, 'cargo', 'cargos') : null, sups.length ? plural(sups.length, 'apoio', 'apoios') : null].filter(Boolean).join(' · ')}</span><//>` : html`<${Text} type="secondary">—<//>`; } } : null,
       { title: '', key: 'act', width: 48, render: (_, a) => more(agentMenu(a)) }
     ].filter(Boolean);
     const skillCols = [
@@ -7354,8 +7389,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const narrow = !screens.lg;
     const skillOpts = WF_SKILLS.filter(s => visibleTo(s, a.team) && !a.skills.includes(s.id)).map(s => ({ value: s.id, label: s.name }));
     const mbs = a.id ? membersOfAgent(a.id) : [];
-    const del = () => a.usedIn.length || mbs.length
-      ? modal.warning({ title: 'Não dá para excluir o agente ' + a.name, content: 'Usam o agente: ' + a.usedIn.map(x => wfOf(x).name).concat(mbs.map(m => m.role + ' (' + teamOf(m.team).name + ')')).join(', ') + '. Troque o agente neles antes.', okText: 'Entendi' })
+    const sups = a.id ? supportersOf(a.id) : [];
+    const del = () => a.usedIn.length || mbs.length || sups.length
+      ? modal.warning({ title: 'Não dá para excluir o agente ' + a.name, content: 'Usam o agente: ' + a.usedIn.map(x => wfOf(x).name).concat(agentUses(a.id)).join(', ') + '. Troque o agente neles antes.', okText: 'Entendi' })
       : modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { message.success('Agente excluído'); goWith(go, 'workflows', { tab: 'agents' }); } });
 
     const head = html`<div className="ct-taskhead">
@@ -7418,6 +7454,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Section} icon=${lu('UsersRound')} title="Usado pelos membros" extra=${mbs.length}>
         ${mbs.length ? mbs.map(m => html`<a key=${m.id} onClick=${() => goWith(go, 'time', { team: m.team, tab: 'org', member: m.id })} style=${{ color: 'var(--ct-text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><${Lu} n=${m.parent ? 'UserRound' : 'Crown'} style=${{ color: 'var(--ct-text-3)' }} /><span className="ct-ellipsis">${m.role}</span><${TeamLabel} id=${m.team} /></a>`)
           : html`<${Text} type="secondary" style=${{ fontSize: 13 }}>Nenhum cargo usa este agente. No organograma de um time, arraste o agente para criar um membro.<//>`}
+      <//>
+      <${Section} icon=${lu('BotMessageSquare')} title="Apoio de" extra=${sups.length}>
+        ${sups.length ? sups.map(m => { const s = m.support.find(x => x.agent === a.id); return html`<a key=${m.id} onClick=${() => goWith(go, 'time', { team: m.team, tab: 'org', member: m.id })} style=${{ color: 'var(--ct-text)', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}><${Lu} n=${m.parent ? 'UserRound' : 'Crown'} style=${{ color: 'var(--ct-text-3)' }} /><span className="ct-ellipsis">${m.role}</span><${TeamLabel} id=${m.team} /></span>
+            ${s.when ? html`<span className="ct-clamp2" style=${{ fontSize: 12, color: 'var(--ct-text-2)', paddingInlineStart: 22 }}>${s.when}</span>` : html`<span style=${{ fontSize: 12, color: 'var(--ct-warning)', paddingInlineStart: 22, display: 'inline-flex', alignItems: 'center', gap: 4 }}><${Lu} n="TriangleAlert" /> Sem “quando usar”</span>`}
+          </a>`; })
+          : html`<${Text} type="secondary" style=${{ fontSize: 13 }}>Nenhum membro chama este agente como apoio. No painel do membro, use Adicionar agente de apoio.<//>`}
       <//>
       ${ro ? html`<${Section} icon=${lu('FolderOpen')} title="Arquivo">
         <span className="ct-mono" style=${{ fontSize: 12, wordBreak: 'break-all' }}>${a.external}</span>
@@ -7871,6 +7914,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     g.nodes.forEach(n => {
       if (!n.agent) out.push({ level: 'erro', node: n.id, text: 'Escolha o agente deste cargo.' });
       else if (agentOf(n.agent) && agentOf(n.agent).project) out.push({ level: 'aviso', node: n.id, text: agentOf(n.agent).name + ' é do projeto ' + agentOf(n.agent).project + ': só roda quando o passo usa a pasta desse projeto.' });
+      (n.support || []).forEach(s => {
+        const sa = agentOf(s.agent); if (!sa) return;
+        if (!(s.when || '').trim()) out.push({ level: 'aviso', node: n.id, text: 'Diga quando usar ' + sa.name + ': é o que o membro lê para escolher o agente de apoio.' });
+        if (sa.project) out.push({ level: 'aviso', node: n.id, text: sa.name + ' (apoio) é do projeto ' + sa.project + ': só roda quando o passo usa a pasta desse projeto.' });
+      });
       if (!(n.title || '').trim()) out.push({ level: 'erro', node: n.id, text: 'O cargo está vazio.' });
       if (n.canDelegate && !g.edges.some(e => e.from === n.id)) out.push({ level: 'aviso', node: n.id, text: 'Pode delegar, mas ninguém responde a ele.' });
     });
@@ -7884,7 +7932,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const a = agentOf(n.agent);
     const err = problems.some(p => p.level === 'erro'); const warn = !err && problems.length > 0;
     const row = (icon, text, key, color) => html`<div key=${key} className="ct-wf-node-row" style=${color ? { color } : undefined}><${Lu} n=${icon} /><span>${text}</span></div>`;
-    const label = (n.leader ? 'Líder: ' : 'Membro: ') + (n.title || 'sem cargo') + (err ? ' · com erro' : warn ? ' · com aviso' : '');
+    const label = (n.leader ? 'Líder: ' : 'Membro: ') + (n.title || 'sem cargo') + ((n.support || []).length ? ' · ' + plural(n.support.length, 'agente de apoio', 'agentes de apoio') : '') + (err ? ' · com erro' : warn ? ' · com aviso' : '');
     return html`<div className=${'ct-wf-node' + (sel ? ' sel' : '')} data-node-id=${n.id} style=${{ left: n.x, top: n.y, borderColor: sel ? undefined : err ? 'var(--ct-error)' : undefined }}
         tabIndex=${0} role="button" aria-pressed=${!!sel} aria-label=${label} onPointerDown=${e => onDown(e, n)} onKeyDown=${e => onKey(e, n)}>
       ${n.leader && n.sole ? null : html`<span className="ct-wf-handle in" data-in=${n.id} style=${{ left: '50%', top: 0 }}></span>`}
@@ -7898,6 +7946,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>
       <div className="ct-wf-node-body">
         ${a ? row(a.source === 'claude' ? 'Lock' : 'Bot', a.name, 'ag') : row('CircleX', 'Sem agente', 'ag', 'var(--ct-error)')}
+        ${(n.support || []).length ? html`<${Tooltip} key="sp" title=${'Apoio: ' + n.support.map(s => (agentOf(s.agent) || {}).name).filter(Boolean).join(', ')}>${row('BotMessageSquare', '+' + n.support.length + ' de apoio', 'sp')}<//>` : null}
         ${row('Cpu', a && a.model ? a.model : 'modelo herdado', 'md')}
         ${n.canDelegate && n.subs ? row('Forward', 'Delega a ' + plural(n.subs, 'subordinado', 'subordinados'), 'dg') : row('CircleSlash', n.subs ? 'Não delega' : 'Ninguém abaixo', 'dg')}
         ${row('Waypoints', n.workflows.length ? plural(n.workflows.length, 'workflow', 'workflows') + ' que dispara' : 'Não dispara workflow', 'wf')}
@@ -7973,15 +8022,55 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ].filter(g => g.options.length).map(g => ({ label: g.label, options: g.options.map(x => ({ value: x.id, label: x.name })) }));
     const wfOpts = WF_LIST.filter(w => w.team === null || w.team === team.id).map(w => ({ value: w.id, label: w.name }));
     const ident = 'Você é ' + (n.title || '<cargo>') + ' do time ' + team.name + '. ' + (chief ? 'Responde a ' + chief.title + '. ' : 'Você lidera o time. ') + (subs.length && n.canDelegate ? 'Abaixo de você: ' + subs.map(s => s.title + ' (' + (s.resp || 'sem responsabilidade escrita') + ')').join('; ') + '. Para passar trabalho a um deles use delegate_to_member. Se não precisar, entregue a resposta.' : 'Entregue a resposta ao terminar.');
+    const sup = n.support || [];
+    const supLines = sup.map(s => agentOf(s.agent)).filter(Boolean).map((x, i) => '- ' + agentHandle(x) + ' (' + x.name + ')' + ((sup[i].when || '').trim() ? ': ' + sup[i].when.trim() : ''));
+    const identFull = ident + (supLines.length ? '\n\nSeus agentes de apoio:\n' + supLines.join('\n') + '\nPara usar um deles chame a tool Agent com subagent_type igual ao nome antes dos parênteses e run_in_background false. Escolha pelo que cada um faz; se nenhum servir, faça você mesmo.' : '');
+    const supIds = sup.map(s => s.agent);
+    const agentGroups = keep => [
+      ['Do time ' + team.name, WF_AGENTS.filter(x => x.team === team.id)],
+      ['Globais', WF_AGENTS.filter(x => x.team === null && x.source === 'local')],
+      ['Do Claude Code', WF_AGENTS.filter(x => x.source === 'claude')]
+    ].map(([label, xs]) => [label, xs.filter(keep)]).filter(([, xs]) => xs.length);
+    const free = x => x.id !== n.agent && !supIds.includes(x.id);
+    const setSup = list => update(n.id, { support: list });
+    const full = sup.length >= MAX_SUPPORT; const none = !agentGroups(free).length;
+    const addItems = agentGroups(free).map(([label, xs]) => ({ type: 'group', label, children: xs.map(x => ({ key: String(x.id), icon: lu(x.source === 'claude' ? 'Lock' : 'Bot'), label: html`<span className="ct-ellipsis" style=${{ display: 'block', maxWidth: 240 }} title=${x.name}>${x.name}</span>` })) }));
     return html`${head(isLeader ? 'Crown' : 'UserRound', (isLeader ? 'Líder · ' : 'Membro · ') + (n.title || 'sem cargo'))}
       <div className="ct-wf-panel-body">
         ${probs.map((p, i) => html`<${Alert} key=${i} type=${p.level === 'erro' ? 'error' : 'warning'} showIcon style=${{ marginBottom: 8, overflowWrap: 'anywhere' }} message=${p.text} />`)}
         <${Form} layout="vertical" component="div">
           ${F('Cargo', html`<${Input} value=${n.title} status=${(n.title || '').trim() ? '' : 'error'} placeholder="Ex.: Engenheiro de backend" onChange=${e => update(n.id, { title: e.target.value })} />`)}
           ${F('Responsabilidade', html`<${Input.TextArea} autoSize=${{ minRows: 2, maxRows: 4 }} value=${n.resp} placeholder="Uma ou duas frases" onChange=${e => update(n.id, { resp: e.target.value })} />`, 'É o que o chefe lê para escolher a quem delegar.')}
-          ${F('Agente', html`<div><${Select} showSearch optionFilterProp="label" placeholder="Escolha o agente" value=${n.agent || undefined} status=${a ? '' : 'error'} options=${agOpts} style=${{ width: '100%' }} onChange=${v => update(n.id, { agent: v })} />
+          ${F('Agente principal', html`<div><${Select} showSearch optionFilterProp="label" placeholder="Escolha o agente" value=${n.agent || undefined} status=${a ? '' : 'error'} options=${agOpts} style=${{ width: '100%' }} onChange=${v => update(n.id, { agent: v, support: sup.filter(s => s.agent !== v) })} aria-label="Agente principal" />
             ${a ? html`<a style=${{ fontSize: 12, display: 'inline-block', marginTop: 6 }} onClick=${() => goWith(go, 'agente', { id: a.id })}><${Lu} n="ExternalLink" /> Abrir agente${a.source === 'claude' ? ' (só leitura)' : ''}</a>` : null}</div>`,
-            'Instruções, modelo, ferramentas e skills vêm do agente. O membro só dá o cargo e o lugar na árvore.')}
+            'Conduz o passo. Instruções, modelo, ferramentas e skills vêm do agente; o membro dá o cargo e o lugar na árvore.')}
+          <${Form.Item} style=${{ marginBottom: 14 }} label=${html`<span>Agentes de apoio <span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-3)', marginInlineStart: 4 }}>${sup.length} de ${MAX_SUPPORT}</span></span>`}
+            extra="O membro decide sozinho quando chamar cada um. Ferramentas e skills deles somam às do principal.">
+            <div className="ct-sup-list">
+              ${sup.length ? sup.map((s, i) => { const sa = agentOf(s.agent); const nm = sa ? sa.name : 'agente'; return html`<div key=${s.agent} className="ct-sup-row">
+                <div style=${{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
+                  <${Select} showSearch optionFilterProp="label" value=${s.agent} style=${{ flex: 1, minWidth: 0 }} aria-label=${'Agente de apoio ' + (i + 1)}
+                    options=${agentGroups(x => x.id === s.agent || free(x)).map(([label, xs]) => ({ label, options: xs.map(x => ({ value: x.id, label: x.name })) }))}
+                    onChange=${v => setSup(sup.map((y, j) => j === i ? { ...y, agent: v } : y))} />
+                  <${Tooltip} title=${'Abrir ' + nm + (sa && sa.source === 'claude' ? ' (só leitura)' : '')}><${Button} type="text" size="small" icon=${lu('ExternalLink')} aria-label=${'Abrir agente ' + nm} onClick=${() => goWith(go, 'agente', { id: s.agent })} /><//>
+                  <${Tooltip} title="Tirar dos agentes de apoio"><${Button} type="text" size="small" icon=${lu('X')} aria-label=${'Tirar ' + nm + ' dos agentes de apoio'} onClick=${() => setSup(sup.filter((_, j) => j !== i))} /><//>
+                </div>
+                <label className="ct-sup-when-label" htmlFor=${'sup-when-' + n.id + '-' + s.agent}>Quando usar</label>
+                <${Input.TextArea} id=${'sup-when-' + n.id + '-' + s.agent} autoSize=${{ minRows: 1, maxRows: 4 }} maxLength=${300} showCount=${(s.when || '').length > 240}
+                  status=${(s.when || '').trim() ? '' : 'warning'} placeholder="Ex.: antes de entregar, para revisar o próprio diff"
+                  value=${s.when} onChange=${e => setSup(sup.map((y, j) => j === i ? { ...y, when: e.target.value } : y))} />
+              </div>`; })
+              : html`<${Text} type="secondary" style=${{ fontSize: 13, display: 'block' }}>Nenhum. O agente principal faz tudo sozinho.<//>`}
+              <${Tooltip} title=${full ? 'Limite de ' + MAX_SUPPORT + ' agentes de apoio por membro. Tire um para pôr outro.' : none ? 'Todos os agentes que o time enxerga já estão neste membro.' : null}>
+                <span style=${{ alignSelf: 'start', display: 'inline-flex' }}>
+                  <${Dropdown} trigger=${['click']} disabled=${full || none} menu=${{ items: addItems, style: { maxHeight: 320, overflowY: 'auto' }, onClick: ({ key }) => setSup(sup.concat([{ agent: Number(key), when: '' }])) }}>
+                    <${Button} icon=${lu('Plus')} disabled=${full || none}>Adicionar agente de apoio<//>
+                  <//>
+                </span>
+              <//>
+              ${full || none ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block' }}>${full ? 'Limite de ' + MAX_SUPPORT + ' agentes de apoio por membro. Tire um para pôr outro.' : 'Todos os agentes que o time enxerga já estão neste membro.'}<//>` : null}
+            </div>
+          <//>
           ${F('Reporta a', soleLeader ? html`<${Text} type="secondary"><${Lu} n="Crown" /> Líder do time: fica no topo e não responde a ninguém.<//>`
             : html`<${Select} placeholder=${chief ? 'Escolha o chefe' : 'Ninguém: lidera o próprio ramo'} value=${chief ? chief.id : undefined} style=${{ width: '100%' }} onChange=${v => connect(v, n.id)}
                 options=${graph.nodes.filter(x => x.id !== n.id && !desc.has(x.id)).map(x => ({ value: x.id, label: x.title }))} />`,
@@ -7992,7 +8081,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${F('Workflows que dispara', html`<${Select} mode="multiple" allowClear placeholder="Nenhum" value=${n.workflows} options=${wfOpts} onChange=${v => update(n.id, { workflows: v })} style=${{ width: '100%' }} aria-label="Workflows que dispara" />`,
             'Ele pode rodar estes sozinho, pela tool run_workflow. Viram sub-execuções e contam nos limites do time.')}
         <//>
-        <${Collapse} size="small" ghost items=${[{ key: 'id', label: html`<span style=${{ fontSize: 13 }}><${Lu} n="FileText" /> O que o Claude Code recebe</span>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 12 }}>${ident}</div>` }]} />
+        <${Collapse} size="small" ghost items=${[{ key: 'id', label: html`<span style=${{ fontSize: 13 }}><${Lu} n="FileText" /> O que o Claude Code recebe</span>`, children: html`<div className="ct-wf-log" style=${{ fontFamily: 'var(--ct-font)', fontSize: 12 }}>${identFull}</div>` }]} />
         <${Divider} style=${{ margin: '8px 0 12px' }} />
         <${Flex} gap=${8} wrap="wrap">
           ${soleLeader ? null : html`<${Button} icon=${lu('Crown')} onClick=${() => setLeader(n.id)}>Tornar líder<//>`}
@@ -8024,7 +8113,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const setTeam = patch => { setTeamRaw(t => ({ ...t, ...patch })); setSave('dirty'); };
     const toGraph = () => {
       const ms = WF_MEMBERS.filter(m => m.team === team.id);
-      return { nodes: ms.map(m => ({ id: 'm' + m.id, type: 'org', x: m.x, y: m.y, title: m.role, resp: m.resp, agent: m.agent, workflows: m.workflows.slice(), canDelegate: m.canDelegate, mid: m.id })),
+      return { nodes: ms.map(m => ({ id: 'm' + m.id, type: 'org', x: m.x, y: m.y, title: m.role, resp: m.resp, agent: m.agent, workflows: m.workflows.slice(), canDelegate: m.canDelegate, mid: m.id, support: (m.support || []).map(x => ({ ...x })) })),
         edges: ms.filter(m => m.parent).map(m => ({ id: 'r' + m.id, from: 'm' + m.parent, out: 'main', to: 'm' + m.id })) };
     };
     const [graph, setGraphRaw] = useState(toGraph);
@@ -8069,7 +8158,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const addNode = (it, x, y) => {
       checkpoint();
       const a = it.kind === 'agent' ? agentOf(it.id) : null;
-      const n = { id: nid(), type: 'org', x: Math.round(x / 16) * 16, y: Math.round(y / 16) * 16, title: a ? a.name : '', resp: '', agent: a ? a.id : null, workflows: [], canDelegate: false };
+      const n = { id: nid(), type: 'org', x: Math.round(x / 16) * 16, y: Math.round(y / 16) * 16, title: a ? a.name : '', resp: '', agent: a ? a.id : null, workflows: [], canDelegate: false, support: [] };
       const first = !gRef.current.nodes.length;
       setGraph(g => ({ ...g, nodes: g.nodes.concat([n]), edges: first ? g.edges : g.edges.concat([{ id: 'r' + n.id, from: lRef.current, out: 'main', to: n.id }]) }));
       if (first) setLeaderRaw(n.id);
@@ -8430,7 +8519,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Claude Code', 'Verificar de novo', 'RefreshCw'], ['Claude Code', 'Como instalar', 'ExternalLink'], ['Claude Code', 'Procurar o binário', 'FolderOpen'], ['Claude Code', 'Procurar de novo', 'RefreshCw'],
     ['Tarefa', 'Seção Workflow', 'Waypoints'], ['Tarefa', 'Rodar workflow (cabeçalho e seção)', 'Play'], ['Tarefa', 'Escolher o workflow (cabeçalho)', 'ChevronDown'], ['Tarefa', 'Selo do time / Sem time', 'UsersRound'],
     ['Tarefas', 'Enviar ao time… (lote e menu da linha)', 'SendHorizontal'], ['Tarefas', 'Filtro e coluna Time', 'UsersRound'], ['Times', 'Aba Tarefas', 'ListTodo'], ['Times', 'Tirar do time', 'UserMinus'],
-    ['Selo do time', 'Trabalhando', 'CirclePlay'], ['Selo do time', 'Na fila', 'Clock'], ['Selo do time', 'Fila parada', 'CirclePause'], ['Selo do time', 'Concluída', 'CircleCheck'], ['Selo do time', 'Só marcada', 'CircleDashed'], ['Tarefa', 'Bloco Time', 'UsersRound'], ['Tarefa', 'Enviar de novo ao time', 'SendHorizontal'], ['Tarefa', 'Cancelar fila', 'CircleStop'], ['Tarefa', 'Status muda sozinho', 'Info']
+    ['Selo do time', 'Trabalhando', 'CirclePlay'], ['Selo do time', 'Na fila', 'Clock'], ['Selo do time', 'Fila parada', 'CirclePause'], ['Selo do time', 'Concluída', 'CircleCheck'], ['Selo do time', 'Só marcada', 'CircleDashed'], ['Tarefa', 'Bloco Time', 'UsersRound'], ['Tarefa', 'Enviar de novo ao time', 'SendHorizontal'], ['Tarefa', 'Cancelar fila', 'CircleStop'], ['Tarefa', 'Status muda sozinho', 'Info'],
+    ['Times', 'Agentes de apoio (painel, cartão, Apoio de)', 'BotMessageSquare'], ['Times', 'Adicionar agente de apoio', 'Plus'], ['Times', 'Tirar agente de apoio', 'X'], ['Execução', 'Chamou o agente de apoio', 'BotMessageSquare'], ['Execução', 'Agente de apoio recusado', 'BotOff']
   ];
   function WfIconsPage({ mode }) {
     return html`<div className="ct-page"><${Flex} vertical gap=${20}>

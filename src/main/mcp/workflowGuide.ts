@@ -5,7 +5,7 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 ## Ordem para montar do zero
 1. list_workflows: ids de times, membros, agentes, skills e workflows, e os agentes e skills já instalados no Claude Code (claude_code).
 2. manage_agents: crie os agentes da Pamis (instruções em Markdown) ou referencie um agente do Claude Code pelo nome (claude_name).
-3. manage_teams: crie o time e os membros (cargo, responsabilidade, agente, chefe). Membro sem chefe é líder.
+3. manage_teams: crie o time e os membros (cargo, responsabilidade, agente principal, agentes de apoio, chefe). Membro sem chefe é líder.
 4. write_workflow: grave o grafo (e, se quiser, a agenda).
 5. run_workflow para rodar e workflow_runs para acompanhar.
 
@@ -23,6 +23,9 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 | membro | Chama um membro do time (o agente dele, com cargo e responsabilidade). Só em workflow de time. | member_id, prompt, can_delegate (false impede este passo de delegar aos subordinados), model, session |
 | condicao | Escolhe a saída sim ou nao olhando o passo anterior. | condition, model (só na condição por IA; vazio usa haiku) |
 | fim | Encerra a execução. | result: "ok" (padrão) ou "falhou" |
+
+## Membro: agente principal e agentes de apoio
+O membro tem um agente principal, que conduz o passo, e pode ter agentes de apoio, cada um com um "quando usar" (support_agents em manage_teams). O membro decide sozinho quando chamar cada apoio, no mesmo passo; isso não conta no limite de delegações. Para trabalho que precisa de outro cargo, use um subordinado e delegate_to_member.
 
 ## Condição
 - Por regra: { "type": "regra", "rule": "deu_certo" | "falhou" | "contem" | "regex", "value": "texto ou expressão" } (value em contem e regex).

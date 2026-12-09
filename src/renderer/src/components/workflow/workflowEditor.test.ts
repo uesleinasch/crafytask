@@ -3,6 +3,7 @@ import type { Agent, TeamMember, WorkflowGraph, WorkflowNode } from '@shared/typ
 import {
   PASTE_OFFSET,
   addSkill,
+  supportSkills,
   arrangeGraph,
   conditionText,
   connect,
@@ -223,11 +224,22 @@ describe('addSkill', () => {
   })
 
   it('no nó Membro, ignora a skill que o agente do cargo já tem', () => {
-    const members = [{ id: 5, agent_id: 1 }] as TeamMember[]
+    const members = [{ id: 5, agent_id: 1, support_agents: [] }] as unknown as TeamMember[]
     const g = graph()
     g.nodes.push(node('mb', 'membro', { member_id: 5 }))
     expect(addSkill(g, 'mb', 7, agents, members)).toBeNull()
     expect(addSkill(g, 'mb', 8, agents, members)?.nodes.at(-1)?.skill_ids).toEqual([8])
+  })
+
+  it('no nó Membro, ignora a skill que um agente de apoio já traz', () => {
+    const withSupport = [...agents, { id: 2, name: 'Revisor', skill_ids: [7, 9] }] as Agent[]
+    const members = [
+      { id: 5, agent_id: 1, support_agents: [{ agent_id: 2, when_to_use: '' }] }
+    ] as unknown as TeamMember[]
+    const g = graph()
+    g.nodes.push(node('mb', 'membro', { member_id: 5 }))
+    expect(supportSkills(members[0], withSupport)).toEqual([{ id: 9, from: 'Revisor' }])
+    expect(addSkill(g, 'mb', 9, withSupport, members)).toBeNull()
   })
 })
 

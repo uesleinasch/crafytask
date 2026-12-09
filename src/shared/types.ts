@@ -1159,9 +1159,10 @@ export interface WorkflowRunSummary {
   working_dir: string | null
 }
 
-export interface TeamSnapshotMember extends TeamMember {
+export interface TeamSnapshotMember extends Omit<TeamMember, 'support_agents'> {
   agent_name: string | null
   agent_instructions: string | null
+  support_agents: (MemberSupportAgent & { agent_name: string | null })[]
 }
 
 export interface TeamSnapshot {
@@ -1357,8 +1358,14 @@ export interface TeamMember {
   pos_x: number
   pos_y: number
   workflow_ids: number[]
+  support_agents: MemberSupportAgent[]
   created_at: string
   updated_at: string
+}
+
+export interface MemberSupportAgent {
+  agent_id: number
+  when_to_use: string
 }
 
 export interface TeamSummary extends Team {
@@ -1389,6 +1396,7 @@ export interface CreateTeamMemberInput {
   pos_x?: number
   pos_y?: number
   workflow_ids?: number[]
+  support_agents?: MemberSupportAgent[]
 }
 
 export type UpdateTeamMemberInput = Partial<Omit<CreateTeamMemberInput, 'team_id'>>
@@ -1451,6 +1459,8 @@ export interface AgentMemberUsage {
   role: string
   team_id: number
   team_name: string
+  support: boolean
+  when_to_use: string
 }
 
 export interface AgentUsage {

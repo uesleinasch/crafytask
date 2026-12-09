@@ -21,6 +21,7 @@ import {
   runsToStart,
   skillPluginDir,
   skillPluginFiles,
+  withSupportSkills,
   stepSkills,
   taskDirChangeTexts,
   type QueuedRun
@@ -218,6 +219,19 @@ describe('stepSkills', () => {
 
   it('não leva skill de outro time', () => {
     expect(names(stepSkills(all, { skill_ids: [4] }, { skill_ids: [2] }, null))).toEqual([])
+  })
+
+  it('skills dos agentes de apoio entram no plugin do passo', () => {
+    const owner = withSupportSkills({ skill_ids: [1] }, [
+      { agent: { skill_ids: [3] } },
+      { agent: { skill_ids: [4] } }
+    ])
+    const skills = stepSkills(all, owner, {}, 5)
+    expect(names(skills)).toEqual(['Do agente', 'Sem vínculo'])
+    expect(skillPluginFiles(skills).map((f) => f.path)).toHaveLength(3)
+    expect(
+      names(stepSkills(all, withSupportSkills(null, [{ agent: { skill_ids: [3] } }]), {}, 5))
+    ).toEqual(['Sem vínculo'])
   })
 })
 

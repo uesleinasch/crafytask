@@ -67,10 +67,10 @@ do projeto").
   topo vale aqui como na aba Workflows. Sem nenhum item da Pamis, um `Alert` explica e oferece
   criar.
 - **Agentes**: Agente (nome e descrição com reticências e dica), Origem, Modelo ("herda" quando
-  vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos", com a
-  lista na dica, a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
+  vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos · N apoios", com a
+  lista na dica, o apoio como "apoio de <cargo> (<time>)", a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
 - **Skills**: Skill, Origem, Agentes que usam (a partir de `md`) e `⋯`.
-- **Excluir** (`catalogDelete.tsx`): agente usado em workflow ou cargo, ou skill vinculada a algum
+- **Excluir** (`catalogDelete.tsx`): agente usado em workflow, cargo ou como apoio de um membro, ou skill vinculada a algum
   agente, é recusado num aviso "Não dá para excluir…" com a lista de onde é usado. O main também
   recusa (agente em workflow ou cargo, skill em passo de workflow) e a mensagem dele vira o mesmo
   aviso.
@@ -107,7 +107,9 @@ item do Claude Code que ainda não tem registro. Peças em `components/workflow/
   execução a partir de nome e descrição). Grava 400 ms depois da última tecla.
 - **Lateral do agente**: Configuração (Modelo com "Herdar do workflow" e as sugestões opus, sonnet e
   haiku; Ferramentas em tags), Skills vinculadas (vincular uma skill do Claude Code cria o registro
-  dela; `X` desvincula), Usado em (workflows) e Usado pelos membros (cargo · time).
+  dela; `X` desvincula), Usado em (workflows), Usado pelos membros (cargo · time) e Apoio de (os membros que chamam
+  o agente como apoio, com link para o organograma e o "quando usar" em até duas linhas, ou "Sem
+  “quando usar”" em aviso).
 - **Lateral da skill**: Configuração (só a explicação) e Agentes que usam.
 - **Do Claude Code**: `Alert` "… · só leitura" com o arquivo de origem, campos desabilitados,
   Instruções/Corpo lidos do arquivo em só leitura (`claude:readItem`) e a seção Arquivo/Pasta com o
@@ -241,11 +243,13 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   ligação, o campo Destino (todos os nós; os que recusam ficam desabilitados com o motivo ao lado;
   travado junto com o canvas, com a dica "Edição travada: destrave o canvas para mudar o destino.")
   e, no laço, o limite de voltas (1 a 10); nó, o formulário do tipo (agente, prompt com
-  variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente
-  (abre a tela dele), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
+  variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente principal
+  (abre a tela dele), os agentes de apoio ("Apoio", nomes com reticências e a lista na dica), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
   ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
   falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
-  agente (no Membro, o agente do cargo) sem borda e só leitura, as extras do passo tracejadas e
+  agente (no Membro, o agente do cargo) sem borda e só leitura, no Membro também as dos agentes de
+  apoio (`BotMessageSquare`, dica "Do agente de apoio <nome>"; `supportSkills` em
+  `workflowEditor.ts`, também no cartão do nó e ao soltar uma skill), as extras do passo tracejadas e
   removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga.
   Trocar o agente do nó Agente ou o membro do nó Membro tira das extras só as que o agente novo já
   tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. O
@@ -344,6 +348,23 @@ e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no avis
 `cd <pasta> && claude --resume <sessão>` do passo que falhou (`failureCommand`, a mesma montagem de
 "Abrir no terminal"); sem sessão, o botão não aparece. Se o arquivo de um agente ou skill do Claude
 Code não abre, a tela mostra o motivo e "Tentar de novo".
+
+### Agentes de apoio no log
+
+No passo de um membro, a chamada a um agente de apoio (`tool_use` `Agent`, ou `Task` no Claude Code
+antigo) vira a linha "Chamou o agente de apoio <nome>" com `BotMessageSquare`, no texto normal (não
+secundário), e **Ver instrução** abre e fecha a instrução que o membro mandou (`aria-expanded`).
+Quando o apoio responde, a resposta vem na linha seguinte, com `←`. O nome sai de
+`supportAgentCall` (`runView.ts`): `crafytask-agent-<id>` casa pelo id com os apoios do membro na
+cópia do organograma (`team_snapshot`, `support_agents` com `agent_name`); o resto casa pelo nome do
+agente no Claude Code (`external_name`) ou pelo nome. Sem casar, fica o nome técnico, e é o que
+aparece em execução de antes da lista de apoios na cópia. Se o Claude Code recusa a chamada
+(`tool_result` com erro de permissão ou de agente inexistente), vem logo abaixo "Recusado: …" com
+`BotOff`, no tom das tools: para um agente fora da lista, "<nome> não é agente de apoio de <cargo>,
+que segue com os da lista."; nos outros casos, o erro como veio. Outro erro do apoio (abortou, por
+exemplo) não é recusa: sai como erro, "O agente de apoio <nome> falhou: …". Membro sem apoio e nó
+Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do apoio
+(`--forward-subagent-text`) e o custo por apoio ficam de fora: o custo do passo já soma os apoios.
 
 ## Sidebar
 
