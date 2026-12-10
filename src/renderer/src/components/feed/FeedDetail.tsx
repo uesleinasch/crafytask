@@ -115,7 +115,7 @@ export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps):
           {pending && item.run_id && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {item.kind === 'permissao'
-                ? 'Só o passo que pediu recebe a resposta. "Sempre permitir" grava a regra nas ferramentas permitidas do workflow.'
+                ? `Só o passo que pediu recebe a resposta.${item.permission_rule ? ' "Sempre permitir" grava a regra nas ferramentas permitidas do workflow.' : ''}`
                 : 'O tempo esperando não conta no limite do passo. Pode fechar o app: a execução segue quando você responder.'}
             </Typography.Text>
           )}
