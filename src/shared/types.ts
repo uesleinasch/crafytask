@@ -969,7 +969,14 @@ export interface MovePageInput {
 
 // ===================== WORKFLOW (grafo) =====================
 
-export type WorkflowNodeType = 'inicio' | 'membro' | 'agente' | 'instrucao' | 'condicao' | 'fim'
+export type WorkflowNodeType =
+  | 'inicio'
+  | 'membro'
+  | 'agente'
+  | 'instrucao'
+  | 'condicao'
+  | 'pergunta'
+  | 'fim'
 
 export type WorkflowSessionChoice = 'padrao' | 'continuar' | 'nova' | 'bifurcar'
 
@@ -985,6 +992,8 @@ export type WorkflowEndResult = 'ok' | 'falhou'
 
 export type WorkflowBranch = 'sim' | 'nao'
 
+export type WorkflowAskKind = 'confirmar' | 'texto'
+
 export interface WorkflowNode {
   id: string
   type: WorkflowNodeType
@@ -999,6 +1008,8 @@ export interface WorkflowNode {
   can_delegate?: boolean
   condition?: WorkflowCondition
   result?: WorkflowEndResult
+  ask?: WorkflowAskKind
+  deadline_minutes?: number | null
 }
 
 export interface WorkflowEdge {
@@ -1117,7 +1128,14 @@ export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {
   last_scheduled_at?: string | null
 }
 
-export type WorkflowRunStatus = 'fila' | 'rodando' | 'pausada' | 'ok' | 'falhou' | 'cancelada'
+export type WorkflowRunStatus =
+  | 'fila'
+  | 'rodando'
+  | 'pausada'
+  | 'aguardando'
+  | 'ok'
+  | 'falhou'
+  | 'cancelada'
 
 export type WorkflowRunOrigin = 'manual' | 'agenda' | 'task' | 'time' | 'mcp' | 'membro'
 
@@ -1207,7 +1225,13 @@ export interface WorkflowRunFilters {
   offset?: number
 }
 
-export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada' | 'recusada'
+export type WorkflowStepStatus =
+  | 'rodando'
+  | 'aguardando'
+  | 'ok'
+  | 'falhou'
+  | 'cancelada'
+  | 'recusada'
 
 export type WorkflowStepNodeType = WorkflowNodeType | 'delegacao'
 
@@ -1536,6 +1560,7 @@ export interface FeedListFilters {
   origin?: FeedOrigin
   state?: FeedState
   unread?: boolean
+  run_id?: number
   search?: string
   from?: string
   to?: string

@@ -241,6 +241,25 @@ com `-`, para nenhum virar flag do Claude Code.
 - `stopMcpServer` fecha as conexões abertas (`closeAllConnections`): uma delegação esperando o
   subordinado segura a requisição por horas, e `http.Server.close()` esperaria por ela.
 
+## Aguardando resposta (Feed)
+
+- **Estado novo `aguardando`**, na run e no passo. Ao contrário da pausa do laço, o estado do motor
+  (`EngineState`, JSON) vai para `workflow_runs.engine_state` e a run sobrevive ao app fechado: a
+  abertura e a saída só fecham `rodando`/`pausada`. Sair de aguardando apaga a coluna.
+- **Nó Pergunta**: não chama o Claude Code. O motor devolve `waiting` (nó, volta, pergunta com as
+  variáveis já trocadas); o runner grava o passo `pergunta` em aguardando, publica o item no Feed e
+  solta a execução sem processo vivo. A resposta (`onFeedAnswered`) ou o prazo vencido (varredura
+  de minuto) chamam `answerRun`, que segue do nó com a resposta como saída.
+- **Pergunta de um passo vivo** (permissão e modo iterativo): `askFromStep` publica, para o relógio
+  do passo e espera. Se o processo morrer com a pergunta aberta (app fechado, tool que desistiu),
+  o motor para em aguardando com a sessão do passo; a resposta relança o mesmo passo com
+  `--resume <claude_session_id>` e a resposta como prompt. Por isso o runner grava a sessão no
+  `init` do stream, não só no fim. Só o passo do grafo de uma run de topo retoma assim; delegação e
+  sub-execução não guardam estado, e a pergunta delas expira quando o processo acaba.
+- **Vaga**: aguardando segura a vez do time ou do workflow, mas não ocupa vaga no app. A resposta
+  retoma na hora, mesmo com as vagas cheias: recusar depois de o usuário responder perderia a
+  resposta.
+
 ## Skills do passo e cópia do organograma
 
 - **Skills do passo**: o passo recebe só as skills locais do agente dele (vínculo N:N feito na

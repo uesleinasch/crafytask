@@ -136,6 +136,10 @@ export function listFeedItems(db: SqliteLike, filters: FeedListFilters = {}): Fe
     params.push(filters.state)
   }
   if (filters.unread) where.push('f.read_at IS NULL')
+  if (filters.run_id !== undefined) {
+    where.push('f.run_id = ?')
+    params.push(filters.run_id)
+  }
   const search = filters.search?.trim()
   if (search) {
     where.push(SEARCH_SQL)
@@ -204,6 +208,41 @@ export function answerFeedItem(db: SqliteLike, id: number, answer: string): Feed
   ).run(item.kind === 'texto' ? answer.trim() : answer, id)
   return getFeedItem(db, id) as FeedItem
 }
+
+const EXPIRE_SQL = `UPDATE feed_items
+  SET ask_state = 'expirada', expired_reason = ?, read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+  WHERE ask_state = 'aguardando'`
+
+/** A run ou o passo acabou: as perguntas dele que ainda esperavam expiram. Devolve quantas. */
+export function expireQuestions(
+  db: SqliteLike,
+  of: 'run_id' | 'step_id',
+  id: number,
+  reason: string
+): number {
+  return (db.prepare(`${EXPIRE_SQL} AND ${of} = ?`).run(reason, id) as RunResult).changes
+}
+
+/** Perguntas cujo prazo venceu viram expirada. Devolve os itens expirados. */
+export function expireDueQuestions(db: SqliteLike, reason: string, now = new Date()): FeedItem[] {
+  const ids = (
+    db
+      .prepare(
+        `SELECT id FROM feed_items
+         WHERE ask_state = 'aguardando' AND expires_at IS NOT NULL AND expires_at <= ?`
+      )
+      .all(sqlTime(now)) as { id: number }[]
+  ).map((r) => r.id)
+  if (ids.length === 0) return []
+  db.prepare(`${EXPIRE_SQL} AND id IN (SELECT value FROM json_each(?))`).run(
+    reason,
+    JSON.stringify(ids)
+  )
+  return ids.map((id) => getFeedItem(db, id) as FeedItem)
+}
+
+/** O formato do CURRENT_TIMESTAMP do SQLite (UTC), para comparar com as colunas DATETIME. */
+export const sqlTime = (date: Date): string => date.toISOString().slice(0, 19).replace('T', ' ')
 
 /** Não lidos e perguntas aguardando ficam sempre; o resto some 30 dias depois de lido/respondido. */
 export function pruneFeed(db: SqliteLike): number {

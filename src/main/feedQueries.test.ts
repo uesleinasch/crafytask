@@ -6,12 +6,15 @@ import type { SqliteLike } from './tagQueries'
 import {
   answerFeedItem,
   ensureFeedSchema,
+  expireDueQuestions,
+  expireQuestions,
   feedCounts,
   getFeedItem,
   listFeedItems,
   markFeedRead,
   pruneFeed,
   publishFeedItem,
+  sqlTime,
   syncErrorFeedInput
 } from './feedQueries'
 
@@ -253,5 +256,44 @@ describe('syncErrorFeedInput', () => {
     expect(
       publishFeedItem(db, syncErrorFeedInput('Notion', 'x', new Date('2026-12-09T11:00:00Z')))
     ).not.toBeNull()
+  })
+})
+
+describe('expirar perguntas', () => {
+  const ask = (extra: Partial<PublishFeedInput> = {}): number =>
+    (
+      publishFeedItem(db, { origin: 'workflow', kind: 'confirmar', title: 'Ok?', ...extra }) as {
+        id: number
+      }
+    ).id
+
+  it('expira só as perguntas aguardando da run ou do passo', () => {
+    const a = ask({ run_id: 66, step_id: 90 })
+    const b = ask()
+    publishFeedItem(db, { origin: 'workflow', title: 'aviso', run_id: 66 })
+    expect(expireQuestions(db, 'run_id', 66, 'A execução foi cancelada.')).toBe(1)
+    expect(getFeedItem(db, a)).toMatchObject({
+      state: 'expirada',
+      expired_reason: 'A execução foi cancelada.'
+    })
+    expect(getFeedItem(db, b)?.state).toBe('aguardando')
+    expect(expireQuestions(db, 'step_id', 90, 'x')).toBe(0)
+    expect(() => answerFeedItem(db, a, 'sim')).toThrow(/expirada/)
+  })
+
+  it('expira as de prazo vencido e devolve os itens', () => {
+    const now = new Date('2026-12-09T12:00:00Z')
+    const due = ask({ expires_at: sqlTime(new Date('2026-12-09T11:59:00Z')), run_id: 66 })
+    ask({ expires_at: sqlTime(new Date('2026-12-09T13:00:00Z')) })
+    ask()
+    const expired = expireDueQuestions(db, 'O prazo venceu.', now)
+    expect(expired.map((i) => [i.id, i.state, i.run_id])).toEqual([[due, 'expirada', 66]])
+    expect(expireDueQuestions(db, 'O prazo venceu.', now)).toEqual([])
+  })
+
+  it('lista por run', () => {
+    ask({ run_id: 66 })
+    ask()
+    expect(listFeedItems(db, { run_id: 66 }).map((i) => i.run_id)).toEqual([66])
   })
 })

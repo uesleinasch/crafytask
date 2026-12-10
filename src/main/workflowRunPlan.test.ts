@@ -13,6 +13,7 @@ import {
   onAbort,
   orphanStepGroups,
   pausedInLane,
+  questionFeedText,
   queuedTaskDirChanges,
   readRunDirs,
   resumeRefusal,
@@ -103,6 +104,11 @@ describe('pausedInLane', () => {
     expect(pausedInLane({ workflow_id: 3, team_id: null }, runs)?.id).toBe(3)
     expect(pausedInLane({ workflow_id: 4, team_id: null }, runs)).toBeUndefined()
     expect(pausedInLane({ workflow_id: 2, team_id: 8 }, runs)).toBeUndefined()
+  })
+
+  it('a aguardando resposta também segura a faixa', () => {
+    const runs = [run(1, 'aguardando', 1, 9)]
+    expect(pausedInLane({ workflow_id: 2, team_id: 9 }, runs)?.status).toBe('aguardando')
   })
 })
 
@@ -495,5 +501,37 @@ describe('onAbort', () => {
     onAbort(b.signal, () => calls++)()
     b.abort()
     expect(calls).toBe(1)
+  })
+})
+
+describe('aguardando resposta na fila', () => {
+  it('segura a vez do time e do workflow, mas não ocupa vaga no app', () => {
+    expect(runsToStart([run(1, 'aguardando', 1, 9), run(2, 'fila', 2, 9)])).toEqual([])
+    expect(
+      runsToStart([
+        run(1, 'aguardando', 1),
+        run(2, 'aguardando', 2),
+        run(3, 'rodando', 3),
+        run(4, 'fila', 4)
+      ])
+    ).toEqual([4])
+  })
+})
+
+describe('questionFeedText', () => {
+  it('a primeira linha é o título e o resto, o corpo', () => {
+    expect(questionFeedText('Publicar a v3?\nNotas:\n- a')).toEqual({
+      title: 'Publicar a v3?',
+      body: 'Notas:\n- a'
+    })
+    expect(questionFeedText('  ')).toEqual({ title: 'Pergunta sem texto', body: '' })
+  })
+
+  it('linha longa demais vira título cortado e a pergunta inteira no corpo', () => {
+    const long = 'x'.repeat(250)
+    const { title, body } = questionFeedText(long)
+    expect(title).toHaveLength(200)
+    expect(title.endsWith('…')).toBe(true)
+    expect(body).toBe(long)
   })
 })

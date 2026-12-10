@@ -258,6 +258,9 @@ describe('status automático da task', () => {
     expect(intakeTaskStatus([run(1, 1, 'isolado', 'falhou'), run(2, 2, 'isolado', 'fila')])).toBe(
       null
     )
+    expect(intakeTaskStatus([run(1, 1, 'cadeia', 'aguardando'), run(2, 2, 'cadeia', 'fila')])).toBe(
+      'aguardando'
+    )
     expect(intakeTaskStatus([])).toBeNull()
   })
 

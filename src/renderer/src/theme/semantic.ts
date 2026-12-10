@@ -111,7 +111,8 @@ export const WORKFLOW_NODE_SLOT: Record<WorkflowNodeType, number> = {
   membro: 2,
   instrucao: 3,
   condicao: 4,
-  fim: 5
+  fim: 5,
+  pergunta: 6
 }
 
 export const HORIZON_COLORS: ByMode<readonly ChipColors[]> = {

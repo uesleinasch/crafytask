@@ -448,11 +448,29 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   de `tasks.team_id`; tarefa bloqueada é recusada com `BLOCKED_FOR_TEAM`) põe os workflows de entrada
   na fila, em cadeia (`{{entrada}}` = saída da anterior) ou cada um sozinho, e move a tarefa por
   `changeTaskStatus`. Ao abrir o app, execuções `rodando`/`pausada` viram `falhou` (o estado da
-  pausa vive só na memória); `before-quit` e a restauração de backup as cancelam. Nos dois casos
+  pausa vive só na memória; o de `aguardando` fica no banco e ela sobrevive); `before-quit` e a restauração de backup as cancelam. Nos dois casos
   `closeInterruptedRuns` (`teamIntake.ts`) segue o recebimento (status da tarefa, cadeia
   interrompida, histórico) e a `fila` sobrevive. O PID de cada passo fica em
   `workflow_run_steps.pid`; ao abrir, os órfãos de um crash são mortos (`orphanStepGroups` confere
   o `--mcp-config` do passo em `/proc/<pid>/cmdline`).
+- **Aguardando resposta.** Run e passo têm o estado `aguardando` (Feed). O nó `pergunta`
+  (`ask` `confirmar`/`texto`, `deadline_minutes` opcional) para o motor sem processo:
+  `recordWaiting` (runner) grava o passo `pergunta` em aguardando e publica no Feed (kind
+  `confirmar`/`texto`, `run_id`/`step_id`/`node_id`, rota da execução); o `EngineState` vai para
+  `workflow_runs.engine_state` (`saveEngineState`, apagado ao sair de aguardando). Por isso a run
+  aguardando sobrevive ao app fechado (`closeInterruptedRuns` só fecha rodando/pausada). Responder
+  (`answerFeed` → `onFeedAnswered` → `resumeWaiting`) relê o estado e chama `answerRun`
+  (`workflowEngine.ts`): confirmar sai por Sim/Não (saída "Sim"/"Não", `{{anterior}}` fica o do
+  passo antes), texto vira saída e `{{anterior}}`. Prazo: `sweepQuestionDeadlines` na varredura de
+  minuto da agenda; confirmar vencido segue por Não, texto vencido falha. Run encerrada expira as
+  perguntas dela (`settleQuestions`, `expired_reason`); sub-run (run_workflow de membro) que chega
+  numa Pergunta é cancelada. Aguardando segura a vez do time/workflow (`runsToStart`,
+  `pausedInLane`) mas não ocupa vaga; a resposta retoma na hora, mesmo com as vagas cheias.
+  **Pergunta de passo vivo** (N6/N7): `askFromStep(caller, question, opts)` no runner publica,
+  põe passo (e run, se for o passo do grafo de uma run raiz) em aguardando com o `EngineState` do
+  começo do nó, para o relógio e espera. Se o processo acabar com a pergunta aberta, o motor para
+  em aguardando (`waitingStepId`) e a resposta relança o mesmo passo (`resumeStepId`) com
+  `--resume <claude_session_id>` (gravado no `init` do stream) e `stepReplyPrompt` como prompt.
 - **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
   em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita

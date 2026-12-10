@@ -6,6 +6,7 @@ import {
   FlagTriangleRight,
   GitFork,
   ListTodo,
+  MessageCircleQuestion,
   MessageSquareText,
   MousePointerClick,
   Rocket,
@@ -23,6 +24,7 @@ export const NODE_ICONS: Record<WorkflowNodeType, LucideIcon> = {
   membro: UserRound,
   instrucao: MessageSquareText,
   condicao: Split,
+  pergunta: MessageCircleQuestion,
   fim: FlagTriangleRight
 }
 

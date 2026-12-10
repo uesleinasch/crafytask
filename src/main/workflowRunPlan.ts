@@ -57,16 +57,18 @@ export interface QueuedRun {
 const lane = (r: Pick<QueuedRun, 'workflow_id' | 'team_id'>): string =>
   r.team_id != null ? `t${r.team_id}` : `w${r.workflow_id}`
 
+const holdsLane = (r: QueuedRun): boolean =>
+  r.status === 'rodando' || r.status === 'pausada' || r.status === 'aguardando'
+
 /**
  * Runs da fila que podem começar agora, na ordem de chegada: uma por time, uma por workflow fora
- * de time, no máximo `max` rodando no app. Run pausada segura a vez do time ou do workflow, mas não
- * ocupa vaga no app. Sub-run (disparada por um passo, que espera por ela) não passa pela fila.
+ * de time, no máximo `max` rodando no app. Run pausada ou aguardando resposta segura a vez do time
+ * ou do workflow, mas não ocupa vaga no app. Sub-run (disparada por um passo, que espera por ela)
+ * não passa pela fila.
  */
 export function runsToStart(all: QueuedRun[], max = MAX_CONCURRENT_RUNS): number[] {
   const runs = all.filter((r) => r.parent_step_id == null)
-  const busy = new Set(
-    runs.filter((r) => r.status === 'rodando' || r.status === 'pausada').map(lane)
-  )
+  const busy = new Set(runs.filter(holdsLane).map(lane))
   let running = runs.filter((r) => r.status === 'rodando').length
   const start: number[] = []
   for (const r of runs.filter((r) => r.status === 'fila').sort((a, b) => a.id - b.id)) {
@@ -93,14 +95,25 @@ export function resumeRefusal(
     : null
 }
 
-/** Run pausada que segura a vez da faixa (time ou workflow) de quem quer rodar. */
+/** Run pausada ou aguardando resposta que segura a vez da faixa (time ou workflow) de quem quer rodar. */
 export function pausedInLane(
   target: Pick<QueuedRun, 'workflow_id' | 'team_id'>,
   all: QueuedRun[]
 ): QueuedRun | undefined {
   return all.find(
-    (r) => r.parent_step_id == null && r.status === 'pausada' && lane(r) === lane(target)
+    (r) =>
+      r.parent_step_id == null &&
+      (r.status === 'pausada' || r.status === 'aguardando') &&
+      lane(r) === lane(target)
   )
+}
+
+/** Título é a primeira linha da pergunta; o corpo, o resto (ou a pergunta inteira, se não couber). */
+export function questionFeedText(question: string): { title: string; body: string } {
+  const text = question.trim() || 'Pergunta sem texto'
+  const [first, ...rest] = text.split('\n')
+  if (first.length <= 200) return { title: first, body: rest.join('\n').trim() }
+  return { title: `${first.slice(0, 199)}…`, body: text }
 }
 
 /** Uma pasta por passo, dentro da pasta da execução (apagada com ela na poda). */

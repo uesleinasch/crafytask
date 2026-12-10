@@ -58,6 +58,7 @@ export const NODE_LABELS: Record<WorkflowNodeType, string> = {
   agente: 'Agente',
   instrucao: 'Instrução',
   condicao: 'Condição',
+  pergunta: 'Pergunta',
   fim: 'Fim'
 }
 
@@ -66,6 +67,7 @@ export const NODE_HINTS: Record<AddableNodeType, string> = {
   membro: 'Chama um membro do time: o agente dele, com cargo e chefe; pode delegar',
   instrucao: 'Claude Code sem agente: use uma skill, um subagente ou uma ferramenta',
   condicao: 'Escolhe Sim ou Não pela saída anterior',
+  pergunta: 'Para e pergunta a você: confirmar ou negar, ou resposta em texto',
   fim: 'Encerra a execução como ok ou falhou'
 }
 
@@ -109,6 +111,8 @@ export function createNode(
       return { ...base, type: 'instrucao', prompt: '' }
     case 'condicao':
       return { ...base, type: 'condicao', condition: { type: 'regra', rule: 'deu_certo' } }
+    case 'pergunta':
+      return { ...base, type: 'pergunta', title: 'Pergunta', ask: 'confirmar', prompt: '' }
     case 'fim':
       return { ...base, type: 'fim', result: 'ok' }
   }

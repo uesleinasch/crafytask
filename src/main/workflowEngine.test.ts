@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from '@shared/types'
 import {
+  answerRun,
   driveRun,
   evaluateRule,
+  questionOutcome,
+  stepReplyPrompt,
   parseConditionAnswer,
   resumeRun,
   startRun,
@@ -436,5 +439,171 @@ describe('parseConditionAnswer', () => {
     expect(parseConditionAnswer('NÃO')).toBe('nao')
     expect(parseConditionAnswer('"nao"')).toBe('nao')
     expect(parseConditionAnswer('sim, porque...')).toBeNull()
+  })
+})
+
+// ini → notas → ok? (sim → tag → fim, nao → adiada)
+const QUESTION: WorkflowGraph = {
+  nodes: [
+    node('ini', 'inicio'),
+    agente('notas'),
+    node('ok', 'pergunta', { prompt: 'Publicar {{entrada}}?\n{{no.notas.saida}}' }),
+    agente('tag', { prompt: 'tag depois de {{anterior}} ({{no.ok.saida}})' }),
+    node('fim', 'fim'),
+    node('adiada', 'fim', { result: 'falhou' })
+  ],
+  edges: [
+    edge('ini', 'notas'),
+    edge('notas', 'ok'),
+    edge('ok', 'tag', { output: 'sim' }),
+    edge('ok', 'adiada', { output: 'nao' }),
+    edge('tag', 'fim')
+  ]
+}
+
+const TEXT_QUESTION: WorkflowGraph = {
+  nodes: [
+    node('ini', 'inicio'),
+    node('q', 'pergunta', { ask: 'texto', prompt: 'Qual o nome?' }),
+    agente('usa', { prompt: 'use {{anterior}}' }),
+    node('fim', 'fim')
+  ],
+  edges: [edge('ini', 'q'), edge('q', 'usa'), edge('usa', 'fim')]
+}
+
+describe('nó Pergunta', () => {
+  const vars = { variables: { entrada: 'v3.17.0' } }
+
+  it('para em aguardando com a pergunta preenchida, sem chamar o Claude Code', async () => {
+    const h = harness(() => ok('notas prontas'), vars)
+    const s = await driveRun(startRun(QUESTION), h.opts)
+    expect(s.status).toBe('aguardando')
+    expect(s.waiting).toEqual({
+      kind: 'pergunta',
+      node_id: 'ok',
+      iteration: 0,
+      step_id: null,
+      question: 'Publicar v3.17.0?\nnotas prontas',
+      session_id: null
+    })
+    expect(h.visited()).toEqual(['notas#0'])
+  })
+
+  it('Confirmar segue por Sim; a saída do nó é Sim e {{anterior}} fica a do passo antes', async () => {
+    const h = harness(() => ok('notas prontas'), vars)
+    const waiting = await driveRun(startRun(QUESTION), h.opts)
+    const s = await answerRun(waiting, { answer: 'sim' }, h.opts)
+    expect(s.status).toBe('ok')
+    expect(h.calls[1].prompt).toBe('tag depois de notas prontas (Sim)')
+  })
+
+  it('Negar segue por Não', async () => {
+    const h = harness(() => ok('notas'), vars)
+    const s = await answerRun(await driveRun(startRun(QUESTION), h.opts), { answer: 'nao' }, h.opts)
+    expect(s.status).toBe('falhou')
+    expect(s.outputs.ok).toBe('Não')
+    expect(h.visited()).toEqual(['notas#0'])
+  })
+
+  it('confirmar sem resposta no prazo segue por Não; texto falha', async () => {
+    expect(questionOutcome({ type: 'pergunta' }, { expired: 'venceu' })).toEqual({
+      output: 'Não',
+      branch: 'nao'
+    })
+    expect(questionOutcome({ type: 'pergunta', ask: 'texto' }, { expired: 'venceu' })).toEqual({
+      error: 'venceu'
+    })
+    const h = harness(() => ok('feito'))
+    const waiting = await driveRun(startRun(TEXT_QUESTION), h.opts)
+    const s = await answerRun(waiting, { expired: 'O prazo venceu.' }, h.opts)
+    expect(s).toMatchObject({ status: 'falhou', error: 'O prazo venceu.' })
+  })
+
+  it('a resposta em texto vira a saída do nó e o {{anterior}} do próximo', async () => {
+    const h = harness(() => ok('feito'))
+    const s = await answerRun(
+      await driveRun(startRun(TEXT_QUESTION), h.opts),
+      { answer: 'Ana' },
+      h.opts
+    )
+    expect(s.status).toBe('ok')
+    expect(s.outputs.q).toBe('Ana')
+    expect(h.calls[0].prompt).toBe('use Ana')
+  })
+
+  it('sobrevive ao JSON: o estado gravado no banco responde igual', async () => {
+    const h = harness(() => ok('notas'), vars)
+    const waiting = JSON.parse(JSON.stringify(await driveRun(startRun(QUESTION), h.opts)))
+    expect((await answerRun(waiting, { answer: 'sim' }, h.opts)).status).toBe('ok')
+  })
+
+  it('answerRun ignora execução que não está aguardando', async () => {
+    const h = harness(() => ok('x'))
+    const s = startRun(TEXT_QUESTION)
+    expect(await answerRun(s, { answer: 'x' }, h.opts)).toBe(s)
+  })
+})
+
+describe('passo que espera resposta (pergunta do Claude Code)', () => {
+  const graph: WorkflowGraph = {
+    nodes: [node('ini', 'inicio'), agente('a'), agente('b'), node('fim', 'fim')],
+    edges: [edge('ini', 'a'), edge('a', 'b'), edge('b', 'fim')]
+  }
+
+  it('processo acabou com a pergunta aberta: a execução para em aguardando com a sessão', async () => {
+    const h = harness(() => ({ ok: false, sessionId: 'sess-a', waitingStepId: 7 }))
+    const s = await driveRun(startRun(graph), h.opts)
+    expect(s.status).toBe('aguardando')
+    expect(s.waiting).toEqual({
+      kind: 'passo',
+      node_id: 'a',
+      iteration: 0,
+      step_id: 7,
+      question: null,
+      session_id: 'sess-a'
+    })
+    expect(h.calls[0].state.visits).toEqual({ a: 1 })
+  })
+
+  it('a resposta relança o mesmo passo com --resume da sessão e a resposta como prompt', async () => {
+    let first = true
+    const h = harness((req) => {
+      if (first) {
+        first = false
+        return { ok: false, sessionId: 'sess-a', waitingStepId: 7 }
+      }
+      return ok(`saída de ${req.node.id}`, { sessionId: 'sess-a' })
+    })
+    const waiting = await driveRun(startRun(graph), h.opts)
+    const s = await answerRun(waiting, { answer: 'sim', prompt: 'responda sim' }, h.opts)
+    expect(s.status).toBe('ok')
+    expect(h.calls[1]).toMatchObject({
+      node: { id: 'a' },
+      iteration: 0,
+      prompt: 'responda sim',
+      resumeStepId: 7,
+      session: { mode: 'continuar', id: 'sess-a' }
+    })
+    expect(h.visited()).toEqual(['a#0', 'a#0', 'b#0'])
+    expect(s.outputs.a).toBe('saída de a')
+  })
+
+  it('sem sessão para retomar ou com o prazo vencido, falha', async () => {
+    const h = harness(() => ({ ok: false, waitingStepId: 7 }))
+    const waiting = await driveRun(startRun(graph), h.opts)
+    expect((await answerRun(waiting, { answer: 'x' }, h.opts)).status).toBe('falhou')
+    const h2 = harness(() => ({ ok: false, sessionId: 's', waitingStepId: 7 }))
+    const w2 = await driveRun(startRun(graph), h2.opts)
+    expect(await answerRun(w2, { expired: 'venceu' }, h2.opts)).toMatchObject({
+      status: 'falhou',
+      error: 'venceu'
+    })
+  })
+
+  it('stepReplyPrompt leva a pergunta e a resposta legível', () => {
+    const text = stepReplyPrompt('Pode apagar a pasta?', 'nao')
+    expect(text).toContain('Pergunta: Pode apagar a pasta?')
+    expect(text).toContain('Resposta do usuário: Não')
+    expect(stepReplyPrompt('Nome?', 'Ana')).toContain('Resposta do usuário: Ana')
   })
 })

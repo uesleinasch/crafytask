@@ -522,3 +522,76 @@ describe('findLoopExit', () => {
     expect(findLoopExit(REVIEW_LOOP, 'nada')).toBeNull()
   })
 })
+
+describe('nó Pergunta', () => {
+  const pergunta = (extra: Partial<WorkflowNode> = {}): WorkflowNode => ({
+    id: 'q',
+    type: 'pergunta',
+    position: at,
+    prompt: 'Publicar {{no.a.saida}}?',
+    ...extra
+  })
+  const confirmar = (q: WorkflowNode = pergunta()): WorkflowGraph => ({
+    nodes: [inicio, agente('a'), q, fim('s'), fim('n')],
+    edges: [
+      edge('ini', 'a'),
+      edge('a', 'q'),
+      edge('q', 's', { output: 'sim' }),
+      edge('q', 'n', { output: 'nao' })
+    ]
+  })
+
+  it('confirmar com as duas saídas e texto com uma passam', () => {
+    expect(codes(confirmar())).toEqual([])
+    const texto: WorkflowGraph = {
+      nodes: [inicio, pergunta({ ask: 'texto', prompt: 'Nome?' }), fim('f')],
+      edges: [edge('ini', 'q'), edge('q', 'f')]
+    }
+    expect(codes(texto)).toEqual([])
+  })
+
+  it('pede a pergunta, as saídas Sim e Não e um prazo válido', () => {
+    expect(codes(confirmar(pergunta({ prompt: '  ' })))).toEqual(['pergunta_vazia'])
+    const semNao = confirmar()
+    semNao.edges = semNao.edges.filter((e) => e.output !== 'nao')
+    expect(codes(semNao)).toEqual(['pergunta_saida_solta', 'no_inalcancavel'])
+    expect(codes(confirmar(pergunta({ deadline_minutes: 0 })))).toEqual(['prazo_invalido'])
+    expect(codes(confirmar(pergunta({ deadline_minutes: 60 })))).toEqual([])
+    expect(codes(confirmar(pergunta({ prompt: 'Ok {{no.x.saida}}?' })))).toEqual([
+      'variavel_no_inexistente'
+    ])
+  })
+
+  it('texto sem saída avisa que a execução termina depois da resposta', () => {
+    const g: WorkflowGraph = {
+      nodes: [inicio, pergunta({ ask: 'texto', prompt: 'Nome?' })],
+      edges: [edge('ini', 'q')]
+    }
+    expect(validateWorkflowGraph(g, GLOBAL).map((i) => [i.code, i.level])).toEqual([
+      ['saida_solta', 'aviso'],
+      ['sem_fim', 'aviso']
+    ])
+  })
+
+  it('canConnect: confirmar exige sim ou não; texto não aceita', () => {
+    const g = confirmar()
+    expect(canConnect(g, { source: 'q', target: 'a' })).toEqual({
+      ok: false,
+      reason: 'Escolha a saída sim ou não da Pergunta.'
+    })
+    const texto: WorkflowGraph = {
+      ...g,
+      nodes: g.nodes.map((n) => (n.id === 'q' ? { ...n, ask: 'texto' } : n))
+    }
+    expect(canConnect(texto, { source: 'q', target: 's', output: 'sim' }).ok).toBe(false)
+  })
+
+  it('nextStep segue o ramo da resposta', () => {
+    expect(nextStep(confirmar(), 'q', { ok: true, branch: 'nao' }, {})).toEqual({
+      kind: 'fim',
+      result: 'ok',
+      node_id: 'n'
+    })
+    expect(nextStep(confirmar(), 'q', { ok: true }, {})).toEqual({ kind: 'fim', result: 'falhou' })
+  })
+})

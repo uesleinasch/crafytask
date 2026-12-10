@@ -68,7 +68,7 @@ export function chainBroken(runs: IntakeRun[], run: IntakeRun): number[] {
 export function intakeTaskStatus(runs: IntakeRun[]): TaskStatus | null {
   if (runs.length === 0) return null
   if (runs.some((r) => r.status === 'rodando')) return 'executando'
-  if (runs.some((r) => r.status === 'pausada')) return 'aguardando'
+  if (runs.some((r) => r.status === 'pausada' || r.status === 'aguardando')) return 'aguardando'
   if (runs.some((r) => r.status === 'fila')) return null
   return runs.some((r) => r.status === 'falhou') ? 'aguardando' : 'proximas'
 }
@@ -120,6 +120,7 @@ const RESULT: Record<WorkflowRunStatus, string> = {
   fila: 'na fila',
   rodando: 'rodando',
   pausada: 'pausada',
+  aguardando: 'aguardando você',
   ok: 'concluída',
   falhou: 'falhou',
   cancelada: 'cancelada'
@@ -270,7 +271,8 @@ export function followQueueCancel(db: SqliteLike, runIds: number[], fx: IntakeEf
 
 /**
  * Ao abrir (falhou) e ao sair (cancelada): fecha as runs rodando e pausadas e segue o recebimento de
- * cada uma. A fila sobrevive e volta a andar na próxima abertura. Devolve as runs fechadas.
+ * cada uma. A fila e as runs aguardando resposta (estado do motor no banco) sobrevivem. Devolve as
+ * runs fechadas.
  */
 export function closeInterruptedRuns(
   db: SqliteLike,
@@ -332,14 +334,14 @@ export function teamQueue(db: SqliteLike, teamId: number): TeamQueueRun[] {
     .all(teamId, ...ACTIVE_RUN_STATUSES) as TeamQueueRun[]
 }
 
-/** Por time: tarefas com execução rodando ou pausada, e as que só esperam a vez. */
+/** Por time: tarefas com execução rodando, pausada ou aguardando, e as que só esperam a vez. */
 export function teamQueueCounts(db: SqliteLike): TeamQueueCount[] {
   return db
     .prepare(
       `SELECT team_id, team_name, SUM(working) AS working_tasks, SUM(1 - working) AS waiting_tasks
        FROM (
          SELECT a.id AS team_id, a.name AS team_name, r.task_id,
-           MAX(r.status IN ('rodando', 'pausada')) AS working
+           MAX(r.status IN ('rodando', 'pausada', 'aguardando')) AS working
          FROM workflow_runs r JOIN agent_teams a ON a.id = r.team_id
          WHERE r.intake_id IS NOT NULL AND r.task_id IS NOT NULL AND r.parent_step_id IS NULL
            AND r.status IN (${placeholders(ACTIVE_RUN_STATUSES)})
