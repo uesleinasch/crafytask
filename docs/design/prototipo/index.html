@@ -209,6 +209,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-git-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-git-dir { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ct-text-2); }
 .ct-git-row.gone .ct-git-name { text-decoration: line-through; }
+.ct-git-sync { display: flex; flex: none; gap: 6px; margin-left: auto; }
 .ct-git-act { display: inline-flex; flex: none; opacity: 0; }
 .ct-git-row:hover .ct-git-act, .ct-git-row:focus-within .ct-git-act { opacity: 1; }
 @media (hover: none) { .ct-git-act { opacity: 1; } }
@@ -2182,12 +2183,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   const GIT_LETTER = { M: 'Modified', A: 'Added', D: 'Deleted', U: 'Untracked', R: 'Renamed' };
   const GIT_SAMPLES = [
-    { value: 'mudancas', label: 'Com alterações' }, { value: 'limpo', label: 'Limpo' }, { value: 'branch-nova', label: 'Branch nova' },
-    { value: 'recusado', label: 'Push recusado' }, { value: 'commit-recusado', label: 'Commit recusado' }, { value: 'sem-repo', label: 'Sem repositório' }, { value: 'sem-pasta', label: 'Sem pasta' }
+    { value: 'mudancas', label: 'Com alterações' }, { value: 'limpo', label: 'Limpo' }, { value: 'a-receber', label: 'A receber' }, { value: 'branch-nova', label: 'Branch nova' },
+    { value: 'recusado', label: 'Push recusado' }, { value: 'pull-bloqueado', label: 'Pull bloqueado' }, { value: 'sem-conexao', label: 'Sem conexão' }, { value: 'login', label: 'Pedindo login' },
+    { value: 'commit-recusado', label: 'Commit recusado' }, { value: 'sem-repo', label: 'Sem repositório' }, { value: 'sem-pasta', label: 'Sem pasta' }
   ];
   const GIT_REPOS = {
     local: {
-      branch: 'feature/issue-1050-mockup-painel-git', ahead: 2,
+      branch: 'feature/issue-1050-mockup-painel-git', ahead: 2, remote: 'github.com:exemplo/pamis.git',
       hook: "Executando o hook commit-msg…\nO título não segue Conventional Commits: <tipo>(escopo): descrição\nhusky - commit-msg script failed (code 1)",
       files: [
         { path: 'docs/design/guia-de-design.md', st: 'M', staged: true, hunks: [{ head: '@@ -446,4 +446,6 @@ Detalhe da task', lines: [
@@ -2226,7 +2228,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ]
     },
     jira: {
-      branch: 'feature/connect-1234-lotes', ahead: 1,
+      branch: 'feature/connect-1234-lotes', ahead: 1, remote: 'github.com:exemplo/erp-sync.git',
       files: [
         { path: 'src/lotes/enviarPedidos.test.ts', st: 'M', hunks: [{ head: '@@ -18,3 +18,4 @@ describe(\'enviarPedidos\')', lines: [
           [' ', 18, 18, "  it('envia 200 itens em dois lotes', async () => {"],
@@ -2236,22 +2238,31 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           [' ', 20, 21, '  })']
         ] }] }
       ],
-      hook: "Executando o hook pre-commit…\nsrc/lotes/enviarPedidos.test.ts: 1 teste falhou\n  envia 200 itens em dois lotes\nhusky - pre-commit script failed (code 1)",
-      rejected: "To github.com:exemplo/erp-sync.git\n ! [rejected]        feature/connect-1234-lotes -> feature/connect-1234-lotes (fetch first)\nerror: failed to push some refs to 'github.com:exemplo/erp-sync.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again."
+      hook: "Executando o hook pre-commit…\nsrc/lotes/enviarPedidos.test.ts: 1 teste falhou\n  envia 200 itens em dois lotes\nhusky - pre-commit script failed (code 1)"
     }
   };
+  const gitOutput = (repo, op, kind, paths) => kind === 'rede' || kind === 'login'
+    ? (kind === 'rede' ? 'ssh: Could not resolve hostname ' + repo.remote.split(':')[0] + ': Temporary failure in name resolution' : 'git@' + repo.remote.split(':')[0] + ': Permission denied (publickey).') + '\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.'
+    : kind === 'alteracoes'
+      ? 'error: Your local changes to the following files would be overwritten by merge:\n' + paths.map(p => '\t' + p).join('\n') + '\nPlease commit your changes or stash them before you merge.\nAborting'
+      : op === 'push'
+        ? 'To ' + repo.remote + '\n ! [rejected]        ' + repo.branch + ' -> ' + repo.branch + " (fetch first)\nerror: failed to push some refs to '" + repo.remote + "'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again."
+        : 'From ' + repo.remote + '\n * branch            ' + repo.branch + " -> FETCH_HEAD\nhint: Diverging branches can't be fast-forwarded, you need to either:\nhint:\nhint: \tgit merge --no-ff\nhint:\nhint: or:\nhint:\nhint: \tgit rebase\nhint:\nfatal: Not possible to fast-forward, aborting.";
   const gitStat = f => f.binary ? null : f.hunks.reduce((a, h) => { h.lines.forEach(l => { if (l[0] === '+') a[0]++; if (l[0] === '-') a[1]++; }); return a; }, [0, 0]);
   const gitInit = (repo, s) => ({
-    files: s === 'limpo' ? [] : repo.files.map(f => ({ ...f })),
-    ahead: s === 'limpo' || s === 'branch-nova' ? 0 : Math.max(repo.ahead, s === 'recusado' ? 1 : 0),
-    behind: s === 'recusado' ? 3 : 0, upstream: s !== 'branch-nova', rejected: s === 'recusado', commitFail: false
+    files: s === 'limpo' || s === 'a-receber' ? [] : repo.files.map(f => ({ ...f })),
+    ahead: ['limpo', 'branch-nova', 'a-receber', 'pull-bloqueado'].includes(s) ? 0 : Math.max(repo.ahead, s === 'recusado' ? 1 : 0),
+    behind: s === 'recusado' || s === 'a-receber' ? 3 : s === 'pull-bloqueado' ? 2 : 0, upstream: s !== 'branch-nova',
+    lastFetch: s === 'sem-conexao' ? 'há 2 h' : 'há 1 min', alert: s === 'recusado' ? { op: 'push', kind: 'divergiu' } : null, commitFail: false
   });
 
-  function PaneSample({ value, onChange, options }) {
+  function PaneSample({ value, onChange, options, select }) {
     return html`<div className="ct-panebar">
       <span style=${{ flex: 1 }}></span>
       <${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>Exemplo:<//>
-      <div className="ct-hscroll" style=${{ flex: '0 1 auto' }}><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div>
+      ${select
+        ? html`<${Select} size="small" value=${value} onChange=${onChange} options=${options} aria-label="Exemplo" style=${{ flex: '0 1 180px', minWidth: 0 }} />`
+        : html`<div className="ct-hscroll" style=${{ flex: '0 1 auto' }}><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div>`}
     </div>`;
   }
 
@@ -2290,22 +2301,38 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       setSt(s => ({ ...s, commitFail: false }));
       message.success(html`<span>Commit <span className="ct-mono">a1b2c3d</span> criado.</span>`);
     };
-    const push = () => {
-      setBusy('push');
-      setTimeout(() => {
-        setBusy(null);
-        if (st.behind) { setSt(s => ({ ...s, rejected: true })); return; }
-        const n = st.ahead;
-        setSt(s => ({ ...s, ahead: 0 }));
-        message.success('Push feito: ' + commitsText(n) + ' enviado' + (n === 1 ? '.' : 's.'));
-      }, 1100);
-    };
-    const publish = () => { setBusy('publish'); setTimeout(() => { setBusy(null); setSt(s => ({ ...s, upstream: true, ahead: 0 })); message.success('Branch publicada.'); }, 1100); };
-    const refresh = () => { setBusy('refresh'); setTimeout(() => setBusy(null), 700); };
+    const offline = sample === 'sem-conexao' ? 'rede' : sample === 'login' ? 'login' : null;
+    const fail = (op, kind) => setSt(s => ({ ...s, alert: { op, kind } }));
+    const after = (op, fn) => { setBusy(op); setTimeout(() => { setBusy(null); fn(); }, op === 'fetch' ? 900 : 1100); };
+    const push = () => after('push', () => {
+      if (offline) return fail('push', offline);
+      if (st.behind) return fail('push', 'divergiu');
+      const n = st.ahead;
+      setSt(s => ({ ...s, ahead: 0, alert: null }));
+      message.success('Push feito: ' + commitsText(n) + ' enviado' + (n === 1 ? '.' : 's.'));
+    });
+    const pull = () => after('pull', () => {
+      if (offline) return fail('pull', offline);
+      if (st.ahead && st.behind) return fail('pull', 'divergiu');
+      if (sample === 'pull-bloqueado' && st.behind && st.files.length) return fail('pull', 'alteracoes');
+      const n = st.behind;
+      setSt(s => ({ ...s, behind: 0, lastFetch: 'agora mesmo', alert: null }));
+      message.success(n ? 'Pull feito: ' + commitsText(n) + ' recebido' + (n === 1 ? '.' : 's.') : 'Nada para receber: a branch já está em dia.');
+    });
+    const fetchNow = () => after('fetch', () => {
+      if (offline) return fail('fetch', offline);
+      setSt(s => ({ ...s, lastFetch: 'agora mesmo', alert: s.alert && s.alert.op === 'fetch' ? null : s.alert }));
+      message.success(st.upstream && st.behind ? 'Fetch feito: ' + commitsText(st.behind) + ' para receber.' : 'Fetch feito: nada de novo no remoto.');
+    });
+    const publish = () => after('publish', () => { setSt(s => ({ ...s, upstream: true, ahead: 0 })); message.success('Branch publicada.'); });
 
+    const fetchBtn = html`<${Tooltip} title=${'Último fetch ' + st.lastFetch}><${Button} size="small" icon=${lu('RefreshCw', { spin: busy === 'fetch' })} disabled=${!!busy && busy !== 'fetch'} onClick=${fetchNow}>Fetch<//><//>`;
+    const pullBtn = st.upstream
+      ? html`<${Tooltip} title=${st.behind ? 'Receber ' + commitsText(st.behind) : 'Buscar e receber o que houver no remoto'}><${Button} size="small" icon=${lu('ArrowDown')} loading=${busy === 'pull'} disabled=${!!busy && busy !== 'pull'} onClick=${pull}>Pull<//><//>`
+      : null;
     const pushBtn = st.upstream
-      ? html`<${Tooltip} title=${st.ahead ? 'Enviar ' + commitsText(st.ahead) : 'Nada para enviar'}><${Button} size="small" icon=${lu('ArrowUp')} loading=${busy === 'push'} disabled=${!st.ahead && busy !== 'push'} onClick=${push} style=${{ flex: 'none' }}>Push<//><//>`
-      : html`<${Button} size="small" icon=${lu('Upload')} loading=${busy === 'publish'} onClick=${publish} style=${{ flex: 'none' }}>Publish Branch<//>`;
+      ? html`<${Tooltip} title=${st.ahead ? 'Enviar ' + commitsText(st.ahead) : 'Nada para enviar'}><${Button} size="small" icon=${lu('ArrowUp')} loading=${busy === 'push'} disabled=${(!st.ahead || !!busy) && busy !== 'push'} onClick=${push}>Push<//><//>`
+      : html`<${Button} size="small" icon=${lu('Upload')} loading=${busy === 'publish'} disabled=${!!busy && busy !== 'publish'} onClick=${publish}>Publish Branch<//>`;
     const bar = html`<div className="ct-panebar">
       <${Lu} n="GitBranch" style=${{ color: 'var(--ct-text-3)' }} />
       <span className="ct-mono ct-ellipsis" style=${{ flex: '1 1 96px', fontSize: 12 }} title=${repo.branch}>${repo.branch}</span>
@@ -2315,17 +2342,33 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <span className="ct-sr">${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}</span>
         </span>
       <//>` : null}
-      <${Tooltip} title="Atualizar"><${Button} size="small" type="text" aria-label="Atualizar" icon=${lu('RefreshCw', { spin: busy === 'refresh' })} onClick=${refresh} style=${{ flex: 'none' }} /><//>
-      ${pushBtn}
+      <span className="ct-git-sync">${fetchBtn}${pullBtn}${pushBtn}</span>
     </div>`;
 
-    const rejectedAlert = st.rejected ? html`<div style=${{ padding: '8px 12px 0' }}>
-      <${Alert} type="error" showIcon message="O push foi recusado." description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
-        <span>O remoto tem ${commitsText(st.behind)} que esta branch não tem. Atualize a branch pelo terminal e tente de novo.</span>
-        <${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>
-        <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${repo.rejected}</pre>` }]} />
-      <//>`} />
-    </div>` : null;
+    const opAlert = (() => {
+      const a = st.alert;
+      if (!a) return null;
+      const blocked = st.files.map(f => f.path);
+      const title = a.kind === 'rede' ? 'O ' + a.op + ' falhou.' : a.kind === 'login' ? 'O ' + a.op + ' precisa de login.' : a.op === 'push' ? 'O push foi recusado.' : 'O pull não foi feito.';
+      const text = a.kind === 'rede'
+        ? 'Não deu para falar com o remoto. Confira a conexão e tente de novo.'
+        : a.kind === 'login'
+          ? (a.op === 'push' ? 'Faça o primeiro push pelo terminal.' : 'Faça o primeiro acesso pelo terminal.')
+        : a.kind === 'alteracoes'
+          ? 'Estes arquivos têm alterações aqui e também mudaram no remoto. Faça o commit delas ou resolva pelo terminal e tente de novo.'
+          : 'Esta branch e o remoto seguiram caminhos diferentes: ' + commitsText(st.behind) + ' para receber e ' + st.ahead + ' para enviar. Junte os dois pelo terminal e tente de novo.';
+      return html`<div style=${{ padding: '8px 12px 0' }}>
+        <${Alert} type="error" showIcon closable onClose=${() => setSt(s => ({ ...s, alert: null }))} message=${title} description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
+          <span>${text}</span>
+          ${a.kind === 'alteracoes' ? html`<ul style=${{ margin: 0, paddingInlineStart: 16, alignSelf: 'stretch', minWidth: 0 }}>
+            ${blocked.slice(0, 3).map(p => html`<li key=${p} style=${{ minWidth: 0 }}><span style=${{ display: 'flex', minWidth: 0 }}><${PathLabel} path=${p} /></span></li>`)}
+            ${blocked.length > 3 ? html`<li style=${{ color: 'var(--ct-text-2)' }}>e mais ${blocked.length - 3}</li>` : null}
+          </ul>` : null}
+          ${a.kind === 'rede' ? null : html`<${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`}
+          <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${gitOutput(repo, a.op, a.kind, blocked)}</pre>` }]} />
+        <//>`} />
+      </div>`;
+    })();
 
     const commitAlert = st.commitFail ? html`<div style=${{ padding: '8px 12px 0' }}>
       <${Alert} type="error" showIcon closable onClose=${() => setSt(s => ({ ...s, commitFail: false }))} message="O commit foi recusado." description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
@@ -2395,8 +2438,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <//></div>`;
     } else {
       const list = html`<div className="ct-gitpane-list">
-        ${bar}${rejectedAlert}${commitBox}${commitAlert}
+        ${bar}
         <div style=${{ flex: 1, minHeight: 0, overflow: 'auto', paddingBottom: 8 }}>
+          ${opAlert}${commitBox}${commitAlert}
           ${st.files.length === 0
             ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma alteração." />`
             : html`${staged.length ? group('Staged Changes', staged, true) : null}${changes.length ? group('Changes', changes, false) : null}`}
@@ -2405,7 +2449,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       content = stack ? (file ? diffView : list) : html`${list}<div className="ct-gitpane-main">${diffView}</div>`;
     }
     return html`<div ref=${ref} className="ct-pane">
-      ${dir ? html`<${PaneSample} value=${sample} onChange=${setSample} options=${GIT_SAMPLES} />` : null}
+      ${dir ? html`<${PaneSample} select value=${sample} onChange=${setSample} options=${GIT_SAMPLES} />` : null}
       <div className=${'ct-gitpane' + (stack ? ' stack' : '')}>${content}</div>
     </div>`;
   }

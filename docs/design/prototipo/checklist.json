@@ -2987,11 +2987,11 @@
     {
       "id": "G.2",
       "fase": "G",
-      "titulo": "Aba Git: barra com a branch, commits a enviar e a receber, Atualizar e Push (desligado com \"Nada para enviar\") ou Publish Branch na branch sem remoto · mockup #1050",
+      "titulo": "Aba Git: barra com a branch, commits a enviar e a receber, Fetch (RefreshCw, sem Atualizar à parte), Pull e Push (desligado com \"Nada para enviar\") ou Publish Branch na branch sem remoto (sem Pull) · mockup #1050",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/git/**/*.tsx",
-        "padroes": ["GitBranch", ">\\s*Push\\s*<|['\"]Push['\"]", ">\\s*Publish Branch\\s*<|['\"]Publish Branch['\"]", "Nada para enviar", "para receber"]
+        "padroes": ["GitBranch", "RefreshCw", ">\\s*Fetch\\s*<|['\"]Fetch['\"]", ">\\s*Pull\\s*<|['\"]Pull['\"]", ">\\s*Push\\s*<|['\"]Push['\"]", ">\\s*Publish Branch\\s*<|['\"]Publish Branch['\"]", "Nada para enviar", "para receber"]
       }
     },
     {
@@ -3027,7 +3027,7 @@
     {
       "id": "G.6",
       "fase": "G",
-      "titulo": "Aba Git: estados Nenhuma alteração, push recusado (Alert com Abrir terminal e Detalhes com a saída do git), pasta que não é repositório e tarefa sem pasta (Escolher pasta) · mockup #1050",
+      "titulo": "Aba Git: estados Nenhuma alteração, push recusado na branch divergida (Alert fechável com Abrir terminal e Detalhes com a saída do git, sem botão Pull), pasta que não é repositório e tarefa sem pasta (Escolher pasta) · mockup #1050",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/{git,files,tasks}/**/*.tsx",
@@ -3095,9 +3095,29 @@
       }
     },
     {
+      "id": "G.14",
+      "fase": "G",
+      "titulo": "Aba Git: avisos de pull e fetch (Pull feito, Nada para receber, Fetch feito, branch divergida que vai para o terminal, alterações locais com até 3 caminhos e \"e mais N\", sem conexão, login) e \"Último fetch\" no tooltip · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["Pull feito", "Nada para receber: a branch já está em dia", "Fetch feito", "nada de novo no remoto", "O pull não foi feito", "seguiram caminhos diferentes", "e mais", "Não deu para falar com o remoto", "precisa de login", "Último fetch"]
+      }
+    },
+    {
+      "id": "G.15",
+      "fase": "G",
+      "titulo": "Backend: git:fetch e git:pull só fast-forward (--ff-only), sem pergunta interativa (GIT_TERMINAL_PROMPT=0) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["['\"]git:fetch['\"]", "['\"]git:pull['\"]", "--ff-only", "GIT_TERMINAL_PROMPT"]
+      }
+    },
+    {
       "id": "G.12",
       "fase": "G",
-      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito · mockup #1050",
+      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px), e os avisos de pull e fetch · mockup #1050",
       "check": {
         "tipo": "manual"
       }
