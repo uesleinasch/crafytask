@@ -1077,8 +1077,7 @@ mesma peça, mesmos estados.
 no app ou pedindo a um cliente MCP): Confirmar ou negar com Confirmar (primário, `Check`) e Negar (`X`, padrão, não
 vermelho); Texto com `TextArea` (2 a 6 linhas, até 2.000 caracteres), "Ctrl+Enter envia" e
 Responder (`Send`, desligado vazio); Permissão de ferramenta com a ferramenta e a entrada num bloco
-mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" (só quando
-o pedido vem do passo do próprio nó, que tem onde gravar a regra; delegação não mostra) e Permitir
+mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" e Permitir
 (primário, `ShieldCheck`) e Negar. Respondida, vira a linha `CircleCheck` "Você respondeu
 <resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lido e avisa por
 `message` que a execução segue.
@@ -1254,10 +1253,7 @@ Concluída e Só marcada.
   <nome>"), e as extras do passo tracejadas e removíveis, com o `Select` "Adicionar skill só
   neste passo" (só as skills que o time enxerga); soltar uma skill da paleta sobre um nó Agente ou
   Membro faz o mesmo. Trocar o agente ou o membro do nó tira das extras só as que o agente novo
-  já tem, com uma `message` curta dizendo quais saíram; as outras extras ficam. Com permissão
-  restrita, os nós Agente, Membro e Instrução mostram "Ferramentas permitidas" (`Select` de tags,
-  como o do agente) só quando o nó já tem regra gravada pelo "Sempre permitir" do Feed; tirar uma
-  faz o passo voltar a perguntar (mockup pendente de aprovação). O selo "Acesso total" (`ShieldAlert`)
+  já tem, com uma `message` curta dizendo quais saíram; as outras extras ficam. O selo "Acesso total" (`ShieldAlert`)
   aparece no cabeçalho quando a permissão está liberada. Problemas: contador, lista, clique leva ao
   nó; erro impede rodar (botão, agenda e MCP), aviso não. Opções em quatro seções: Geral (nome,
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única

@@ -159,32 +159,6 @@ export function PermissionLabel({ total }: { total: boolean }): React.JSX.Elemen
   )
 }
 
-function NodeToolsField({
-  tools,
-  onChange
-}: {
-  tools: string[] | undefined
-  onChange: (tools: string[] | undefined) => void
-}): React.JSX.Element | null {
-  if (!tools?.length) return null
-  return (
-    <F
-      label="Ferramentas permitidas"
-      extra='Vieram do "Sempre permitir" do Feed e somam às do agente na permissão restrita. Tire uma para o passo voltar a perguntar.'
-    >
-      <Select
-        mode="tags"
-        value={tools}
-        open={false}
-        aria-label="Ferramentas permitidas"
-        maxTagTextLength={32}
-        onChange={(next: string[]) => onChange(next.length ? next : undefined)}
-        style={{ width: '100%' }}
-      />
-    </F>
-  )
-}
-
 function SkillsField({
   own,
   fromSupport = [],
@@ -583,12 +557,6 @@ function NodeForm({
     (a) => a.id === (node.type === 'agente' ? node.agent_id : member?.agent_id)
   )
   const session = view.sessions.get(node.id)
-  const toolsField = !effectiveRunSettings(wf, team).fullAccess && (
-    <NodeToolsField
-      tools={node.allowed_tools}
-      onChange={(tools) => set({ allowed_tools: tools })}
-    />
-  )
   const setRunner = (patch: Partial<WorkflowNode>, next: Agent | undefined): void => {
     const { kept, dropped } = splitExtras(node.skill_ids, next?.skill_ids)
     if (!next || dropped.length === 0) return set(patch)
@@ -824,7 +792,6 @@ function NodeForm({
           teamId={wf.team_id}
           onChange={(ids) => set({ skill_ids: ids })}
         />
-        {toolsField}
       </Form>
     )
   }
@@ -952,7 +919,6 @@ function NodeForm({
           teamId={wf.team_id}
           onChange={(ids) => set({ skill_ids: ids })}
         />
-        {toolsField}
       </Form>
     )
   }
@@ -972,7 +938,6 @@ function NodeForm({
         {prompt}
         {model}
         {sessionField}
-        {toolsField}
       </Form>
     )
 

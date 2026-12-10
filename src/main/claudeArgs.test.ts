@@ -219,10 +219,14 @@ describe('buildClaudeArgs', () => {
     ])
   })
 
-  it('permissão restrita soma as ferramentas do nó e pede o resto pelo Feed', () => {
+  it('permissão restrita soma as ferramentas do workflow e pede o resto pelo Feed', () => {
     const args = buildClaudeArgs({
       ...base,
-      node: node({ allowed_tools: ['WebFetch(domain:electronjs.org)', '--verbose-x'] }),
+      workflow: {
+        default_model: null,
+        permission_mode: null,
+        allowed_tools: ['WebFetch(domain:electronjs.org)', '--verbose-x']
+      },
       agent: agent({ allowed_tools: ['Read'] }),
       permissionPrompt: true
     })

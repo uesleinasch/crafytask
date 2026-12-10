@@ -1005,7 +1005,6 @@ export interface WorkflowNode {
   member_id?: number | null
   agent_id?: number | null
   skill_ids?: number[]
-  allowed_tools?: string[]
   can_delegate?: boolean
   condition?: WorkflowCondition
   result?: WorkflowEndResult
@@ -1104,6 +1103,7 @@ export interface Workflow {
   schedule_enabled: boolean
   last_scheduled_at: string | null
   by_task: boolean
+  allowed_tools: string[]
   created_at: string
   updated_at: string
 }
@@ -1123,6 +1123,7 @@ export interface CreateWorkflowInput {
   schedule?: WorkflowSchedule | null
   schedule_enabled?: boolean
   by_task?: boolean
+  allowed_tools?: string[]
 }
 
 export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {

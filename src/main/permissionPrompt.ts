@@ -1,4 +1,4 @@
-import type { FeedItem, WorkflowGraph } from '@shared/types'
+import type { FeedItem } from '@shared/types'
 
 export const PERMISSION_TOOL = 'ask_permission'
 
@@ -80,17 +80,6 @@ export function permissionReplyPrompt(
   ].join('\n')
 }
 
-export function withNodeTool(
-  graph: WorkflowGraph,
-  nodeId: string,
-  rule: string
-): WorkflowGraph | null {
-  const node = graph.nodes.find((n) => n.id === nodeId)
-  if (!node || node.allowed_tools?.includes(rule)) return null
-  return {
-    ...graph,
-    nodes: graph.nodes.map((n) =>
-      n === node ? { ...n, allowed_tools: [...(n.allowed_tools ?? []), rule] } : n
-    )
-  }
+export function withTool(tools: string[], rule: string): string[] | null {
+  return tools.includes(rule) ? null : [...tools, rule]
 }

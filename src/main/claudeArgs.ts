@@ -48,7 +48,10 @@ export interface ClaudeStepInput {
   supportAgents?: { agent: Agent; whenToUse: string }[]
   installedAgents?: string[]
   member?: MemberContext | null
-  workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
+  workflow?:
+    | (Pick<Workflow, 'default_model' | 'permission_mode'> &
+        Partial<Pick<Workflow, 'allowed_tools'>>)
+    | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
   pluginDir?: string | null
   // Só com o MCP no ar: sem a tool, o Claude Code sai com erro.
@@ -167,7 +170,7 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
       MCP_SERVER_TOOLS,
       ...[input.agent, ...(input.supportAgents ?? []).map((s) => s.agent)]
         .flatMap((a) => a?.allowed_tools ?? [])
-        .concat(input.node?.allowed_tools ?? [])
+        .concat(input.workflow?.allowed_tools ?? [])
         .filter((tool) => !tool.trim().startsWith('-'))
         .map(currentMcpTool)
     ])

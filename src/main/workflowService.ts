@@ -402,7 +402,8 @@ export function duplicateWorkflow(id: unknown): Workflow {
     step_budget_usd: source.step_budget_usd,
     schedule: source.schedule,
     schedule_enabled: false,
-    by_task: source.by_task
+    by_task: source.by_task,
+    allowed_tools: source.allowed_tools
   })
   refreshWorkflows()
   return copy

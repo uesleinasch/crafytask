@@ -106,7 +106,7 @@ import {
   permissionInputText,
   permissionReplyPrompt,
   permissionRule,
-  withNodeTool,
+  withTool,
   type PermissionDecision,
   type ToolInput
 } from './permissionPrompt'
@@ -502,7 +502,7 @@ async function startStep(
   })
   const input: ClaudeStepInput = {
     mcpConfigPath,
-    node: grant ? { ...l.node, allowed_tools: [...(l.node.allowed_tools ?? []), grant] } : l.node,
+    node: l.node,
     agent: l.agent,
     supportAgents: l.support,
     installedAgents: installed.map((a) => a.name),
@@ -514,7 +514,7 @@ async function startStep(
       delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION),
       support: supportHandles(l.support)
     },
-    workflow,
+    workflow: grant ? { ...workflow, allowed_tools: [...workflow.allowed_tools, grant] } : workflow,
     team,
     permissionPrompt: mcpUp,
     session: l.session,
@@ -1225,13 +1225,15 @@ function refreshWorkflowList(): void {
 }
 
 function allowInWorkflow(item: FeedItem): void {
-  const { workflow_id, node_id, permission_rule } = item
-  if (workflow_id == null || !node_id || !permission_rule) return
+  const { workflow_id, permission_rule } = item
+  if (workflow_id == null || !permission_rule) return
   const db = workflowDb()
   const workflow = wq.getWorkflow(db, workflow_id)
-  const graph = workflow && withNodeTool(workflow.graph, node_id, permission_rule)
-  if (!graph) return
-  wq.updateWorkflow(db, workflow_id, { graph })
+  const tools = workflow && withTool(workflow.allowed_tools, permission_rule)
+  if (!tools) return
+  wq.updateWorkflow(db, workflow_id, { allowed_tools: tools })
+  const ctx = item.run_id == null ? undefined : live.get(item.run_id)?.ctx
+  if (ctx?.workflow.id === workflow_id) ctx.workflow.allowed_tools = tools
   refreshWorkflowList()
 }
 
@@ -1299,9 +1301,7 @@ export async function askPermission(
   input: ToolInput,
   opts: ChildCallOptions
 ): Promise<PermissionDecision> {
-  const { entry, tree } = liveTree(caller)
-  // Delegação herda o node_id do pai: "Sempre permitir" gravaria a regra no nó errado.
-  const own = caller.stepId === tree.root.stepId
+  const { entry } = liveTree(caller)
   const item = await askFromStep(
     caller,
     {
@@ -1310,7 +1310,7 @@ export async function askPermission(
       body: `O passo pediu uma ferramenta fora da lista do workflow ${entry.ctx.workflow.name}, que roda com permissão restrita.`,
       permission_tool: tool,
       permission_input: permissionInputText(input),
-      permission_rule: own ? permissionRule(tool, input) : null
+      permission_rule: permissionRule(tool, input)
     },
     opts
   )

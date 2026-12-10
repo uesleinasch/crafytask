@@ -39,6 +39,7 @@ const workflow = (over: Partial<Workflow> = {}): Workflow => ({
   schedule_enabled: false,
   last_scheduled_at: null,
   by_task: false,
+  allowed_tools: [],
   created_at: '2026-12-01 10:00:00',
   updated_at: '2026-12-01 10:00:00',
   ...over

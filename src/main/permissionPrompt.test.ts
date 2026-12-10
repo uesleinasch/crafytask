@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { FeedItem, WorkflowGraph } from '@shared/types'
+import type { FeedItem } from '@shared/types'
 import {
   permissionDecision,
   permissionInputText,
   permissionReplyPrompt,
   permissionRule,
-  withNodeTool
+  withTool
 } from './permissionPrompt'
 
 const item = (patch: Partial<FeedItem>): FeedItem =>
@@ -83,24 +83,9 @@ describe('permissionReplyPrompt', () => {
   })
 })
 
-describe('withNodeTool', () => {
-  const graph: WorkflowGraph = {
-    nodes: [
-      { id: 'a', type: 'agente', position: { x: 0, y: 0 } },
-      { id: 'b', type: 'agente', position: { x: 0, y: 0 }, allowed_tools: ['WebSearch'] }
-    ],
-    edges: []
-  }
-
-  it('acrescenta a regra só no nó pedido', () => {
-    const next = withNodeTool(graph, 'b', 'Bash(npm test:*)')
-    expect(next?.nodes[1].allowed_tools).toEqual(['WebSearch', 'Bash(npm test:*)'])
-    expect(next?.nodes[0]).toBe(graph.nodes[0])
-    expect(withNodeTool(graph, 'a', 'WebSearch')?.nodes[0].allowed_tools).toEqual(['WebSearch'])
-  })
-
-  it('devolve null para nó que sumiu ou regra repetida', () => {
-    expect(withNodeTool(graph, 'x', 'WebSearch')).toBeNull()
-    expect(withNodeTool(graph, 'b', 'WebSearch')).toBeNull()
+describe('withTool', () => {
+  it('acrescenta a regra nova e ignora a repetida', () => {
+    expect(withTool(['WebSearch'], 'Bash(npm test:*)')).toEqual(['WebSearch', 'Bash(npm test:*)'])
+    expect(withTool(['WebSearch'], 'WebSearch')).toBeNull()
   })
 })

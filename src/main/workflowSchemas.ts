@@ -45,7 +45,6 @@ const node = z.object({
   member_id: id.nullable().optional(),
   agent_id: id.nullable().optional(),
   skill_ids: z.array(id).optional(),
-  allowed_tools: allowedTools.optional(),
   can_delegate: z.boolean().optional(),
   condition: z
     .discriminatedUnion('type', [
@@ -117,7 +116,8 @@ export const CREATE_WORKFLOW = z.object({
   step_budget_usd: z.number().positive().max(1000).nullable().optional(),
   schedule: schedule.optional(),
   schedule_enabled: z.boolean().optional(),
-  by_task: z.boolean().optional()
+  by_task: z.boolean().optional(),
+  allowed_tools: allowedTools.optional()
 })
 
 export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()
