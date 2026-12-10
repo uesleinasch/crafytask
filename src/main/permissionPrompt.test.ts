@@ -4,8 +4,7 @@ import {
   permissionDecision,
   permissionInputText,
   permissionReplyPrompt,
-  permissionRule,
-  withTool
+  permissionRule
 } from './permissionPrompt'
 
 const item = (patch: Partial<FeedItem>): FeedItem =>
@@ -80,12 +79,5 @@ describe('permissionReplyPrompt', () => {
     expect(allowed).toContain('Entrada: npm test')
     expect(allowed).toContain('O usuário permitiu')
     expect(permissionReplyPrompt({ ...base, answer: 'negar' })).toContain('O usuário negou')
-  })
-})
-
-describe('withTool', () => {
-  it('acrescenta a regra nova e ignora a repetida', () => {
-    expect(withTool(['WebSearch'], 'Bash(npm test:*)')).toEqual(['WebSearch', 'Bash(npm test:*)'])
-    expect(withTool(['WebSearch'], 'WebSearch')).toBeNull()
   })
 })

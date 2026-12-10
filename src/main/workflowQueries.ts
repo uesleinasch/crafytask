@@ -29,6 +29,7 @@ import type {
   WorkflowUsage
 } from '@shared/types'
 import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
+import { normalizeAllowedTools } from '@shared/allowedTools'
 import type { SqliteLike, SqliteParam } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 
@@ -488,7 +489,7 @@ function toWorkflow(row: WorkflowRow): Workflow {
     schedule: row.schedule ? JSON.parse(row.schedule) : null,
     schedule_enabled: row.schedule_enabled === 1,
     by_task: row.by_task === 1,
-    allowed_tools: JSON.parse(row.allowed_tools)
+    allowed_tools: normalizeAllowedTools(JSON.parse(row.allowed_tools))
   }
 }
 

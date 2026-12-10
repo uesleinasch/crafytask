@@ -79,7 +79,3 @@ export function permissionReplyPrompt(
       : 'O usuário negou: não use essa ferramenta; continue sem ela ou diga no resultado o que ficou faltando.'
   ].join('\n')
 }
-
-export function withTool(tools: string[], rule: string): string[] | null {
-  return tools.includes(rule) ? null : [...tools, rule]
-}

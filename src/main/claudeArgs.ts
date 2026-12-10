@@ -49,8 +49,7 @@ export interface ClaudeStepInput {
   installedAgents?: string[]
   member?: MemberContext | null
   workflow?:
-    | (Pick<Workflow, 'default_model' | 'permission_mode'> &
-        Partial<Pick<Workflow, 'allowed_tools'>>)
+    | (Pick<Workflow, 'default_model' | 'permission_mode'> & { allowed_tools?: string[] })
     | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
   pluginDir?: string | null
