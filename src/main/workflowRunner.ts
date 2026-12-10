@@ -1411,6 +1411,7 @@ function questionAnswered(item: FeedItem): void {
 
 /** Varredura de minuto: perguntas com prazo vencido expiram e as runs delas seguem (ou falham). */
 export function sweepQuestionDeadlines(): void {
+  if (!released) return
   for (const item of expireDueQuestions(QUESTION_EXPIRED)) {
     if (item.run_id != null) resumeWaiting(item, { expired: QUESTION_EXPIRED })
   }
@@ -1750,6 +1751,11 @@ export function initWorkflowRunner(mcpSettled: Promise<void>): void {
   void mcpSettled.then(() => {
     released = true
     deliverUndelivered()
+    try {
+      sweepQuestionDeadlines()
+    } catch (err) {
+      console.error('[workflows] falha ao expirar as perguntas na abertura:', err)
+    }
     pump()
   })
 }
