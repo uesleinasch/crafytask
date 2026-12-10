@@ -20,6 +20,7 @@ import { formatUsd, runOriginText, runTimeLabel } from './workflowCentral'
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 const STATUS_OPTIONS: WorkflowRunStatus[] = [
   'rodando',
+  'aguardando',
   'pausada',
   'fila',
   'ok',

@@ -11,6 +11,7 @@ export interface NavCounts {
   activeProjects: number
   reviewOverdue: boolean
   pausedRuns: number
+  waitingRuns: number
   teamQueue: ReturnType<typeof teamQueueIndicator>
   feedPending: number
 }
@@ -21,14 +22,15 @@ const EMPTY: NavCounts = {
   activeProjects: 0,
   reviewOverdue: false,
   pausedRuns: 0,
+  waitingRuns: 0,
   teamQueue: null,
   feedPending: 0
 }
 
 export function useNavCounts(pathname: string): NavCounts {
   const [counts, setCounts] =
-    useState<Omit<NavCounts, 'pausedRuns' | 'teamQueue' | 'feedPending'>>(EMPTY)
-  const [pausedRuns, setPausedRuns] = useState(0)
+    useState<Omit<NavCounts, 'pausedRuns' | 'waitingRuns' | 'teamQueue' | 'feedPending'>>(EMPTY)
+  const [stopped, setStopped] = useState({ pausedRuns: 0, waitingRuns: 0 })
   const [teamQueue, setTeamQueue] = useState<NavCounts['teamQueue']>(null)
   const feed = useFeedCounts()
 
@@ -61,8 +63,13 @@ export function useNavCounts(pathname: string): NavCounts {
   useEffect(() => {
     const loadPaused = (): void =>
       void window.api
-        .listWorkflowRuns({ status: ['pausada'] })
-        .then((runs) => setPausedRuns(runs.length))
+        .listWorkflowRuns({ status: ['pausada', 'aguardando'] })
+        .then((runs) =>
+          setStopped({
+            pausedRuns: runs.filter((r) => r.status === 'pausada').length,
+            waitingRuns: runs.filter((r) => r.status === 'aguardando').length
+          })
+        )
         .catch((error) => console.error('Falha ao contar as execuções pausadas:', error))
     const loadTeams = (): void =>
       void window.api
@@ -77,5 +84,5 @@ export function useNavCounts(pathname: string): NavCounts {
     return subscribeLive({ workflows: true, runs: true }, loadRuns)
   }, [])
 
-  return { ...counts, pausedRuns, teamQueue, feedPending: feed?.pending ?? 0 }
+  return { ...counts, ...stopped, teamQueue, feedPending: feed?.pending ?? 0 }
 }

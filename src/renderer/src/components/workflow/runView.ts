@@ -12,7 +12,7 @@ import type {
 } from '@shared/types'
 import { parseClaudeEvent, type ClaudeStreamEvent } from '@shared/claudeStream'
 import { parseSqlTime } from '@shared/healthLimits'
-import { RUN_RETENTION_DAYS, findLoopExit } from '@shared/workflowGraph'
+import { RUN_RETENTION_DAYS, findLoopExit, hasBranches } from '@shared/workflowGraph'
 import { formatUsd } from './workflowCentral'
 import type { RunChipState } from './runStateMeta'
 import { NODE_LABELS, nodeTitle } from './workflowEditor'
@@ -64,7 +64,7 @@ export function miniRunShape(selected: boolean, state: RunChipState | undefined)
   }
 }
 
-export const ACTIVE_RUN: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+export const ACTIVE_RUN: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 
 export function elapsedSeconds(from: string | null, to: string | null, now: Date): number | null {
   if (!from) return null
@@ -134,6 +134,21 @@ export function conditionBranch(output: string | null): 'sim' | 'nao' | null {
   return word ? (word[1] as 'sim' | 'nao') : null
 }
 
+/** Sim/Não de um passo de Condição ou de Pergunta de confirmar; null nos outros. */
+export function stepBranch(
+  step: Pick<WorkflowRunStepNode, 'node_type' | 'node_id' | 'output'> | undefined,
+  graph: WorkflowGraph
+): 'sim' | 'nao' | null {
+  if (step?.node_type === 'condicao') return conditionBranch(step.output)
+  const node = graph.nodes.find((n) => n.id === step?.node_id)
+  return step?.node_type === 'pergunta' && node && hasBranches(node)
+    ? conditionBranch(step.output)
+    : null
+}
+
+export const clockOf = (sql: string): string =>
+  parseSqlTime(sql).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+
 interface RunLike {
   status: WorkflowRunStatus
   steps: WorkflowRunStepNode[]
@@ -144,7 +159,7 @@ function endNodes(graph: WorkflowGraph, run: RunLike): string[] {
   if (run.status !== 'ok' && run.status !== 'falhou') return []
   const last = run.steps.at(-1)
   const from = last?.node_id ?? graph.nodes.find((n) => n.type === 'inicio')?.id
-  const branch = last?.node_type === 'condicao' ? conditionBranch(last.output) : null
+  const branch = stepBranch(last, graph)
   return graph.edges
     .filter((e) => e.source === from && (!branch || !e.output || e.output === branch))
     .map((e) => graph.nodes.find((n) => n.id === e.target))
@@ -288,7 +303,10 @@ export function queueWait(run: WorkflowRunSummary, others: WorkflowRunSummary[])
     run.team_id !== null
       ? r.team_id === run.team_id
       : r.team_id === null && r.workflow_id === run.workflow_id
-  const busy = top.filter((r) => (r.status === 'rodando' || r.status === 'pausada') && sameLane(r))
+  const busy = top.filter(
+    (r) =>
+      (r.status === 'rodando' || r.status === 'pausada' || r.status === 'aguardando') && sameLane(r)
+  )
   if (busy.length) return { lane: true, ids: busy.map((r) => r.id) }
   return { lane: false, ids: top.filter((r) => r.status === 'rodando').map((r) => r.id) }
 }

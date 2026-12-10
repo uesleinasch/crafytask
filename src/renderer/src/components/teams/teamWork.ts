@@ -47,10 +47,12 @@ export interface Intake {
   state: TaskQueueState
 }
 
-const ACTIVE = new Set(['fila', 'rodando', 'pausada'])
+const ACTIVE = new Set(['fila', 'rodando', 'pausada', 'aguardando'])
+
+const STOPPED_OR_RUNNING = new Set(['rodando', 'pausada', 'aguardando'])
 
 export function intakeState(runs: readonly Pick<WorkflowRunSummary, 'status'>[]): TaskQueueState {
-  if (runs.some((r) => r.status === 'pausada')) return 'parada'
+  if (runs.some((r) => r.status === 'pausada' || r.status === 'aguardando')) return 'parada'
   if (runs.some((r) => r.status === 'rodando')) return 'andando'
   if (runs.some((r) => r.status === 'fila'))
     return runs.some((r) => r.status !== 'fila') ? 'andando' : 'espera'
@@ -111,7 +113,7 @@ export function latestIntakeByTask(intakes: readonly Intake[]): Map<number, Inta
 
 export function currentRun(intake: Intake): IntakeRun | null {
   return (
-    intake.runs.find((r) => r.status === 'rodando' || r.status === 'pausada') ??
+    intake.runs.find((r) => STOPPED_OR_RUNNING.has(r.status)) ??
     intake.runs.find((r) => r.status === 'fila') ??
     null
   )
@@ -128,15 +130,16 @@ export function badgeQueue(intake: TaskTeamBadge['intake']): {
 } {
   const state = intakeState(intake)
   const run =
-    intake.find((r) => r.status === 'rodando' || r.status === 'pausada') ??
-    intake.find((r) => r.status === 'fila')
+    intake.find((r) => STOPPED_OR_RUNNING.has(r.status)) ?? intake.find((r) => r.status === 'fila')
   const detail =
     state === 'andando' && run
       ? `${run.intake_position ?? 0} de ${intake.length} · ${run.workflow_name}${run.member_role ? ` · ${run.member_role}` : ''}`
       : state === 'espera'
         ? `Esperando a vez: ${intake.length} ${intake.length === 1 ? 'workflow' : 'workflows'} quando chegar`
         : state === 'parada'
-          ? 'A execução pausou e a fila parou'
+          ? run?.status === 'aguardando'
+            ? 'A execução espera sua resposta e a fila parou'
+            : 'A execução pausou e a fila parou'
           : state === 'concluida'
             ? 'Os workflows de entrada terminaram'
             : intake.length

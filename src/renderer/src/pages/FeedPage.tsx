@@ -87,7 +87,12 @@ export function FeedPage(): React.JSX.Element {
   const filterKey = JSON.stringify([origin, state, search])
   const [paging, setPaging] = useState({ key: filterKey, page: 0 })
   const page = paging.key === filterKey ? paging.page : 0
-  const [selId, setSelId] = useState<number | null>(null)
+  const urlId = Number(params.get('id')) || null
+  const [picked, setPicked] = useState<{ id: number | null; url: number | null }>({
+    id: urlId,
+    url: urlId
+  })
+  const selId = picked.url === urlId ? picked.id : urlId
   const [selected, setSelected] = useState<number[]>([])
 
   const counts = useFeedCounts()
@@ -128,7 +133,7 @@ export function FeedPage(): React.JSX.Element {
       .catch((e) => void message.error(`Não deu para marcar: ${errorMessage(e)}`))
   }
   const pick = (item: FeedItem): void => {
-    setSelId(item.id)
+    setPicked({ id: item.id, url: urlId })
     if (!item.read_at) mark([item.id], true)
   }
   const toggleRead = (item: FeedItem): void => mark([item.id], !item.read_at)
@@ -514,7 +519,7 @@ export function FeedPage(): React.JSX.Element {
         <Drawer
           placement="right"
           open={selId !== null}
-          onClose={() => setSelId(null)}
+          onClose={() => setPicked({ id: null, url: urlId })}
           size={screens.sm ? 440 : '100%'}
           title="Item do Feed"
         >

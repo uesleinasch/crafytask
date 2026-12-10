@@ -3,6 +3,7 @@ import { Tooltip, Typography } from 'antd'
 import { Handle } from '@xyflow/react'
 import {
   ArrowRight,
+  Bell,
   Bot,
   Check,
   CircleCheck,
@@ -18,13 +19,15 @@ import {
   Puzzle,
   Repeat,
   Sparkles,
+  SquareCheck,
+  TextCursorInput,
   Timer,
   TriangleAlert,
   X,
   type LucideIcon
 } from 'lucide-react'
 import type { Agent, AgentSkill, Team, TeamMember, Workflow, WorkflowNode } from '@shared/types'
-import type { WorkflowIssue } from '@shared/workflowGraph'
+import { hasBranches, type WorkflowIssue } from '@shared/workflowGraph'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import type { HandleSides } from './WfCanvas'
 import { RunStateChip } from './RunStateChip'
@@ -35,6 +38,7 @@ import { NODE_ICONS, SESSION_LABELS, TRIGGER_ICONS } from './workflowIcons'
 import {
   NODE_LABELS,
   conditionText,
+  deadlineText,
   effectiveModel,
   isStep,
   nodeTitle,
@@ -188,7 +192,16 @@ function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): Rea
         </div>
       )
   }
-  if (node.type === 'instrucao' && !runFacts)
+  if (node.type === 'pergunta')
+    add(
+      'ak',
+      node.ask === 'texto' ? (
+        <Row icon={TextCursorInput} text="Resposta em texto" />
+      ) : (
+        <Row icon={SquareCheck} text="Confirmar ou negar" />
+      )
+    )
+  if ((node.type === 'instrucao' || node.type === 'pergunta') && !runFacts)
     add(
       'pr',
       <Typography.Paragraph
@@ -196,9 +209,11 @@ function nodeRows(node: WorkflowNode, view: WfView, runFacts?: ReactNode[]): Rea
         type="secondary"
         style={{ margin: 0, fontSize: 12 }}
       >
-        {node.prompt?.trim() || 'Sem prompt'}
+        {node.prompt?.trim() || (node.type === 'pergunta' ? 'Sem pergunta' : 'Sem prompt')}
       </Typography.Paragraph>
     )
+  if (node.type === 'pergunta')
+    add('dl', <Row icon={Bell} text={deadlineText(node.deadline_minutes)} />)
   if (node.type === 'condicao')
     add(
       'cd',
@@ -349,7 +364,7 @@ export function WfNodeCard({
           </Tooltip>
         )}
       </div>
-      {node.type === 'condicao' &&
+      {hasBranches(node) &&
         (['sim', 'nao'] as const).map((out) => (
           <div key={out} className="ct-wf-out">
             {out === 'sim' ? <Check {...ICON} /> : <X {...ICON} />}
@@ -361,11 +376,11 @@ export function WfNodeCard({
         {nodeRows(
           node,
           view,
-          run && run.state !== 'nao_chegou' && isStep(node) ? runRows(run, view) : undefined
+          run && run.state !== 'nao_chegou' ? (isStep(node) ? runRows(run, view) : []) : undefined
         )}
         {run && <RunFacts run={run} />}
       </div>
-      {node.type !== 'fim' && node.type !== 'condicao' && (
+      {node.type !== 'fim' && !hasBranches(node) && (
         <Handle type="source" position={sides.source} className="ct-wf-main-out" />
       )}
     </div>

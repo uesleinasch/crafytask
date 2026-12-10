@@ -12,7 +12,7 @@ import { effectiveRunSettings } from '@shared/workflowGraph'
 import { RUN_ORIGINS } from './runStateMeta'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 
 export function fetchWorkflowRuns(
   filters: WorkflowRunFilters | null,
@@ -229,11 +229,12 @@ export function runBlockedReason(state: ClaudeState | null): string | null {
 export interface ActiveRunCounts {
   rodando: number
   pausada: number
+  aguardando: number
   fila: number
 }
 
 export function activeRunCounts(runs: readonly WorkflowRunSummary[]): ActiveRunCounts {
-  const counts: ActiveRunCounts = { rodando: 0, pausada: 0, fila: 0 }
+  const counts: ActiveRunCounts = { rodando: 0, pausada: 0, aguardando: 0, fila: 0 }
   for (const r of runs) if (r.status in counts) counts[r.status as keyof ActiveRunCounts]++
   return counts
 }

@@ -311,7 +311,7 @@ function WorkflowEditor({
       void window.api
         .listWorkflowRuns({
           workflow_id: initial.id,
-          status: ['fila', 'rodando', 'pausada'],
+          status: ['fila', 'rodando', 'pausada', 'aguardando'],
           limit: 1
         })
         .then((runs) => setActive(runs[0] ?? null))

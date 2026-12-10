@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Bot,
   BotMessageSquare,
+  BellRing,
   Braces,
   CalendarClock,
   Check,
@@ -39,8 +40,10 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  SquareCheck,
   SquareDashedMousePointer,
   Spline,
+  TextCursorInput,
   Trash2,
   UserRound,
   Waypoints,
@@ -53,6 +56,7 @@ import type {
   Agent,
   AgentSkill,
   Project,
+  WorkflowAskKind,
   WorkflowCondition,
   WorkflowEndResult,
   WorkflowGraph,
@@ -75,6 +79,9 @@ import {
   splitExtras,
   supportSkills,
   updateNode,
+  setQuestionAsk,
+  deadlineText,
+  DEADLINE_OPTIONS,
   visibleTo,
   type Selection
 } from './workflowEditor'
@@ -494,6 +501,7 @@ export function WfProps(props: WfPropsProps): React.JSX.Element | null {
           view={view}
           claude={claude}
           set={(patch) => onGraph((g) => updateNode(g, node.id, patch))}
+          setGraph={onGraph}
           select={onSelect}
           open={(route) => void navigate(route)}
           onOptions={onOptions}
@@ -525,6 +533,7 @@ interface NodeFormProps {
   view: WfView
   claude: UseClaudeAgentsReturn
   set: (patch: Partial<WorkflowNode>) => void
+  setGraph: (update: (graph: WorkflowGraph) => WorkflowGraph) => void
   select: (selection: Selection) => void
   open: (route: string) => void
   onOptions: () => void
@@ -535,6 +544,7 @@ function NodeForm({
   view,
   claude,
   set,
+  setGraph,
   select,
   open,
   onOptions
@@ -610,18 +620,24 @@ function NodeForm({
   )
 
   const vars = ['{{anterior}}', '{{entrada}}', '{{task.nome}}', '{{task.notas}}']
-  const refs = graph.nodes.filter((n) => isStep(n) && n.id !== node.id)
+  const refs = graph.nodes.filter((n) => (isStep(n) || n.type === 'pergunta') && n.id !== node.id)
   const insert = (v: string): void => {
     const p = node.prompt ?? ''
     set({ prompt: p + (!p || p.endsWith(' ') ? '' : ' ') + v })
   }
-  const prompt = isStep(node) && (
-    <F label="Prompt">
+  const question = node.type === 'pergunta'
+  const prompt = (isStep(node) || question) && (
+    <F
+      label={question ? 'Pergunta' : 'Prompt'}
+      extra={question ? 'As variáveis viram texto antes de a pergunta chegar a você.' : undefined}
+    >
       <Input.TextArea
-        autoSize={{ minRows: 4, maxRows: 10 }}
+        autoSize={question ? { minRows: 3, maxRows: 8 } : { minRows: 4, maxRows: 10 }}
         value={node.prompt ?? ''}
         status={node.prompt?.trim() ? undefined : 'error'}
-        placeholder="O que este passo deve fazer"
+        placeholder={
+          question ? 'Ex.: Publicar a release {{entrada}}?' : 'O que este passo deve fazer'
+        }
         onChange={(e) => set({ prompt: e.target.value })}
       />
       <Flex gap={4} wrap="wrap" style={{ marginTop: 6 }}>
@@ -925,6 +941,129 @@ function NodeForm({
       </Form>
     )
 
+  const outsField = (
+    <F label="Saídas">
+      <Flex vertical gap={8}>
+        {(['sim', 'nao'] as const).map((out) => {
+          const edge = graph.edges.find((e) => e.source === node.id && e.output === out)
+          const to = edge && graph.nodes.find((n) => n.id === edge.target)
+          return (
+            <Flex key={out} align="center" gap={8} wrap="wrap">
+              {out === 'sim' ? <Check {...ICON} /> : <X {...ICON} />}
+              <span style={{ width: 30 }}>{out === 'sim' ? 'Sim' : 'Não'}</span>
+              <ArrowRight {...ICON} />
+              {to ? (
+                <Button
+                  type="link"
+                  size="small"
+                  style={{ paddingInline: 0 }}
+                  onClick={() => select({ kind: 'node', id: to.id })}
+                >
+                  <Typography.Text
+                    ellipsis={{ tooltip: nodeTitle(to) }}
+                    style={{ color: 'inherit', maxWidth: 180 }}
+                  >
+                    {nodeTitle(to)}
+                  </Typography.Text>
+                </Button>
+              ) : (
+                <Typography.Text type="danger" style={{ fontSize: 13 }}>
+                  solta: puxe a saída até um nó
+                </Typography.Text>
+              )}
+              {edge?.max_loops !== undefined && (
+                <Tag
+                  variant="filled"
+                  icon={<Repeat {...ICON} size={12} />}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => select({ kind: 'edge', id: edge.id })}
+                >
+                  laço até {edge.max_loops}×
+                </Tag>
+              )}
+            </Flex>
+          )
+        })}
+      </Flex>
+    </F>
+  )
+
+  if (node.type === 'pergunta') {
+    const ref = `{{no.${node.id}.saida}}`
+    const texto = node.ask === 'texto'
+    return (
+      <Form layout="vertical" component="div">
+        {title}
+        <Alert
+          type="info"
+          showIcon
+          icon={<BellRing {...ICON} />}
+          style={{ marginBottom: 14 }}
+          title="A execução para e pergunta a você"
+          description="A pergunta chega no Feed; só você responde, no app ou por um cliente MCP. O tempo esperando não conta no limite do passo. Pode fechar o app: a pergunta fica guardada e a execução segue quando você responder."
+        />
+        <F
+          label="Tipo de resposta"
+          extra={
+            texto
+              ? 'Você escreve a resposta. Uma saída só.'
+              : 'Dois botões, Confirmar e Negar. Confirmar segue por Sim; Negar, por Não.'
+          }
+        >
+          <Segmented
+            block
+            value={node.ask ?? 'confirmar'}
+            onChange={(v: WorkflowAskKind) => setGraph((g) => setQuestionAsk(g, node.id, v))}
+            options={[
+              { value: 'confirmar', icon: <SquareCheck {...ICON} />, label: 'Confirmar ou negar' },
+              { value: 'texto', icon: <TextCursorInput {...ICON} />, label: 'Texto' }
+            ]}
+          />
+        </F>
+        {prompt}
+        <F
+          label="Prazo"
+          extra={
+            node.deadline_minutes
+              ? texto
+                ? 'Sem resposta no prazo, a pergunta expira e a execução termina como falhou.'
+                : 'Sem resposta no prazo, a pergunta expira e a execução segue por Não.'
+              : 'Espera até você responder, mesmo com o app fechado.'
+          }
+        >
+          <Select
+            value={node.deadline_minutes ?? 0}
+            onChange={(v: number) => set({ deadline_minutes: v || null })}
+            options={
+              node.deadline_minutes &&
+              !DEADLINE_OPTIONS.some((o) => o.value === node.deadline_minutes)
+                ? [
+                    ...DEADLINE_OPTIONS,
+                    {
+                      value: node.deadline_minutes,
+                      label: deadlineText(node.deadline_minutes).replace('Expira em ', '')
+                    }
+                  ]
+                : DEADLINE_OPTIONS
+            }
+            style={{ width: '100%' }}
+          />
+        </F>
+        <F label="Saída" extra="Use nos próximos passos para levar a resposta adiante.">
+          <Flex align="center" gap={8} wrap="wrap">
+            <Tag variant="filled" className="ct-wf-var">
+              {ref}
+            </Tag>
+            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+              {texto ? 'o texto que você escreveu' : 'Sim ou Não'}
+            </Typography.Text>
+          </Flex>
+        </F>
+        {!texto && outsField}
+      </Form>
+    )
+  }
+
   if (node.type === 'condicao') {
     const c: WorkflowCondition = node.condition ?? { type: 'regra', rule: null }
     return (
@@ -997,50 +1136,7 @@ function NodeForm({
             </F>
           </>
         )}
-        <F label="Saídas">
-          <Flex vertical gap={8}>
-            {(['sim', 'nao'] as const).map((out) => {
-              const edge = graph.edges.find((e) => e.source === node.id && e.output === out)
-              const to = edge && graph.nodes.find((n) => n.id === edge.target)
-              return (
-                <Flex key={out} align="center" gap={8} wrap="wrap">
-                  {out === 'sim' ? <Check {...ICON} /> : <X {...ICON} />}
-                  <span style={{ width: 30 }}>{out === 'sim' ? 'Sim' : 'Não'}</span>
-                  <ArrowRight {...ICON} />
-                  {to ? (
-                    <Button
-                      type="link"
-                      size="small"
-                      style={{ paddingInline: 0 }}
-                      onClick={() => select({ kind: 'node', id: to.id })}
-                    >
-                      <Typography.Text
-                        ellipsis={{ tooltip: nodeTitle(to) }}
-                        style={{ color: 'inherit', maxWidth: 180 }}
-                      >
-                        {nodeTitle(to)}
-                      </Typography.Text>
-                    </Button>
-                  ) : (
-                    <Typography.Text type="danger" style={{ fontSize: 13 }}>
-                      solta: puxe a saída até um nó
-                    </Typography.Text>
-                  )}
-                  {edge?.max_loops !== undefined && (
-                    <Tag
-                      variant="filled"
-                      icon={<Repeat {...ICON} size={12} />}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => select({ kind: 'edge', id: edge.id })}
-                    >
-                      laço até {edge.max_loops}×
-                    </Tag>
-                  )}
-                </Flex>
-              )
-            })}
-          </Flex>
-        </F>
+        {outsField}
       </Form>
     )
   }

@@ -1164,7 +1164,8 @@ Concluída e Só marcada.
   `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
   e minimapa (168×104) no inferior direito, ambos em `elevated`. No editor, o minimapa pinta cada nó
   com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
-  Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
+  Instrução, Condição e Fim nos seis primeiros slots e Pergunta no sétimo (o vermelho do oitavo fica
+  de fora). No claro,
   três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
   `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
   focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
@@ -1285,7 +1286,8 @@ Concluída e Só marcada.
   sua resposta desde 16:18: <pergunta>", com o texto, a resposta no próprio alerta (a mesma peça do
   painel do Feed), a nota "O tempo esperando não conta no limite de N min do passo. Pode
   fechar o app: a pergunta fica no Feed e, quando você responder, o passo retoma pela sessão do
-  Claude Code (--resume)" e o botão Abrir no Feed. O passo fica com o chip Aguardando você e o log
+  Claude Code (--resume)" (no nó Pergunta, que não abre sessão nem tem limite, a nota fica só com
+  "Pode fechar o app…" e a fila do time) e o botão Abrir no Feed. O passo fica com o chip Aguardando você e o log
   mostra o pedido (`⏸`) e, depois, a resposta (`✓` permitiu, `⊘` negou). Respondida, a execução
   volta a Rodando (Negar no nó Pergunta segue por Não). Aguardando segura a vez do time, como a
   pausa, mas não ocupa uma das duas vagas. A delegação de um membro em modo iterativo mostra a
@@ -1364,7 +1366,7 @@ Concluída e Só marcada.
   menu da linha, com uma confirmação só. Na Nova tarefa, a propriedade Time diz que a tarefa vai
   para a fila do time e quais workflows de entrada rodam. O status da tarefa segue a fila sozinho:
   fila andando = Executando, execução pausada = Aguardando, tudo concluído = Próximas, para revisar.
-- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N na fila") levam à
+- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N aguardando você · N na fila") levam à
   aba Execuções; o item Workflows da sidebar conta as pausadas e as que aguardam sua resposta.
 - **Texto nunca vaza:** nome de workflow, agente, skill, time, membro, cargo e título de nó cortam
   com reticências e mostram o texto inteiro no tooltip, em card, chip, célula, nó e item de paleta
