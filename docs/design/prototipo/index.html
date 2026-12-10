@@ -437,6 +437,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-var { cursor: pointer; font-family: var(--ct-mono); font-size: 12px; }
 .ct-wf-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--ct-border); border-radius: 8px; cursor: pointer; background: var(--ct-surface); }
 .ct-wf-opt.on { border-color: var(--ct-primary); box-shadow: 0 0 0 1px var(--ct-primary); }
+.ct-wf-rules { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--ct-border); border-radius: 8px; background: var(--ct-surface); }
+.ct-wf-rules li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 6px 8px 12px; }
+.ct-wf-rules li + li { border-top: 1px solid var(--ct-border); }
+.ct-wf-rules-empty { margin: 0 0 8px; padding: 10px 12px; border: 1px dashed var(--ct-border); border-radius: 8px; font-size: 12px; color: var(--ct-text-2); }
 .ct-nt-list { display: flex; flex-direction: column; gap: 2px; }
 .ct-nt-group { display: flex; align-items: center; gap: 8px; padding: 12px 4px 6px; }
 .ct-nt-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 6px 10px 10px; border-radius: 8px; cursor: pointer; min-width: 0; }
@@ -762,7 +766,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   let LEAVE_GUARD = null;
   function useRoute() {
-    const get = () => { const h0 = (location.hash || '').replace('#', ''); const h = h0 === 'notificacoes' ? 'feed' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
+    const get = () => { const h0 = (location.hash || '').replace('#', ''); if (h0 === 'ferramentas-permitidas') NAV_INTENT = { route: 'workflow', wf: 1, opts: 'permissoes' }; const h = h0 === 'notificacoes' ? 'feed' : h0 === 'ferramentas-permitidas' ? 'workflow' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
     const [route, setRoute] = useState(get);
     useEffect(() => { const h = () => setRoute(get()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
     const go = r => { const to = () => { try { location.hash = r; } catch (e) {} setRoute(r); }; if (LEAVE_GUARD && LEAVE_GUARD(to)) return; to(); };
@@ -5513,7 +5517,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   const triggerOf = wf => wf.id && entryOf(wf.id) ? { icon: 'ArrowDownToLine', text: 'Tarefa recebida · ' + entryOf(wf.id).team.name } : wf.schedule && wf.schedule.on ? { icon: 'CalendarClock', text: schedLabel(wf.schedule) } : wf.task ? { icon: 'ListTodo', text: 'Manual ou pela task' } : { icon: 'MousePointerClick', text: 'Manual' };
 
   const WF_LIST = [
-    { id: 1, name: 'Revisar PR', description: 'O executor implementa, o revisor confere e o PR só abre com aprovação.', team: null, project: 13, task: true, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '', runs7: 9, cost7: 4.12 },
+    { id: 1, name: 'Revisar PR', description: 'O executor implementa, o revisor confere e o PR só abre com aprovação.', team: null, project: 13, task: true, schedule: null, model: 'sonnet', session: 'unica', permission: 'restrita', allowed: [{ rule: 'Bash(npm test:*)', feed: 'n18' }, { rule: 'WebFetch(domain:github.com)' }], budget: 2, timeout: 30, dir: '', runs7: 9, cost7: 4.12 },
     { id: 2, name: 'Processar Inbox', description: 'Sugere próxima ação, contexto e projeto para cada item do Inbox.', team: null, project: null, task: false, schedule: { on: true, kind: 'diario', time: '06:00', days: [1, 2, 3, 4, 5], every: 2 }, model: 'haiku', session: 'unica', permission: 'restrita', budget: 0.5, timeout: 15, dir: '', runs7: 7, cost7: 0.38 },
     { id: 3, name: 'Resumo da semana', description: 'Escreve no caderno Diário o tempo e as entregas da semana.', team: 2, project: null, task: false, schedule: { on: true, kind: 'dias', time: '17:00', days: [5], every: 2 }, model: null, session: 'unica', permission: null, budget: 1, timeout: 15, dir: '', runs7: 1, cost7: 0.21 },
     { id: 4, name: 'Triagem de issues do Jira', description: 'Lê as issues novas do board e anota riscos em cada task importada.', team: 1, project: 4, task: true, schedule: { on: false, kind: 'dias', time: '08:30', days: [1, 2, 3, 4, 5], every: 2 }, model: null, session: 'nova', permission: 'total', budget: 1, timeout: 20, dir: '', runs7: 3, cost7: 1.05 },
@@ -5880,7 +5884,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     if (mb && !(mb.canDelegate && WF_MEMBERS.some(x => x.parent === mb.id))) parts.push('--disallowedTools mcp__pamis__delegate_to_member');
     if (st.session.mode === 'continuar') parts.push('--resume ' + st.session.id);
     if (st.session.mode === 'bifurcar') parts.push('--resume ' + st.session.from + ' --fork-session');
-    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools.join(',') : 'Read,Grep,mcp__pamis') + '" --permission-prompt-tool mcp__pamis__ask_permission');
+    parts.push(wfPerm(wf) === 'total' ? '--dangerously-skip-permissions' : '--allowedTools "' + (a ? a.tools : ['Read', 'Grep', 'mcp__pamis']).concat((wf.allowed || []).map(r => r.rule)).join(',') + '" --permission-prompt-tool mcp__pamis__ask_permission');
     parts.push('--max-budget-usd ' + wf.budget.toFixed(2), mb ? '--mcp-config <token do passo>' : '--mcp-config <pamis>');
     return parts.join(' ');
   }
@@ -6565,7 +6569,43 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       </div>`;
   }
 
-  function WfOptions({ open, onClose, wf, setWf }) {
+  const ruleDay = n => { const d = n.answeredDay == null ? n.day : n.answeredDay; return d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'; };
+  function WfAllowedTools({ wf, setWf, go }) {
+    const { message } = AntApp.useApp();
+    const [txt, setTxt] = useState('');
+    const list = wf.allowed || [];
+    const rule = txt.trim();
+    const err = !rule ? '' : rule.startsWith('-') ? 'A regra não pode começar com "-".' : list.some(r => r.rule === rule) ? 'Essa regra já está na lista.' : '';
+    const add = () => { if (!rule || err) return; setWf({ allowed: list.concat({ rule }) }); setTxt(''); };
+    const remove = r => { setWf({ allowed: list.filter(x => x !== r) }); message.success('Regra removida. Se um passo precisar dela, ele pede de novo no Feed.'); };
+    if (wfPerm(wf) === 'total') return html`<${Text} type="secondary" style=${{ fontSize: 12 }}>Com acesso total, o passo não pede permissão nem consulta as ferramentas permitidas.${list.length ? ' ' + (list.length === 1 ? 'A regra fica guardada e volta' : 'As ' + list.length + ' regras ficam guardadas e voltam') + ' a valer na Restrita.' : ''}<//>`;
+    return html`<div id="wf-ferramentas">
+      <${Flex} align="baseline" gap=${8} style=${{ marginBottom: 4 }}>
+        <span style=${{ fontWeight: 500 }}>Ferramentas permitidas</span>
+        ${list.length ? html`<${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${list.length}<//>` : null}
+      <//>
+      <${Text} type="secondary" style=${{ fontSize: 12, display: 'block', marginBottom: 8 }}>Valem em todo passo restrito deste workflow, somadas às do agente. Fora da lista, o passo pede no Feed.<//>
+      ${list.length ? html`<ul className="ct-wf-rules" aria-label="Ferramentas permitidas">${list.map(r => {
+        const n = r.feed && NSTORE.list.find(x => x.id === r.feed);
+        return html`<li key=${r.rule}>
+          <div style=${{ minWidth: 0, flex: 1 }}>
+            <div className="ct-mono" style=${{ fontSize: 13, overflowWrap: 'anywhere' }}>${r.rule}</div>
+            ${n ? html`<div style=${{ fontSize: 12, color: 'var(--ct-text-3)', overflowWrap: 'anywhere' }}>"Sempre permitir" na execução <span className="ct-mono">#${n.ctx.run}</span>, ${ruleDay(n)} às <span className="ct-mono">${n.answeredAt}</span> · <a onClick=${() => goWith(go, 'feed', { id: n.id })}>Ver no Feed</a></div>` : null}
+          </div>
+          <${Tooltip} title="Remover"><${Button} type="text" size="small" aria-label=${'Remover ' + r.rule} icon=${lu('X')} onClick=${() => remove(r)} /><//>
+        </li>`;
+      })}</ul>` : html`<p className="ct-wf-rules-empty">Nenhuma ainda. Quando um passo pedir uma ferramenta fora da lista, marque "Sempre permitir neste workflow" no Feed e a regra aparece aqui.</p>`}
+      <${Space.Compact} style=${{ width: '100%' }}>
+        <${AutoComplete} value=${txt} onChange=${setTxt} options=${TOOL_OPTS.filter(o => !list.some(r => r.rule === o.value))} filterOption=${(v, o) => o.value.toLowerCase().includes(v.toLowerCase())}
+          status=${err ? 'error' : undefined} placeholder="Ex.: Bash(npm run lint:*)" aria-label="Nova regra" style=${{ flex: 1, minWidth: 0 }}
+          onKeyDown=${e => { if (e.key === 'Enter' && !e.defaultPrevented) add(); }} />
+        <${Button} icon=${lu('Plus')} disabled=${!rule || !!err} onClick=${add}>Adicionar<//>
+      <//>
+      ${err ? html`<${Text} type="danger" role="alert" style=${{ fontSize: 12, display: 'block', marginTop: 4 }}>${err}<//>` : null}
+    </div>`;
+  }
+
+  function WfOptions({ open, onClose, wf, setWf, go, focus }) {
     const { modal } = AntApp.useApp();
     const s = wf.schedule || { on: false, kind: 'diario', time: '09:00', days: [1, 2, 3, 4, 5], every: 2 };
     const setS = patch => setWf({ schedule: { ...s, ...patch } });
@@ -6577,6 +6617,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       content: 'O Claude Code passa a rodar com --dangerously-skip-permissions: pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. A primeira execução ainda pede sua confirmação.',
       okText: 'Dar acesso total', cancelText: 'Manter restrita', onOk: () => setWf({ permission: 'total' })
     });
+    useEffect(() => {
+      if (!open || !focus) return;
+      const t = setTimeout(() => { const el = document.getElementById('wf-ferramentas'); if (el) el.scrollIntoView({ block: 'center' }); }, 400);
+      return () => clearTimeout(t);
+    }, [open, focus]);
     return html`<${Drawer} open=${open} onClose=${onClose} width=${460} title="Opções do workflow" styles=${{ body: { paddingTop: 12 } }}>
       <${Form} layout="vertical" component="div">
         <${Flex} vertical gap=${20}>
@@ -6614,6 +6659,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
               <${OptCard} on=${wfPerm(wf) === 'total'} icon="ShieldAlert" tone="var(--ct-warning)" title="Acesso total" desc="Sem limite de ferramentas: o agente age em qualquer lugar da máquina." onClick=${() => { if (wfPerm(wf) !== 'total') askTotal(); }} />
               ${wfPerm(wf) === 'total' ? html`<${Alert} type="warning" showIcon icon=${lu('ShieldAlert')} message="Este workflow roda com acesso total"
                 description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia. A primeira execução pede confirmação." />` : null}
+              <div style=${{ marginTop: 4 }}><${WfAllowedTools} wf=${wf} setWf=${setWf} go=${go} /></div>
             <//>
           <//>
           <${Section} icon=${lu('Zap')} title="Gatilho">
@@ -6753,7 +6799,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const id = ['revisar', 'erros', 'mudou', 'sumiu', 'falha'].includes(s) ? 1 : s === 'bug' ? 5 : s === 'time' ? 7 : s === 'novo' ? null : Number(String(s).slice(2));
       const base = id ? wfOf(id) : { id: null, name: 'Workflow sem nome', description: '', team: null, project: null, task: false, schedule: null, model: null, session: 'unica', permission: 'restrita', budget: 2, timeout: 30, dir: '' };
       const graph = s === 'erros' ? G_ERROS() : s === 'novo' ? { nodes: [{ id: 'inicio', type: 'inicio', x: 64, y: 160, title: 'Início' }], edges: [] } : WF_GRAPHS[id]();
-      return { wf: { ...base, schedule: base.schedule ? { ...base.schedule } : null }, graph };
+      return { wf: { ...base, schedule: base.schedule ? { ...base.schedule } : null, allowed: (base.allowed || []).slice() }, graph };
     };
     const [sample, setSampleRaw] = useState(first);
     const [state, setState] = useState(() => load(first));
@@ -6765,7 +6811,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     useLeaveGuard(conflict, 'Este workflow');
     const [selected, setSelected] = useState(null);
     const [fitKey, setFitKey] = useState(0);
-    const [optsOpen, setOptsOpen] = useState(false);
+    const [optsOpen, setOptsOpen] = useState(!!(intent && intent.opts));
     const [locked, setLocked] = useState(false);
     const [runOpen, setRunOpen] = useState(false);
     const [palOpen, setPalOpen] = useState(false);
@@ -6989,7 +7035,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <//>`}
       ${!wide ? html`<${Drawer} open=${palOpen} onClose=${() => setPalOpen(false)} placement="left" width=${280} title=${null} closable=${false} styles=${{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}>${palette}<//>
         <${Drawer} open=${propsOpen} onClose=${() => setPropsOpen(false)} width=${Math.min(380, window.innerWidth)} title=${null} closable=${false} styles=${{ body: { padding: 0, display: 'flex', flexDirection: 'column' } }}>${props}<//>` : null}
-      <${WfOptions} open=${optsOpen} onClose=${() => setOptsOpen(false)} wf=${wf} setWf=${setWf} />
+      <${WfOptions} open=${optsOpen} onClose=${() => setOptsOpen(false)} wf=${wf} setWf=${setWf} go=${go} focus=${intent && intent.opts} />
       <${RunWorkflowModal} open=${runOpen} wf=${wf} onClose=${() => setRunOpen(false)} onRun=${onRun} />
     </div>`;
   }
@@ -8762,6 +8808,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 'n16', origin: 'sistema', sub: 'Captura rápida', day: 1, at: '22:14', read: true, title: 'Capturado no Inbox: Responder e-mails do fornecedor', body: 'Criada pela captura rápida, sem projeto nem contexto.', ctx: { task: 706 } },
     { id: 'n15', origin: 'sistema', sub: 'Backup', day: 1, at: '06:00', read: true, title: 'Backup automático criado', body: '2026-11-16_060000 · 48 MB. Ficam os 14 automáticos mais recentes; os manuais nunca são apagados.', ctx: { settings: 'backup' } },
     { id: 'n12', origin: 'workflow', day: 3, at: '09:08', read: true, title: 'Publicar a release v3.16.0?', body: 'As notas estão prontas: 4 recursos, 1 correção e 12 commits desde a v3.15.2.', ask: { kind: 'confirmar' }, state: 'respondida', answer: 'Confirmado', answeredAt: '14/11 09:12', ctx: { wf: 9, run: 54, step: 'Publicar?' } },
+    { id: 'n18', origin: 'workflow', day: 0, at: '11:09', read: true, title: 'Revisor quer usar Bash', body: 'O passo pediu uma ferramenta fora da lista do workflow Revisar PR, que roda com permissão restrita.', ask: { kind: 'permissao', tool: 'Bash', input: 'npm test -- src/queue', rule: 'Bash(npm test:*)' }, state: 'respondida', answer: 'Permitido', always: true, answeredAt: '11:10', ctx: { wf: 1, run: 57, step: 'Revisor', task: 698 } },
     { id: 'n13', origin: 'workflow', day: 4, at: '19:01', read: true, title: 'Organizador GTD quer usar WebSearch', body: 'O passo pediu uma ferramenta fora da lista do workflow Processar Inbox.', ask: { kind: 'permissao', tool: 'WebSearch', input: 'como esclarecer itens do inbox GTD', rule: 'WebSearch' }, state: 'expirada', reason: 'A execução #47 foi cancelada antes da resposta.', ctx: { wf: 2, run: 47, step: 'Organizador GTD' } },
     { id: 'n17', origin: 'integracao', sub: 'Notion', day: 2, at: '10:14', read: true, tone: 'aviso', title: '2 tarefas demoraram a sincronizar com o Notion', body: 'O Notion respondeu 429 (muitas requisições). A Pamis tentou de novo e enviou as duas às 10:16.', ctx: { settings: 'notion' } }
   ];
@@ -8789,7 +8836,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     </div>`;
     if (n.state === 'expirada') return html`<div onClick=${stop} style=${{ display: 'flex', gap: 6, alignItems: 'baseline', fontSize: 13, color: 'var(--ct-text-2)' }}><${Lu} n="Hourglass" /><span style=${{ overflowWrap: 'anywhere' }}>Expirou sem resposta. ${n.reason}</span></div>`;
     const send = (answer, extra) => {
-      notifPatch([n.id], { state: 'respondida', read: true, answer, answeredAt: '16:25', ...(extra || {}) });
+      notifPatch([n.id], { state: 'respondida', read: true, answer, answeredAt: '16:25', answeredDay: 0, ...(extra || {}) });
+      const w = extra && extra.always && n.ctx && wfOf(n.ctx.wf);
+      if (w && !(w.allowed || []).some(r => r.rule === n.ask.rule)) w.allowed = (w.allowed || []).concat({ rule: n.ask.rule, feed: n.id });
       message.success(n.ctx && n.ctx.run ? 'Resposta enviada: a execução #' + n.ctx.run + ' segue.' : 'Resposta enviada.');
     };
     const k = n.ask.kind;
