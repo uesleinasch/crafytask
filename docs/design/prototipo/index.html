@@ -239,6 +239,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-diff-del { background: color-mix(in srgb, var(--ct-error) 10%, var(--ct-surface)); }
 .ct-diff-del td.sg { color: var(--ct-error); }
 .ct-diff-hunk td { padding: 2px 12px; background: var(--ct-bg); color: var(--ct-text-2); }
+.ct-diff-noeol td { color: var(--ct-text-2); }
+.ct-diff-foot { flex: none; padding: 6px 12px; border-top: 1px solid var(--ct-border); font-size: 12px; color: var(--ct-text-2); overflow-wrap: anywhere; }
+.ct-git-conflict { flex: none; display: inline-flex; color: var(--ct-warning); }
+.ct-git-note { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ct-text-2); overflow-wrap: anywhere; }
+.ct-git-counts.off { color: var(--ct-text-3); }
 .ct-fx-raw { flex: 1; min-width: 0; min-height: 0; overflow: auto; margin: 0; padding: 12px 16px; font-family: var(--ct-mono); font-size: 12px; line-height: 20px; white-space: pre; color: var(--ct-text); }
 .ct-fx-diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px; }
 .ct-fx-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -2195,10 +2200,23 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   const GIT_LETTER = { M: 'Modified', A: 'Added', D: 'Deleted', U: 'Untracked', R: 'Renamed' };
   const GIT_SAMPLES = [
-    { value: 'mudancas', label: 'Com alterações' }, { value: 'limpo', label: 'Limpo' }, { value: 'a-receber', label: 'A receber' }, { value: 'branch-nova', label: 'Branch nova' },
-    { value: 'recusado', label: 'Push recusado' }, { value: 'pull-bloqueado', label: 'Pull bloqueado' }, { value: 'sem-conexao', label: 'Sem conexão' }, { value: 'login', label: 'Pedindo login' },
-    { value: 'commit-recusado', label: 'Commit recusado' }, { value: 'sem-repo', label: 'Sem repositório' }, { value: 'sem-pasta', label: 'Sem pasta' }
+    { label: 'Alterações', options: [
+      { value: 'mudancas', label: 'Com alterações' }, { value: 'limpo', label: 'Limpo' }, { value: 'conflito', label: 'Em conflito' },
+      { value: 'lista-cortada', label: 'Lista cortada' }, { value: 'diff-cortado', label: 'Diff cortado' }, { value: 'sem-eol', label: 'Sem quebra no fim' }
+    ] },
+    { label: 'Sincronizar', options: [
+      { value: 'a-receber', label: 'A receber' }, { value: 'branch-nova', label: 'Branch nova' }, { value: 'recusado', label: 'Push recusado' },
+      { value: 'push-barrado', label: 'Push barrado' }, { value: 'pull-bloqueado', label: 'Pull bloqueado' }, { value: 'sem-conexao', label: 'Sem conexão' },
+      { value: 'login', label: 'Pedindo login' }, { value: 'ocupado', label: 'Repositório ocupado' }, { value: 'erro', label: 'Erro do git' },
+      { value: 'varios-remotos', label: 'Vários remotos' }, { value: 'sem-remoto', label: 'Sem remoto' }, { value: 'head-solto', label: 'HEAD solto' }
+    ] },
+    { label: 'Commit', options: [{ value: 'commit-recusado', label: 'Commit recusado' }, { value: 'commit-falhou', label: 'Commit falhou' }] },
+    { label: 'Vazios', options: [
+      { value: 'sem-repo', label: 'Sem repositório' }, { value: 'sem-pasta', label: 'Sem pasta' }, { value: 'pasta-sumiu', label: 'Pasta sumiu' },
+      { value: 'sem-git', label: 'Git ausente' }, { value: 'erro-leitura', label: 'Erro de leitura' }
+    ] }
   ];
+  const GIT_EMPTY = ['sem-repo', 'sem-pasta', 'pasta-sumiu', 'sem-git', 'erro-leitura'];
   const GIT_REPOS = {
     local: {
       branch: 'feature/issue-1050-mockup-painel-git', ahead: 2, remote: 'github.com:exemplo/pamis.git',
@@ -2255,25 +2273,52 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   };
   const gitOutput = (repo, op, kind, paths) => kind === 'rede' || kind === 'login'
     ? (kind === 'rede' ? 'ssh: Could not resolve hostname ' + repo.remote.split(':')[0] + ': Temporary failure in name resolution' : 'git@' + repo.remote.split(':')[0] + ': Permission denied (publickey).') + '\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.'
+    : kind === 'barrado'
+      ? 'To ' + repo.remote + '\n ! [remote rejected] ' + repo.branch + ' -> ' + repo.branch + " (protected branch hook declined)\nremote: error: GH006: Protected branch update failed for refs/heads/" + repo.branch + ".\nerror: failed to push some refs to '" + repo.remote + "'"
+    : kind === 'ocupado'
+      ? "fatal: Unable to create '.git/index.lock': File exists.\n\nAnother git process seems to be running in this repository, e.g.\nan editor opened by 'git commit'. Please make sure all processes\nare terminated then try again."
+    : kind === 'erro'
+      ? "error: cannot lock ref 'refs/remotes/origin/" + repo.branch + "': is at 3f2a1c9 but expected 9b8e7d6\n ! 9b8e7d6...3f2a1c9 " + repo.branch + ' -> origin/' + repo.branch + '  (unable to update local ref)'
+    : kind === 'varios-remotos'
+      ? 'Há mais de um remoto e nenhum origin: publique a branch pelo terminal.\n\ngithub\tgit@' + repo.remote + ' (push)\nupstream\tgit@' + repo.remote + ' (push)'
     : kind === 'alteracoes'
       ? 'error: Your local changes to the following files would be overwritten by merge:\n' + paths.map(p => '\t' + p).join('\n') + '\nPlease commit your changes or stash them before you merge.\nAborting'
       : op === 'push'
         ? 'To ' + repo.remote + '\n ! [rejected]        ' + repo.branch + ' -> ' + repo.branch + " (fetch first)\nerror: failed to push some refs to '" + repo.remote + "'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again."
         : 'From ' + repo.remote + '\n * branch            ' + repo.branch + " -> FETCH_HEAD\nhint: Diverging branches can't be fast-forwarded, you need to either:\nhint:\nhint: \tgit merge --no-ff\nhint:\nhint: or:\nhint:\nhint: \tgit rebase\nhint:\nfatal: Not possible to fast-forward, aborting.";
+  const gitLetterTip = f => (f.from ? GIT_LETTER[f.st] + ' de ' + f.from : GIT_LETTER[f.st]) + (f.conflicted ? ', em conflito' : '');
   const gitStat = f => f.binary ? null : f.hunks.reduce((a, h) => { h.lines.forEach(l => { if (l[0] === '+') a[0]++; if (l[0] === '-') a[1]++; }); return a; }, [0, 0]);
-  const gitInit = (repo, s) => ({
-    files: s === 'limpo' || s === 'a-receber' ? [] : repo.files.map(f => ({ ...f })),
-    ahead: ['limpo', 'branch-nova', 'a-receber', 'pull-bloqueado'].includes(s) ? 0 : Math.max(repo.ahead, s === 'recusado' ? 1 : 0),
-    behind: s === 'recusado' || s === 'a-receber' ? 3 : s === 'pull-bloqueado' ? 2 : 0, upstream: s !== 'branch-nova',
-    lastFetch: s === 'sem-conexao' ? 'há 2 h' : 'há 1 min', alert: s === 'recusado' ? { op: 'push', kind: 'divergiu' } : null, commitFail: false
-  });
+  const GIT_MARKED = { conflito: 'conflicted', 'diff-cortado': 'truncated', 'sem-eol': 'noEol' };
+  const GIT_FIRST_ALERT = { recusado: { op: 'push', kind: 'divergiu' }, 'push-barrado': { op: 'push', kind: 'barrado' }, ocupado: { op: 'pull', kind: 'ocupado' }, erro: { op: 'fetch', kind: 'erro' } };
+  const gitInit = (repo, s) => {
+    const files = s === 'limpo' || s === 'a-receber' ? [] : repo.files.map(f => ({ ...f }));
+    const marked = GIT_MARKED[s] ? files.find(f => !f.staged && f.st === 'M') : null;
+    if (marked) marked[GIT_MARKED[s]] = true;
+    if (marked && s === 'conflito') {
+      const h = marked.hunks[0], ctx = h.lines.filter(l => l[0] === ' '), at = ctx[0][1];
+      const body = ['<<<<<<< HEAD', ...h.lines.filter(l => l[0] === '+').map(l => l[3]), '=======', ...h.lines.filter(l => l[0] === '-').map(l => l[3]), '>>>>>>> origin/' + repo.branch];
+      marked.hunks = [{ head: '@@ -' + at + ',2 +' + at + ',' + (body.length + 2) + ' @@', lines: [
+        [' ', at, at, ctx[0][3]], ...body.map((t, i) => ['+', null, at + 1 + i, t]), [' ', at + 1, at + 1 + body.length, ctx[ctx.length - 1][3]]
+      ] }];
+    }
+    if (marked && s === 'sem-eol') marked.hunks = marked.hunks.map((h, hi, hs) => hi < hs.length - 1 ? h : { ...h, lines: h.lines.map((l, li) => li === h.lines.length - 1 ? [...l, true] : l) });
+    return {
+      files,
+      ahead: ['limpo', 'branch-nova', 'a-receber', 'pull-bloqueado', 'varios-remotos'].includes(s) ? 0 : Math.max(repo.ahead, s === 'recusado' ? 1 : 0),
+      behind: s === 'recusado' || s === 'a-receber' ? 3 : s === 'pull-bloqueado' ? 2 : 0, upstream: !['branch-nova', 'varios-remotos'].includes(s),
+      lastFetch: s === 'sem-conexao' ? 'há 2 h' : 'há 1 min', alert: GIT_FIRST_ALERT[s] || null, commitFail: null,
+      truncated: s === 'lista-cortada',
+      off: s === 'head-solto' ? 'Sem branch (HEAD solto): use o terminal.' : s === 'sem-remoto' ? 'Este repositório não tem remoto.' : null,
+      open: marked ? marked.path : null
+    };
+  };
 
   function PaneSample({ value, onChange, options, select }) {
     return html`<div className="ct-panebar">
       <span style=${{ flex: 1 }}></span>
       <${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>Exemplo:<//>
       ${select
-        ? html`<${Select} size="small" value=${value} onChange=${onChange} options=${options} aria-label="Exemplo" style=${{ flex: '0 1 180px', minWidth: 0 }} />`
+        ? html`<${Select} size="small" value=${value} onChange=${onChange} options=${options} aria-label="Exemplo" popupMatchSelectWidth=${false} style=${{ flex: '0 1 180px', minWidth: 0 }} />`
         : html`<div className="ct-hscroll" style=${{ flex: '0 1 auto' }}><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div>`}
     </div>`;
   }
@@ -2289,35 +2334,38 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [sampleRaw, setSampleRaw] = useState(initialSample);
     const sample = dir ? sampleRaw : 'sem-pasta';
     const [st, setSt] = useState(() => gitInit(repo, initialSample));
-    const [sel, setSel] = useState(null);
+    const [sel, setSel] = useState(() => gitInit(repo, initialSample).open);
     const [msg, setMsg] = useState('');
     const [busy, setBusy] = useState(null);
     const [ref, width] = usePaneWidth();
     const stack = width < 720;
-    const noRepo = sample === 'sem-repo' || sample === 'sem-pasta';
+    const noRepo = GIT_EMPTY.includes(sample);
     useEffect(() => { onCount(noRepo ? 0 : st.files.length); }, [st.files.length, noRepo]);
-    const setSample = s => { setSampleRaw(s); setSt(gitInit(repo, s)); setSel(null); setMsg(''); };
+    const setSample = s => { const next = gitInit(repo, s); setSampleRaw(s); setSt(next); setSel(next.open); setMsg(''); };
 
-    const stageAs = (f, staged) => ({ ...f, staged, untracked: f.untracked || f.st === 'U', st: staged && f.st === 'U' ? 'A' : !staged && (f.untracked || f.st === 'U') ? 'U' : f.st });
-    const toggle = (path, staged) => setSt(s => ({ ...s, files: s.files.map(f => f.path === path ? stageAs(f, staged) : f) }));
-    const all = staged => setSt(s => ({ ...s, files: s.files.map(f => stageAs(f, staged)) }));
+    const stageAs = (f, staged) => ({ ...f, staged, conflicted: staged ? false : f.conflicted, untracked: f.untracked || f.st === 'U', st: staged && f.st === 'U' ? 'A' : !staged && (f.untracked || f.st === 'U') ? 'U' : f.st });
+    const stageFails = () => { if (sample !== 'ocupado') return false; message.error('Não deu para mudar Staged Changes.'); return true; };
+    const toggle = (path, staged) => { if (!stageFails()) setSt(s => ({ ...s, files: s.files.map(f => f.path === path ? stageAs(f, staged) : f) })); };
+    const all = staged => { if (!stageFails()) setSt(s => ({ ...s, files: s.files.map(f => stageAs(f, staged)) })); };
     const staged = st.files.filter(f => f.staged);
     const changes = st.files.filter(f => !f.staged);
     const commitBlock = !staged.length ? 'Nada em Staged Changes para o commit.' : !msg.trim() ? 'Escreva a mensagem do commit.' : null;
     const commit = () => {
       if (commitBlock) return;
-      if (sample === 'commit-recusado') { setSt(s => ({ ...s, commitFail: true })); return; }
+      if (sample === 'commit-recusado' || sample === 'commit-falhou') { setSt(s => ({ ...s, commitFail: sample === 'commit-recusado' ? 'recusado' : 'erro' })); return; }
+      if (sample === 'ocupado') { message.error('O commit não foi feito. Outro processo do git está usando este repositório. Espere terminar e tente de novo.'); return; }
       if (staged.some(f => f.path === sel)) setSel(null);
       setSt(s => ({ ...s, files: s.files.filter(f => !f.staged), ahead: s.ahead + 1 }));
       setMsg('');
-      setSt(s => ({ ...s, commitFail: false }));
+      setSt(s => ({ ...s, commitFail: null }));
       message.success(html`<span>Commit <span className="ct-mono">a1b2c3d</span> criado.</span>`);
     };
-    const offline = sample === 'sem-conexao' ? 'rede' : sample === 'login' ? 'login' : null;
+    const offline = sample === 'sem-conexao' ? 'rede' : sample === 'login' ? 'login' : sample === 'ocupado' || sample === 'erro' ? sample : null;
     const fail = (op, kind) => setSt(s => ({ ...s, alert: { op, kind } }));
     const after = (op, fn) => { setBusy(op); setTimeout(() => { setBusy(null); fn(); }, op === 'fetch' ? 900 : 1100); };
     const push = () => after('push', () => {
       if (offline) return fail('push', offline);
+      if (sample === 'push-barrado') return fail('push', 'barrado');
       if (st.behind) return fail('push', 'divergiu');
       const n = st.ahead;
       setSt(s => ({ ...s, ahead: 0, alert: null }));
@@ -2332,25 +2380,43 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       message.success(n ? 'Pull feito: ' + commitsText(n) + ' recebido' + (n === 1 ? '.' : 's.') : 'Nada para receber: a branch já está em dia.');
     });
     const fetchNow = () => after('fetch', () => {
+      if (sample === 'sem-remoto') return message.info('Pasta relida. Este repositório não tem remoto.');
+      if (sample === 'varios-remotos') return message.info('Pasta relida. Há mais de um remoto e nenhum se chama origin: faça o fetch pelo terminal.');
       if (offline) return fail('fetch', offline);
       setSt(s => ({ ...s, lastFetch: 'agora mesmo', alert: s.alert && s.alert.op === 'fetch' ? null : s.alert }));
       message.success(st.upstream && st.behind ? 'Fetch feito: ' + commitsText(st.behind) + ' para receber.' : 'Fetch feito: nada de novo no remoto.');
     });
-    const publish = () => after('publish', () => { setSt(s => ({ ...s, upstream: true, ahead: 0 })); message.success('Branch publicada.'); });
+    const publish = () => after('publish', () => {
+      if (sample === 'varios-remotos') return fail('publish', 'varios-remotos');
+      if (offline) return fail('publish', offline);
+      setSt(s => ({ ...s, upstream: true, ahead: 0, alert: null }));
+      message.success('Branch publicada.');
+    });
 
-    const fetchBtn = html`<${Tooltip} title=${'Último fetch ' + st.lastFetch}><${Button} size="small" icon=${lu('RefreshCw', { spin: busy === 'fetch' })} disabled=${!!busy && busy !== 'fetch'} onClick=${fetchNow}>Fetch<//><//>`;
-    const pullBtn = st.upstream
+    const fetchBtn = html`<${Tooltip} title=${sample === 'sem-remoto' ? 'Reler a pasta' : 'Último fetch ' + st.lastFetch}><${Button} size="small" icon=${lu('RefreshCw', { spin: busy === 'fetch' })} disabled=${!!busy && busy !== 'fetch'} onClick=${fetchNow}>Fetch<//><//>`;
+    const pullBtn = st.off
+      ? html`<${Tooltip} title=${st.off}><${Button} size="small" icon=${lu('ArrowDown')} disabled>Pull<//><//>`
+      : st.upstream
       ? html`<${Tooltip} title=${st.behind ? 'Receber ' + commitsText(st.behind) : 'Buscar e receber o que houver no remoto'}><${Button} size="small" icon=${lu('ArrowDown')} loading=${busy === 'pull'} disabled=${!!busy && busy !== 'pull'} onClick=${pull}>Pull<//><//>`
       : null;
-    const pushBtn = st.upstream
+    const pushBtn = st.off
+      ? html`<${Tooltip} title=${st.off}><${Button} size="small" icon=${lu('ArrowUp')} disabled>Push<//><//>`
+      : st.upstream
       ? html`<${Tooltip} title=${st.ahead ? 'Enviar ' + commitsText(st.ahead) : 'Nada para enviar'}><${Button} size="small" icon=${lu('ArrowUp')} loading=${busy === 'push'} disabled=${(!st.ahead || !!busy) && busy !== 'push'} onClick=${push}>Push<//><//>`
       : html`<${Button} size="small" icon=${lu('Upload')} loading=${busy === 'publish'} disabled=${!!busy && busy !== 'publish'} onClick=${publish}>Publish Branch<//>`;
     const bar = html`<div className="ct-git-barbox"><div className="ct-git-bar">
       <span className="ct-git-branch">
         <${Lu} n="GitBranch" style=${{ flex: 'none', color: 'var(--ct-text-3)' }} />
-        <span className="ct-mono ct-ellipsis" title=${repo.branch}>${repo.branch}</span>
+        ${sample === 'head-solto'
+          ? html`<span className="ct-ellipsis" title=${st.off}><span className="ct-mono">a1b2c3d</span> <span style=${{ color: 'var(--ct-text-2)' }}>HEAD solto</span></span>`
+          : html`<span className="ct-mono ct-ellipsis" title=${repo.branch}>${repo.branch}</span>`}
       </span>
-      ${st.upstream ? html`<${Tooltip} title=${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}>
+      ${st.off ? html`<${Tooltip} title=${st.off}>
+        <span className="ct-mono ct-git-counts off">
+          <${Lu} n="ArrowUp" /><span aria-hidden="true">–</span><span style=${{ width: 4 }}></span><${Lu} n="ArrowDown" /><span aria-hidden="true">–</span>
+          <span className="ct-sr">${st.off}</span>
+        </span>
+      <//>` : st.upstream ? html`<${Tooltip} title=${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}>
         <span className="ct-mono ct-git-counts">
           <${Lu} n="ArrowUp" /><span aria-hidden="true">${st.ahead}</span><span style=${{ width: 4 }}></span><${Lu} n="ArrowDown" /><span aria-hidden="true">${st.behind}</span>
           <span className="ct-sr">${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}</span>
@@ -2363,9 +2429,18 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const a = st.alert;
       if (!a) return null;
       const blocked = st.files.map(f => f.path);
-      const title = a.kind === 'rede' ? 'O ' + a.op + ' falhou.' : a.kind === 'login' ? 'O ' + a.op + ' precisa de login.' : a.op === 'push' ? 'O push foi recusado.' : 'O pull não foi feito.';
+      const title = a.kind === 'rede' || a.kind === 'erro' ? 'O ' + a.op + ' falhou.' : a.kind === 'login' ? 'O ' + a.op + ' precisa de login.'
+        : a.kind === 'ocupado' || a.kind === 'varios-remotos' ? 'O ' + a.op + ' não foi feito.' : a.op === 'push' ? 'O push foi recusado.' : 'O pull não foi feito.';
       const text = a.kind === 'rede'
         ? 'Não deu para falar com o remoto. Confira a conexão e tente de novo.'
+        : a.kind === 'barrado'
+          ? 'O remoto não aceitou o push. Veja os Detalhes e resolva pelo terminal.'
+        : a.kind === 'ocupado'
+          ? 'Outro processo do git está usando este repositório. Espere terminar e tente de novo.'
+        : a.kind === 'erro'
+          ? 'O git devolveu um erro. Veja os Detalhes.'
+        : a.kind === 'varios-remotos'
+          ? 'Há mais de um remoto e nenhum se chama origin. Publique a branch pelo terminal.'
         : a.kind === 'login'
           ? (a.op === 'push' ? 'Faça o primeiro push pelo terminal.' : 'Faça o primeiro acesso pelo terminal.')
         : a.kind === 'alteracoes'
@@ -2378,18 +2453,25 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             ${blocked.slice(0, 3).map(p => html`<li key=${p} style=${{ minWidth: 0 }}><span style=${{ display: 'flex', minWidth: 0 }}><${PathLabel} path=${p} /></span></li>`)}
             ${blocked.length > 3 ? html`<li style=${{ color: 'var(--ct-text-2)' }}>e mais ${blocked.length - 3}</li>` : null}
           </ul>` : null}
-          ${a.kind === 'rede' ? null : html`<${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`}
+          ${a.kind === 'rede' || a.kind === 'ocupado' ? null : html`<${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`}
           <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${gitOutput(repo, a.op, a.kind, blocked)}</pre>` }]} />
         <//>`} />
       </div>`;
     })();
 
     const commitAlert = st.commitFail ? html`<div style=${{ padding: '8px 12px 0' }}>
-      <${Alert} type="error" showIcon closable onClose=${() => setSt(s => ({ ...s, commitFail: false }))} message="O commit foi recusado." description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
-        <span>A verificação do repositório falhou. Corrija o que ela aponta e faça o commit de novo; a mensagem e as alterações continuam aqui.</span>
+      <${Alert} type="error" showIcon closable onClose=${() => setSt(s => ({ ...s, commitFail: null }))} message=${st.commitFail === 'erro' ? 'O commit falhou.' : 'O commit foi recusado.'} description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
+        <span>${st.commitFail === 'erro'
+          ? 'O git devolveu um erro. Veja os Detalhes; a mensagem e as alterações continuam aqui.'
+          : 'A verificação do repositório falhou. Corrija o que ela aponta e faça o commit de novo; a mensagem e as alterações continuam aqui.'}</span>
         <${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>
-        <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${repo.hook}</pre>` }]} />
+        <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${st.commitFail === 'erro'
+          ? 'error: insufficient permission for adding an object to repository database .git/objects\nerror: Error building trees'
+          : repo.hook}</pre>` }]} />
       <//>`} />
+    </div>` : null;
+    const listCut = st.truncated ? html`<div style=${{ padding: '8px 12px 0' }}>
+      <${Alert} type="warning" showIcon icon=${lu('TriangleAlert')} message="A lista mostra só os primeiros 2000 arquivos alterados. Veja o resto pelo terminal." />
     </div>` : null;
 
     const commitBox = html`<div style=${{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--ct-border)' }}>
@@ -2403,9 +2485,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const name = splitPath(f.path)[1];
       return html`<div key=${f.path} className=${'ct-git-row' + (sel === f.path ? ' on' : '') + (f.st === 'D' ? ' gone' : '')}>
         <button type="button" className="ct-git-file" aria-current=${sel === f.path ? 'true' : undefined} onClick=${() => setSel(f.path)}><${PathLabel} path=${f.path} /></button>
-        <span className="ct-git-act"><${Tooltip} title=${f.staged ? 'Unstage' : 'Stage'}><${Button} size="small" type="text" aria-label=${(f.staged ? 'Unstage ' : 'Stage ') + name} icon=${lu(f.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(f.path, !f.staged)} /><//></span>
+        <span className="ct-git-act"><${Tooltip} title=${f.staged ? 'Unstage' : f.conflicted ? 'Stage (marca o conflito como resolvido)' : 'Stage'}><${Button} size="small" type="text" aria-label=${(f.staged ? 'Unstage ' : 'Stage ') + name + (f.conflicted && !f.staged ? ' (marca o conflito como resolvido)' : '')} icon=${lu(f.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(f.path, !f.staged)} /><//></span>
         ${s && (s[0] || s[1]) ? html`<span className="ct-git-stat">${s[0] ? html`<span className="add">+${s[0]}</span>` : null}${s[0] && s[1] ? ' ' : null}${s[1] ? html`<span className="del">−${s[1]}</span>` : null}</span>` : null}
-        <${Tooltip} title=${f.from ? GIT_LETTER[f.st] + ' de ' + f.from : GIT_LETTER[f.st]}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[f.st]}>${f.st}</span><//>
+        ${f.conflicted ? html`<${Tooltip} title="Em conflito: resolva pelo terminal"><span className="ct-git-conflict"><${Lu} n="TriangleAlert" size=${14} /></span><//>` : null}
+        <${Tooltip} title=${gitLetterTip(f)}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[f.st] + (f.conflicted ? ', em conflito' : '')}>${f.st}</span><//>
       </div>`;
     };
     const group = (label, list, isStaged) => html`<div role="group" aria-label=${label}>
@@ -2425,8 +2508,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <div className="ct-panebar">
           ${back}
           <span style=${{ flex: '1 1 160px', minWidth: 0, display: 'flex' }}><${PathLabel} path=${file.path} strong /></span>
-          <${Tooltip} title=${GIT_LETTER[file.st]}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[file.st]}>${file.st}</span><//>
-          <${Button} size="small" icon=${lu(file.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(file.path, !file.staged)} style=${{ flex: 'none' }}>${file.staged ? 'Unstage' : 'Stage'}<//>
+          <${Tooltip} title=${GIT_LETTER[file.st] + (file.conflicted ? ', em conflito' : '')}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[file.st] + (file.conflicted ? ', em conflito' : '')}>${file.st}</span><//>
+          <${Tooltip} title=${file.conflicted ? 'Stage (marca o conflito como resolvido)' : null}><${Button} size="small" icon=${lu(file.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(file.path, !file.staged)} style=${{ flex: 'none' }}>${file.staged ? 'Unstage' : 'Stage'}<//><//>
+          ${file.conflicted ? html`<span className="ct-git-note"><span className="ct-git-conflict"><${Lu} n="TriangleAlert" size=${14} /></span><span style=${{ minWidth: 0 }}>Em conflito. O diff mostra o arquivo com as duas versões marcadas.</span></span>` : null}
         </div>
         ${file.binary
           ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Arquivo binário: não dá para mostrar o diff aqui." /></div>`
@@ -2436,25 +2520,29 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
               ...h.lines.map((l, li) => html`<tr key=${hi + '.' + li} className=${l[0] === '+' ? 'ct-diff-add' : l[0] === '-' ? 'ct-diff-del' : undefined}>
                 <td className="ln">${l[1] == null ? '' : l[1]}</td><td className="ln">${l[2] == null ? '' : l[2]}</td>
                 <td className="sg">${l[0] === '+' ? html`<span aria-hidden="true">+</span><span className="ct-sr">adicionada</span>` : l[0] === '-' ? html`<span aria-hidden="true">−</span><span className="ct-sr">removida</span>` : ''}</td><td>${l[3]}</td>
-              </tr>`)
+              </tr>`).flatMap((row, li) => h.lines[li][4] ? [row, html`<tr key=${hi + '.' + li + 'e'} className="ct-diff-noeol"><td className="ln"></td><td className="ln"></td><td className="sg"></td><td>Sem quebra de linha no fim do arquivo</td></tr>`] : [row])
             ])}
           </tbody></table></div>`}
+        ${file.truncated && !file.binary ? html`<div className="ct-diff-foot">Diff cortado: o arquivo é grande demais para mostrar inteiro.</div>` : null}
       <//>`;
 
     let content;
     if (noRepo) {
-      content = html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${sample === 'sem-pasta'
-        ? 'Esta tarefa não tem pasta de trabalho.'
-        : html`<${Flex} vertical gap=${4} align="center"><span>Esta pasta não é um repositório git.</span><span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)', overflowWrap: 'anywhere' }}>${dir}</span><//>`}>
-        ${sample === 'sem-pasta'
-          ? html`<${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>`
-          : html`<${Button} icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`}
-      <//></div>`;
+      const withDir = text => html`<${Flex} vertical gap=${4} align="center"><span>${text}</span><span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)', overflowWrap: 'anywhere' }}>${dir}</span><//>`;
+      const choose = html`<${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>`;
+      const empty = {
+        'sem-pasta': ['Esta tarefa não tem pasta de trabalho.', choose],
+        'sem-repo': [withDir('Esta pasta não é um repositório git.'), html`<${Button} icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`],
+        'pasta-sumiu': [withDir('A pasta de trabalho não existe mais.'), choose],
+        'sem-git': ['O git não foi encontrado neste computador.', null],
+        'erro-leitura': ['Não deu para ler o git desta pasta.', html`<${Button} icon=${lu('RotateCcw')} onClick=${() => setSample('mudancas')}>Tentar de novo<//>`]
+      }[sample];
+      content = html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${empty[0]}>${empty[1]}<//></div>`;
     } else {
       const list = html`<div className="ct-gitpane-list">
         ${bar}
         <div style=${{ flex: 1, minHeight: 0, overflow: 'auto', paddingBottom: 8 }}>
-          ${opAlert}${commitBox}${commitAlert}
+          ${listCut}${opAlert}${commitBox}${commitAlert}
           ${st.files.length === 0
             ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma alteração." />`
             : html`${staged.length ? group('Staged Changes', staged, true) : null}${changes.length ? group('Changes', changes, false) : null}`}

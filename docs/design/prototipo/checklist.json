@@ -2990,7 +2990,7 @@
       "titulo": "Aba Git: barra com a branch, commits a enviar e a receber, Fetch (RefreshCw, sem Atualizar à parte), Pull e Push (desligado com \"Nada para enviar\") ou Publish Branch na branch sem remoto (sem Pull) · mockup #1050",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
         "padroes": ["GitBranch", "RefreshCw", ">\\s*Fetch\\s*<|['\"]Fetch['\"]", ">\\s*Pull\\s*<|['\"]Pull['\"]", ">\\s*Push\\s*<|['\"]Push['\"]", ">\\s*Publish Branch\\s*<|['\"]Publish Branch['\"]", "Nada para enviar", "para receber"]
       }
     },
@@ -3000,7 +3000,7 @@
       "titulo": "Aba Git: caixa de commit com Ctrl+Enter, Commit desligado com tooltip sem Staged Changes ou sem mensagem, aviso do commit criado e o commit recusado (Alert com Abrir terminal e Detalhes) · mockup #1050",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
         "padroes": ["Mensagem do commit \\(Ctrl\\+Enter confirma\\)", ">\\s*Commit\\s*<|['\"]Commit['\"]", "Escreva a mensagem do commit", "criado\\.", "O commit foi recusado"]
       }
     },
@@ -3030,7 +3030,7 @@
       "titulo": "Aba Git: estados Nenhuma alteração, push recusado na branch divergida (Alert fechável com Abrir terminal e Detalhes com a saída do git, sem botão Pull), pasta que não é repositório e tarefa sem pasta (Escolher pasta) · mockup #1050",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/components/{git,files,tasks}/**/*.tsx",
+        "arquivos": "src/renderer/src/components/{git,files,tasks}/**/*.{tsx,ts}",
         "padroes": ["Nenhuma alteração\\.", "O push foi recusado", "Abrir terminal", "Detalhes", "não é um repositório git", "não tem pasta de trabalho"]
       }
     },
@@ -3115,9 +3115,29 @@
       }
     },
     {
+      "id": "G.16",
+      "fase": "G",
+      "titulo": "Aba Git: arquivo em conflito (TriangleAlert em warning, \"Em conflito: resolva pelo terminal\", Stage que marca o conflito como resolvido e a nota na barra do diff), lista cortada em 2000 arquivos, diff cortado e linha sem quebra no fim do arquivo · mockup #1053",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["TriangleAlert", "Em\\s+conflito:\\s+resolva\\s+pelo\\s+terminal", "marca\\s+o\\s+conflito\\s+como\\s+resolvido", "O\\s+diff\\s+mostra\\s+a\\s+sua\\s+versão", "A\\s+lista\\s+mostra\\s+só\\s+os\\s+primeiros", "Diff\\s+cortado", "Sem\\s+quebra\\s+de\\s+linha\\s+no\\s+fim\\s+do\\s+arquivo"]
+      }
+    },
+    {
+      "id": "G.17",
+      "fase": "G",
+      "titulo": "Aba Git: push barrado pelo remoto, repositório ocupado, erro do git (operação e commit), publish com vários remotos sem origin, barra com HEAD solto e sem remoto (Pasta relida), pasta que não existe mais, git ausente, erro de leitura com Tentar de novo e Stage/Unstage que falha · mockup #1053",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["O\\s+remoto\\s+não\\s+aceitou\\s+o\\s+push", "Outro\\s+processo\\s+do\\s+git\\s+está\\s+usando", "nenhum\\s+se\\s+chama\\s+origin", "O\\s+git\\s+devolveu\\s+um\\s+erro", "O\\s+commit\\s+falhou", "HEAD\\s+solto", "Este\\s+repositório\\s+não\\s+tem\\s+remoto", "Pasta\\s+relida", "A\\s+pasta\\s+de\\s+trabalho\\s+não\\s+existe\\s+mais", "O\\s+git\\s+não\\s+foi\\s+encontrado", "Não\\s+deu\\s+para\\s+ler\\s+o\\s+git", "Tentar\\s+de\\s+novo", "Não\\s+deu\\s+para\\s+mudar\\s+Staged\\s+Changes"]
+      }
+    },
+    {
       "id": "G.12",
       "fase": "G",
-      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px), e os avisos de pull e fetch · mockup #1050",
+      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px, também com HEAD solto e sem remoto), os avisos de pull e fetch, o arquivo em conflito na lista e no diff abaixo de 720px e o rodapé do diff cortado · mockup #1050",
       "check": {
         "tipo": "manual"
       }
