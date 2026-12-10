@@ -1,7 +1,7 @@
 import { App, Button, Tooltip } from 'antd'
 import { SquareTerminal } from 'lucide-react'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
-import { useTaskDirConfirm } from '@renderer/components/tasks/useTaskDirConfirm'
+import { useTaskDirPick } from '@renderer/components/tasks/useTaskDirConfirm'
 import { sameOwner, useTerminalStore } from '@renderer/stores/terminalStore'
 import { TERMINAL_SHORTCUT_LABEL } from './terminalKeys'
 
@@ -17,7 +17,7 @@ export function TerminalTaskButton({
   onWorkingDirChange
 }: TerminalTaskButtonProps): React.JSX.Element {
   const { message } = App.useApp()
-  const confirmDir = useTaskDirConfirm()
+  const pickDir = useTaskDirPick()
   const isShowingTask = useTerminalStore(
     (s) =>
       s.open &&
@@ -30,13 +30,7 @@ export function TerminalTaskButton({
   const handleClick = async (): Promise<void> => {
     try {
       if (!workingDir) {
-        const dir = await window.api.pickWorkflowDirectory(null)
-        if (!dir || !(await confirmDir(taskId, { working_dir: dir }))) return
-        await window.api.terminalSetTaskWorkspace(
-          taskId,
-          { working_dir: dir },
-          { confirmDir: true }
-        )
+        if (!(await pickDir(taskId, null))) return
         await onWorkingDirChange()
       }
       await useTerminalStore.getState().toggleFor({ kind: 'task', id: taskId })
