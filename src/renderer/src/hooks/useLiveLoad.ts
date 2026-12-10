@@ -7,6 +7,7 @@ import { createReloader, debounce, type Reloader } from '@renderer/lib/liveReloa
 export interface LiveSources {
   tasks?: boolean
   workflows?: boolean
+  feed?: boolean
   runs?: boolean | ((event: WorkflowRunEvent) => boolean)
 }
 
@@ -16,6 +17,7 @@ export function subscribeLive(sources: LiveSources, callback: () => void): () =>
   const offs = [
     sources.tasks ? window.api.onTasksRefresh(later.call) : null,
     sources.workflows ? window.api.onWorkflowsRefresh(later.call) : null,
+    sources.feed ? window.api.onFeedRefresh(later.call) : null,
     runs
       ? window.api.onWorkflowRunEvent((event) => {
           if (event.text === undefined && (runs === true || runs(event))) later.call()
