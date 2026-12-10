@@ -25,8 +25,8 @@ texto da resposta) ficam em `lib/feedView.ts`.
 `Drawer` à direita, 420px (tela cheia abaixo de `sm`). Só busca os itens enquanto está aberto.
 
 - **Título** Feed; no `extra`, **Marcar todas como lidas** (`CheckCheck`, desligado sem não lidos)
-  e **Configurar o Feed** (`Settings2`, abre `/settings?section=feed`; até a seção Feed
-  existir em Configurações, abre a última seção usada).
+  e **Configurar o Feed** (`Settings2`, abre `/settings?section=feed`, a seção Feed das Configurações;
+  ver `11-configuracoes.md`).
 - **`Segmented` em bloco**: Todos, Não lidos e Precisam de você ("Para você" abaixo de `sm`), com as
   contas em mono.
   - Todos: até 100 itens mais recentes e, sempre, todas as perguntas esperando (lidas à parte, para

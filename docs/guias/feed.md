@@ -49,3 +49,15 @@ As perguntas se respondem ali mesmo:
 
 Depois de respondida, a pergunta mostra o que você respondeu e a que horas, e a execução que
 esperava segue sozinha.
+
+## Configurar o Feed
+
+Abra **Configurações → Feed** (ou pelo botão **Configurar o Feed**, no alto do painel).
+
+- **Notificação do sistema por origem**: escolha quais origens (Workflow, Time, Prazo, Integrações,
+  MCP e Sistema) também mostram a notificação do sistema. Todas vêm ligadas. Desligar uma origem
+  só cala a notificação: o item continua no Feed, e as perguntas continuam esperando você.
+- **Guardar no Feed**: itens lidos e respondidos somem depois de 30 dias. Não lidos e perguntas
+  esperando resposta ficam até você agir, mesmo com o app fechado.
+- Quais avisos de prazo existem (véspera, no dia, 15 minutos antes e na hora) se escolhe em
+  **Fluxo de trabalho**; o botão **Abrir Fluxo de trabalho** leva até lá.

@@ -17,6 +17,7 @@ item **Configurações** no rodapé da sidebar.
 │ ⚙ Geral                │ ┌ Card "Inicialização" ───────────────────┐    │
 │ ◐ Aparência            │ │ Título da linha          [Switch]       │    │
 │ ⇄ Fluxo de trabalho    │ │ descrição curta                         │    │
+│ 🔔 Feed                │ │                                         │    │
 │ ▣ Terminal             │ ├─────────────────────────────────────────┤    │
 │ ▤ Backup               │ │ ...                                     │    │
 │ INTEGRAÇÕES            │ │                                         │    │
@@ -33,7 +34,7 @@ item **Configurações** no rodapé da sidebar.
   palavras-chave, como "tema", "worklog" ou "porta") e `Menu` agrupado em **Aplicativo**, **Integrações**
   e Sobre. Integração leva um `Badge` de estado (conectado/rodando, desligado, falha), com o texto no
   tooltip. Abaixo de `md` a navegação vira um `Select` agrupado.
-- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`). `?section=<id>` na rota abre a seção pedida e sai da URL (usado pelo aviso de marca), o que funciona também com a página já aberta.
+- A seção aberta persiste em `localStorage` (`settings.section`, via `usePersistedState`). `?section=<id>` na rota abre a seção pedida e sai da URL (usado pelo aviso de marca, pelo Configurar o Feed do painel e pelo atalho da seção Feed para Fluxo de trabalho), o que funciona também com a página já aberta.
 - **Cabeçalho da seção** (`SettingsHeader`): ícone em quadrado `colorPrimaryBg`, título, `Tag` com o
   ponto do `Badge` (integrações) e uma frase do que a seção faz.
 - **Conteúdo** com largura máxima de 780px, dentro do `PageContainer` e de um `RegionBoundary` por
@@ -133,6 +134,22 @@ as preferências carregam, a seção mostra um `Spin`; se a leitura falhar, um `
   antes e na hora). O main confere a cada minuto (`pickDueNotifications`).
 - Card **Notas**: **Enviar notas ao Notion a cada** (30 s, 1 min ou 5 min; padrão 1 min), o
   envio automático das notas da tarefa aberta.
+
+### Feed
+
+`FeedSection.tsx`. Grava em `feedSystemNotices` das mesmas preferências de Fluxo de trabalho
+(`prefs:setWorkflow`, salva na hora); o `feedService` lê a preferência ao publicar e decide se
+também mostra a notificação do sistema. Mesmos estados de carregando e erro do Fluxo de trabalho.
+
+- Card **Notificação do sistema por origem**: um `Switch` por origem (Workflow `Waypoints`, Time
+  `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor`),
+  com o que cada uma publica; todos ligados por padrão. Linha fixa **Sempre no Feed** (`Tag`
+  "Comportamento fixo"): desligar só cala o aviso do sistema, o item continua no Feed.
+- Card **Guardar no Feed**: a retenção (lidos e respondidos somem depois de 30 dias, não lidos e
+  perguntas esperando ficam), só informativa, e **Abrir Fluxo de trabalho**, que leva aos avisos
+  de prazo (`/settings?section=fluxo`).
+
+O **Configurar o Feed** do painel do Feed abre esta seção por `/settings?section=feed`.
 
 ### Terminal
 
