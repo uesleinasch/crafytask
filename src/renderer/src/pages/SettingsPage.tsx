@@ -14,6 +14,7 @@ import {
   Typography
 } from 'antd'
 import {
+  Bell,
   BookOpen,
   Cable,
   Cloud,
@@ -35,6 +36,7 @@ import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { AboutSection } from '@renderer/components/settings/AboutSection'
 import { AppearanceSection } from '@renderer/components/settings/AppearanceSection'
 import { BackupSection } from '@renderer/components/settings/BackupSection'
+import { FeedSection } from '@renderer/components/settings/FeedSection'
 import { GeneralSection } from '@renderer/components/settings/GeneralSection'
 import { HandySection } from '@renderer/components/settings/HandySection'
 import { GoogleCalendarSection } from '@renderer/components/settings/GoogleCalendarSection'
@@ -59,6 +61,7 @@ const SECTION_IDS = [
   'geral',
   'aparencia',
   'fluxo',
+  'feed',
   'terminal',
   'backup',
   'notion',
@@ -167,6 +170,15 @@ export function SettingsPage(): React.JSX.Element {
           icon: Workflow,
           keywords: 'jornada time leak calendário notificações avisos prazo semana notas notion',
           description: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.'
+        },
+        {
+          id: 'feed',
+          label: 'Feed',
+          icon: Bell,
+          keywords:
+            'feed notificações sino painel aviso sistema origem pergunta permissão retenção 30 dias mcp',
+          description:
+            'O que também aparece como notificação do sistema e quanto tempo o Feed guarda.'
         },
         {
           id: 'terminal',
@@ -321,6 +333,7 @@ export function SettingsPage(): React.JSX.Element {
       )}
       {current.id === 'aparencia' && <AppearanceSection />}
       {current.id === 'fluxo' && <WorkflowSection />}
+      {current.id === 'feed' && <FeedSection />}
       {current.id === 'terminal' && <TerminalSection />}
       {current.id === 'backup' && <BackupSection />}
       {current.id === 'notion' && <NotionSection config={notion} onConfigChange={setNotion} />}
