@@ -278,6 +278,34 @@ describe('token do passo', () => {
   })
 })
 
+describe('cliente da ponte', () => {
+  const PORT = 48769
+
+  afterEach(async () => {
+    await stopMcpServer()
+  })
+
+  it('passa ao servidor o rótulo do cliente vindo do header da ponte', async () => {
+    const createMcpServer = vi.mocked(mcpServer.createMcpServer)
+    createMcpServer.mockClear()
+    await startMcpServer(buildConfig(PORT))
+
+    const reply = await fetch(`http://127.0.0.1:${PORT}/mcp`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${TOKEN}`,
+        'X-Pamis-Client': 'claude-code'
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+    })
+    await reply.text()
+
+    expect(createMcpServer.mock.calls[0][3]).toBe('Claude Code')
+  })
+})
+
 describe('stopMcpServer', () => {
   afterEach(async () => {
     await stopMcpServer()

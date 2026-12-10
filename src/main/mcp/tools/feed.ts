@@ -50,7 +50,7 @@ export function registerFeedTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Feed',
       description: `O Feed da Pamis (feed_items): o que a Pamis conta ou pergunta ao usuário, no sino e na tela /feed. Use para avisar o fim de um trabalho longo ou pedir uma decisão; não use para progresso. Ações:
-- publish: kind informativo (padrão), confirmar (Confirmar/Negar; resposta sim ou nao) ou texto (resposta livre); title, body, tone (aviso/erro), sub_origin (nome do cliente, ex. "Claude Code") e vínculos opcionais task_id, project_id, workflow_id, run_id. Mostra a notificação do sistema se a origem estiver ligada. Devolve o item.
+- publish: kind informativo (padrão), confirmar (Confirmar/Negar; resposta sim ou nao) ou texto (resposta livre); title, body, tone (aviso/erro), sub_origin (nome do cliente, ex. "Claude Code"; só vale quando a Pamis não sabe o cliente pela conexão, que tem precedência) e vínculos opcionais task_id, project_id, workflow_id, run_id. Mostra a notificação do sistema se a origem estiver ligada. Devolve o item.
 - list: filtros origin, state (${FEED_STATES.join(', ')}), unread, search, from/to (data ou data e hora), limit (até 200), offset; devolve items e counts.
 - counts: total, não lidos (unread) e perguntas aguardando (pending).
 - get: um item (id), com answer quando respondido.
@@ -102,7 +102,7 @@ export function registerFeedTools(server: McpServer, ctx: ToolContext): void {
             title: args.title,
             body: args.body,
             tone: args.tone,
-            sub_origin: args.sub_origin,
+            sub_origin: ctx.client ?? args.sub_origin,
             task_id: args.task_id,
             run_id: runId,
             step_id: step?.stepId,

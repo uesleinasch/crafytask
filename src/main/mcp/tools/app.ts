@@ -5,10 +5,11 @@ import { getPage } from '../../notebookQueries'
 import { APP_SCREEN_KEYS, appRoute, notifyWaitMs } from '../appRoute'
 import { navigateApp, publishFeed } from '../effects'
 import { fail, ok } from '../reply'
+import type { ToolContext } from '../toolContext'
 
 let lastNotifyAt: number | null = null
 
-export function registerAppTools(server: McpServer): void {
+export function registerAppTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'notify',
     {
@@ -36,7 +37,7 @@ export function registerAppTools(server: McpServer): void {
       }
       let item
       try {
-        item = publishFeed({ origin: 'mcp', title, body, task_id })
+        item = publishFeed({ origin: 'mcp', sub_origin: ctx.client, title, body, task_id })
       } catch (error) {
         return fail('app_state', error instanceof Error ? error.message : String(error))
       }
