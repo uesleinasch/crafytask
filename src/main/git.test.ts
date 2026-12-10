@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { readDiff, readStatus, type GitRun, type RunGit } from './git'
+import { failure, readDiff, readStatus, runGit, type GitRun, type RunGit } from './git'
 
 const ok = (stdout = ''): GitRun => ({
   code: 0,
@@ -52,6 +52,26 @@ describe('readStatus (git falso)', () => {
 
     const slow = fakeRun(repoInfo, { ...ok(), code: null, timedOut: true })
     expect(await readStatus(here, slow)).toMatchObject({ reason: 'error', message: /10 s/ })
+  })
+})
+
+describe('runGit', () => {
+  it('env por chamada soma e apaga variáveis; timeout na mensagem é o real', async () => {
+    vi.stubEnv('GIT_CONFIG_COUNT', '1')
+    vi.stubEnv('GIT_CONFIG_KEY_0', 'pamis.teste')
+    vi.stubEnv('GIT_CONFIG_VALUE_0', 'sim')
+    try {
+      expect((await runGit(here, ['config', '--get', 'pamis.teste'])).stdout).toBe('sim\n')
+      const apagada = await runGit(here, ['config', '--get', 'pamis.teste'], undefined, {
+        env: { GIT_CONFIG_COUNT: undefined }
+      })
+      expect(apagada.code).toBe(1)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(failure({ ...ok(), code: null, timedOut: true }, 60_000)).toMatchObject({
+      message: 'O git não respondeu em 60 s.'
+    })
   })
 })
 

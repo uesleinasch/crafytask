@@ -29,29 +29,41 @@ export interface GitRun {
   overflow: boolean
 }
 
-export type RunGit = (dir: string, args: string[], maxBuffer?: number) => Promise<GitRun>
+export interface RunGitOptions {
+  timeoutMs?: number
+  env?: Record<string, string | undefined>
+}
 
-const TIMEOUT_MS = 10_000
+export type RunGit = (
+  dir: string,
+  args: string[],
+  maxBuffer?: number,
+  opts?: RunGitOptions
+) => Promise<GitRun>
+
+export const TIMEOUT_MS = 10_000
 const STATUS_MAX_BUFFER = 16 * 1024 * 1024
 export const DIFF_MAX_BUFFER = 2 * 1024 * 1024
 const UNTRACKED_COUNT_FILES = 200
 const UNTRACKED_COUNT_BYTES = 1024 * 1024
 const DIFF_FLAGS = ['--no-color', '--no-ext-diff', '--no-textconv']
 
-function gitEnv(): NodeJS.ProcessEnv {
+function gitEnv(extra: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     GIT_TERMINAL_PROMPT: '0',
     LC_ALL: 'C',
-    GIT_LITERAL_PATHSPECS: '1'
+    GIT_LITERAL_PATHSPECS: '1',
+    GIT_DIR: undefined,
+    GIT_WORK_TREE: undefined,
+    GIT_INDEX_FILE: undefined,
+    ...extra
   }
-  delete env.GIT_DIR
-  delete env.GIT_WORK_TREE
-  delete env.GIT_INDEX_FILE
+  for (const key of Object.keys(env)) if (env[key] === undefined) delete env[key]
   return env
 }
 
-export const runGit: RunGit = (dir, args, maxBuffer = DIFF_MAX_BUFFER) =>
+export const runGit: RunGit = (dir, args, maxBuffer = DIFF_MAX_BUFFER, opts = {}) =>
   new Promise((resolve) => {
     execFile(
       'git',
@@ -65,7 +77,12 @@ export const runGit: RunGit = (dir, args, maxBuffer = DIFF_MAX_BUFFER) =>
         dir,
         ...args
       ],
-      { env: gitEnv(), timeout: TIMEOUT_MS, maxBuffer, encoding: 'utf8' },
+      {
+        env: gitEnv(opts.env),
+        timeout: opts.timeoutMs ?? TIMEOUT_MS,
+        maxBuffer,
+        encoding: 'utf8'
+      },
       (error, stdout, stderr) => {
         const code = (error as { code?: unknown } | null)?.code
         const overflow = code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
@@ -81,13 +98,13 @@ export const runGit: RunGit = (dir, args, maxBuffer = DIFF_MAX_BUFFER) =>
     )
   })
 
-function failure(run: GitRun): GitFailure {
+export function failure(run: GitRun, timeoutMs = TIMEOUT_MS): GitFailure {
   if (run.missing) return { ok: false, reason: 'git-missing' }
   if (run.code === 128 && /not a git repository|must be run in a work tree/.test(run.stderr)) {
     return { ok: false, reason: 'not-repo' }
   }
   const message = run.timedOut
-    ? 'O git não respondeu em 10 s.'
+    ? `O git não respondeu em ${timeoutMs / 1000} s.`
     : run.overflow
       ? 'A saída do git passou do limite.'
       : run.stderr.trim() || `O git saiu com o código ${run.code}.`
@@ -102,7 +119,7 @@ async function statOrNull(path: string): Promise<Stats | null> {
   }
 }
 
-async function openRepo(
+export async function openRepo(
   dir: string | null,
   run: RunGit
 ): Promise<{ root: string; gitDir: string } | GitFailure> {
