@@ -182,7 +182,9 @@ tem menos de 5 min). Código em `components/git/`; textos e regras puras em `git
   **Tentar de novo**), conforme o `reason` do `git:status` (`emptyView`).
 - **Diff:** tabela de 4 colunas (número antigo, novo, sinal, texto), cabeçalho `@@` em
   `colorBgLayout`, fundo das linhas por `diffLineBg` (`theme/semantic.ts`), passado ao CSS pelas
-  variáveis `--ct-diff-add`/`--ct-diff-del` na raiz do painel.
+  variáveis `--ct-diff-add`/`--ct-diff-del` na raiz do painel. Fora do protótipo: falha ao ler o
+  diff mostra o `Empty` "Não deu para ler o diff deste arquivo.", e Push com nada a enviar (o botão
+  já fica desligado, só numa corrida) avisa "Nada para enviar.".
 
 ### Modo foco — `FocusOverlay`
 
