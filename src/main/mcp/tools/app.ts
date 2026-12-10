@@ -14,7 +14,7 @@ export function registerAppTools(server: McpServer): void {
     {
       title: 'Notificar o usuário',
       description:
-        'Grava um aviso no Feed da Pamis (origem MCP) e mostra uma notificação do sistema, mesmo com o app na bandeja, se a origem MCP estiver ligada. Use ao terminar um trabalho longo ou quando precisar de uma decisão do usuário; não use para progresso. Com task_id, o aviso abre a task. No máximo uma a cada 10 segundos.',
+        'Grava um aviso no Feed da Pamis (origem MCP) e mostra uma notificação do sistema, mesmo com o app na bandeja, se a origem MCP estiver ligada. Use ao terminar um trabalho longo ou quando precisar de uma decisão do usuário; não use para progresso. Com task_id, o aviso abre a task. No máximo uma a cada 10 segundos. Para perguntar (Confirmar/Negar ou texto), esperar a resposta, listar ou marcar como lido, use a tool feed.',
       inputSchema: {
         title: z.string().trim().min(1).max(80),
         body: z.string().trim().max(300).optional(),

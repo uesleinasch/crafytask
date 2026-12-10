@@ -8,6 +8,7 @@ import { guardStepTools } from './stepPolicy'
 import { registerAppTools } from './tools/app'
 import { registerBriefingTools } from './tools/briefing'
 import { registerDrawingTools } from './tools/drawing'
+import { registerFeedTools } from './tools/feed'
 import { registerHistoryTools } from './tools/history'
 import { registerIntegrationTools } from './tools/integrations'
 import { registerMilestoneTools } from './tools/milestones'
@@ -56,6 +57,7 @@ export function createMcpServer(
   registerPlanningTools(server, ctx)
   registerIntegrationTools(server, ctx)
   registerAppTools(server)
+  registerFeedTools(server, ctx)
   registerBriefingTools(server)
   registerSearchTools(server)
   registerWorkflowTools(server, ctx)

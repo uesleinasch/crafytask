@@ -5,7 +5,8 @@ export const STEP_BLOCKED_TOOLS = ['delete_tasks', 'delete_page', 'bulk_update_t
 
 const BLOCKED_ACTIONS: Record<string, string[]> = {
   manage_structure: ['delete', 'merge_tag'],
-  manage_notebooks: ['delete']
+  manage_notebooks: ['delete'],
+  feed: ['answer']
 }
 
 const TEAM_TOOLS = ['create_task', 'update_task']

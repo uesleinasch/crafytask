@@ -8,6 +8,7 @@ export type GuardedKind =
   | 'delete_pages'
   | 'bulk_update_tasks'
   | 'plan_day'
+  | 'mark_feed'
 
 export interface PendingOperation {
   kind: string
