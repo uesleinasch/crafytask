@@ -1,6 +1,8 @@
 import { Button, Tooltip, theme } from 'antd'
 import { Mail, MailOpen } from 'lucide-react'
 import type { FeedItem } from '@shared/types'
+import { PALETTE } from '@renderer/theme/tokens'
+import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { feedContext, feedOriginText, feedTime } from '@renderer/lib/feedView'
 import { FeedAnswer } from './FeedAnswer'
 import { FeedIcon } from './FeedIcon'
@@ -30,12 +32,18 @@ function MonoNumbers({ text }: { text: string }): React.JSX.Element {
 
 export function FeedListItem({ item, onOpen, onToggleRead }: FeedListItemProps): React.JSX.Element {
   const { token } = theme.useToken()
+  const { mode } = useThemeSettings()
   const unread = !item.read_at
   const context = feedContext(item)
   const toggleLabel = unread ? 'Marcar como lido' : 'Marcar como não lido'
   const open = (): void => onOpen(item)
   return (
-    <div className={unread ? 'ct-feed-item unread' : 'ct-feed-item'} role="listitem" onClick={open}>
+    <div
+      className={unread ? 'ct-feed-item unread' : 'ct-feed-item'}
+      role="listitem"
+      onClick={open}
+      style={{ '--ct-feed-unread': PALETTE[mode].primarySoft } as React.CSSProperties}
+    >
       <FeedIcon item={item} />
       <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div

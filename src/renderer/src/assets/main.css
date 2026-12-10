@@ -2725,7 +2725,7 @@ button.ct-teamchip:focus-visible {
   gap: 10px;
   align-items: flex-start;
   padding: 10px 6px 10px 10px;
-  border-radius: var(--ant-border-radius-lg);
+  border-radius: var(--ant-border-radius);
   cursor: pointer;
   min-width: 0;
 }
@@ -2752,7 +2752,7 @@ button.ct-teamchip:focus-visible {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: var(--ant-border-radius-sm);
+  border-radius: var(--ant-border-radius-xs);
 }
 
 .ct-feed-open:focus-visible {
@@ -2767,7 +2767,7 @@ button.ct-teamchip:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--ant-border-radius-lg);
+  border-radius: var(--ant-border-radius);
   border: 1px solid var(--ant-color-border-secondary);
   background: var(--ant-color-bg-container);
 }
@@ -2784,7 +2784,7 @@ button.ct-teamchip:focus-visible {
 
 .ct-feed-tool {
   border: 1px solid var(--ant-color-border-secondary);
-  border-radius: var(--ant-border-radius-lg);
+  border-radius: var(--ant-border-radius);
   padding: 8px 10px;
   background: var(--ant-color-bg-layout);
   font-family: var(--ant-font-family-code);

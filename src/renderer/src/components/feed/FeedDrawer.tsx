@@ -19,8 +19,7 @@ import type { FeedCounts, FeedItem, FeedState } from '@shared/types'
 import { useFeed } from '@renderer/hooks/useFeed'
 import { feedGroups, feedRoute } from '@renderer/lib/feedView'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
-import { PALETTE } from '@renderer/theme/tokens'
-import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { FeedListItem } from './FeedListItem'
 
 type FeedView = 'todos' | 'nao_lidos' | 'voce'
@@ -46,7 +45,6 @@ interface FeedDrawerProps {
 export function FeedDrawer({ open, onClose, counts }: FeedDrawerProps): React.JSX.Element {
   const { message } = App.useApp()
   const { token } = theme.useToken()
-  const { mode } = useThemeSettings()
   const screens = Grid.useBreakpoint()
   const navigate = useNavigate()
   const [view, setView] = useState<FeedView>('todos')
@@ -157,74 +155,66 @@ export function FeedDrawer({ open, onClose, counts }: FeedDrawerProps): React.JS
           }
         ]}
       />
-      <div
-        style={
-          {
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            paddingBottom: 12,
-            '--ct-feed-unread': PALETTE[mode].primarySoft
-          } as React.CSSProperties
-        }
-      >
-        {error !== undefined && !items ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            style={{ marginTop: 48 }}
-            description="Não deu para carregar o Feed."
-          >
-            <Button
-              onClick={() => {
-                pending.reload()
-                others.reload()
-              }}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 12 }}>
+        <RegionBoundary region="Feed">
+          {error !== undefined && !items ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              style={{ marginTop: 48 }}
+              description="Não deu para carregar o Feed."
             >
-              Tentar de novo
-            </Button>
-          </Empty>
-        ) : !items ? (
-          <Flex justify="center" style={{ marginTop: 48 }}>
-            <Spin />
-          </Flex>
-        ) : !groups.length ? (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            style={{ marginTop: 48 }}
-            description={EMPTY[view]}
-          />
-        ) : (
-          groups.map((group) => (
-            <div key={group.key}>
-              <div className="ct-feed-group">
-                {group.pending && (
-                  <span style={{ color: token.colorWarning, display: 'inline-flex' }}>
-                    <MessageCircleQuestion size={16} strokeWidth={1.75} aria-hidden />
-                  </span>
-                )}
-                <Typography.Text strong style={{ fontSize: 13 }}>
-                  {group.label}
-                </Typography.Text>
-                <Typography.Text
-                  type="secondary"
-                  style={{ fontSize: 12, fontFamily: token.fontFamilyCode }}
-                >
-                  {group.items.length}
-                </Typography.Text>
+              <Button
+                onClick={() => {
+                  pending.reload()
+                  others.reload()
+                }}
+              >
+                Tentar de novo
+              </Button>
+            </Empty>
+          ) : !items ? (
+            <Flex justify="center" style={{ marginTop: 48 }}>
+              <Spin />
+            </Flex>
+          ) : !groups.length ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              style={{ marginTop: 48 }}
+              description={EMPTY[view]}
+            />
+          ) : (
+            groups.map((group) => (
+              <div key={group.key}>
+                <div className="ct-feed-group">
+                  {group.pending && (
+                    <span style={{ color: token.colorWarning, display: 'inline-flex' }}>
+                      <MessageCircleQuestion size={16} strokeWidth={1.75} aria-hidden />
+                    </span>
+                  )}
+                  <Typography.Text strong style={{ fontSize: 13 }}>
+                    {group.label}
+                  </Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 12, fontFamily: token.fontFamilyCode }}
+                  >
+                    {group.items.length}
+                  </Typography.Text>
+                </div>
+                <div className="ct-feed-list" role="list" aria-label={group.label}>
+                  {group.items.map((item) => (
+                    <FeedListItem
+                      key={item.id}
+                      item={item}
+                      onOpen={openItem}
+                      onToggleRead={(i) => mark([i.id], !i.read_at)}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="ct-feed-list" role="list" aria-label={group.label}>
-                {group.items.map((item) => (
-                  <FeedListItem
-                    key={item.id}
-                    item={item}
-                    onOpen={openItem}
-                    onToggleRead={(i) => mark([i.id], !i.read_at)}
-                  />
-                ))}
-              </div>
-            </div>
-          ))
-        )}
+            ))
+          )}
+        </RegionBoundary>
       </div>
     </Drawer>
   )

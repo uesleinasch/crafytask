@@ -351,8 +351,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   botão laranja de hoje) e passa a viver só aqui e no atalho.
 
 - **Header (52px)** em três zonas de grid
-  (`minmax(max-content, 1fr) · 200–520px · minmax(max-content, 1fr)`: os lados nunca ficam
-  menores que o conteúdo, e com folga ficam iguais, o que centraliza a captura): à esquerda, botão de menu (só abaixo de `md`) e título da tela; **no
+  (`minmax(0, 1fr) · 200–520px · minmax(max-content, 1fr)`: a direita nunca fica menor que os
+  botões, a esquerda encolhe e o título corta com reticências numa janela estreita, e com folga
+  os lados ficam iguais, o que centraliza a captura): à esquerda, botão de menu (só abaixo de `md`) e título da tela; **no
   centro, o campo "Capturar para o Inbox…"** (Enter grava, mesmo IPC da captura rápida); à direita,
   pílula com os timers rodando, busca `Ctrl+K`, menu de aparência, o sino do Feed e "Nova tarefa". "Nova tarefa"
   fica só com o ícone abaixo de `lg`; o texto "Ctrl K" dentro do botão Buscar aparece a partir de

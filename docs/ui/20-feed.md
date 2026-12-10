@@ -25,7 +25,8 @@ texto da resposta) ficam em `lib/feedView.ts`.
 `Drawer` à direita, 420px (tela cheia abaixo de `sm`). Só busca os itens enquanto está aberto.
 
 - **Título** Feed; no `extra`, **Marcar todas como lidas** (`CheckCheck`, desligado sem não lidos)
-  e **Configurar o Feed** (`Settings2`, abre `/settings?section=feed`).
+  e **Configurar o Feed** (`Settings2`, abre `/settings?section=feed`; até a seção Feed
+  existir em Configurações, abre a última seção usada).
 - **`Segmented` em bloco**: Todos, Não lidos e Precisam de você ("Para você" abaixo de `sm`), com as
   contas em mono.
   - Todos: até 100 itens mais recentes e, sempre, todas as perguntas esperando (lidas à parte, para
@@ -38,7 +39,8 @@ texto da resposta) ficam em `lib/feedView.ts`.
 - **Vazio**: `Empty` com o texto da aba ("O Feed está vazio…", "Tudo lido.", "Nenhuma pergunta
   esperando você."). Carregando: `Spin`. Falha na primeira leitura: `Empty` com Tentar de novo.
 - **Rodapé**: "Lidos e respondidos somem em 30 dias" e **Abrir o Feed** (`ArrowRight`), que leva a
-  `/feed` com o filtro da aba (`?state=nao_lido` ou `?state=aguardando`).
+  `/feed` com o filtro da aba (`?state=nao_lido` ou `?state=aguardando`). A rota `/feed` chega com a
+  tela do Feed (N.3); até lá o link abre uma área vazia.
 
 ### Item (`components/feed/FeedListItem.tsx`)
 
@@ -54,7 +56,7 @@ Reaproveitado pela tela `/feed` abaixo de `md`.
   até 2 linhas e o contexto (workflow, execução, passo, membro · time, tarefa; números em mono) numa
   linha com reticências.
 - Pergunta: a peça de resposta (abaixo). Botão **Marcar como lido / não lido** (`MailOpen`/`Mail`).
-- Não lido: fundo `primarySoft` (variável `--ct-feed-unread`, um pouco mais claro no hover) e título
+- Não lido: fundo `primarySoft` (variável `--ct-feed-unread`, posta no próprio item, um pouco mais claro no hover) e título
   em 600.
 - **Clique** marca como lido e leva ao destino: `route` do item; sem ela, a execução, a tarefa, o
   time ou o workflow (`feedRoute`). Sem destino, só marca como lido e o painel fica aberto.
