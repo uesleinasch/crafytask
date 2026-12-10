@@ -100,6 +100,7 @@ import {
 } from './workflowEngine'
 import * as wq from './workflowQueries'
 import { openStepLog } from './stepLog'
+import { askUserRefusal, askUserReply, type AskUserReply } from './askUser'
 import {
   isPermissionGranted,
   permissionDecision,
@@ -498,7 +499,8 @@ async function startStep(
     stepId: l.step.id,
     memberId: l.member?.id ?? null,
     teamId: team?.id ?? null,
-    depth: l.depth
+    depth: l.depth,
+    iterative: !!l.member?.iterative
   })
   const input: ClaudeStepInput = {
     mcpConfigPath,
@@ -1315,6 +1317,22 @@ export async function askPermission(
     opts
   )
   return permissionDecision(item, input)
+}
+
+export async function askUser(
+  caller: StepIdentity,
+  question: { kind: 'confirmar' | 'texto'; question: string; details?: string },
+  opts: ChildCallOptions
+): Promise<AskUserReply> {
+  const { entry } = liveTree(caller)
+  const refusal = askUserRefusal(entry.ctx.members.find((m) => m.id === caller.memberId))
+  if (refusal) throw new Error(refusal)
+  const item = await askFromStep(
+    caller,
+    { kind: question.kind, title: question.question, body: question.details },
+    opts
+  )
+  return askUserReply(item)
 }
 
 export async function askFromStep(

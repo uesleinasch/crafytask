@@ -124,6 +124,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
 | `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo com permissão restrita. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
+| `ask_user` | Só com o token do passo de um membro em modo iterativo. Pergunta ao usuário pelo Feed (`kind` `confirmar` ou `texto`, `question`, `details` opcional), espera e devolve `state`, `answer` e `message`. Ver "Modo iterativo do membro". |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando, pausada ou aguardando; as perguntas dela no Feed expiram) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). Status `aguardando`: a execução espera a resposta de uma pergunta no Feed e segue sozinha quando o usuário responde (`feed` com `answer`, só quando ele pedir). |
 | `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente principal, chefe, `is_leader` e `support_agents` — os agentes de apoio, em ordem, com `agent_id`, `name`, `source` e `when_to_use`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
 | `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro e o nó Pergunta), ligações, condição, pergunta, laço, variáveis, sessão, agenda e um exemplo. |
@@ -220,7 +221,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 | Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
 | Times, organograma, agentes, skills e workflows (montar e editar) | `list_workflows`, `manage_teams`, `manage_agents`, `write_workflow`, `workflow_guide` |
-| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow` |
+| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow`, `ask_user` (modo iterativo) |
 
 Fica só na tela, de propósito:
 
@@ -244,6 +245,8 @@ token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app in
 - `my_team` e `delegate_to_member` só existem com o token do passo;
 - `ask_permission` também só existe com o token do passo, e quem a chama é o próprio Claude Code
   (ver "Pedido de permissão de ferramenta" abaixo);
+- `ask_user` só existe com o token do passo de um membro em modo iterativo (`iterative` no membro,
+  levado no token como `StepIdentity.iterative`): ver "Modo iterativo do membro" abaixo;
 - `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
 - `workflow_runs` só lê;
 - da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
@@ -284,6 +287,18 @@ delega a subordinado direto, uma delegação por vez; passo que não pode delega
 no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
 (`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das
 recusas ficam em `delegationRules.ts`.
+
+### Modo iterativo do membro
+
+O membro tem `iterative` (desligado por padrão; `manage_teams` aceita o campo no `create`/`update`
+do membro). Ligado, a identidade do membro (`memberIdentity`) ganha a instrução de perguntar com
+`ask_user` só quando faltar uma decisão que só o usuário pode tomar, e o passo vê a tool
+`ask_user` (`kind` `confirmar` ou `texto`, `question` até 200 caracteres, `details` opcional até
+4000). Ela publica a pergunta no Feed (origem `time`) pelo `askFromStep` do runner, põe o passo em
+aguardando, para o relógio dele e espera. Devolve `state` (`respondida`, `expirada` ou
+`sem_resposta`), `answer` (`sim`/`nao` no confirmar, o texto no texto) e `message`. Com o modo
+desligado a tool não aparece, e o runner recusa a chamada mesmo assim (`askUserRefusal`). Regras
+puras em `askUser.ts`.
 
 ### Pedido de permissão de ferramenta
 

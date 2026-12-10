@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js'
 import type { ServerNotification, ServerRequest } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
+import { ASK_USER_TOOL } from '../../askUser'
 import { fail, ok } from '../reply'
 import type { ToolContext } from '../toolContext'
 
@@ -78,6 +79,30 @@ export function registerTeamTools(server: McpServer, ctx: ToolContext): void {
           `${result.role} não concluiu: ${result.error ?? 'sem detalhe'}. Tentar de novo conta no limite de delegações; ou entregue o resultado com o que você tem.`,
           { step_id: result.step_id, output: result.output, cost_usd: result.cost_usd }
         )
+      } catch (error) {
+        return fail('app_state', errorText(error))
+      }
+    }
+  )
+
+  if (!caller.iterative) return
+
+  server.registerTool(
+    ASK_USER_TOOL,
+    {
+      title: 'Perguntar ao usuário',
+      description:
+        'Pergunta ao usuário pelo Feed e espera a resposta (o tempo esperando não conta no limite do passo). Só quando faltar uma decisão que só ele pode tomar; no resto, decida sozinho e siga. kind=confirmar devolve answer sim ou nao; kind=texto devolve o texto que ele escreveu. Sem resposta (expirada ou execução parada), decida sozinho.',
+      inputSchema: {
+        kind: z.enum(['confirmar', 'texto']),
+        question: z.string().trim().min(1).max(200),
+        details: z.string().trim().max(4000).optional()
+      }
+    },
+    async (input, extra) => {
+      try {
+        const { askUser } = await runner()
+        return ok(await askUser(caller, input, childCallOptions(extra)))
       } catch (error) {
         return fail('app_state', errorText(error))
       }

@@ -132,7 +132,11 @@ export function normalizeWhenToUse(text: string): string {
   return text.trim().slice(0, MAX_WHEN_TO_USE)
 }
 
-type IdentityMember = Pick<TeamMember, 'id' | 'role' | 'responsibility'>
+type IdentityMember = Pick<TeamMember, 'id' | 'role' | 'responsibility'> &
+  Partial<Pick<TeamMember, 'iterative'>>
+
+export const ITERATIVE_INSTRUCTION =
+  'Se faltar uma decisão que só o usuário pode tomar, pergunte com `ask_user` e espere a resposta; no resto, decida e siga.'
 
 export function memberIdentity(
   ctx: {
@@ -159,6 +163,7 @@ export function memberIdentity(
       'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
     )
   }
+  if (member.iterative) lines.push(ITERATIVE_INSTRUCTION)
   if (support.length > 0) {
     lines.push('Seus agentes de apoio:')
     for (const s of support) {

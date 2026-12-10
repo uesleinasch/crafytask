@@ -22,6 +22,7 @@ import {
   type FeedTargetKind
 } from '@renderer/lib/feedView'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
+import { TeamLabel } from '@renderer/components/teams/TeamLabel'
 import { FeedAnswer } from './FeedAnswer'
 import { FeedIcon } from './FeedIcon'
 import { feedIcon } from './feedIcons'
@@ -156,20 +157,26 @@ export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps):
             <Field label="Time">
               {link(
                 `/teams/${item.team_id}`,
-                item.team_name ?? `#${item.team_id}`,
-                item.team_name ?? ''
+                <TeamLabel
+                  team={{ name: item.team_name ?? `#${item.team_id}`, color: item.team_color }}
+                />,
+                ''
               )}
             </Field>
           )}
           {item.member_id && (
             <Field label="Membro">
-              {item.team_id ? (
-                link(`/teams/${item.team_id}`, item.member_role, item.member_role ?? '')
-              ) : (
-                <span className="ct-ellipsis" title={item.member_role ?? ''}>
-                  {item.member_role}
-                </span>
-              )}
+              <span className="ct-ellipsis" title={item.member_role ?? ''}>
+                {item.team_id
+                  ? link(`/teams/${item.team_id}`, item.member_role, item.member_role ?? '')
+                  : item.member_role}
+                {item.member_iterative && (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {' '}
+                    · modo iterativo
+                  </Typography.Text>
+                )}
+              </span>
             </Field>
           )}
           {item.task_id && (

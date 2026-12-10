@@ -139,6 +139,7 @@ describe('workflowSchemas', () => {
       agent_id: null,
       reports_to_member_id: null,
       can_delegate: false,
+      iterative: false,
       pos_x: 0,
       pos_y: 0,
       workflow_ids: []

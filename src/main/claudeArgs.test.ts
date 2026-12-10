@@ -40,6 +40,7 @@ const member = (over: Partial<TeamMember> = {}): TeamMember => ({
   agent_id: 7,
   reports_to_member_id: null,
   can_delegate: true,
+  iterative: false,
   pos_x: 0,
   pos_y: 0,
   workflow_ids: [],
@@ -533,6 +534,17 @@ describe('memberIdentity', () => {
         '- Engenheiro (membro 2): Implementa',
         'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
       ].join('\n')
+    )
+  })
+
+  it('membro em modo iterativo ganha a instrução do ask_user', () => {
+    expect(memberIdentity(ctx(), false)).not.toContain('ask_user')
+    expect(
+      memberIdentity(ctx({ member: member({ iterative: true }) }), false)
+        .split('\n')
+        .at(-1)
+    ).toBe(
+      'Se faltar uma decisão que só o usuário pode tomar, pergunte com `ask_user` e espere a resposta; no resto, decida e siga.'
     )
   })
 })

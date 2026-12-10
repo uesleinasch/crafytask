@@ -27,6 +27,7 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 
 ## Membro: agente principal e agentes de apoio
 O membro tem um agente principal, que conduz o passo, e pode ter agentes de apoio, cada um com um "quando usar" (support_agents em manage_teams). O membro decide sozinho quando chamar cada apoio, no mesmo passo; isso não conta no limite de delegações. Para trabalho que precisa de outro cargo, use um subordinado e delegate_to_member.
+Modo iterativo (iterative em manage_teams, desligado por padrão): o membro ganha a tool ask_user e pergunta ao usuário pelo Feed (confirmar ou texto) quando faltar uma decisão que só ele pode tomar; o passo espera a resposta sem contar no limite de tempo. Desligado, o membro trabalha sozinho até o fim.
 
 ## Condição
 - Por regra: { "type": "regra", "rule": "deu_certo" | "falhou" | "contem" | "regex", "value": "texto ou expressão" } (value em contem e regex).

@@ -180,6 +180,23 @@ describe('membros', () => {
     expect(dev).toMatchObject({ reports_to_member_id: ceo.id, can_delegate: true })
   })
 
+  it('o modo iterativo nasce desligado e é gravado por create, update e saveOrg', () => {
+    const team = createTeam(db, { name: 'T' })
+    const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
+    expect(ceo.iterative).toBe(false)
+    expect(createMember(db, { team_id: team.id, role: 'Dev', iterative: true }).iterative).toBe(
+      true
+    )
+    updateMember(db, ceo.id, { iterative: true })
+    expect(getMember(db, ceo.id)?.iterative).toBe(true)
+    saveOrg(
+      db,
+      team.id,
+      listMembers(db, team.id).map((m) => ({ ...m, iterative: false }))
+    )
+    expect(listMembers(db, team.id).map((m) => m.iterative)).toEqual([false, false])
+  })
+
   it('desligar do chefe deixa o membro líder do próprio ramo, com os subordinados', () => {
     const team = createTeam(db, { name: 'T' })
     const ceo = createMember(db, { team_id: team.id, role: 'CEO' })
@@ -376,6 +393,7 @@ describe('organograma inteiro', () => {
     agent_id: null,
     reports_to_member_id: boss,
     can_delegate: false,
+    iterative: false,
     pos_x: 0,
     pos_y: 0,
     workflow_ids: [],

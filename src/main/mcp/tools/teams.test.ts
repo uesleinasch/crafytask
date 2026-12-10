@@ -8,7 +8,8 @@ import { childCallOptions, registerTeamTools } from './teams'
 
 vi.mock('../../workflowRunner', () => ({
   teamOverview: vi.fn(),
-  delegateToMember: vi.fn()
+  delegateToMember: vi.fn(),
+  askUser: vi.fn()
 }))
 
 type Handler = (args: Record<string, unknown>, extra?: unknown) => Promise<CallToolResult>
@@ -47,6 +48,38 @@ describe('registerTeamTools', () => {
   it('só existe para o token do passo', () => {
     expect(tools({ kind: 'user' }).size).toBe(0)
     expect([...tools(step).keys()]).toEqual(['my_team', 'delegate_to_member'])
+  })
+
+  it('ask_user só aparece para o membro em modo iterativo', () => {
+    expect([...tools({ ...step, iterative: true }).keys()]).toEqual([
+      'my_team',
+      'delegate_to_member',
+      'ask_user'
+    ])
+  })
+
+  it('ask_user devolve a resposta do Feed', async () => {
+    const caller = { ...step, iterative: true }
+    vi.mocked(runner.askUser).mockResolvedValue({
+      state: 'respondida',
+      answer: 'sim',
+      message: 'O usuário respondeu sim.'
+    })
+    const input = { kind: 'confirmar', question: 'Publico a tela nova?' }
+    const result = await tools(caller).get('ask_user')!(input, extra())
+    expect(runner.askUser).toHaveBeenCalledWith(caller, input, expect.anything())
+    expect(body(result)).toMatchObject({ state: 'respondida', answer: 'sim' })
+  })
+
+  it('ask_user recusado vira erro da tool', async () => {
+    vi.mocked(runner.askUser).mockRejectedValue(
+      new Error('O modo iterativo deste membro está desligado: decida sozinho e siga.')
+    )
+    const result = await tools({ ...step, iterative: true }).get('ask_user')!(
+      { kind: 'texto', question: 'Qual cor?' },
+      extra()
+    )
+    expect(result.isError).toBe(true)
   })
 
   it('my_team devolve a visão do runner', async () => {

@@ -534,6 +534,13 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `--disallowedTools "Agent(<nome>)"` para cada instalado fora da lista (`discoverInstalledClaude`);
   membro sem apoio fica como antes. Subagente em background gera vários `result` no `stream-json`:
   o runner fica com o último, que traz o texto final e o custo total.
+- **Modo iterativo do membro.** `team_members.iterative` (padrão 0, coluna guardada em
+  `ensureTeamSchema`), `TeamMember.iterative`, Switch no painel do membro e a linha "Modo
+  iterativo: pergunta a você" no cartão. O token do passo leva `StepIdentity.iterative`: só com
+  ele o MCP registra `ask_user` (`mcp/tools/teams.ts`), que chama `askUser` do runner (recusa com
+  `askUserRefusal` se o membro da execução não está no modo) → `askFromStep` (confirmar ou
+  texto) e devolve a resposta (`askUserReply`, `askUser.ts`, puro). `memberIdentity` ganha
+  `ITERATIVE_INSTRUCTION`: perguntar só quando não der para decidir sozinho.
 
 ## Feed
 

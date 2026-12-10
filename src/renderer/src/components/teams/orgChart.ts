@@ -28,6 +28,12 @@ export interface OrgIssue {
 export type OrgChange = { members: OrgDraft[]; message: string } | { error: string }
 
 export const ORG_NODE = { width: 232, height: 152 }
+const ORG_ROW = 22
+
+export const orgNodeSize = (m: OrgDraft): { width: number; height: number } => ({
+  width: ORG_NODE.width,
+  height: ORG_NODE.height + (m.support_agents.length ? ORG_ROW : 0) + (m.iterative ? ORG_ROW : 0)
+})
 
 export const toDraft = (m: TeamMember): OrgDraft => ({
   id: m.id,
@@ -37,6 +43,7 @@ export const toDraft = (m: TeamMember): OrgDraft => ({
   agent_id: m.agent_id,
   reports_to_member_id: m.reports_to_member_id,
   can_delegate: m.can_delegate,
+  iterative: m.iterative,
   pos_x: m.pos_x,
   pos_y: m.pos_y,
   workflow_ids: m.workflow_ids,
@@ -87,7 +94,7 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
   const spots = new Set(members.map((m) => `${m.pos_x},${m.pos_y}`))
   if (members.length < 2 || spots.size > 1) return members
   const positions = layoutPositions(
-    members.map((m) => ({ id: String(m.id), ...ORG_NODE })),
+    members.map((m) => ({ id: String(m.id), ...orgNodeSize(m) })),
     orgGraph(members).edges,
     'vertical',
     GRID
@@ -179,6 +186,7 @@ export function addMember(
     agent_id: fields.agent_id,
     reports_to_member_id: leaderOf(members)?.id ?? null,
     can_delegate: false,
+    iterative: false,
     pos_x: snap(fields.x),
     pos_y: snap(fields.y),
     workflow_ids: [],
@@ -297,6 +305,7 @@ export function orgPayload(
     reports_to_member_id:
       m.reports_to_member_id === null ? null : realId(m.reports_to_member_id, saved),
     can_delegate: m.can_delegate,
+    iterative: m.iterative,
     pos_x: m.pos_x,
     pos_y: m.pos_y,
     workflow_ids: m.workflow_ids,
