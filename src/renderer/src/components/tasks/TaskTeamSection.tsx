@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, App, Button, Flex, Popconfirm, Select, Tooltip, Typography, theme } from 'antd'
-import { CirclePause, CircleStop, Info, Lock, SendHorizontal, UsersRound } from 'lucide-react'
+import {
+  CirclePause,
+  CircleStop,
+  Info,
+  Lock,
+  MessageCircleQuestion,
+  SendHorizontal,
+  UsersRound
+} from 'lucide-react'
 import type { Task, TeamEntryWorkflow } from '@shared/types'
 import { BLOCKED_FOR_TEAM } from '@shared/teamTree'
 import { StatusChip } from '@renderer/components/chips/StatusChip'
@@ -109,7 +117,8 @@ export function TaskTeamSection({
   const active = !!intake && isActiveIntake(intake)
   const waiting = intake ? intake.runs.filter((r) => r.status === 'fila').length : 0
   const run = intake ? currentRun(intake) : null
-  const paused = intake?.runs.find((r) => r.status === 'pausada')
+  const paused = intake?.runs.find((r) => r.status === 'pausada' || r.status === 'aguardando')
+  const asking = paused?.status === 'aguardando'
   const nameOf = (id: number): string => teams.find((t) => t.id === id)?.name ?? `#${id}`
   const fail = (error: unknown): void => void message.error(errorMessage(error))
 
@@ -282,9 +291,13 @@ export function TaskTeamSection({
           <Alert
             type="warning"
             showIcon
-            icon={<CirclePause {...ICON} />}
-            title="A execução pausou e a fila parou."
-            description={paused.pause_reason ?? undefined}
+            icon={asking ? <MessageCircleQuestion {...ICON} /> : <CirclePause {...ICON} />}
+            title={
+              asking
+                ? 'A execução espera sua resposta e a fila parou.'
+                : 'A execução pausou e a fila parou.'
+            }
+            description={asking ? undefined : (paused.pause_reason ?? undefined)}
             action={
               <Button size="small" onClick={() => void navigate(`/workflows/runs/${paused.id}`)}>
                 Ver

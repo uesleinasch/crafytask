@@ -72,8 +72,8 @@ export const NODE_HINTS: Record<AddableNodeType, string> = {
   fim: 'Encerra a execução como ok ou falhou'
 }
 
-export const DEADLINE_OPTIONS: { value: number | null; label: string }[] = [
-  { value: null, label: 'Sem prazo' },
+export const DEADLINE_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'Sem prazo' },
   { value: 60, label: '1 hora' },
   { value: 240, label: '4 horas' },
   { value: 1440, label: '1 dia' }
@@ -81,10 +81,9 @@ export const DEADLINE_OPTIONS: { value: number | null; label: string }[] = [
 
 export function deadlineText(minutes: number | null | undefined): string {
   if (!minutes) return 'Sem prazo: espera você'
-  const known = DEADLINE_OPTIONS.find((o) => o.value === minutes)?.label
-  if (known) return `Expira em ${known}`
-  if (minutes % 1440 === 0) return `Expira em ${minutes / 1440} dias`
-  if (minutes % 60 === 0) return `Expira em ${minutes / 60} horas`
+  if (minutes % 1440 === 0)
+    return `Expira em ${minutes / 1440} ${minutes === 1440 ? 'dia' : 'dias'}`
+  if (minutes % 60 === 0) return `Expira em ${minutes / 60} h`
   return `Expira em ${minutes} min`
 }
 

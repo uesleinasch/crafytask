@@ -149,7 +149,7 @@ extenso no `title`) e quatro grupos, como no guia de design §7. Itens e rotas e
 | Conhecimento | Cadernos | `NotebookTabs` | `/notebooks` | — |
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
 | Automação | Times | `UsersRound` | `/teams` (e `/teams/:id`) | — |
-| Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas esperando você |
+| Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas ou aguardando sua resposta |
 | Rodapé | Feed | `Bell` | `/feed` | perguntas esperando resposta (badge em `warning`) |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
@@ -187,7 +187,7 @@ Faixa de 28px no pé da coluna de conteúdo, com indicadores passivos: Notion, G
 (ponto + texto: sincronizando, sincronizado há X, não conectado, com erro) e o MCP (porta, parado
 ou desligado). Erro vira ponto vermelho com tooltip; clicar abre Configurações. À direita, a dica
 de que fechar a janela mantém o app na bandeja. Com execução de workflow ativa, aparece também
-"N rodando · N pausada · N na fila" (`Waypoints`), que abre a aba Execuções (ver
+"N rodando · N pausada · N aguardando você · N na fila" (`Waypoints`), que abre a aba Execuções (ver
 `18-workflows.md`). Abaixo de `md` ficam só o Notion e as execuções. O estado inicial
 vem das configs (`notionGetConfig`, `gcalGetStatus`, `jiraGetStatus`, `mcpGetStatus`, relidas a
 cada troca de rota) e muda com os eventos de sync; as regras ficam em `integrationStatus.ts`

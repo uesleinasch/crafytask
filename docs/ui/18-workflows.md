@@ -325,8 +325,9 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - **Aguardando você**: para cada pergunta aberta da execução no Feed (`useFeed` com `run_id` e
   `state: 'aguardando'`), um aviso `warning` com `MessageCircleQuestion`: "Aguardando sua resposta
   desde <hora>: <título>", o corpo, os botões de resposta (`FeedAnswer`, o mesmo do Feed) e a nota de
-  que o tempo esperando não conta no limite do passo, de que o app pode fechar e de que a fila do
-  time espera junto. **Abrir no Feed** (`Bell`) leva a `/feed?state=aguardando&id=<item>`, com o
+  que o app pode fechar e de que a fila do time espera junto; quando quem pergunta é um passo do
+  Claude Code, a nota diz também que o tempo esperando não conta no limite do passo e que ele
+  retoma por `--resume` (o nó Pergunta não tem sessão nem limite, então não cita). **Abrir no Feed** (`Bell`) leva a `/feed?state=aguardando&id=<item>`, com o
   item aberto.
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
@@ -356,8 +357,8 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
 - O passo da Pergunta não abre o Claude Code: o log diz "Pergunta enviada ao Feed às HH:MM, sem
   chamar o Claude Code." e, enquanto espera, "Esperando sua resposta. O app pode fechar: a pergunta
-  fica guardada e a execução segue quando você responder."; depois, a resposta. A aba Prompt vira
-  Pergunta, com o texto que chegou ao Feed.
+  fica guardada e a execução segue quando você responder."; depois, a resposta. A aba Prompt traz
+  o texto que chegou ao Feed.
 
 O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
 e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha copia

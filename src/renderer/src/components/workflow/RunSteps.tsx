@@ -392,7 +392,7 @@ export function RunStepDetail({
             : 'Sem saída.'))
 
   const questionLog = (
-    <div className="ct-wf-log">
+    <div className="ct-wf-log" role="log" aria-live={waiting ? 'polite' : 'off'}>
       <div className="sys">
         <Info size={12} strokeWidth={2} aria-hidden />
         <span>
@@ -573,7 +573,7 @@ export function RunStepDetail({
             label: (
               <Flex align="center" gap={4}>
                 <MessageSquareText {...ICON} />
-                {delegated ? 'Instrução' : question ? 'Pergunta' : 'Prompt'}
+                {delegated ? 'Instrução' : 'Prompt'}
               </Flex>
             ),
             children: byRule

@@ -88,7 +88,8 @@ esperando resposta num `Badge` em `warning` (dica "3 precisam de você"; vem de 
   origens ou uma, com o ícone da origem), **Status** (exclusivo: Qualquer status, Não lido, Lido,
   Aguardando resposta, Respondida, Expirada, com ícone) e **Marcar todas como lidas** (`CheckCheck`).
   O status mora na URL (`?state=`), então "Abrir o Feed" do painel chega filtrado; valor
-  desconhecido vale como Qualquer status (`feedStateParam`). Filtro, busca e página vão ao SQL
+  desconhecido vale como Qualquer status (`feedStateParam`). `?id=<item>` abre o item (é o que
+  "Abrir no Feed" da execução usa); a seleção segue a URL quando ela muda. Filtro, busca e página vão ao SQL
   (`feed:list` com `origin`, `state`, `search`, `limit` e `offset`); o renderer só agrupa.
 - **Lista** (a partir de `md`): `Table` no molde do Arquivo, agrupada por dia (`CalendarDays`, nome
   do dia e a conta em mono), com seleção. Colunas: ícone, **Item** (ponto de não lido, título num

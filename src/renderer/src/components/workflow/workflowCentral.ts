@@ -12,7 +12,7 @@ import { effectiveRunSettings } from '@shared/workflowGraph'
 import { RUN_ORIGINS } from './runStateMeta'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 
 export function fetchWorkflowRuns(
   filters: WorkflowRunFilters | null,

@@ -26,6 +26,7 @@ import {
   History,
   Link,
   ListTodo,
+  MessageCircleQuestion,
   SendHorizontal,
   Unlink,
   UserMinus
@@ -226,7 +227,11 @@ export function TeamQueueTab({
   const { current, waiting, recent } = queueView(work.intakes)
   const run = current ? currentRun(current) : null
   const paused =
-    current?.state === 'parada' ? current.runs.find((r) => r.status === 'pausada') : null
+    current?.state === 'parada'
+      ? current.runs.find((r) => r.status === 'pausada' || r.status === 'aguardando')
+      : null
+  const asking = paused?.status === 'aguardando'
+  const StopIcon = asking ? MessageCircleQuestion : CirclePause
   const task = current ? work.tasks.find((t) => t.id === current.task_id) : undefined
 
   const unqueue = (intake: Intake): Promise<void> =>
@@ -244,9 +249,13 @@ export function TeamQueueTab({
         <Alert
           type="warning"
           showIcon
-          icon={<CirclePause size={16} strokeWidth={1.75} aria-hidden />}
-          title={<strong>Fila parada: a execução #{paused.id} pausou.</strong>}
-          description={`${paused.pause_reason ? `${paused.pause_reason} ` : ''}As próximas esperam você decidir. A tarefa #${current.task_id} está em Aguardando.`}
+          icon={<StopIcon size={16} strokeWidth={1.75} aria-hidden />}
+          title={
+            <strong>
+              Fila parada: a execução #{paused.id} {asking ? 'espera sua resposta' : 'pausou'}.
+            </strong>
+          }
+          description={`${!asking && paused.pause_reason ? `${paused.pause_reason} ` : ''}As próximas esperam você ${asking ? 'responder' : 'decidir'}. A tarefa #${current.task_id} está em Aguardando.`}
           action={
             <Button size="small" onClick={() => void navigate(`/workflows/runs/${paused.id}`)}>
               Resolver
@@ -257,7 +266,7 @@ export function TeamQueueTab({
       {current ? (
         <Card
           size="small"
-          title={<CardTitle icon={paused ? CirclePause : CirclePlay}>Agora</CardTitle>}
+          title={<CardTitle icon={paused ? StopIcon : CirclePlay}>Agora</CardTitle>}
           extra={
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               recebida às <span className="ct-wf-mono">{receivedAt(current, now)}</span>
@@ -402,7 +411,7 @@ function inCourse(intake: Intake | undefined): string | null {
 const IDLE_TEXT: Record<TaskQueueState, string> = {
   andando: '—',
   espera: 'Esperando a vez',
-  parada: 'Pausada',
+  parada: 'Esperando você',
   concluida: 'Fila concluída',
   marcada: '—'
 }

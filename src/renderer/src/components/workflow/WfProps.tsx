@@ -1032,8 +1032,8 @@ function NodeForm({
           }
         >
           <Select
-            value={node.deadline_minutes ?? null}
-            onChange={(v: number | null) => set({ deadline_minutes: v })}
+            value={node.deadline_minutes ?? 0}
+            onChange={(v: number) => set({ deadline_minutes: v || null })}
             options={
               node.deadline_minutes &&
               !DEADLINE_OPTIONS.some((o) => o.value === node.deadline_minutes)

@@ -315,7 +315,8 @@ describe('setQuestionAsk', () => {
 describe('deadlineText', () => {
   it('diz o prazo da Pergunta', () => {
     expect(deadlineText(null)).toBe('Sem prazo: espera você')
-    expect(deadlineText(240)).toBe('Expira em 4 horas')
+    expect(deadlineText(240)).toBe('Expira em 4 h')
+    expect(deadlineText(1440)).toBe('Expira em 1 dia')
     expect(deadlineText(2880)).toBe('Expira em 2 dias')
     expect(deadlineText(90)).toBe('Expira em 90 min')
   })
