@@ -58,7 +58,8 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   dica), ícone de erro/aviso com os problemas na dica; agente (`Lock` se do Claude Code, "Sem
   agente" em erro), "+N de apoio" (`BotMessageSquare`, nomes na dica; só com agente de apoio),
   modelo (do agente, senão do time, senão "modelo herdado"), "Delega a N
-  subordinados", "Não delega" ou "Ninguém abaixo" e quantos workflows dispara. Entrada no topo (o
+  subordinados", "Não delega" ou "Ninguém abaixo", quantos workflows dispara e, com o modo
+  iterativo ligado, "Modo iterativo: pergunta a você" (`MessageCircleQuestion`). Entrada no topo (o
   líder único não tem; com mais de um líder, todos têm) e saída na base.
 - **Reporta a**: puxar da base do chefe ao topo do subordinado troca o chefe dele (cada um tem um
   só), com a mensagem "X agora responde a Y (antes: Z)". Ciclo e ligação até o líder único são
@@ -80,9 +81,12 @@ Paleta à esquerda e painel à direita a partir de `xl`; abaixo, "Adicionar memb
   abaixo do botão, no limite de `MAX_SUPPORT_AGENTS` ou sem agente livre; escolher um agente
   descoberto do Claude Code cria o registro como no principal; trocar o principal por um apoio
   tira esse agente da lista, `withMainAgent` em `orgChart.ts`), Reporta a (sem quem está abaixo dele), Abaixo
-  dele, Pode delegar (com os limites do time), Workflows que dispara, "O que o Claude Code recebe"
+  dele, Pode delegar (com os limites do time), **Modo iterativo** (`Switch`, desligado por padrão:
+  o membro trabalha sozinho; ligado, ganha a tool `ask_user` e pergunta pelo Feed quando faltar uma
+  decisão, e o passo espera sem contar no limite de tempo; a nota abaixo muda com o estado),
+  Workflows que dispara, "O que o Claude Code recebe"
   (o mesmo texto de `memberIdentity`, em `shared/teamTree.ts`, que o runner usa, com os apoios
-  pelo nome técnico de `agentHandle`), **Tornar líder**
+  pelo nome técnico de `agentHandle` e, no modo iterativo, a instrução do `ask_user`), **Tornar líder**
   (põe todos os líderes atuais abaixo dele), **Desligar do chefe** e **Apagar membro**. Com mais
   de um líder, Reporta a vira um seletor também para os líderes. Sem seleção: Resumo (líderes,
   membros, níveis), Regras e Atalhos; ligação selecionada: quem responde a quem e Desligar.

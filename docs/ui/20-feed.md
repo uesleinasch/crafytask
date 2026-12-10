@@ -119,7 +119,9 @@ escolha, mostra a primeira pergunta esperando da página (ou o primeiro item). A
 - **Sua resposta** (ou **Resposta**): a peça de resposta e, em pergunta de execução ainda
   esperando, a nota do que acontece depois (permissão: só o passo que pediu recebe; demais: o tempo
   esperando não conta no limite do passo).
-- **Contexto** (`Link`, `Field`): Workflow, Execução (mono), Passo (leva à execução), Time, Membro
-  (leva ao organograma do time) e Tarefa (`#id` em mono e nome), todos links com reticências.
+- **Contexto** (`Link`, `Field`): Workflow, Execução (mono), Passo (leva à execução), Time (com a
+  bolinha da cor do time, `TeamLabel`), Membro (leva ao organograma do time; "· modo iterativo" em
+  secundário quando o membro está nesse modo) e Tarefa (`#id` em mono e nome), todos links com
+  reticências. `team_color` e `member_iterative` vêm do join da listagem (`feedQueries.ts`).
 - Botões: o destino (`feedTarget`: "Abrir execução #66", "Abrir tarefa #698", "Abrir time", "Abrir
   workflow", "Abrir Configurações") e **Marcar como lido / não lido**.

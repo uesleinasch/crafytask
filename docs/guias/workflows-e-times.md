@@ -87,6 +87,10 @@ Uma ligação que volta a um nó anterior passando por uma Condição vira **la�
 - **Delegação**: um membro com **Pode delegar** passa trabalho a um **subordinado direto**, um por
   vez. Os limites do time valem para a execução inteira: profundidade (padrão 3), delegações (10) e
   teto de gasto (US$ 5).
+- **Modo iterativo**: desligado por padrão, o membro trabalha sozinho até o fim. Ligado no painel
+  do membro, ele pode parar e perguntar a você quando faltar uma decisão que só você pode tomar
+  (pela tool `ask_user`): a pergunta chega no Feed, Confirmar ou texto, e o passo espera a resposta
+  sem contar no limite de tempo. O cartão do membro mostra "Modo iterativo: pergunta a você".
 - **Entrada**: os workflows que rodam quando o time recebe uma tarefa, em ordem, **em cadeia** (a
   saída de um vira `{{entrada}}` do próximo; uma falha cancela o resto da cadeia) ou **isolados**.
 - **Fila**: uma tarefa por vez por time. A tarefa vai para Executando quando a vez dela chega, para
