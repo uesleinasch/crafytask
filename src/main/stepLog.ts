@@ -4,7 +4,7 @@ import { open } from 'node:fs/promises'
 export const STEP_LOG_TAIL_BYTES = 2 * 1024 * 1024
 
 export function openStepLog(path: string): WriteStream {
-  const log = createWriteStream(path)
+  const log = createWriteStream(path, { flags: 'a' })
   log.on('error', (err) =>
     console.error('[workflows] falha ao gravar o log do passo:', err.message)
   )

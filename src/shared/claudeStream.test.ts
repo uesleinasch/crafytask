@@ -119,4 +119,13 @@ describe('createClaudeStreamParser', () => {
     })
     expect(parse(line)[0]).toMatchObject({ ok: false, failure: 'error', costUsd: 0 })
   })
+
+  it('linha de sistema da Pamis vira nota; nota desconhecida ou sem texto é ignorada', () => {
+    const lines = [
+      JSON.stringify({ type: 'pamis', note: 'asked', text: 'Perguntou.' }),
+      JSON.stringify({ type: 'pamis', note: 'outra', text: 'x' }),
+      JSON.stringify({ type: 'pamis', note: 'denied' })
+    ].join('\n')
+    expect(parse(`\n${lines}\n`)).toEqual([{ type: 'note', note: 'asked', text: 'Perguntou.' }])
+  })
 })

@@ -1,13 +1,15 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import {
   accessSync,
+  appendFileSync,
   constants,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
-  writeFileSync
+  writeFileSync,
+  type WriteStream
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -100,6 +102,7 @@ import {
 } from './workflowEngine'
 import * as wq from './workflowQueries'
 import { openStepLog } from './stepLog'
+import { askedNote, replyNote, stepNoteLine, type StepNote } from './stepNotes'
 import { askUserRefusal, askUserReply, type AskUserReply } from './askUser'
 import {
   isPermissionGranted,
@@ -232,6 +235,23 @@ let pruneTimer: ReturnType<typeof setInterval> | null = null
 
 export const runsDir = (): string => join(app.getPath('userData'), 'workflow-runs')
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
+// Com o processo vivo a nota passa pelo stream dele: duas escritas no arquivo se atropelariam.
+const stepLogs = new Map<number, WriteStream>()
+
+function writeStepNote(runId: number, stepId: number, note: StepNote): void {
+  const line = stepNoteLine(note)
+  const log = stepLogs.get(stepId)
+  if (log) {
+    log.write(line)
+    return
+  }
+  try {
+    appendFileSync(join(runsDir(), String(runId), `${stepId}.jsonl`), line)
+  } catch (err) {
+    console.error('[workflows] falha ao gravar a nota no log do passo:', message(err))
+  }
+}
 
 function emit(event: WorkflowRunEvent): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -401,6 +421,7 @@ function spawnClaude(
       detached: true
     })
     const log = openStepLog(logPath)
+    stepLogs.set(stepId, log)
     entry.procs.add(child)
     if (child.pid) wq.setStepPid(workflowDb(), stepId, child.pid)
 
@@ -441,6 +462,7 @@ function spawnClaude(
       stopListening()
       entry.procs.delete(child)
       handle(parser.end())
+      if (stepLogs.get(stepId) === log) stepLogs.delete(stepId)
       log.end()
       const r = result as ResultEvent | null
       if (r) {
@@ -1208,6 +1230,9 @@ function resumeWaiting(item: FeedItem, reply: EngineReply): void {
     ctx,
     tree: null
   }
+  if (state.waiting.kind === 'passo' && stepId != null) {
+    writeStepNote(runId, stepId, replyNote(item, { session: state.waiting.session_id }))
+  }
   live.set(runId, entry)
   wq.updateRun(db, runId, { status: 'rodando' })
   emit({ run_id: runId, status: 'rodando' })
@@ -1345,6 +1370,7 @@ export async function askFromStep(
   const db = workflowDb()
   const step = wq.getRunStep(db, caller.stepId)
   const member = ctx.members.find((m) => m.id === caller.memberId)
+  const label = stepLabel(ctx, caller)
   const item = publishFeed({
     origin: member ? 'time' : 'workflow',
     ...question,
@@ -1352,7 +1378,7 @@ export async function askFromStep(
     run_id: ctx.run.id,
     step_id: caller.stepId,
     node_id: step?.node_id ?? null,
-    step_label: stepLabel(ctx, caller),
+    step_label: label,
     task_id: ctx.run.task_id ?? null,
     team_id: ctx.team?.id ?? null,
     member_id: caller.memberId,
@@ -1360,6 +1386,11 @@ export async function askFromStep(
   })
   if (!item) throw new Error('A pergunta não chegou ao Feed.')
   wq.updateRunStep(db, caller.stepId, { status: 'aguardando' })
+  writeStepNote(
+    ctx.run.id,
+    caller.stepId,
+    askedNote(question, label, new Date(), ctx.workflow.step_timeout_seconds)
+  )
   const resumable = !ctx.sub && caller.stepId === tree.root.stepId
   if (resumable) {
     const session = wq.getRunStep(db, caller.stepId)?.claude_session_id ?? null
@@ -1392,6 +1423,7 @@ export async function askFromStep(
       { signal: AbortSignal.any([tree.signal, opts.signal]), onProgress: () => {} }
     )
     if (!answered || answered.ask_state === 'aguardando' || !stillLive()) return null
+    writeStepNote(ctx.run.id, caller.stepId, replyNote(answered))
     wq.updateRunStep(db, caller.stepId, { status: 'rodando' })
     if (resumable && wq.getRun(db, ctx.run.id)?.status === 'aguardando') {
       wq.updateRun(db, ctx.run.id, { status: 'rodando' })

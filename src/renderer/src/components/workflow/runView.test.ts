@@ -280,6 +280,15 @@ describe('log do passo', () => {
       { kind: 'result', text: 'Resultado: ok · US$ 0,50 · 2 turnos' }
     ])
   })
+
+  it('nota da Pamis vira linha de sistema com o tipo da nota', () => {
+    const note = JSON.stringify({ type: 'pamis', note: 'denied', text: 'Você negou.' })
+    expect(parseStepLog(`${raw}\n\n${note}\n`).at(-1)).toEqual({
+      kind: 'sys',
+      text: 'Você negou.',
+      note: 'denied'
+    })
+  })
 })
 
 describe('formatação', () => {

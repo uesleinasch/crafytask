@@ -389,6 +389,30 @@ exemplo) não é recusa: sai como erro, "O agente de apoio <nome> falhou: …". 
 Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do apoio
 (`--forward-subagent-text`) e o custo por apoio ficam de fora: o custo do passo já soma os apoios.
 
+### Pergunta e permissão no log
+
+Quando um passo do Claude Code pergunta (`ask_user`, membro em modo iterativo) ou pede uma
+ferramenta (`ask_permission`), o runner grava linhas de sistema no próprio `.jsonl` do passo, como
+`{"type":"pamis","note":…,"text":…}`; `claudeStream.ts` as lê como evento `note` e `parseStepLog`
+as mostra no tom secundário, com o ícone da nota. Os textos saem de `src/main/stepNotes.ts` (puro,
+testado):
+
+- Ao pedir permissão (`ShieldQuestion`): "<ferramenta> está fora da lista do workflow: pediu sua
+  permissão às HH:MM. O tempo esperando não conta no limite de N min do passo."; ao perguntar
+  (`MessageCircleQuestion`): "<cargo ou passo> perguntou às HH:MM: “<pergunta>”. O tempo esperando…".
+- O log só recebe acréscimos: a linha do pedido fica e a da resposta vem abaixo dela.
+- Ao responder: "Você permitiu." (com "(sempre neste workflow)" no Sempre permitir) ou "Você
+  respondeu Sim/Não/: “<texto>”." com `CircleCheck`; "Você negou." com `CircleSlash`, e "… sem a
+  ferramenta" no fim; prazo vencido com `Hourglass` e o motivo. Segue "O passo seguiu." quando o
+  processo ainda esperava a resposta, ou "O passo retomou pela sessão <id> (--resume)." quando ele
+  já tinha parado e a resposta o relançou ("O passo não retomou." se não havia sessão ou o prazo
+  venceu).
+
+Com o processo vivo a linha vai pelo mesmo stream que grava a saída dele; sem processo, é
+acrescentada ao arquivo. O log abre em modo de acréscimo, então o passo relançado por `--resume`
+continua o mesmo arquivo em vez de apagá-lo. O nó Pergunta não tem processo e mantém o log próprio
+acima.
+
 ## Sidebar
 
 Item Workflows (`Waypoints`) no grupo Automação, abaixo de Times, com o número de execuções pausadas

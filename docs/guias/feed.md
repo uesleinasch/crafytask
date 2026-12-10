@@ -48,7 +48,8 @@ As perguntas se respondem ali mesmo:
   (a regra vale para todos os passos do workflow, inclusive os membros delegados).
 
 Depois de respondida, a pergunta mostra o que você respondeu e a que horas, e a execução que
-esperava segue sozinha.
+esperava segue sozinha. No log do passo, na tela da execução, ficam a hora da pergunta, a sua
+resposta e se o passo seguiu ou retomou pela sessão do Claude Code (`--resume`).
 
 ## Configurar o Feed
 

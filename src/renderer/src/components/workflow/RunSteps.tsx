@@ -6,19 +6,24 @@ import {
   BotOff,
   ChevronDown,
   ChevronUp,
+  CircleCheck,
   CircleSlash,
   Copy,
   CornerDownRight,
   Forward,
+  Hourglass,
   Info,
+  MessageCircleQuestion,
   MessageSquareText,
   ScrollText,
+  ShieldQuestion,
   SquareTerminal,
   TriangleAlert,
   UserRound,
   Waypoints,
   Wrench
 } from 'lucide-react'
+import type { StepNoteKind } from '@shared/claudeStream'
 import type {
   Agent,
   Team,
@@ -254,6 +259,14 @@ const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
   refused: BotOff
 }
 
+const NOTE_ICONS: Record<StepNoteKind, typeof Wrench> = {
+  asked: MessageCircleQuestion,
+  permission: ShieldQuestion,
+  answered: CircleCheck,
+  denied: CircleSlash,
+  expired: Hourglass
+}
+
 function SupportCallLine({ line }: { line: LogLine }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const detailId = useId()
@@ -428,7 +441,7 @@ export function RunStepDetail({
       <div className="ct-wf-log" role="log" aria-live={running ? 'polite' : 'off'}>
         {lines.map((l, i) => {
           if (l.kind === 'agent') return <SupportCallLine key={i} line={l} />
-          const LineIcon = LOG_ICONS[l.kind]
+          const LineIcon = l.note ? NOTE_ICONS[l.note] : LOG_ICONS[l.kind]
           return (
             <div key={i} className={l.kind}>
               {LineIcon && <LineIcon size={12} strokeWidth={2} aria-hidden />}
