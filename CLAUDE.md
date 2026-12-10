@@ -532,8 +532,9 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   repetido, sem o principal, só agente visível ao time, no máximo `MAX_SUPPORT_AGENTS`). No passo,
   os apoios viram subagentes nativos: os locais entram no mesmo JSON de `--agents` do principal,
   como `agentHandle` (`shared/claudeAgents.ts`: `crafytask-agent-<id>`, ou o `external_name` do
-  Claude Code), com `disallowedTools` que tira `Agent`, `delegate_to_member` e `run_workflow`; os do
-  Claude Code não entram no JSON. `memberIdentity` ganha o bloco "Seus agentes de apoio" e manda
+  Claude Code), com `disallowedTools` que tira `Agent`, `delegate_to_member`, `run_workflow` e
+  `ask_user` (só o principal pergunta ao usuário); os do Claude Code não entram no JSON e não há
+  como tirar uma tool só deles (`--disallowedTools` vale para o principal também). `memberIdentity` ganha o bloco "Seus agentes de apoio" e manda
   chamar pela tool `Agent` com `run_in_background false`. **Lista fechada** (`closedAgentList`,
   `deniedAgents` em `claudeArgs.ts`): membro com apoio roda com
   `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1` no `env` do passo (tira os embutidos) mais
