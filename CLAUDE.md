@@ -574,7 +574,11 @@ painel nas fases N do plano). Queries puras e testadas em `feedQueries.ts` (sche
   `ON DELETE SET NULL`; `step_id` + `workflow_run_steps.claude_session_id` é o que a retomada por
   `--resume` usa. `route` é o destino do clique (padrão `/task/<id>` com tarefa).
 - **MCP:** a tool `feed` (`mcp/tools/feed.ts`, `feedService` por import dinâmico) publica, lista,
-  marca, espera e responde; o token de passo não responde (`stepPolicy.ts`).
+  marca, espera e responde; o token de passo não responde (`stepPolicy.ts`). O `sub_origin` de
+  `feed` (`publish`) e `notify` é o cliente: o servidor é stateless e não guarda o `initialize`,
+  então a ponte stdio repete o `clientInfo.name` no header `X-Pamis-Client` e `mcp/clientLabel.ts`
+  o traduz (`claude-code` → "Claude Code") em `ToolContext.client`. Ele vence o parâmetro
+  `sub_origin`, que só vale sem a ponte (HTTP direto).
 
 ## MCP server
 
