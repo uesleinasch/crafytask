@@ -1,6 +1,7 @@
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { GitDiffRequest, GitDiffResult, GitStatusResult } from '@shared/gitTypes'
 import type {
   FeedCounts,
   FeedItem,
@@ -374,6 +375,10 @@ const api = {
     ipcRenderer.on('feed:refresh', handler)
     return () => ipcRenderer.removeListener('feed:refresh', handler)
   },
+
+  gitStatus: (taskId: number): Promise<GitStatusResult> => ipcRenderer.invoke('git:status', taskId),
+  gitDiff: (taskId: number, request: GitDiffRequest): Promise<GitDiffResult> =>
+    ipcRenderer.invoke('git:diff', taskId, request),
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]): Promise<void> =>

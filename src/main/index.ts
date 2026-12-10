@@ -265,6 +265,7 @@ import {
   tellSyncError
 } from './feedService'
 import { registerFeedIpc } from './feedIpc'
+import { registerGitIpc } from './gitIpc'
 import { localDateString } from '../shared/dueState'
 import {
   ACCELERATOR_RULE,
@@ -1883,6 +1884,7 @@ app.whenReady().then(() => {
   registerAssetProtocol()
   setupIpcHandlers()
   registerFeedIpc()
+  registerGitIpc()
   startNotificationScheduler()
   startAutoBackupScheduler()
   initWorkflowRunner(mcpSettled)
