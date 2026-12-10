@@ -150,13 +150,15 @@ extenso no `title`) e quatro grupos, como no guia de design §7. Itens e rotas e
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
 | Automação | Times | `UsersRound` | `/teams` (e `/teams/:id`) | — |
 | Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas esperando você |
+| Rodapé | Feed | `Bell` | `/feed` | perguntas esperando resposta (badge em `warning`) |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
 | Rodapé | Configurações | `Settings` | `/settings` | — |
 | Rodapé | Recolher menu | `PanelLeftClose` | alterna 232px ⇄ 64px (`ticktask:siderCollapsed`) | — |
 
 Os contadores (`useNavCounts`) são relidos a cada troca de rota e a cada `tasks:refresh`; o de
-Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execução.
+Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execução; o do Feed, a cada
+`feed:refresh`.
 
 ### Header (`components/shell/ShellHeader.tsx`)
 
@@ -251,6 +253,7 @@ Claude Code), a linha sai sem ação. Configurações → Sobre reabre o mesmo a
 | `/dashboard` | Dashboard | [08](08-dashboard.md) | sim |
 | `/contexts` | Contextos e tags (aba Contextos) | [09](09-contextos-e-tags.md) | sim |
 | `/tags` | Contextos e tags (aba Tags) | [09](09-contextos-e-tags.md) | sim |
+| `/feed` | Feed (`?state=` filtra o status) | [20](20-feed.md) | sim |
 | `/archived` | Arquivo | [10](10-arquivadas.md) | sim |
 | `/settings` | Configurações | [11](11-configuracoes.md) | sim |
 | `/float` | Timer flutuante | [12](12-janelas-auxiliares.md) | janela própria |

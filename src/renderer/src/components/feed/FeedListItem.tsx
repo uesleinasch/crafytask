@@ -13,7 +13,7 @@ interface FeedListItemProps {
   onToggleRead: (item: FeedItem) => void
 }
 
-function MonoNumbers({ text }: { text: string }): React.JSX.Element {
+export function MonoNumbers({ text }: { text: string }): React.JSX.Element {
   const { token } = theme.useToken()
   return (
     <>

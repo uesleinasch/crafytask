@@ -48,7 +48,7 @@ import { plural } from '@renderer/components/tasks/bulkActionText'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { FeedDetail } from '@renderer/components/feed/FeedDetail'
 import { FeedIcon } from '@renderer/components/feed/FeedIcon'
-import { FeedListItem } from '@renderer/components/feed/FeedListItem'
+import { FeedListItem, MonoNumbers } from '@renderer/components/feed/FeedListItem'
 import { FeedStateChip } from '@renderer/components/feed/FeedStateChip'
 import { FEED_ORIGIN_ICON, FEED_STATE_META } from '@renderer/components/feed/feedIcons'
 
@@ -226,7 +226,7 @@ export function FeedPage(): React.JSX.Element {
                     color: token.colorTextSecondary
                   }}
                 >
-                  {context || '—'}
+                  {context ? <MonoNumbers text={context} /> : '—'}
                 </span>
               )
             }
@@ -384,7 +384,11 @@ export function FeedPage(): React.JSX.Element {
 
   const pending = counts?.pending ?? 0
   const unread = counts?.unread ?? 0
-  const detail = <FeedDetail item={cur} onToggleRead={toggleRead} />
+  const detail = (
+    <RegionBoundary region="Detalhe do item">
+      <FeedDetail item={cur} onToggleRead={toggleRead} />
+    </RegionBoundary>
+  )
 
   return (
     <div className="h-full overflow-y-auto">
