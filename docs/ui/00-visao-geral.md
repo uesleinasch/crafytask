@@ -160,7 +160,9 @@ Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execuç
 
 ### Header (`components/shell/ShellHeader.tsx`)
 
-Grid de três zonas (`minmax(max-content, 1fr) · 200–520px · minmax(max-content, 1fr)`):
+Grid de três zonas (`minmax(0, 1fr) · 200–520px · minmax(max-content, 1fr)`): a zona da esquerda
+pode encolher, então numa janela estreita o título da tela corta com reticências antes de os botões
+da direita apertarem.
 
 - **Esquerda:** botão de menu (só abaixo de `md`, abre o `Drawer`) e o título da tela (`screenTitle`).
 - **Centro:** `HeaderCapture`, o campo "Capturar para o Inbox…": Enter grava pelo mesmo
@@ -171,7 +173,8 @@ Grid de três zonas (`minmax(max-content, 1fr) · 200–520px · minmax(max-cont
   o antigo `FloatingTimer`. Depois, **Buscar** (abre a paleta; mostra "Ctrl K" a partir de `xxl`),
   **Aparência** (`Dropdown` com o grupo Tema — Seguir o sistema, Claro, Escuro, com o atual
   marcado — e a troca de densidade; o ícone do botão segue o tema escolhido: `Monitor`, `Sun` ou
-  `Moon`) e **Nova tarefa** (só ícone com tooltip abaixo de `lg`), que abre o
+  `Moon`), o **sino do Feed** (`FeedBell`: badge de não lidos, na cor de aviso quando há pergunta
+  esperando; abre o painel do Feed, ver [20-feed.md](20-feed.md)) e **Nova tarefa** (só ícone com tooltip abaixo de `lg`), que abre o
   `NewTaskModal` montado no shell, por cima da tela atual (`lib/newTaskRequest.ts`).
 
 As telas não têm mais botão "Voltar"; só os detalhes (tarefa e projeto) mantêm o seu.

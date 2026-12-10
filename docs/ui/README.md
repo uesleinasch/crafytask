@@ -30,6 +30,7 @@ qual uma refatoração de interface pode ser desenhada sem perder funcionalidade
 | [17-cadernos.md](17-cadernos.md) | Rota `/notebooks` — Caderno → Seção → Página, com as abas Notas e Desenho da task |
 | [18-workflows.md](18-workflows.md) | Rotas `/workflows`, `/workflows/:id`, `/workflows/agents/:id`, `/workflows/skills/:id` e `/workflows/runs/:id` — central (workflows, agentes, skills, execuções), editor em canvas, agenda, execução ao vivo e estado do Claude Code |
 | [19-times.md](19-times.md) | Rotas `/teams` e `/teams/:id` — lista de times e tela do time: organograma, tarefas, entrada, fila e configuração |
+| [20-feed.md](20-feed.md) | Sino do Feed no header e o painel: abas, grupos por dia, item, marcar como lido e a peça de resposta |
 
 ## Convenções destes documentos
 
