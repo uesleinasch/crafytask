@@ -276,29 +276,42 @@ R02 → R03 → R04 → R05 → R07 → R06 → validação visual → R08.
 | Validação visual                           | Usuário confere a marca no app rodando, nos dois temas                                                                                                                                        | R.8            |
 | R08 Release (#1133)                        | Página da release explicando a migração                                                                                                                                                       | —              |
 
-## N — Notificações
+## N — Feed
 
-Painel e tela de notificações, épico Pamis #1160. Tudo o que a Pamis conta ou pergunta ao usuário
-passa a ter histórico, estado e resposta; as perguntas dos workflows (nó Pergunta), dos membros em
-modo iterativo e os pedidos de permissão de ferramenta voltam a quem perguntou. Decisões nas notas
-da #1160 (origens na primeira entrega, tabela `notifications` com retenção de 30 dias para lidas e
-respondidas, pergunta que sobrevive ao app fechado e retoma o passo por `--resume`, permissão só sem
-acesso total). Guia §7 (sino) e §8 "Notificações", "Workflows e Times" (nó Pergunta, Aguardando
-você, Modo iterativo) e "Configurações"; protótipo: sino no header, `#notificacoes`, editor "Com
-pergunta", execuções "Pergunta", "Permissão" e "Time: delegação", Designer no organograma do time
-Jacto e Configurações → Notificações. Mockup primeiro: o código só começa depois do "aprovado" no
-artefato; as subtarefas de código saem do plano de atuação (#1163).
+Painel e tela do Feed, épico Pamis #1160 (o recurso nasceu como "Notificações" e foi renomeado
+para Feed na aprovação do mockup). Tudo o que a Pamis conta ou pergunta ao usuário passa a ter
+histórico, estado e resposta; as perguntas dos workflows (nó Pergunta), dos membros em modo
+iterativo e os pedidos de permissão de ferramenta voltam a quem perguntou. Decisões nas notas da
+#1160 (origens na primeira entrega, tabela `feed_items` com retenção de 30 dias para lidos e
+respondidos, pergunta que sobrevive ao app fechado e retoma o passo por `--resume`, permissão só sem
+acesso total). "Notificação do sistema" continua sendo o aviso nativo do sistema operacional, ligado
+por origem. Guia §7 (sino do Feed) e §8 "Feed", "Workflows e Times" (nó Pergunta, Aguardando você,
+Modo iterativo) e "Configurações"; protótipo: sino no header, `#feed` (o antigo `#notificacoes`
+redireciona), editor "Com pergunta", execuções "Pergunta", "Permissão" e "Time: delegação",
+Designer no organograma do time Jacto e Configurações → Feed. Mockup aprovado; as subtarefas de
+código saem do plano de atuação (#1163).
+
+**Tudo do Feed pelo MCP.** Todo recurso do Feed é exposto pelo servidor MCP `pamis`, para o Claude
+Code ou qualquer serviço: publicar item (informativo, pergunta Confirmar ou negar, pergunta de
+texto), listar e filtrar (origem, estado, busca, período), marcar como lido ou não lido, ler a
+resposta, esperar por ela (com tempo limite) e responder a uma pergunta quando o usuário pede ao
+cliente. A tool `notify` atual passa a gravar no Feed também (origem MCP), além da notificação do
+sistema. As tools chamam o mesmo serviço do Feed que o app usa, então o item publicado pelo MCP
+aparece no sino e na tela na hora. O token de passo (`caller.kind === 'step'`) não responde a
+pergunta nem aprova permissão (`stepPolicy.ts`): o passo não decide por você. `docs/mcp-server.md`
+e `mcp/instructions.ts` ganham as tools no PR delas.
 
 | Subtarefa                                        | Entrega                                                                                                                                                                                                                                                             | Fecha      |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Mockup (#1162)                                   | Protótipo e artefato com o sino, o painel, a tela, o nó Pergunta, a execução aguardando, o modo iterativo e Configurações → Notificações; guia, este plano e os itens N do checklist (falham até o código)                                                          | —          |
-| Serviço e tabela `notifications`                 | Sem tela: tabela, serviço único que grava e emite o evento ao renderer, retenção de 30 dias, notificação do sistema por origem; todas as origens (workflow, time, prazo, integrações, MCP `notify`, sistema) passam por ele                                         | N.9 (tabela) |
-| Sino e painel                                    | `NotifBell` no `ShellHeader` e o `Drawer` com as três abas, grupos, marcar como lida e a peça de resposta                                                                                                                                                         | N.1, N.2, N.4 |
-| Tela `/notifications`                            | Rota, item no rodapé da sidebar com contador, filtros, tabela agrupada por dia, lote, detalhe e lista abaixo de `md`                                                                                                                                                 | N.3, N.11   |
+| Mockup (#1162)                                   | Protótipo e artefato com o sino, o painel, a tela, o nó Pergunta, a execução aguardando, o modo iterativo e Configurações → Feed; guia, este plano e os itens N do checklist (falham até o código)                                                                  | —          |
+| Serviço e tabela `feed_items`                    | Sem tela: tabela, serviço único que grava e emite o evento ao renderer, retenção de 30 dias, notificação do sistema por origem; todas as origens (workflow, time, prazo, integrações, MCP, sistema) passam por ele                                                 | N.9 (tabela) |
+| Tools MCP do Feed                                | Tools no MCP `pamis` sobre o mesmo serviço: publicar (informativo, Confirmar ou negar, texto), listar e filtrar, marcar como lido/não lido, ler e esperar a resposta, responder; `notify` grava no Feed; recusa ao token de passo; `docs/mcp-server.md` e instructions | N.13, N.14 |
+| Sino e painel                                    | `FeedBell` no `ShellHeader` e o `Drawer` com as três abas, grupos, marcar como lido e a peça de resposta                                                                                                                                                          | N.1, N.2, N.4 |
+| Tela `/feed`                                     | Rota, item Feed no rodapé da sidebar com contador, filtros, tabela agrupada por dia, lote, detalhe e lista abaixo de `md`                                                                                                                                           | N.3, N.11   |
 | Nó Pergunta e execução aguardando                | Tipo `pergunta` no grafo (`workflowGraph.ts`, validação e saídas), propriedades e cartão no editor, estado `aguardando` da execução e do passo, retomada por `--resume` depois da resposta (também com o app reaberto), tempo esperando fora do limite do passo | N.5, N.6, N.12 |
-| Permissão de ferramenta                          | `--permission-prompt-tool` do MCP da Pamis nos passos sem acesso total, pedido no painel, "Sempre permitir neste workflow" grava a regra nas ferramentas permitidas                                                                                                | N.4, N.9   |
+| Permissão de ferramenta                          | `--permission-prompt-tool` do MCP da Pamis nos passos sem acesso total, pedido no Feed, "Sempre permitir neste workflow" grava a regra nas ferramentas permitidas                                                                                                  | N.4, N.9   |
 | Modo iterativo do membro                         | Coluna no membro, `Switch` no painel, linha no cartão, tool `ask_user` só com o modo ligado e a instrução na identidade do membro                                                                                                                                    | N.7        |
-| Configurações → Notificações                     | Seção nova com o liga/desliga por origem e a retenção                                                                                                                                                                                                              | N.8        |
+| Configurações → Feed                             | Seção nova com o liga/desliga da notificação do sistema por origem e a retenção                                                                                                                                                                                    | N.8        |
 | Validação visual                                 | Usuário confere tudo no app rodando, nos dois temas, com textos longos                                                                                                                                                                                             | N.10       |
 
 ## Riscos

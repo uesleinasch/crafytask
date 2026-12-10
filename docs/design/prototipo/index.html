@@ -739,15 +739,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ] }
   ];
   const NAV_FOOT = [
-    { key: 'notificacoes', lu: 'Bell', icon: 'BellOutlined', label: 'Notificações', route: '/notifications', count: 3, countTitle: '3 precisam de você' },
+    { key: 'feed', lu: 'Bell', icon: 'BellOutlined', label: 'Feed', route: '/feed', count: 3, countTitle: '3 precisam de você' },
     { key: 'terminais', icon: 'CodeOutlined', label: 'Terminais', count: 2, countTitle: "2 terminais abertos · Ctrl+'", action: true },
     { key: 'arquivo', icon: 'ContainerOutlined', label: 'Arquivo', route: '/archived' },
     { key: 'ajustes', icon: 'SettingOutlined', label: 'Configurações', route: '/settings' }
   ];
   const ROUTE_DOCS = { janelas: '12-janelas-auxiliares', calendario: '04-calendario', revisao: '07-revisao-semanal', horizontes: '06-horizontes', rotulos: '09-contextos-e-tags', cadernos: '17-cadernos', dashboard: '08-dashboard', arquivo: '10-arquivadas', ajustes: '11-configuracoes' };
   const ROUTE_OF = Object.fromEntries(NAV.flatMap(g => g.children).concat(NAV_FOOT).map(i => [i.key, i]));
-  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones', notificacoes: 'Notificações' };
-  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones', 'notificacoes'];
+  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones', feed: 'Feed' };
+  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones', 'feed'];
 
   function toMenu(items, collapsed) {
     return items.map(it => it.type === 'group'
@@ -755,14 +755,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : {
           key: it.key, icon: it.lu ? html`<span className="anticon"><${Lu} n=${it.lu} /></span>` : createElement(I[it.icon]), title: it.countTitle ? `${it.label} · ${it.countTitle}` : it.label,
           label: it.count || it.dot
-            ? html`<${Flex} justify="space-between" align="center">${it.label}<${Tooltip} title=${it.countTitle} placement="right">${it.dot ? html`<${Badge} status="warning" />` : html`<${Badge} count=${it.count} size="small" color=${it.key === 'terminais' ? 'var(--ct-text-3)' : it.key === 'notificacoes' && it.count ? 'var(--ct-warning)' : 'var(--ct-primary)'} />`}<//><//>`
+            ? html`<${Flex} justify="space-between" align="center">${it.label}<${Tooltip} title=${it.countTitle} placement="right">${it.dot ? html`<${Badge} status="warning" />` : html`<${Badge} count=${it.count} size="small" color=${it.key === 'terminais' ? 'var(--ct-text-3)' : it.key === 'feed' && it.count ? 'var(--ct-warning)' : 'var(--ct-primary)'} />`}<//><//>`
             : it.label
         });
   }
 
   let LEAVE_GUARD = null;
   function useRoute() {
-    const get = () => { const h = (location.hash || '').replace('#', ''); return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
+    const get = () => { const h0 = (location.hash || '').replace('#', ''); const h = h0 === 'notificacoes' ? 'feed' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
     const [route, setRoute] = useState(get);
     useEffect(() => { const h = () => setRoute(get()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
     const go = r => { const to = () => { try { location.hash = r; } catch (e) {} setRoute(r); }; if (LEAVE_GUARD && LEAVE_GUARD(to)) return; to(); };
@@ -813,8 +813,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [notifOpen, setNotifOpen] = useState(false);
     const notifs = useNotifs();
     const nPending = notifs.filter(isPending).length;
-    ROUTE_OF.notificacoes.count = nPending;
-    ROUTE_OF.notificacoes.countTitle = nPending ? plural(nPending, 'precisa de você', 'precisam de você') : '';
+    ROUTE_OF.feed.count = nPending;
+    ROUTE_OF.feed.countTitle = nPending ? plural(nPending, 'precisa de você', 'precisam de você') : '';
     const wfWaiting = notifs.filter(n => isPending(n) && n.origin === 'workflow' && n.ctx && n.ctx.run).length;
     ROUTE_OF.workflows.count = 1 + wfWaiting;
     ROUTE_OF.workflows.countTitle = '1 execução pausada' + (wfWaiting ? ' e ' + plural(wfWaiting, 'aguardando', 'aguardando') + ' sua resposta' : '');
@@ -894,7 +894,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : route === 'agente' ? html`<${AgentPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'skill' ? html`<${SkillPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'wf-icones' ? html`<${WfIconsPage} mode=${mode} />`
-      : route === 'notificacoes' ? html`<${NotificationsPage} mode=${mode} go=${go} screens=${screens} isMobile=${isMobile} />`
+      : route === 'feed' ? html`<${FeedPage} mode=${mode} go=${go} screens=${screens} isMobile=${isMobile} />`
       : html`<${Placeholder} route=${route} go=${go} />`;
 
     return html`<${Layout} className="ct-shell" hasSider=${!isMobile}>
@@ -920,7 +920,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
                 <${RunningPill} go=${go} compact=${!screens.md} />
                 <${Tooltip} title="Buscar e comandos (Ctrl+K)"><${Button} aria-label="Buscar" icon=${html`<${I.SearchOutlined} />`} onClick=${() => setPalette(true)}>${screens.xxl ? html`<span>Buscar <${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12, marginInlineStart: 6 }}>Ctrl K<//></span>` : null}<//><//>
                 <${Dropdown} menu=${prefsMenu} trigger=${['click']}><${Button} aria-label="Aparência" icon=${createElement(themeIcon)} /><//>
-                <${NotifBell} notifs=${notifs} open=${notifOpen} onToggle=${() => setNotifOpen(o => !o)} />
+                <${FeedBell} notifs=${notifs} open=${notifOpen} onToggle=${() => setNotifOpen(o => !o)} />
                 <${Tooltip} title=${screens.lg ? '' : 'Nova tarefa'}><${Button} type="primary" aria-label="Nova tarefa" icon=${html`<${I.PlusOutlined} />`} onClick=${() => setNewTask(true)}>${screens.lg ? 'Nova tarefa' : null}<//><//>
               </div>
             </div>
@@ -2926,7 +2926,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'geral', label: 'Geral', icon: 'SettingOutlined', keywords: 'iniciar sistema bandeja fechar captura atalho' },
       { key: 'aparencia', label: 'Aparência', icon: 'BgColorsOutlined', keywords: 'tema escuro claro densidade compacta' },
       { key: 'fluxo', label: 'Fluxo de trabalho', icon: 'FieldTimeOutlined', keywords: 'jornada time leak calendário notificações avisos prazo semana notas notion' },
-      { key: 'notificacoes', label: 'Notificações', icon: 'BellOutlined', isNew: true, keywords: 'sino painel aviso sistema origem pergunta permissão retenção 30 dias' },
+      { key: 'feed', label: 'Feed', icon: 'BellOutlined', isNew: true, keywords: 'feed notificações sino painel aviso sistema origem pergunta permissão retenção 30 dias mcp' },
       { key: 'terminal', label: 'Terminal', icon: 'CodeOutlined', keywords: 'shell timer comando' },
       { key: 'backup', label: 'Backup', icon: 'DatabaseOutlined', keywords: 'restaurar pasta snapshot' }
     ] },
@@ -2944,7 +2944,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function SettingsPage({ mode, isMobile, screens, themePref, setThemePref, compact, setCompact, mcpMig, openBrandNotice }) {
     const { message, modal } = AntApp.useApp();
     const { reg: mcpReg, setReg: setMcpReg, migrating, migrate: migrateMcp, otherClients: mcpOtherClients, setOtherClients: setMcpOtherClients } = mcpMig;
-    const [section, setSection] = useState(() => { try { return localStorage.getItem('ct:settings') || 'geral'; } catch (e) { return 'geral'; } });
+    const [section, setSection] = useState(() => { try { const v = localStorage.getItem('ct:settings'); return v === 'notificacoes' ? 'feed' : v || 'geral'; } catch (e) { return 'geral'; } });
     const [q, setQ] = useState('');
     const go = k => { setSection(k); try { localStorage.setItem('ct:settings', k); } catch (e) {} };
     const all = SETTINGS_NAV.flatMap(g => g.items);
@@ -3012,7 +3012,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           geral: 'Como a Pamis abre, fecha e captura.',
           aparencia: 'Tema e densidade. Valem para as três janelas.',
           fluxo: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.',
-          notificacoes: 'O que também aparece como notificação do sistema e quanto tempo o painel guarda.',
+          feed: 'O que também aparece como notificação do sistema e quanto tempo o Feed guarda.',
           terminal: 'Shell e comportamento do terminal embutido.',
           backup: 'Cópias do banco, das imagens das notas, dos desenhos e das configurações.',
           notion: 'Envia as tarefas para um banco "GTD APP" no Notion. Só ida: o Notion não altera o app.',
@@ -3106,17 +3106,17 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <//>
       <//>`,
 
-      notificacoes: html`<${Flex} vertical gap=${16}>
+      feed: html`<${Flex} vertical gap=${16}>
         <${SettingsCard} title="Notificação do sistema por origem">
           ${NOTIF_ORIGIN_KEYS.map(k => html`<${SettingRow} key=${k} title=${html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><${Lu} n=${NORIGIN[k].icon} style=${{ color: 'var(--ct-text-3)' }} />${NORIGIN[k].label}</span>`} desc=${NORIGIN[k].desc}>
             <${Switch} defaultChecked aria-label=${'Notificação do sistema: ' + NORIGIN[k].label} />
           <//>`)}
-          <${SettingRow} title="Sempre no painel" desc="Desligar uma origem só cala o aviso do sistema. O item continua no sino e em Notificações, e as perguntas continuam esperando você.">
+          <${SettingRow} title="Sempre no Feed" desc="Desligar uma origem só cala o aviso do sistema. O item continua no Feed, e as perguntas continuam esperando você.">
             <${Tag} bordered=${false} icon=${html`<${I.InfoCircleOutlined} />`}>Comportamento fixo<//>
           <//>
         <//>
-        <${SettingsCard} title="Guardar no painel">
-          <${SettingRow} title="Lidas e respondidas somem depois de 30 dias" desc="Não lidas e perguntas esperando resposta ficam até você agir, mesmo com o app fechado.">
+        <${SettingsCard} title="Guardar no Feed">
+          <${SettingRow} title="Lidos e respondidos somem depois de 30 dias" desc="Itens não lidos e perguntas esperando resposta ficam até você agir, mesmo com o app fechado.">
             <${Tag} bordered=${false} icon=${html`<${I.InfoCircleOutlined} />`}>30 dias<//>
           <//>
           <${SettingRow} title="Quais avisos de prazo existem" desc="Véspera, no dia, 15 minutos antes e na hora ficam em Fluxo de trabalho.">
@@ -5886,7 +5886,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
   function stepLog(st, steps, wf, run) {
     const n = st.n;
-    if (n.type === 'pergunta') return [{ k: 'sys', t: 'Pergunta enviada ao sino e a Notificações às 16:18, sem chamar o Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || 'Esperando sua resposta. O app pode fechar: a pergunta fica guardada e a execução segue quando você responder.' }];
+    if (n.type === 'pergunta') return [{ k: 'sys', t: 'Pergunta enviada ao Feed às 16:18, sem chamar o Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || 'Esperando sua resposta. O app pode fechar: a pergunta fica guardada e a execução segue quando você responder.' }];
     if (!isExec(n)) return [{ k: 'sys', t: n.type === 'condicao' ? (n.cond.kind === 'ia' ? 'claude -p --model ' + n.cond.model + ' (pergunta curta: “' + n.cond.criterio + '”)' : 'Regra conferida na Pamis, sem chamar o Claude Code.') : 'Sem chamada ao Claude Code.' }, { k: 'text', t: stepOutput(st, steps, run) || '' }];
     const sess = wfSessions(WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().nodes : [], WF_GRAPHS[wf.id] ? WF_GRAPHS[wf.id]().edges : [], wf.session)[n.id];
     const lines = [{ k: 'sys', t: '$ ' + stepCommand(st, wf) }];
@@ -6532,7 +6532,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       body = html`<${Form} layout="vertical" component="div">
         ${title}
         <${Alert} type="info" showIcon icon=${lu('BellRing')} style=${{ marginBottom: 14 }} message="A execução para e pergunta a você"
-          description="A pergunta chega no sino e em Notificações; só você responde, pelo app. O tempo esperando não conta no limite do passo. Pode fechar o app: a pergunta fica guardada e a execução segue quando você responder." />
+          description="A pergunta chega no Feed; só você responde, no app ou por um cliente MCP. O tempo esperando não conta no limite do passo. Pode fechar o app: a pergunta fica guardada e a execução segue quando você responder." />
         ${F('Tipo de resposta', html`<${Segmented} block value=${n.ask} onChange=${setAsk} options=${[{ value: 'confirmar', icon: lu('SquareCheck'), label: 'Confirmar ou negar' }, { value: 'texto', icon: lu('TextCursorInput'), label: 'Texto' }]} />`,
           n.ask === 'texto' ? 'Você escreve a resposta. Uma saída só.' : 'Dois botões, Confirmar e Negar. Confirmar segue por Sim; Negar, por Não.')}
         ${F('Pergunta', html`<div>
@@ -7154,13 +7154,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       description=${html`<${Flex} vertical gap=${10}>
         <span style=${{ overflowWrap: 'anywhere' }}>${pendingAsk.body}</span>
         <${NotifAnswer} n=${pendingAsk} size="small" />
-        <${Text} type="secondary" style=${{ fontSize: 12 }}>O tempo esperando não conta no limite de ${wf.timeout} min do passo. Pode fechar o app: a pergunta fica no sino e, quando você responder, o passo retoma pela sessão do Claude Code (--resume).${team ? ' A fila do time ' + team.name + ' espera junto.' : ''}<//>
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>O tempo esperando não conta no limite de ${wf.timeout} min do passo. Pode fechar o app: a pergunta fica no Feed e, quando você responder, o passo retoma pela sessão do Claude Code (--resume).${team ? ' A fila do time ' + team.name + ' espera junto.' : ''}<//>
       <//>`}
-      action=${html`<${Button} size="small" icon=${lu('Bell')} onClick=${() => goWith(go, 'notificacoes', { id: pendingAsk.id })}>Ver notificação<//>`} />`);
+      action=${html`<${Button} size="small" icon=${lu('Bell')} onClick=${() => goWith(go, 'feed', { id: pendingAsk.id })}>Abrir no Feed<//>`} />`);
     if (run.status === 'pausada' && le) alerts.push(html`<${Alert} key="p" type="warning" showIcon icon=${lu('CirclePause')}
       message=${html`<span><b>Pausada: o laço ${loopCond.title} → ${loopTo.title} chegou ao limite de ${le.max} voltas.</b></span>`}
       description=${html`<${Flex} vertical gap=${10}>
-        <span>${wf.id === 5 ? 'Os testes ainda falham depois de ' + le.max + ' tentativas.' : 'O revisor ainda pede mudanças depois de ' + le.max + ' voltas.'} Você recebeu uma notificação às 16:02. ${team ? 'A fila do time ' + team.name + ' está parada e a tarefa #' + run.task + ' foi para Aguardando. ' : ''}Escolha como seguir:</span>
+        <span>${wf.id === 5 ? 'Os testes ainda falham depois de ' + le.max + ' tentativas.' : 'O revisor ainda pede mudanças depois de ' + le.max + ' voltas.'} Chegou um aviso no Feed às 16:02. ${team ? 'A fila do time ' + team.name + ' está parada e a tarefa #' + run.task + ' foi para Aguardando. ' : ''}Escolha como seguir:</span>
         <${Flex} gap=${8} wrap="wrap" align="center">
           <${Space.Compact}>
             <${InputNumber} min=${1} max=${10} value=${extra} onChange=${v => setExtra(v || 1)} aria-label="Voltas a mais" style=${{ width: 64 }} />
@@ -8239,7 +8239,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           ${F('Pode delegar', html`<${Switch} checked=${!!n.canDelegate} disabled=${!subs.length} onChange=${v => update(n.id, { canDelegate: v })} aria-label="Pode delegar" />`,
             subs.length ? 'Só a quem está logo abaixo: ' + subs.map(s => s.title).join(', ') + '. Limites do time: até ' + team.maxDepth + ' níveis, ' + team.maxDeleg + ' delegações e ' + usd(team.budgetRun) + ' por execução.' : 'Sem ninguém abaixo, não há a quem delegar.')}
           ${F('Modo iterativo', html`<${Switch} checked=${!!n.iterative} onChange=${v => update(n.id, { iterative: v })} aria-label="Modo iterativo" />`,
-            n.iterative ? 'Ligado: quando faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no sino e o passo espera a resposta, sem contar no limite de tempo.' : 'Desligado (padrão): o membro trabalha sozinho até o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão.')}
+            n.iterative ? 'Ligado: quando faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no Feed e o passo espera a resposta, sem contar no limite de tempo.' : 'Desligado (padrão): o membro trabalha sozinho até o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão.')}
           ${F('Workflows que dispara', html`<${Select} mode="multiple" allowClear placeholder="Nenhum" value=${n.workflows} options=${wfOpts} onChange=${v => update(n.id, { workflows: v })} style=${{ width: '100%' }} aria-label="Workflows que dispara" />`,
             'Ele pode rodar estes sozinho, pela tool run_workflow. Viram sub-execuções e contam nos limites do time.')}
         <//>
@@ -8684,7 +8684,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ['Selo do time', 'Trabalhando', 'CirclePlay'], ['Selo do time', 'Na fila', 'Clock'], ['Selo do time', 'Fila parada', 'CirclePause'], ['Selo do time', 'Concluída', 'CircleCheck'], ['Selo do time', 'Só marcada', 'CircleDashed'], ['Tarefa', 'Bloco Time', 'UsersRound'], ['Tarefa', 'Enviar de novo ao time', 'SendHorizontal'], ['Tarefa', 'Cancelar fila', 'CircleStop'], ['Tarefa', 'Status muda sozinho', 'Info'],
     ['Times', 'Agentes de apoio (painel, cartão, Apoio de)', 'BotMessageSquare'], ['Times', 'Adicionar agente de apoio', 'Plus'], ['Times', 'Tirar agente de apoio', 'X'], ['Execução', 'Chamou o agente de apoio', 'BotMessageSquare'], ['Execução', 'Agente de apoio recusado', 'BotOff'],
     ['Nós', 'Pergunta', 'MessageCircleQuestion'], ['Nó', 'Resposta: confirmar ou negar', 'SquareCheck'], ['Nó', 'Resposta em texto', 'TextCursorInput'], ['Nó', 'Prazo da pergunta', 'Bell'], ['Painel', 'A execução para e pergunta a você', 'BellRing'],
-    ['Execução', 'Aguardando você', 'MessageCircleQuestion'], ['Execução', 'Pedido de permissão', 'ShieldQuestion'], ['Execução', 'Ver notificação', 'Bell'], ['Times', 'Modo iterativo: pergunta a você', 'MessageCircleQuestion']
+    ['Execução', 'Aguardando você', 'MessageCircleQuestion'], ['Execução', 'Pedido de permissão', 'ShieldQuestion'], ['Execução', 'Abrir no Feed', 'Bell'], ['Times', 'Modo iterativo: pergunta a você', 'MessageCircleQuestion']
   ];
   function WfIconsPage({ mode }) {
     return html`<div className="ct-page"><${Flex} vertical gap=${20}>
@@ -8713,13 +8713,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     time: { label: 'Time', icon: 'UsersRound', desc: 'Pergunta de membro em modo iterativo, tarefa recebida e cadeia interrompida.' },
     prazo: { label: 'Prazo', icon: 'CalendarClock', desc: 'Na véspera, no dia, 15 minutos antes e na hora.' },
     integracao: { label: 'Integrações', icon: 'RefreshCw', desc: 'Erro de sincronização do Notion, do Jira e do Google.' },
-    mcp: { label: 'MCP', icon: 'Cable', desc: 'Avisos da tool notify, como o fim de um trabalho longo do Claude Code.' },
+    mcp: { label: 'MCP', icon: 'Cable', desc: 'Itens publicados pelo servidor MCP pamis (tool notify e tools do Feed): avisos e perguntas do Claude Code ou de outro serviço.' },
     sistema: { label: 'Sistema', icon: 'Monitor', desc: 'Tarefa desbloqueada, captura rápida e backup.' }
   };
   const NOTIF_ORIGIN_KEYS = Object.keys(NORIGIN);
   const NSTATE = {
-    nao_lida: { label: 'Não lida', icon: 'Mail', light: STATUS.proximas.light, dark: STATUS.proximas.dark },
-    lida: { label: 'Lida', icon: 'MailOpen', light: STATUS.inbox.light, dark: STATUS.inbox.dark },
+    nao_lida: { label: 'Não lido', icon: 'Mail', light: STATUS.proximas.light, dark: STATUS.proximas.dark },
+    lida: { label: 'Lido', icon: 'MailOpen', light: STATUS.inbox.light, dark: STATUS.inbox.dark },
     aguardando: { label: 'Aguardando resposta', icon: 'MessageCircleQuestion', light: STATUS.aguardando.light, dark: STATUS.aguardando.dark },
     respondida: { label: 'Respondida', icon: 'CircleCheck', light: STATUS.finalizada.light, dark: STATUS.finalizada.dark },
     expirada: { label: 'Expirada', icon: 'Hourglass', light: STATUS.inbox.light, dark: STATUS.inbox.dark }
@@ -8823,15 +8823,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <div style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, fontSize: 12, color: 'var(--ct-text-3)' }}>
           <span className="ct-ellipsis" style=${{ flex: 1 }}>${nOrigin(n)}</span>
           <span className="ct-mono" style=${{ flex: 'none' }}>${n.at}</span>
-          ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
+          ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lido" style=${{ background: 'var(--ct-primary)' }}></span>`}
         </div>
-        <button type="button" className="ct-nt-open" aria-label=${(n.read ? '' : 'Não lida: ') + n.title} onClick=${e => { e.stopPropagation(); open(); }}><span className="ct-nt-title ct-clamp2">${n.title}</span></button>
+        <button type="button" className="ct-nt-open" aria-label=${(n.read ? '' : 'Não lido: ') + n.title} onClick=${e => { e.stopPropagation(); open(); }}><span className="ct-nt-title ct-clamp2">${n.title}</span></button>
         <span className="ct-clamp2" style=${{ fontSize: 13, color: 'var(--ct-text-2)' }}>${n.body}</span>
         ${nCtx(n) ? html`<span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-3)' }}>${monoNums(nCtx(n))}</span>` : null}
         ${n.ask ? html`<div style=${{ marginTop: 6 }}><${NotifAnswer} n=${n} size="small" /></div>` : null}
       </div>
-      <${Tooltip} title=${n.read ? 'Marcar como não lida' : 'Marcar como lida'}>
-        <${Button} size="small" type="text" aria-label=${n.read ? 'Marcar como não lida' : 'Marcar como lida'} icon=${lu(n.read ? 'Mail' : 'MailOpen')}
+      <${Tooltip} title=${n.read ? 'Marcar como não lido' : 'Marcar como lido'}>
+        <${Button} size="small" type="text" aria-label=${n.read ? 'Marcar como não lido' : 'Marcar como lido'} icon=${lu(n.read ? 'Mail' : 'MailOpen')}
           onClick=${e => { e.stopPropagation(); notifPatch([n.id], { read: !n.read }); }} />
       <//>
     </div>`;
@@ -8845,41 +8845,41 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       .concat(days.map(d => ({ key: 'd' + d, name: nDay(d), items: rest.filter(n => n.day === d) })));
   }
 
-  function NotifBell({ notifs, open, onToggle }) {
+  function FeedBell({ notifs, open, onToggle }) {
     const unread = notifs.filter(n => !n.read).length;
     const pend = notifs.filter(isPending).length;
-    const tip = (unread ? plural(unread, 'não lida', 'não lidas') : 'Nenhuma não lida') + (pend ? ', ' + plural(pend, 'precisa', 'precisam') + ' de você' : '');
-    return html`<${Tooltip} title=${'Notificações: ' + tip}>
+    const tip = (unread ? plural(unread, 'não lido', 'não lidos') : 'Nenhum não lido') + (pend ? ', ' + plural(pend, 'precisa', 'precisam') + ' de você' : '');
+    return html`<${Tooltip} title=${'Feed: ' + tip}>
       <${Badge} count=${unread} size="small" color=${pend ? 'var(--ct-warning)' : 'var(--ct-primary)'} offset=${[-4, 4]}>
-        <${Button} aria-label=${'Notificações, ' + tip} aria-expanded=${open} aria-haspopup="dialog" icon=${lu('Bell')} onClick=${onToggle} />
+        <${Button} aria-label=${'Feed, ' + tip} aria-expanded=${open} aria-haspopup="dialog" icon=${lu('Bell')} onClick=${onToggle} />
       <//>
     <//>`;
   }
 
   function NotifDrawer({ open, onClose, notifs, go, screens }) {
-    const [view, setView] = useState('todas');
+    const [view, setView] = useState('todos');
     const pend = notifs.filter(isPending);
     const unread = notifs.filter(n => !n.read);
     const list = view === 'nao_lidas' ? unread : view === 'voce' ? pend : notifs;
-    const groups = notifGroups(list, view === 'todas');
+    const groups = notifGroups(list, view === 'todos');
     const openOne = n => {
       notifPatch([n.id], { read: true });
       const t = nTarget(n);
       if (t) { t.go(go); onClose(); }
     };
     const count = (label, n) => html`<span>${label}${n ? html` <span className="ct-mono" style=${{ color: 'var(--ct-text-3)' }}>${n}</span>` : null}</span>`;
-    return html`<${Drawer} placement="right" open=${open} onClose=${onClose} width=${screens.sm ? 420 : '100%'} title="Notificações"
+    return html`<${Drawer} placement="right" open=${open} onClose=${onClose} width=${screens.sm ? 420 : '100%'} title="Feed"
         styles=${{ body: { padding: '12px 12px 0', display: 'flex', flexDirection: 'column', minHeight: 0 }, footer: { padding: '8px 16px' } }}
         extra=${html`<${Space} size=${4}>
           <${Tooltip} title="Marcar todas como lidas"><${Button} type="text" aria-label="Marcar todas como lidas" icon=${lu('CheckCheck')} disabled=${!unread.length} onClick=${() => notifPatch(unread.map(n => n.id), { read: true })} /><//>
-          <${Tooltip} title="Configurar notificações"><${Button} type="text" aria-label="Configurar notificações" icon=${lu('Settings2')} onClick=${() => { try { localStorage.setItem('ct:settings', 'notificacoes'); } catch (e) {} go('ajustes'); onClose(); }} /><//>
+          <${Tooltip} title="Configurar o Feed"><${Button} type="text" aria-label="Configurar o Feed" icon=${lu('Settings2')} onClick=${() => { try { localStorage.setItem('ct:settings', 'feed'); } catch (e) {} go('ajustes'); onClose(); }} /><//>
         <//>`}
         footer=${html`<${Flex} align="center" justify="space-between" gap=${8} wrap="wrap">
-          <${Text} type="secondary" style=${{ fontSize: 12 }}>Lidas e respondidas somem em 30 dias<//>
-          <${Button} type="link" style=${{ paddingInline: 0 }} onClick=${() => { goWith(go, 'notificacoes', { st: view === 'voce' ? 'aguardando' : view === 'nao_lidas' ? 'nao_lida' : 'all' }); onClose(); }}>Ver todas <${Lu} n="ArrowRight" /><//>
+          <${Text} type="secondary" style=${{ fontSize: 12 }}>Lidos e respondidos somem em 30 dias<//>
+          <${Button} type="link" style=${{ paddingInline: 0 }} onClick=${() => { goWith(go, 'feed', { st: view === 'voce' ? 'aguardando' : view === 'nao_lidas' ? 'nao_lida' : 'all' }); onClose(); }}>Abrir o Feed <${Lu} n="ArrowRight" /><//>
         <//>`}>
       <${Segmented} block value=${view} onChange=${setView} style=${{ marginBottom: 8, flex: 'none' }}
-        options=${[{ value: 'todas', label: 'Todas' }, { value: 'nao_lidas', label: count('Não lidas', unread.length) }, { value: 'voce', label: count(screens.sm ? 'Precisam de você' : 'Para você', pend.length) }]} />
+        options=${[{ value: 'todos', label: 'Todos' }, { value: 'nao_lidas', label: count('Não lidos', unread.length) }, { value: 'voce', label: count(screens.sm ? 'Precisam de você' : 'Para você', pend.length) }]} />
       <div style=${{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 12 }}>
         ${groups.length ? groups.map(g => html`<div key=${g.key}>
           <div className="ct-nt-group">
@@ -8888,13 +8888,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           </div>
           <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} />`)}</div>
         </div>`)
-        : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description=${view === 'voce' ? 'Nenhuma pergunta esperando você.' : view === 'nao_lidas' ? 'Tudo lido.' : 'Nenhuma notificação. Avisos de workflows, prazos e integrações chegam aqui.'} />`}
+        : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description=${view === 'voce' ? 'Nenhuma pergunta esperando você.' : view === 'nao_lidas' ? 'Tudo lido.' : 'O Feed está vazio. Avisos de workflows, prazos, integrações e MCP chegam aqui.'} />`}
       </div>
     <//>`;
   }
 
   function NotifDetail({ n, mode, go }) {
-    if (!n) return html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha uma notificação para ver o contexto e responder." />`;
+    if (!n) return html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha um item para ver o contexto e responder." />`;
     const c = n.ctx || {}; const w = c.wf ? wfOf(c.wf) : null; const m = c.member ? memberOf(c.member) : null;
     const t = c.task ? TASKS.find(x => x.id === c.task) : null; const tg = nTarget(n);
     return html`<${Flex} vertical gap=${14} style=${{ minWidth: 0 }}>
@@ -8923,14 +8923,14 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Divider} style=${{ margin: '2px 0' }} />
       <${Flex} gap=${8} wrap="wrap">
         ${tg ? html`<${Button} icon=${lu(tg.icon)} onClick=${() => tg.go(go)}>${tg.label}<//>` : null}
-        <${Button} icon=${lu(n.read ? 'Mail' : 'MailOpen')} onClick=${() => notifPatch([n.id], { read: !n.read })}>${n.read ? 'Marcar como não lida' : 'Marcar como lida'}<//>
+        <${Button} icon=${lu(n.read ? 'Mail' : 'MailOpen')} onClick=${() => notifPatch([n.id], { read: !n.read })}>${n.read ? 'Marcar como não lido' : 'Marcar como lido'}<//>
       <//>
     <//>`;
   }
 
-  function NotificationsPage({ mode, go, screens, isMobile }) {
+  function FeedPage({ mode, go, screens, isMobile }) {
     const notifs = useNotifs();
-    const [intent] = useState(() => takeIntent('notificacoes'));
+    const [intent] = useState(() => takeIntent('feed'));
     const [q, setQ] = useState('');
     const [org, setOrg] = useState('all');
     const [st, setSt] = useState(intent && intent.st || 'all');
@@ -8949,9 +8949,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     const cols = [
       { title: '', key: 'ico', width: 44, render: (_, n) => html`<span className="ct-nt-ico" style=${{ color: nTone(n) }} aria-hidden="true"><${Lu} n=${nIcon(n)} /></span>` },
-      { title: 'Notificação', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? (screens.xxl ? 360 : 260) : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      { title: 'Item', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? (screens.xxl ? 360 : 260) : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lida" style=${{ background: 'var(--ct-primary)' }}></span>`}
+            ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lido" style=${{ background: 'var(--ct-primary)' }}></span>`}
             <a className="ct-ellipsis" aria-current=${n.id === curId ? 'true' : undefined} style=${{ color: n.id === curId ? 'var(--ct-primary)' : 'var(--ct-text)', fontWeight: n.read ? 500 : 600 }} onClick=${() => pick(n)}>${n.title}</a>
           </span>
           <span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${showOrigin ? n.body : nOrigin(n) + ' · ' + n.body}</span>
@@ -8966,7 +8966,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const data = groups.flatMap(g => [{ id: 'g:' + g.key, isGroup: true, group: g }].concat(g.items));
 
     const toolbar = html`<${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
-      <${Input} allowClear placeholder="Buscar no título, texto e contexto" prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 320 }} aria-label="Buscar notificações" />
+      <${Input} allowClear placeholder="Buscar no título, texto e contexto" prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 320 }} aria-label="Buscar no Feed" />
       <${Select} value=${org} onChange=${setOrg} style=${{ width: 180 }} aria-label="Origem" popupMatchSelectWidth=${false}
         options=${[{ value: 'all', label: 'Todas as origens' }].concat(NOTIF_ORIGIN_KEYS.map(k => ({ value: k, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><${Lu} n=${NORIGIN[k].icon} />${NORIGIN[k].label}</span>` })))} />
       <${Select} value=${st} onChange=${setSt} style=${{ width: 210 }} aria-label="Status" popupMatchSelectWidth=${false}
@@ -8975,8 +8975,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Button} icon=${lu('CheckCheck')} disabled=${!unread.length} onClick=${() => notifPatch(unread.map(n => n.id), { read: true })}>Marcar todas como lidas<//>
     <//>`;
     const empty = !notifs.length
-      ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma notificação. Avisos de workflows, times, prazos, integrações, MCP e sistema chegam aqui." />`
-      : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma notificação com esses filtros."><${Button} onClick=${() => { setQ(''); setOrg('all'); setSt('all'); }}>Limpar filtros<//><//>`;
+      ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="O Feed está vazio. Avisos de workflows, times, prazos, integrações, MCP e sistema chegam aqui." />`
+      : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhum item com esses filtros."><${Button} onClick=${() => { setQ(''); setOrg('all'); setSt('all'); }}>Limpar filtros<//><//>`;
     const body = !list.length ? empty
       : screens.md ? html`<${Table} rowKey="id" size=${screens.xxl ? 'middle' : 'small'} columns=${columns} dataSource=${data} pagination=${false} scroll=${{ x: 'max-content' }}
           rowSelection=${{ selectedRowKeys: sel, onChange: setSel, getCheckboxProps: r => ({ disabled: !!r.isGroup, style: r.isGroup ? { display: 'none' } : null }) }}
@@ -8988,8 +8988,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
     return html`<div className=${isMobile ? 'ct-page-narrow' : 'ct-page'}>
       <${Flex} align="flex-start" gap="8px 16px" wrap="wrap" style=${{ marginBottom: 12 }}>
-        <${Text} type="secondary" style=${{ flex: '1 1 320px', minWidth: 0 }}>Tudo o que a Pamis quer contar ou perguntar a você. Não lidas e perguntas esperando resposta ficam até você agir; lidas e respondidas somem depois de 30 dias.<//>
-        <${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${plural(unread.length, 'não lida', 'não lidas')} · ${notifs.length} no total<//>
+        <${Text} type="secondary" style=${{ flex: '1 1 320px', minWidth: 0 }}>Tudo o que a Pamis quer contar ou perguntar a você. Itens não lidos e perguntas esperando resposta ficam até você agir; lidos e respondidos somem depois de 30 dias. Claude e outros serviços publicam, leem e respondem aqui pelo MCP pamis.<//>
+        <${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${plural(unread.length, 'não lido', 'não lidos')} · ${notifs.length} no total<//>
       <//>
       ${pend.length && st !== 'aguardando' ? html`<${Alert} type="warning" showIcon icon=${lu('MessageCircleQuestion')} style=${{ marginBottom: 12 }}
         message=${plural(pend.length, 'pergunta espera', 'perguntas esperam') + ' sua resposta'} description="As execuções que perguntaram ficam paradas até você responder."
@@ -8997,15 +8997,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${toolbar}
       ${wide ? html`<div style=${{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
           <div style=${{ flex: 1, minWidth: 0 }}>${body}</div>
-          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 340, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe da notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
+          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 340, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe do item"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
         </div>` : body}
-      ${!wide ? html`<${Drawer} placement="right" open=${!!cur} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Notificação"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>` : null}
+      ${!wide ? html`<${Drawer} placement="right" open=${!!cur} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Item do Feed"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>` : null}
       ${sel.length ? html`<div className="ct-bulkbar"><div className="ct-bulkbar-inner">
-        <${Text} strong>${plural(sel.length, 'selecionada', 'selecionadas')}<//>
+        <${Text} strong>${plural(sel.length, 'selecionado', 'selecionados')}<//>
         <${Button} size="small" type="link" onClick=${() => setSel([])}>Limpar<//>
         <div style=${{ flex: 1 }}></div>
-        <${Button} size="small" icon=${lu('MailOpen')} onClick=${() => { notifPatch(sel, { read: true }); setSel([]); }}>Marcar como lidas<//>
-        <${Button} size="small" icon=${lu('Mail')} onClick=${() => { notifPatch(sel, { read: false }); setSel([]); }}>Marcar como não lidas<//>
+        <${Button} size="small" icon=${lu('MailOpen')} onClick=${() => { notifPatch(sel, { read: true }); setSel([]); }}>Marcar como lidos<//>
+        <${Button} size="small" icon=${lu('Mail')} onClick=${() => { notifPatch(sel, { read: false }); setSel([]); }}>Marcar como não lidos<//>
       </div></div>` : null}
     </div>`;
   }
