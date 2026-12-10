@@ -1,5 +1,6 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
+import type { GitDiffRequest, GitDiffResult, GitStatusResult } from '@shared/gitTypes'
 import type {
   FeedCounts,
   FeedItem,
@@ -280,6 +281,8 @@ interface API {
   markFeedRead: (ids: number[] | 'all', read: boolean) => Promise<number>
   answerFeed: (id: number, answer: string) => Promise<FeedItem>
   onFeedRefresh: (callback: () => void) => () => void
+  gitStatus: (taskId: number) => Promise<GitStatusResult>
+  gitDiff: (taskId: number, request: GitDiffRequest) => Promise<GitDiffResult>
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]) => Promise<void>

@@ -327,6 +327,28 @@ projeto; a de projeto abre em `projects.working_dir`, pelo botão no cabeçalho 
 chamam `disposeTerminalsForProjects`. Shell e "timer no
 primeiro comando" ficam em `localStorage`. Ver `docs/ui/16-terminal.md`.
 
+## Git da task
+
+Status e diff da pasta efetiva da task (`effectiveWorkingDir`), só leitura por enquanto. Pasta
+dentro de um repo mostra o repo inteiro, com caminhos relativos à raiz. Chama o git do sistema por
+`execFile` (sem shell, sem biblioteca): `runGit` em `git.ts` (sem electron, nunca rejeita) passa
+`--no-optional-locks -c core.fsmonitor=false -c core.quotepath=false -C <dir>`, com
+`GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, `GIT_LITERAL_PATHSPECS=1` e sem `GIT_DIR`/`GIT_WORK_TREE`/
+`GIT_INDEX_FILE`; timeout de 10 s. `readStatus`/`readDiff` recebem o executor (testados com um
+falso e com repo real em `mkdtempSync`). Parsers puros em `gitParse.ts` (porcelain v2, numstat,
+diff unificado, `safeRepoPath`, `countText`), testados com saídas reais em
+`src/main/__fixtures__/git/`. Tipos em `shared/gitTypes.ts`.
+
+- IPC `git:status`/`git:diff` em `gitIpc.ts`: o renderer manda só o `taskId`, nunca caminho
+  (`resolveRepo`). Caminho de arquivo do diff passa por `safeRepoPath` e vai sempre depois de `--`.
+- Cada lado do XY vira uma entrada (`staged` + `path` é a chave). Conflito entra em Changes como
+  `M` com `conflicted: true`; o diff de Changes usa `--ours`, porque o combinado (`@@@`) não é lido.
+- Diff de untracked: `realpath` da pasta confere que não sai do repo, `lstat` antes; link mostra o
+  alvo sem segui-lo, arquivo não regular vem sem hunks, o resto vai por `diff --no-index`.
+- Limites: 2000 arquivos no status; diff de 2 MB, 5000 linhas e 2000 caracteres por linha
+  (`truncated`). Linhas de untracked contadas pelo `fs` até 200 arquivos de 1 MB.
+- Renderer: `useGitStatus(taskId)` (recarrega em `tasks:refresh` e no foco da janela).
+
 ## Notion sync (src/main/notion.ts)
 
 Config (API key, target page/database id, auto-sync flag) is persisted to `app.getPath('userData')/notion-config.json`, not the DB. On first sync the app provisions a "GTD APP" Notion database and maps local task fields to Notion properties (names are Portuguese: Nome, Status, etc.), translating the local status union to Notion status options. Sync progress is surfaced to the UI through the `notion:sync*` events above.
