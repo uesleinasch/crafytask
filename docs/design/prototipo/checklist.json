@@ -2945,9 +2945,19 @@
       }
     },
     {
+      "id": "N.15",
+      "fase": "N",
+      "titulo": "Opções do workflow → Permissões: Ferramentas permitidas (regras de allowed_tools com origem no Feed, remover, adicionar à mão, vazio e a linha com acesso total) · mockup #1182",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/**/*.tsx",
+        "padroes": ["Ferramentas permitidas", "Ver no Feed", "Nenhuma ainda", "consulta as ferramentas permitidas"]
+      }
+    },
+    {
       "id": "N.10",
       "fase": "N",
-      "titulo": "Sino do Feed, painel, tela /feed, nó Pergunta, execução aguardando, modo iterativo e Configurações → Feed conferidos no app nos dois temas, com textos longos · mockup #1162",
+      "titulo": "Sino do Feed, painel, tela /feed, nó Pergunta, execução aguardando, modo iterativo, Configurações → Feed e Ferramentas permitidas do workflow conferidos no app nos dois temas, com textos longos · mockup #1162",
       "check": {
         "tipo": "manual"
       }

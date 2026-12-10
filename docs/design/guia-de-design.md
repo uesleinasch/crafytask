@@ -1259,6 +1259,19 @@ Concluída e Só marcada.
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única
   ou nova por passo, modelo, tempo limite e teto de gasto por passo em US$; vazio, sem teto por
   passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
+  **Ferramentas permitidas** (mockup #1182, protótipo `#ferramentas-permitidas`): na seção
+  Permissões, abaixo dos dois cartões, as regras de `workflows.allowed_tools`, que valem em todo
+  passo restrito do workflow somadas às do agente. Lista com borda, uma linha por regra: a regra em
+  mono com quebra em qualquer ponto e, quando veio do Feed, a origem em `--ct-text-3`
+  ("Sempre permitir" na execução #57, hoje às 11:10 · Ver no Feed, que abre o item); sem origem
+  conhecida (adicionada à mão, ou o item do Feed já saiu pela retenção de 30 dias), só a regra.
+  Remover é o botão de texto `X` com `aria-label` "Remover <regra>", sem confirmação (o passo pede
+  de novo no Feed), com `message` curta. Adicionar à mão: `AutoComplete` com as ferramentas comuns +
+  "Adicionar" (`Plus`, desligado vazio), Enter adiciona; regra começando com `-` ou repetida mostra
+  o erro abaixo e não entra. Vazio: caixa tracejada "Nenhuma ainda…" explicando o "Sempre permitir
+  neste workflow". Com acesso total (próprio ou herdado do time) a lista some e fica uma linha
+  secundária dizendo que o passo não consulta a lista e que as regras ficam guardadas para a
+  Restrita.
   A Condição por IA tem o campo Modelo (vazio usa haiku). Abaixo de 768px o canvas só mostra: dá para
   ver, rodar e mudar as opções.
   **Nó Pergunta** (mockup #1162): para a execução e pergunta ao usuário. Propriedades: `Alert`
