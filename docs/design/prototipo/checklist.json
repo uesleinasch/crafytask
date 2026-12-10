@@ -3121,7 +3121,7 @@
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
-        "padroes": ["TriangleAlert", "Em\\s+conflito:\\s+resolva\\s+pelo\\s+terminal", "marca\\s+o\\s+conflito\\s+como\\s+resolvido", "O\\s+diff\\s+mostra\\s+a\\s+sua\\s+versão", "A\\s+lista\\s+mostra\\s+só\\s+os\\s+primeiros", "Diff\\s+cortado", "Sem\\s+quebra\\s+de\\s+linha\\s+no\\s+fim\\s+do\\s+arquivo"]
+        "padroes": ["TriangleAlert", "Em\\s+conflito:\\s+resolva\\s+pelo\\s+terminal", "marca\\s+o\\s+conflito\\s+como\\s+resolvido", "O\\s+diff\\s+mostra\\s+o\\s+arquivo\\s+com\\s+as\\s+duas\\s+versões", "A\\s+lista\\s+mostra\\s+só\\s+os\\s+primeiros", "Diff\\s+cortado", "Sem\\s+quebra\\s+de\\s+linha\\s+no\\s+fim\\s+do\\s+arquivo"]
       }
     },
     {
