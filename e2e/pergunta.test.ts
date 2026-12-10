@@ -1,122 +1,7 @@
-import { spawn, type ChildProcess } from 'node:child_process'
-import { randomBytes } from 'node:crypto'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:net'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { setTimeout as sleep } from 'node:timers/promises'
-import electronPath from 'electron'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { callTool } from './mcp.mjs'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { at, edge, stepOf, until, e2eApp, type Json } from './harness'
 
-const ROOT = resolve(__dirname, '..')
-const WAIT_MS = 20_000
-
-type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
-
-const dir = mkdtempSync(join(tmpdir(), 'pamis-e2e-'))
-const home = join(dir, 'home')
-const userData = join(dir, 'user-data')
-const token = randomBytes(16).toString('hex')
-let port = 0
-let app: ChildProcess | null = null
-let appLog = ''
-
-const mcp = (name: string, args: Json): Promise<Json> =>
-  callTool(`http://127.0.0.1:${port}/mcp`, `Bearer ${token}`, name, args)
-
-async function until<T>(
-  what: string,
-  probe: () => Promise<T | null | undefined | false>
-): Promise<T> {
-  const deadline = Date.now() + WAIT_MS
-  let last: unknown = null
-  while (Date.now() < deadline) {
-    try {
-      const value = await probe()
-      if (value) return value
-    } catch (error) {
-      last = error
-    }
-    await sleep(150)
-  }
-  throw new Error(`Tempo esgotado esperando ${what}. ${last ?? ''}`)
-}
-
-function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer()
-    server.once('error', fail)
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address()
-      server.close(() => done(typeof address === 'object' && address ? address.port : 0))
-    })
-  })
-}
-
-async function startApp(): Promise<void> {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    HOME: home,
-    XDG_CONFIG_HOME: join(home, '.config'),
-    XDG_CACHE_HOME: join(home, '.cache'),
-    XDG_DATA_HOME: join(home, '.local', 'share'),
-    TICKTASK_USER_DATA: userData,
-    ELECTRON_DISABLE_SANDBOX: '1',
-    // Sem o D-Bus da sessão: nada de notificação nem ícone na bandeja de quem roda o teste.
-    DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent'
-  }
-  // Fora do GNOME Wayland o app não mexe nos atalhos do sistema (gsettings).
-  delete env.XDG_SESSION_TYPE
-  delete env.XDG_CURRENT_DESKTOP
-  delete env.ELECTRON_RUN_AS_NODE
-  app = spawn(electronPath as unknown as string, [ROOT, '--hidden', '--no-sandbox'], {
-    env,
-    stdio: ['ignore', 'pipe', 'pipe']
-  })
-  const keep = (chunk: Buffer): void => {
-    appLog = (appLog + chunk.toString()).slice(-20_000)
-  }
-  app.stdout?.on('data', keep)
-  app.stderr?.on('data', keep)
-  await until('o MCP do app', () => mcp('list_workflows', {}))
-}
-
-async function stopApp(): Promise<void> {
-  const proc = app
-  app = null
-  if (!proc || proc.exitCode !== null || proc.signalCode !== null) return
-  const exited = new Promise((done) => proc.once('exit', done))
-  proc.kill('SIGTERM')
-  const force = setTimeout(() => proc.kill('SIGKILL'), 10_000)
-  await exited
-  clearTimeout(force)
-}
-
-async function restartApp(): Promise<void> {
-  await stopApp()
-  await startApp()
-}
-
-const getRun = (id: number): Promise<Json> => mcp('workflow_runs', { action: 'get', run_id: id })
-
-const waitRun = (id: number, status: string): Promise<Json> =>
-  until(`a execução #${id} em ${status}`, async () => {
-    const run = await getRun(id)
-    return run.status === status && run
-  })
-
-const question = (runId: number): Promise<Json> =>
-  until(`a pergunta da execução #${runId}`, async () => {
-    const { items } = await mcp('feed', { action: 'list', state: 'aguardando' })
-    return (items as Json[]).find((item) => item.run_id === runId)
-  })
-
-const answer = (id: number, reply: string): Promise<Json> =>
-  mcp('feed', { action: 'answer', id, answer: reply })
-
-const stepOf = (run: Json, nodeId: string): Json =>
-  (run.steps as Json[]).find((step) => step.node_id === nodeId) as Json
+const { mcp, getRun, waitRun, question, answer, restart } = e2eApp()
 
 async function subRunOf(workflowId: number, runId: number): Promise<Json> {
   return until(`a sub-execução da execução #${runId}`, async () => {
@@ -126,36 +11,11 @@ async function subRunOf(workflowId: number, runId: number): Promise<Json> {
   })
 }
 
-const at = (x: number): Json => ({ x, y: 0 })
-const edge = (source: string, target: string, output?: string): Json => ({
-  id: `${source}-${target}-${output ?? ''}`,
-  source,
-  target,
-  ...(output ? { output } : {})
-})
-
 let topId = 0
 let subId = 0
 let parentId = 0
 
 beforeAll(async () => {
-  port = await freePort()
-  mkdirSync(join(home, '.local', 'bin'), { recursive: true })
-  mkdirSync(userData, { recursive: true })
-  writeFileSync(
-    join(userData, 'mcp-config.json'),
-    JSON.stringify({ enabled: true, port, token, bulkThreshold: 5 })
-  )
-  // O runner acha o Claude Code em ~/.local/bin antes do PATH; com o HOME isolado, é o falso.
-  const fake = join(home, '.local', 'bin', 'claude')
-  writeFileSync(
-    fake,
-    `#!/bin/sh\nexec "${process.execPath}" "${join(__dirname, 'fake-claude.mjs')}" "$@"\n`
-  )
-  chmodSync(fake, 0o755)
-
-  await startApp()
-
   const top = await mcp('write_workflow', {
     name: 'E2E pergunta de topo',
     graph: {
@@ -249,15 +109,6 @@ beforeAll(async () => {
   parentId = parent.workflow.id
 })
 
-afterEach((ctx) => {
-  if (ctx.task.result?.state === 'fail') console.error(`Log do app:\n${appLog}`)
-})
-
-afterAll(async () => {
-  await stopApp()
-  rmSync(dir, { recursive: true, force: true })
-})
-
 describe('Pergunta de ponta a ponta', () => {
   it('a run de topo para em aguardando e segue com as respostas do Feed', async () => {
     const { run_id } = await mcp('run_workflow', { workflow_id: topId })
@@ -295,7 +146,7 @@ describe('Pergunta de ponta a ponta', () => {
     const { run_id } = await mcp('run_workflow', { workflow_id: topId })
     const confirm = await question(run_id)
 
-    await restartApp()
+    await restart()
 
     expect((await getRun(run_id)).status).toBe('aguardando')
     await answer(confirm.id, 'nao')
@@ -309,7 +160,7 @@ describe('Pergunta de ponta a ponta', () => {
     const sub = await subRunOf(subId, run_id)
     const ask = await question(sub.id)
 
-    await restartApp()
+    await restart()
 
     expect((await getRun(run_id)).status).toBe('aguardando')
     expect((await getRun(sub.id)).status).toBe('aguardando')
@@ -331,7 +182,7 @@ describe('Pergunta de ponta a ponta', () => {
       return stepOf(await getRun(sub.id), 'work')?.status === 'rodando'
     })
 
-    await restartApp()
+    await restart()
 
     const run = await waitRun(run_id, 'ok')
     const ended = await getRun(sub.id)

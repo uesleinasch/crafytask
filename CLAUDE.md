@@ -136,16 +136,24 @@ it (as `src/main/taskQuery.ts` does for `database.ts`, or `tagQueries.ts` does b
 injected `SqliteLike`) and test that.
 
 The runner wiring that only exists inside Electron is covered by **`npm run test:e2e`**
-(`e2e/pergunta.test.ts`, its own `vitest.e2e.config.ts`, outside `npm run test`). It builds `out/`,
-starts the real app with `--hidden` in a temporary `HOME` and `TICKTASK_USER_DATA` (a pre-written
-`mcp-config.json` turns the MCP on at a free port), without the session D-Bus and with
-`XDG_SESSION_TYPE`/`XDG_CURRENT_DESKTOP` removed, so it never touches the installed app, GNOME
-shortcuts or notifications. Claude Code is `e2e/fake-claude.mjs`, found as `~/.local/bin/claude` of
-that `HOME`: it reads the prompt from stdin, emits `init`/`result` in `stream-json`, echoes the
-prompt (`RETOMADA:` with `--resume`), sleeps on `DORMIR` and, on `RODAR_WORKFLOW <id> <input>`, calls
-`run_workflow` with the step token from `--mcp-config`. Everything is driven through the MCP
-(`write_workflow`, `manage_*`, `run_workflow`, `workflow_runs`, `feed answer`); closing the app is
-`SIGTERM` (graceful `before-quit`). The CI runs it under `xvfb-run` (job `e2e` in `ci.yml`).
+(`e2e/*.test.ts` on the shared `e2e/harness.ts`, its own `vitest.e2e.config.ts`, files in sequence,
+outside `npm run test`). It builds `out/`, starts the real app with `--hidden` in a temporary `HOME`
+and `TICKTASK_USER_DATA` (a pre-written `mcp-config.json` turns the MCP on at a free port), without
+the session D-Bus and with `XDG_SESSION_TYPE`/`XDG_CURRENT_DESKTOP` removed, so it never touches the
+installed app, GNOME shortcuts or notifications. Claude Code is `e2e/fake-claude.mjs`, found as
+`~/.local/bin/claude` of that `HOME`. It reads the prompt from stdin, emits `init`/`result` in
+`stream-json` and logs each launch (run, step, pid, argv, prompt) to `calls.jsonl` in the temporary
+folder (`PAMIS_E2E_DIR`). It fails a `--resume` whose session is neither the step's own (relaunch,
+answered with `RETOMADA:` + prompt) nor one emitted before (the next step of a single session).
+Prompt commands: `RODAR_WORKFLOW <id> <input>` (`run_workflow`), `PERGUNTAR confirmar|texto <q>`
+(`ask_user`; with ` DESISTIR` it drops the call once the test creates the `desistir` file),
+`PERMISSAO` (`ask_permission` for `Bash` `npm test`), `LISTAR_TOOLS` (`tools/list` with the step
+token), `DORMIR` (sleeps 60 s); otherwise it echoes `ECO: <prompt>`. Everything is driven through
+the MCP (`write_workflow`, `manage_*`, `run_workflow`, `workflow_runs`, `feed answer`). The harness
+closes the app with `SIGTERM` (graceful `before-quit`) or `SIGKILL`, and edits the stopped app's
+database with `sql()`, which runs the repo's `better-sqlite3` under `ELECTRON_RUN_AS_NODE` (it is
+built for Electron's ABI): that is how the deadline case expires `expires_at` without waiting. The CI
+runs it under `xvfb-run` (job `e2e` in `ci.yml`).
 
 `build` (and `dist`/`build:unpack`) runs `typecheck` first, so a type error fails it —
 but `build:linux` calls `electron-vite build` directly and skips it. After meaningful changes run `npm run typecheck && npm run lint` to validate.
@@ -475,7 +483,8 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   (`answerFeed` → `onFeedAnswered` → `resumeWaiting`) relê o estado e chama `answerRun`
   (`workflowEngine.ts`): confirmar sai por Sim/Não (saída "Sim"/"Não", `{{anterior}}` fica o do
   passo antes), texto vira saída e `{{anterior}}`. Prazo: `sweepQuestionDeadlines` na varredura de
-  minuto da agenda; confirmar vencido segue por Não, texto vencido falha. Run encerrada expira as
+  minuto da agenda, só depois de o MCP subir (roda também nessa hora: o caminho pelo Não pode ter
+  nó Membro); confirmar vencido segue por Não, texto vencido falha. Run encerrada expira as
   perguntas dela (`settleQuestions`, `expired_reason`) e cancela as sub-runs ativas dela
   (`cancelSubRuns`). **Sub-run na Pergunta** (#1188): a sub-run (run_workflow de membro) também
   para em aguardando, com `sub` (profundidade e teto) no estado guardado; o passo pai fica em
