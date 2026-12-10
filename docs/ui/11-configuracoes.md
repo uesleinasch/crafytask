@@ -17,7 +17,7 @@ item **Configurações** no rodapé da sidebar.
 │ ⚙ Geral                │ ┌ Card "Inicialização" ───────────────────┐    │
 │ ◐ Aparência            │ │ Título da linha          [Switch]       │    │
 │ ⇄ Fluxo de trabalho    │ │ descrição curta                         │    │
-│ 🔔 Feed                │ │                                         │    │
+│ ◔ Feed                 │ │                                         │    │
 │ ▣ Terminal             │ ├─────────────────────────────────────────┤    │
 │ ▤ Backup               │ │ ...                                     │    │
 │ INTEGRAÇÕES            │ │                                         │    │
