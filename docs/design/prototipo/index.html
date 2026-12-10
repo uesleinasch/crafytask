@@ -191,6 +191,49 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-aux-name { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--ct-text); font: inherit; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border-radius: 4px; }
 .ct-aux-name:hover { color: var(--ct-primary); }
 .ct-codeblock { font-family: var(--ct-mono); font-size: 12px; background: var(--ct-bg); border: 1px solid var(--ct-border); border-radius: 8px; padding: 10px 12px; margin: 0 !important; word-break: break-all; }
+.ct-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; height: clamp(440px, calc(100vh - 260px), 680px); }
+.ct-panebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; min-height: 44px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--ct-border); }
+.ct-gitpane { flex: 1; min-height: 0; min-width: 0; display: flex; }
+.ct-gitpane-list { width: 280px; flex: none; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--ct-border); }
+.ct-gitpane.stack .ct-gitpane-list { width: auto; flex: 1; min-width: 0; border-right: 0; }
+.ct-gitpane-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ct-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ct-pane-empty { flex: 1; min-width: 0; display: grid; place-items: center; padding: 24px 16px; text-align: center; }
+.ct-git-group { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px 4px 12px; font-size: 12px; font-weight: 600; color: var(--ct-text-2); }
+.ct-git-row { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 0 8px 0 12px; }
+.ct-git-row:hover, .ct-git-row:focus-within { background: var(--ct-bg); }
+.ct-git-row.on { background: var(--ct-primary-soft); }
+.ct-git-file { flex: 1; min-width: 0; display: flex; padding: 4px 0; border: 0; background: none; color: var(--ct-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ct-git-file:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: -2px; border-radius: 4px; }
+.ct-git-path { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1; }
+.ct-git-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-git-dir { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ct-text-2); }
+.ct-git-row.gone .ct-git-name { text-decoration: line-through; }
+.ct-git-act { display: inline-flex; flex: none; opacity: 0; }
+.ct-git-row:hover .ct-git-act, .ct-git-row:focus-within .ct-git-act { opacity: 1; }
+@media (hover: none) { .ct-git-act { opacity: 1; } }
+.ct-git-stat { flex: none; font-family: var(--ct-mono); font-variant-numeric: tabular-nums; font-size: 12px; white-space: nowrap; }
+.ct-git-stat .add { color: var(--ct-success); }
+.ct-git-stat .del { color: var(--ct-error); }
+.ct-git-letter { flex: none; width: 16px; text-align: center; font-family: var(--ct-mono); font-size: 12px; font-weight: 600; color: var(--ct-text-2); }
+.ct-diff { flex: 1; min-width: 0; min-height: 0; overflow: auto; font-family: var(--ct-mono); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.ct-diff table { border-collapse: collapse; min-width: 100%; }
+.ct-diff td { padding: 0 8px 0 0; white-space: pre; vertical-align: top; color: var(--ct-text); }
+.ct-diff td.ln { width: 1%; padding: 0 8px; text-align: right; color: var(--ct-text-2); user-select: none; }
+.ct-diff td.sg { width: 1%; padding: 0 6px; text-align: center; user-select: none; }
+.ct-diff-add { background: color-mix(in srgb, var(--ct-success) 10%, var(--ct-surface)); }
+.ct-diff-add td.sg { color: var(--ct-success); }
+.ct-diff-del { background: color-mix(in srgb, var(--ct-error) 10%, var(--ct-surface)); }
+.ct-diff-del td.sg { color: var(--ct-error); }
+.ct-diff-hunk td { padding: 2px 12px; background: var(--ct-bg); color: var(--ct-text-2); }
+.ct-fx-raw { flex: 1; min-width: 0; min-height: 0; overflow: auto; margin: 0; padding: 12px 16px; font-family: var(--ct-mono); font-size: 12px; line-height: 20px; white-space: pre; color: var(--ct-text); }
+.ct-fx-diagram { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px; }
+.ct-fx-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct-fx-box { max-width: 200px; padding: 8px 12px; border: 1px solid var(--ct-border-strong); border-radius: 8px; background: var(--ct-surface); color: var(--ct-text); font-size: 13px; overflow-wrap: anywhere; }
+.ct-fx-box.choice { border-style: dashed; }
+.ct-fx-arrow { display: inline-flex; color: var(--ct-text-3); }
+.ct-note h4 { font-size: 15px; margin: 16px 0 6px; }
+.ct-note ul { margin: 0 0 12px; padding-left: 20px; }
 .ct-hzchip { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 600; flex: none; }
 .ct-hzsection { scroll-margin-top: 12px; }
 .ct-hzrow { cursor: pointer; border-radius: 8px; padding-inline: 8px !important; }
@@ -766,7 +809,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   let LEAVE_GUARD = null;
   function useRoute() {
-    const get = () => { const h0 = (location.hash || '').replace('#', ''); if (h0 === 'ferramentas-permitidas') NAV_INTENT = { route: 'workflow', wf: 1, opts: 'permissoes' }; const h = h0 === 'notificacoes' ? 'feed' : h0 === 'ferramentas-permitidas' ? 'workflow' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
+    const get = () => { const h0 = (location.hash || '').replace('#', ''); if (h0 === 'ferramentas-permitidas') NAV_INTENT = { route: 'workflow', wf: 1, opts: 'permissoes' }; if (h0 === 'git' || h0 === 'arquivos') NAV_INTENT = { route: 'tarefa', tab: h0 }; const h = h0 === 'notificacoes' ? 'feed' : h0 === 'ferramentas-permitidas' ? 'workflow' : h0 === 'git' || h0 === 'arquivos' ? 'tarefa' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
     const [route, setRoute] = useState(get);
     useEffect(() => { const h = () => setRoute(get()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
     const go = r => { const to = () => { try { location.hash = r; } catch (e) {} setRoute(r); }; if (LEAVE_GUARD && LEAVE_GUARD(to)) return; to(); };
@@ -1569,7 +1612,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [sample, setSample] = useState(() => {
       try { const s = sessionStorage.getItem('ct:detailSample'); sessionStorage.removeItem('ct:detailSample'); return s || 'local'; } catch (e) { return 'local'; }
     });
-    return html`<${TaskDetailView} key=${sample} ...${props} sample=${sample} setSample=${setSample} />`;
+    const [tab, setTab] = useState(() => { const i = takeIntent('tarefa'); return (i && i.tab) || 'notas'; });
+    return html`<${TaskDetailView} key=${sample} ...${props} sample=${sample} setSample=${setSample} tab=${tab} setTab=${setTab} />`;
   }
 
   function PropPill({ icon, label, title, content, muted, tone, children }) {
@@ -1626,7 +1670,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     <//>`;
   }
 
-  function TaskDetailView({ mode, go, screens, openTerminal, openProject, sample, setSample }) {
+  function TaskDetailView({ mode, go, screens, openTerminal, openProject, sample, setSample, tab, setTab }) {
     const t = DETAIL[sample];
     const { message, modal } = AntApp.useApp();
     const [running, setRunning] = useState(t.running);
@@ -1674,7 +1718,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [inspectorDrawer, setInspectorDrawer] = useState(false);
     const [inspTab, setInspTab] = useState('tempo');
     const [narrowTab, setNarrowTab] = useState('n');
-    const [noteTab, setNoteTab] = useState('notas');
+    const [filesOn] = useState(readFilesTab);
+    const noteTab = tab === 'arquivos' && !filesOn ? 'notas' : tab;
+    const setNoteTab = setTab;
+    const repoKey = t.jira ? 'jira' : 'local';
+    const [gitCount, setGitCount] = useState(GIT_REPOS[repoKey].files.length);
     const [exportFile, setExportFile] = useState(null);
     const [focus, setFocus] = useState(false);
     const [jiraFields, setJiraFields] = useState(false);
@@ -2049,11 +2097,19 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const workspace = html`<${Card} size="small" className="ct-workspace" styles=${{ body: { padding: 0, display: 'flex', flexDirection: 'column', minHeight: narrow ? 360 : 520 } }}>
       <${Flex} align="center" gap=${4} style=${{ padding: '0 8px 0 12px', borderBottom: '1px solid var(--ct-border)' }}>
         <${Tabs} activeKey=${noteTab} onChange=${setNoteTab} size="small" tabBarStyle=${{ margin: 0 }} style=${{ flex: 1, marginBottom: -1 }}
-          items=${[{ key: 'notas', label: html`<${Space} size=${4}><${I.FileTextOutlined} />Notas<//>` }, { key: 'desenho', label: html`<${Space} size=${4}><${I.HighlightOutlined} />Desenho<//>` }, { key: 'historico', label: html`<${Space} size=${4}><${I.HistoryOutlined} />Histórico<//>` }]} />
+          items=${[{ key: 'notas', label: html`<${Space} size=${4}><${I.FileTextOutlined} />Notas<//>` }, { key: 'desenho', label: html`<${Space} size=${4}><${I.HighlightOutlined} />Desenho<//>` }, { key: 'historico', label: html`<${Space} size=${4}><${I.HistoryOutlined} />Histórico<//>` },
+            filesOn ? { key: 'arquivos', label: html`<${Space} size=${4}><${I.FolderOutlined} />Arquivos<//>` } : null,
+            { key: 'git', label: html`<${Space} size=${4}><${I.BranchesOutlined} />Git${gitCount ? html`<${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}><span aria-hidden="true">${gitCount}</span><span className="ct-sr">${gitCount + (gitCount === 1 ? ' alteração' : ' alterações')}</span><//>` : null}<//>` }].filter(Boolean)} />
         ${noteTab === 'notas' ? html`<${NoteActions} file=${exportFile} setFile=${setExportFile} showFile=${screens.lg} drivePath=${'Pamis/Tarefas/#' + t.id + ' ' + t.name} driveInitial=${sample === 'jira' ? 'error' : 'idle'} />` : null}
-        ${noteTab === 'historico' ? null : html`<${Tooltip} title="Modo foco (Esc sai)"><${Button} type="text" aria-label="Modo foco" icon=${html`<${I.ExpandOutlined} />`} onClick=${() => setFocus(true)} /><//>`}
+        ${noteTab === 'notas' || noteTab === 'desenho' ? html`<${Tooltip} title="Modo foco (Esc sai)"><${Button} type="text" aria-label="Modo foco" icon=${html`<${I.ExpandOutlined} />`} onClick=${() => setFocus(true)} /><//>` : null}
       <//>
-      <div style=${{ padding: '20px 24px', flex: 1 }}>${noteTab === 'historico' ? historyBody : noteBody}</div>
+      ${noteTab === 'git' || noteTab === 'arquivos' ? null : html`<div style=${{ padding: '20px 24px', flex: 1 }}>${noteTab === 'historico' ? historyBody : noteBody}</div>`}
+      <div style=${{ display: noteTab === 'git' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
+        <${TaskGitPanel} repoKey=${repoKey} dir=${shownDir} initialSample=${t.jira ? 'recusado' : shownDir ? 'mudancas' : 'sem-pasta'} openTerminal=${openTerminal} onCount=${setGitCount} />
+      </div>
+      ${filesOn ? html`<div style=${{ display: noteTab === 'arquivos' ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
+        <${TaskFilesPanel} filesKey=${repoKey} dir=${shownDir} />
+      </div>` : null}
     <//>`;
 
     const jiraDrawer = html`<${Drawer} open=${jiraFields} onClose=${() => setJiraFields(false)} width=${380} title=${t.jira ? 'Campos do Jira · ' + t.jira.key : 'Campos do Jira'}>
@@ -2101,6 +2157,529 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${!wide ? html`<${Drawer} open=${inspectorDrawer} onClose=${() => setInspectorDrawer(false)} width=${400} title=${t.name} styles=${{ body: { paddingTop: 0 } }}>${inspector}<//>` : null}
       ${jiraDrawer}
       ${runModal}
+    </div>`;
+  }
+
+  const readFilesTab = () => { try { return localStorage.getItem('ct:filesTab') !== 'off'; } catch (e) { return true; } };
+  const writeFilesTab = on => { try { localStorage.setItem('ct:filesTab', on ? 'on' : 'off'); } catch (e) {} };
+  const splitPath = p => { const i = p.lastIndexOf('/'); return i < 0 ? ['', p] : [p.slice(0, i), p.slice(i + 1)]; };
+  const commitsText = n => n + (n === 1 ? ' commit' : ' commits');
+
+  function usePaneWidth() {
+    const ref = React.useRef(null);
+    const [width, setWidth] = useState(9999);
+    useEffect(() => {
+      const el = ref.current;
+      if (!el) return;
+      const measure = () => setWidth(el.clientWidth);
+      measure();
+      if (!window.ResizeObserver) return;
+      const obs = new ResizeObserver(measure); obs.observe(el);
+      return () => obs.disconnect();
+    }, []);
+    return [ref, width];
+  }
+
+  const GIT_LETTER = { M: 'Modified', A: 'Added', D: 'Deleted', U: 'Untracked', R: 'Renamed' };
+  const GIT_SAMPLES = [
+    { value: 'mudancas', label: 'Com alterações' }, { value: 'limpo', label: 'Limpo' }, { value: 'branch-nova', label: 'Branch nova' },
+    { value: 'recusado', label: 'Push recusado' }, { value: 'commit-recusado', label: 'Commit recusado' }, { value: 'sem-repo', label: 'Sem repositório' }, { value: 'sem-pasta', label: 'Sem pasta' }
+  ];
+  const GIT_REPOS = {
+    local: {
+      branch: 'feature/issue-1050-mockup-painel-git', ahead: 2,
+      hook: "Executando o hook commit-msg…\nO título não segue Conventional Commits: <tipo>(escopo): descrição\nhusky - commit-msg script failed (code 1)",
+      files: [
+        { path: 'docs/design/guia-de-design.md', st: 'M', staged: true, hunks: [{ head: '@@ -446,4 +446,6 @@ Detalhe da task', lines: [
+          [' ', 446, 446, '  | Aviso                 | `Alert` de bloqueio com "Ver dependências", que abre o inspetor em Relações |'],
+          ['-', 447, null, '  | Histórico (só task)   | Terceira aba da área de trabalho (`History`). |'],
+          ['+', null, 447, '  | Histórico (só task)   | Terceira aba da área de trabalho (`History`), sem ações de nota. |'],
+          ['+', null, 448, '  | Arquivos (só task)    | Explorador da pasta de trabalho: árvore à esquerda, arquivo aberto à direita. |'],
+          ['+', null, 449, '  | Git (só task)         | Alterações da pasta, diff, commit e push, como no editor de código. |'],
+          [' ', 448, 450, '  | Inspetor · Tempo      | Barra do limite, Total e Sessões, lista de sessões e Ajustes de tempo |']
+        ] }] },
+        { path: 'docs/design/prototipo/index.html', st: 'M', hunks: [{ head: '@@ -2052,3 +2052,5 @@ function TaskDetailView', lines: [
+          [' ', 2052, 2052, "          items=${[{ key: 'notas', label: 'Notas' }, { key: 'desenho', label: 'Desenho' }, { key: 'historico', label: 'Histórico' }]} />"],
+          ['-', 2053, null, "        ${noteTab === 'historico' ? null : focusButton}"],
+          ['+', null, 2053, "        ${noteTab === 'notas' || noteTab === 'desenho' ? focusButton : null}"],
+          ['+', null, 2054, "        ${noteTab === 'git' ? html`<${TaskGitPanel} repo=${repoKey} dir=${shownDir} initialSample=${gitSample} openTerminal=${openTerminal} onCount=${setGitCount} />` : null}"],
+          ['+', null, 2055, "        ${noteTab === 'arquivos' ? html`<${TaskFilesPanel} files=${repoKey} dir=${shownDir} />` : null}"],
+          [' ', 2054, 2056, '      <//>']
+        ] }] },
+        { path: 'docs/design/pesquisa/05-comparativo-de-bibliotecas-de-componentes-para-electron-com-react.md', st: 'A', hunks: [{ head: '@@ -0,0 +1,4 @@', lines: [
+          ['+', null, 1, '# Comparativo de bibliotecas de componentes para Electron com React'],
+          ['+', null, 2, ''],
+          ['+', null, 3, 'Ant Design, MUI, Mantine e Chakra lado a lado: tabela, árvore, formulários e tema escuro.'],
+          ['+', null, 4, 'Critério de corte: funciona offline, sem fonte remota, com tokens próprios.']
+        ] }] },
+        { path: 'docs/design/rascunho-do-painel.md', st: 'D', hunks: [{ head: '@@ -1,3 +0,0 @@', lines: [
+          ['-', 1, null, '# Rascunho do painel git'],
+          ['-', 2, null, ''],
+          ['-', 3, null, 'Ideia inicial, substituída pelo mockup das abas Git e Arquivos.']
+        ] }] },
+        { path: 'docs/design/prototipo/painel-git.png', st: 'U', binary: true },
+        { path: 'docs/design/prototipo/estados-do-painel.md', from: 'docs/design/prototipo/estados.md', st: 'R', hunks: [{ head: '@@ -1,2 +1,2 @@', lines: [
+          ['-', 1, null, '# Estados'],
+          ['+', null, 1, '# Estados do painel git'],
+          [' ', 2, 2, '']
+        ] }] }
+      ]
+    },
+    jira: {
+      branch: 'feature/connect-1234-lotes', ahead: 1,
+      files: [
+        { path: 'src/lotes/enviarPedidos.test.ts', st: 'M', hunks: [{ head: '@@ -18,3 +18,4 @@ describe(\'enviarPedidos\')', lines: [
+          [' ', 18, 18, "  it('envia 200 itens em dois lotes', async () => {"],
+          ['-', 19, null, '    expect(await enviarPedidos(pedidos(200))).toHaveLength(1)'],
+          ['+', null, 19, '    const lotes = await enviarPedidos(pedidos(200))'],
+          ['+', null, 20, '    expect(lotes).toHaveLength(2)'],
+          [' ', 20, 21, '  })']
+        ] }] }
+      ],
+      hook: "Executando o hook pre-commit…\nsrc/lotes/enviarPedidos.test.ts: 1 teste falhou\n  envia 200 itens em dois lotes\nhusky - pre-commit script failed (code 1)",
+      rejected: "To github.com:exemplo/erp-sync.git\n ! [rejected]        feature/connect-1234-lotes -> feature/connect-1234-lotes (fetch first)\nerror: failed to push some refs to 'github.com:exemplo/erp-sync.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. Integrate the remote changes (e.g. 'git pull ...') before pushing again."
+    }
+  };
+  const gitStat = f => f.binary ? null : f.hunks.reduce((a, h) => { h.lines.forEach(l => { if (l[0] === '+') a[0]++; if (l[0] === '-') a[1]++; }); return a; }, [0, 0]);
+  const gitInit = (repo, s) => ({
+    files: s === 'limpo' ? [] : repo.files.map(f => ({ ...f })),
+    ahead: s === 'limpo' || s === 'branch-nova' ? 0 : Math.max(repo.ahead, s === 'recusado' ? 1 : 0),
+    behind: s === 'recusado' ? 3 : 0, upstream: s !== 'branch-nova', rejected: s === 'recusado', commitFail: false
+  });
+
+  function PaneSample({ value, onChange, options }) {
+    return html`<div className="ct-panebar">
+      <span style=${{ flex: 1 }}></span>
+      <${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>Exemplo:<//>
+      <div className="ct-hscroll" style=${{ flex: '0 1 auto' }}><${Segmented} size="small" value=${value} onChange=${onChange} options=${options} /></div>
+    </div>`;
+  }
+
+  function PathLabel({ path, strong }) {
+    const [dir, name] = splitPath(path);
+    return html`<span className="ct-git-path" title=${path}><span className="ct-git-name" style=${strong ? { fontWeight: 500 } : undefined}>${name}</span>${dir ? html`<span className="ct-git-dir">${dir}</span>` : null}</span>`;
+  }
+
+  function TaskGitPanel({ repoKey, dir, initialSample, openTerminal, onCount }) {
+    const { message } = AntApp.useApp();
+    const repo = GIT_REPOS[repoKey];
+    const [sampleRaw, setSampleRaw] = useState(initialSample);
+    const sample = dir ? sampleRaw : 'sem-pasta';
+    const [st, setSt] = useState(() => gitInit(repo, initialSample));
+    const [sel, setSel] = useState(null);
+    const [msg, setMsg] = useState('');
+    const [busy, setBusy] = useState(null);
+    const [ref, width] = usePaneWidth();
+    const stack = width < 720;
+    const noRepo = sample === 'sem-repo' || sample === 'sem-pasta';
+    useEffect(() => { onCount(noRepo ? 0 : st.files.length); }, [st.files.length, noRepo]);
+    const setSample = s => { setSampleRaw(s); setSt(gitInit(repo, s)); setSel(null); setMsg(''); };
+
+    const stageAs = (f, staged) => ({ ...f, staged, untracked: f.untracked || f.st === 'U', st: staged && f.st === 'U' ? 'A' : !staged && (f.untracked || f.st === 'U') ? 'U' : f.st });
+    const toggle = (path, staged) => setSt(s => ({ ...s, files: s.files.map(f => f.path === path ? stageAs(f, staged) : f) }));
+    const all = staged => setSt(s => ({ ...s, files: s.files.map(f => stageAs(f, staged)) }));
+    const staged = st.files.filter(f => f.staged);
+    const changes = st.files.filter(f => !f.staged);
+    const commitBlock = !staged.length ? 'Nada em Staged Changes para o commit.' : !msg.trim() ? 'Escreva a mensagem do commit.' : null;
+    const commit = () => {
+      if (commitBlock) return;
+      if (sample === 'commit-recusado') { setSt(s => ({ ...s, commitFail: true })); return; }
+      if (staged.some(f => f.path === sel)) setSel(null);
+      setSt(s => ({ ...s, files: s.files.filter(f => !f.staged), ahead: s.ahead + 1 }));
+      setMsg('');
+      setSt(s => ({ ...s, commitFail: false }));
+      message.success(html`<span>Commit <span className="ct-mono">a1b2c3d</span> criado.</span>`);
+    };
+    const push = () => {
+      setBusy('push');
+      setTimeout(() => {
+        setBusy(null);
+        if (st.behind) { setSt(s => ({ ...s, rejected: true })); return; }
+        const n = st.ahead;
+        setSt(s => ({ ...s, ahead: 0 }));
+        message.success('Push feito: ' + commitsText(n) + ' enviado' + (n === 1 ? '.' : 's.'));
+      }, 1100);
+    };
+    const publish = () => { setBusy('publish'); setTimeout(() => { setBusy(null); setSt(s => ({ ...s, upstream: true, ahead: 0 })); message.success('Branch publicada.'); }, 1100); };
+    const refresh = () => { setBusy('refresh'); setTimeout(() => setBusy(null), 700); };
+
+    const pushBtn = st.upstream
+      ? html`<${Tooltip} title=${st.ahead ? 'Enviar ' + commitsText(st.ahead) : 'Nada para enviar'}><${Button} size="small" icon=${lu('ArrowUp')} loading=${busy === 'push'} disabled=${!st.ahead && busy !== 'push'} onClick=${push} style=${{ flex: 'none' }}>Push<//><//>`
+      : html`<${Button} size="small" icon=${lu('Upload')} loading=${busy === 'publish'} onClick=${publish} style=${{ flex: 'none' }}>Publish Branch<//>`;
+    const bar = html`<div className="ct-panebar">
+      <${Lu} n="GitBranch" style=${{ color: 'var(--ct-text-3)' }} />
+      <span className="ct-mono ct-ellipsis" style=${{ flex: '1 1 96px', fontSize: 12 }} title=${repo.branch}>${repo.branch}</span>
+      ${st.upstream ? html`<${Tooltip} title=${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}>
+        <span className="ct-mono" style=${{ flex: 'none', fontSize: 12, color: 'var(--ct-text-2)', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          <${Lu} n="ArrowUp" /><span aria-hidden="true">${st.ahead}</span><span style=${{ width: 4 }}></span><${Lu} n="ArrowDown" /><span aria-hidden="true">${st.behind}</span>
+          <span className="ct-sr">${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}</span>
+        </span>
+      <//>` : null}
+      <${Tooltip} title="Atualizar"><${Button} size="small" type="text" aria-label="Atualizar" icon=${lu('RefreshCw', { spin: busy === 'refresh' })} onClick=${refresh} style=${{ flex: 'none' }} /><//>
+      ${pushBtn}
+    </div>`;
+
+    const rejectedAlert = st.rejected ? html`<div style=${{ padding: '8px 12px 0' }}>
+      <${Alert} type="error" showIcon message="O push foi recusado." description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
+        <span>O remoto tem ${commitsText(st.behind)} que esta branch não tem. Atualize a branch pelo terminal e tente de novo.</span>
+        <${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>
+        <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${repo.rejected}</pre>` }]} />
+      <//>`} />
+    </div>` : null;
+
+    const commitAlert = st.commitFail ? html`<div style=${{ padding: '8px 12px 0' }}>
+      <${Alert} type="error" showIcon closable onClose=${() => setSt(s => ({ ...s, commitFail: false }))} message="O commit foi recusado." description=${html`<${Flex} vertical gap=${8} align="start" style=${{ minWidth: 0 }}>
+        <span>A verificação do repositório falhou. Corrija o que ela aponta e faça o commit de novo; a mensagem e as alterações continuam aqui.</span>
+        <${Button} size="small" icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>
+        <${Collapse} size="small" ghost style=${{ alignSelf: 'stretch' }} items=${[{ key: 'd', label: 'Detalhes', children: html`<pre className="ct-codeblock" style=${{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>${repo.hook}</pre>` }]} />
+      <//>`} />
+    </div>` : null;
+
+    const commitBox = html`<div style=${{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 12px', borderBottom: '1px solid var(--ct-border)' }}>
+      <${Input.TextArea} value=${msg} onChange=${e => setMsg(e.target.value)} autoSize=${{ minRows: 1, maxRows: 4 }} placeholder="Mensagem do commit (Ctrl+Enter confirma)" aria-label="Mensagem do commit"
+        onKeyDown=${e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commit(); } }} />
+      <${Tooltip} title=${commitBlock}><${Button} type="primary" block icon=${lu('Check')} disabled=${!!commitBlock} onClick=${commit}>Commit<//><//>
+    </div>`;
+
+    const row = f => {
+      const s = gitStat(f);
+      const name = splitPath(f.path)[1];
+      return html`<div key=${f.path} className=${'ct-git-row' + (sel === f.path ? ' on' : '') + (f.st === 'D' ? ' gone' : '')}>
+        <button type="button" className="ct-git-file" aria-current=${sel === f.path ? 'true' : undefined} onClick=${() => setSel(f.path)}><${PathLabel} path=${f.path} /></button>
+        <span className="ct-git-act"><${Tooltip} title=${f.staged ? 'Unstage' : 'Stage'}><${Button} size="small" type="text" aria-label=${(f.staged ? 'Unstage ' : 'Stage ') + name} icon=${lu(f.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(f.path, !f.staged)} /><//></span>
+        ${s && (s[0] || s[1]) ? html`<span className="ct-git-stat">${s[0] ? html`<span className="add">+${s[0]}</span>` : null}${s[0] && s[1] ? ' ' : null}${s[1] ? html`<span className="del">−${s[1]}</span>` : null}</span>` : null}
+        <${Tooltip} title=${f.from ? GIT_LETTER[f.st] + ' de ' + f.from : GIT_LETTER[f.st]}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[f.st]}>${f.st}</span><//>
+      </div>`;
+    };
+    const group = (label, list, isStaged) => html`<div role="group" aria-label=${label}>
+      <div className="ct-git-group">
+        <span className="ct-ellipsis" style=${{ flex: 1 }}>${label}</span>
+        <${Tooltip} title=${isStaged ? 'Unstage All' : 'Stage All'}><${Button} size="small" type="text" aria-label=${isStaged ? 'Unstage All' : 'Stage All'} icon=${lu(isStaged ? 'Minus' : 'Plus')} onClick=${() => all(!isStaged)} /><//>
+        <span className="ct-mono" style=${{ flex: 'none', minWidth: 16, textAlign: 'right' }}>${list.length}</span>
+      </div>
+      ${list.map(row)}
+    </div>`;
+
+    const file = st.files.find(f => f.path === sel);
+    const back = stack ? html`<${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => setSel(null)} style=${{ flex: 'none' }}>Alterações<//>` : null;
+    const diffView = !file
+      ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${st.files.length ? 'Escolha um arquivo para ver o diff.' : 'Sem diff para mostrar.'} /></div>`
+      : html`<${Flex} vertical style=${{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <div className="ct-panebar">
+          ${back}
+          <span style=${{ flex: '1 1 160px', minWidth: 0, display: 'flex' }}><${PathLabel} path=${file.path} strong /></span>
+          <${Tooltip} title=${GIT_LETTER[file.st]}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[file.st]}>${file.st}</span><//>
+          <${Button} size="small" icon=${lu(file.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(file.path, !file.staged)} style=${{ flex: 'none' }}>${file.staged ? 'Unstage' : 'Stage'}<//>
+        </div>
+        ${file.binary
+          ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Arquivo binário: não dá para mostrar o diff aqui." /></div>`
+          : html`<div className="ct-diff" tabIndex=${0} role="region" aria-label=${'Diff de ' + file.path}><table><tbody>
+            ${file.hunks.map((h, hi) => [
+              html`<tr key=${'h' + hi} className="ct-diff-hunk"><td colSpan=${4}>${h.head}</td></tr>`,
+              ...h.lines.map((l, li) => html`<tr key=${hi + '.' + li} className=${l[0] === '+' ? 'ct-diff-add' : l[0] === '-' ? 'ct-diff-del' : undefined}>
+                <td className="ln">${l[1] == null ? '' : l[1]}</td><td className="ln">${l[2] == null ? '' : l[2]}</td>
+                <td className="sg">${l[0] === '+' ? html`<span aria-hidden="true">+</span><span className="ct-sr">adicionada</span>` : l[0] === '-' ? html`<span aria-hidden="true">−</span><span className="ct-sr">removida</span>` : ''}</td><td>${l[3]}</td>
+              </tr>`)
+            ])}
+          </tbody></table></div>`}
+      <//>`;
+
+    let content;
+    if (noRepo) {
+      content = html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${sample === 'sem-pasta'
+        ? 'Esta tarefa não tem pasta de trabalho.'
+        : html`<${Flex} vertical gap=${4} align="center"><span>Esta pasta não é um repositório git.</span><span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)', overflowWrap: 'anywhere' }}>${dir}</span><//>`}>
+        ${sample === 'sem-pasta'
+          ? html`<${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>`
+          : html`<${Button} icon=${lu('SquareTerminal')} onClick=${openTerminal}>Abrir terminal<//>`}
+      <//></div>`;
+    } else {
+      const list = html`<div className="ct-gitpane-list">
+        ${bar}${rejectedAlert}${commitBox}${commitAlert}
+        <div style=${{ flex: 1, minHeight: 0, overflow: 'auto', paddingBottom: 8 }}>
+          ${st.files.length === 0
+            ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma alteração." />`
+            : html`${staged.length ? group('Staged Changes', staged, true) : null}${changes.length ? group('Changes', changes, false) : null}`}
+        </div>
+      </div>`;
+      content = stack ? (file ? diffView : list) : html`${list}<div className="ct-gitpane-main">${diffView}</div>`;
+    }
+    return html`<div ref=${ref} className="ct-pane">
+      ${dir ? html`<${PaneSample} value=${sample} onChange=${setSample} options=${GIT_SAMPLES} />` : null}
+      <div className=${'ct-gitpane' + (stack ? ' stack' : '')}>${content}</div>
+    </div>`;
+  }
+
+  const MERMAID_OK = 'flowchart LR\n  A[Escrever a mensagem] --> B[Commit]\n  B --> C{Branch publicada?}\n  C --> D[Push]\n  C --> E[Publish Branch]';
+  const MERMAID_BROKEN = 'flowchart LR\n  A[Escrever a mensagem] --> B[Commit]\n  B --> C{Branch publicada?}\n  C -->\n  C --> E[Publish Branch]';
+  const FILES = {
+    local: [
+      { path: 'assets', dir: true }, { path: 'assets/logo-pamis.png' },
+      { path: 'docs', dir: true }, { path: 'docs/design', dir: true }, { path: 'docs/design/pesquisa', dir: true },
+      { path: 'docs/design/pesquisa/05-comparativo-de-bibliotecas-de-componentes-para-electron-com-react.md', text: '# Comparativo de bibliotecas de componentes para Electron com React\n\nAnt Design, MUI, Mantine e Chakra lado a lado: tabela, árvore, formulários e tema escuro.\n\n## Critério de corte\n\n- Funciona offline, sem fonte remota\n- Aceita tokens próprios nos dois temas\n- Tem árvore, tabela virtual e formulários prontos' },
+      { path: 'docs/design/fluxo-do-commit.mmd', text: MERMAID_OK },
+      { path: 'docs/design/guia-de-design.md', text: '# Guia de design\n\nComo a Pamis deve parecer e por quê.\n\n## Direção: bancada\n\nUma bancada de trabalho calma: o conteúdo na frente, os controles por perto.' },
+      { path: 'scripts', dir: true },
+      { path: 'scripts/ticktask-backup.sh', text: '#!/usr/bin/env bash\nset -euo pipefail\n\nDATA_DIR="${TICKTASK_DATA_DIR:-$HOME/.config/pamis}"\nBACKUP_ROOT="${TICKTASK_BACKUP_ROOT:-$HOME/Backups/pamis}"\nstamp=$(date +%Y-%m-%d_%H%M%S)\nmkdir -p "$BACKUP_ROOT/$stamp"' },
+      { path: 'package-lock.json', big: true },
+      { path: 'package.json', text: '{\n  "name": "ticktask",\n  "private": true,\n  "scripts": {\n    "dev": "ELECTRON_DISABLE_SANDBOX=1 electron-vite dev",\n    "design:audit": "node scripts/design-audit.mjs"\n  }\n}' },
+      { path: 'README.md', text: '# Pamis\n\nPersonal Action & Mind Inbox System: tarefas, tempo e revisão semanal num app local.' }
+    ],
+    jira: [
+      { path: 'src', dir: true }, { path: 'src/lotes', dir: true },
+      { path: 'src/lotes/enviarPedidos.ts', text: "export async function enviarPedidos(pedidos: Pedido[]) {\n  const lotes = dividir(pedidos, 100)\n  return Promise.all(lotes.map(enviarLote))\n}" },
+      { path: 'README.md', text: '# erp-sync\n\nEnvio de pedidos para o ERP em lotes de 100 itens.' }
+    ]
+  };
+  const FILE_SAMPLES = [{ value: 'explorador', label: 'Explorador' }, { value: 'vazia', label: 'Pasta vazia' }, { value: 'erro', label: 'Diagrama com erro' }, { value: 'sem-pasta', label: 'Sem pasta' }];
+  const fileKind = it => it.big || /\.(png|jpe?g|gif|pdf|zip)$/i.test(it.path) ? 'bin' : /\.mmd$/i.test(it.path) ? 'mmd' : /\.md$/i.test(it.path) ? 'md' : 'text';
+  const FILE_ICON = { bin: 'File', mmd: 'Workflow', md: 'FileText', text: 'FileCode' };
+
+  const parseMermaid = src => {
+    const lines = src.split('\n');
+    const nodes = {};
+    const edges = [];
+    const node = s => {
+      const m = /^\s*([A-Za-z]\w*)\s*(?:\[([^\]]+)\]|\{([^}]+)\})?\s*$/.exec(s);
+      if (!m) return null;
+      nodes[m[1]] = m[2] || m[3] ? { label: m[2] || m[3], choice: !!m[3] } : nodes[m[1]] || { label: m[1], choice: false };
+      return m[1];
+    };
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i].trim();
+      if (i === 0 && /^(flowchart|graph)\s+(LR|RL|TD|TB|BT)$/.test(l)) continue;
+      if (!l) continue;
+      const parts = l.split('-->');
+      const a = i > 0 && parts.length === 2 ? node(parts[0]) : null;
+      const b = a ? node(parts[1]) : null;
+      if (!b) return { error: i + 1 };
+      edges.push([a, b]);
+    }
+    const depth = {};
+    Object.keys(nodes).forEach(k => { depth[k] = 0; });
+    for (let n = 0; n < 12; n++) edges.forEach(([a, b]) => { if (depth[b] < depth[a] + 1) depth[b] = depth[a] + 1; });
+    return { nodes, edges, depth };
+  };
+
+  function MermaidView({ graph }) {
+    const cols = [];
+    Object.keys(graph.nodes).forEach(k => { (cols[graph.depth[k]] = cols[graph.depth[k]] || []).push(k); });
+    const label = 'Diagrama: ' + graph.edges.map(([a, b]) => graph.nodes[a].label + ' para ' + graph.nodes[b].label).join(', ');
+    return html`<div className="ct-fx-diagram" role="img" aria-label=${label}>
+      ${cols.filter(Boolean).map((c, i) => html`<${React.Fragment} key=${i}>
+        ${i ? html`<span className="ct-fx-arrow"><${Lu} n="ArrowRight" /></span>` : null}
+        <div className="ct-fx-col">${c.map(k => html`<div key=${k} className=${'ct-fx-box' + (graph.nodes[k].choice ? ' choice' : '')}>${graph.nodes[k].label}</div>`)}</div>
+      <//>`)}
+    </div>`;
+  }
+
+  const renderMd = src => {
+    const out = [];
+    let list = null;
+    src.split('\n').forEach((l, i) => {
+      if (/^- /.test(l)) { if (!list) { list = []; out.push(html`<ul key=${'u' + i}>${list}</ul>`); } list.push(html`<li key=${i}>${l.slice(2)}</li>`); return; }
+      list = null;
+      if (!l.trim()) return;
+      out.push(/^## /.test(l) ? html`<h4 key=${i}>${l.slice(3)}</h4>` : /^# /.test(l) ? html`<h3 key=${i}>${l.slice(2)}</h3>` : html`<p key=${i}>${l}</p>`);
+    });
+    return out;
+  };
+
+  function TaskFilesPanel({ filesKey, dir }) {
+    const { message, modal } = AntApp.useApp();
+    const MMD = 'docs/design/fluxo-do-commit.mmd';
+    const hasMmd = FILES[filesKey].some(it => it.path === MMD);
+    const [sampleRaw, setSampleRaw] = useState('explorador');
+    const sample = dir ? sampleRaw : 'sem-pasta';
+    const [items, setItems] = useState(FILES[filesKey]);
+    const [sel, setSel] = useState(null);
+    const [expanded, setExpanded] = useState(['docs', 'docs/design', 'src', 'src/lotes']);
+    const [edit, setEdit] = useState(null);
+    const [views, setViews] = useState({});
+    const [drafts, setDrafts] = useState({});
+    const [good, setGood] = useState({});
+    const [busy, setBusy] = useState(false);
+    const [ref, width] = usePaneWidth();
+    const stack = width < 720;
+    const setSample = s => {
+      setSampleRaw(s); setEdit(null); setGood({});
+      setItems(s === 'vazia' ? [] : FILES[filesKey]);
+      const mmd = s === 'erro' && hasMmd;
+      setSel(mmd ? MMD : null);
+      setViews(mmd ? { [MMD]: 'code' } : {});
+      setDrafts(mmd ? { [MMD]: MERMAID_BROKEN } : {});
+      if (mmd) setExpanded(e => Array.from(new Set(e.concat(['docs', 'docs/design']))));
+    };
+
+    const nameOf = p => splitPath(p)[1];
+    const dirtyAny = items.some(it => drafts[it.path] != null && drafts[it.path] !== it.text);
+    useEffect(() => {
+      if (!dirtyAny) return;
+      let asking = false;
+      LEAVE_GUARD = proceed => {
+        if (asking) return true;
+        asking = true;
+        modal.confirm({
+          title: 'Sair sem salvar o diagrama?',
+          content: 'As mudanças no diagrama ainda não foram salvas. Se sair agora, elas se perdem.',
+          okText: 'Descartar', okButtonProps: { danger: true }, cancelText: 'Ficar', autoFocusButton: 'cancel',
+          onOk: () => { asking = false; LEAVE_GUARD = null; proceed(); },
+          onCancel: () => { asking = false; NAV_INTENT = null; }
+        });
+        return true;
+      };
+      return () => { LEAVE_GUARD = null; };
+    }, [dirtyAny]);
+    const kids = parent => items.filter(it => splitPath(it.path)[0] === parent)
+      .sort((a, b) => Number(!!b.dir) - Number(!!a.dir) || nameOf(a.path).localeCompare(nameOf(b.path), 'pt-BR'));
+    const toTree = parent => {
+      const nodes = kids(parent).map(it => ({ key: it.path, it, isLeaf: !it.dir, children: it.dir ? toTree(it.path) : undefined }));
+      if (edit && edit.mode !== 'rename' && edit.parent === parent) nodes.unshift({ key: '\u0000novo', isLeaf: true, pending: true, selectable: false });
+      return nodes;
+    };
+    const openDir = p => { if (p) setExpanded(e => e.includes(p) ? e : e.concat(p)); };
+    const startNew = (mode, parent) => { openDir(parent); setEdit({ mode, parent, value: '', error: null }); };
+    const startRename = path => setEdit({ mode: 'rename', path, value: nameOf(path), error: null });
+    const targetDir = () => sel ? splitPath(sel)[0] : '';
+    const commitEdit = () => {
+      const name = edit.value.trim();
+      if (!name) { setEdit(null); return; }
+      if (name.includes('/')) { setEdit({ ...edit, error: 'O nome não pode ter /.' }); return; }
+      const parent = edit.mode === 'rename' ? splitPath(edit.path)[0] : edit.parent;
+      const path = parent ? parent + '/' + name : name;
+      if (path !== edit.path && items.some(it => it.path === path)) { setEdit({ ...edit, error: 'Já existe um item com esse nome.' }); return; }
+      if (edit.mode === 'rename') {
+        const from = edit.path;
+        const move = p => p === from ? path : p.startsWith(from + '/') ? path + p.slice(from.length) : p;
+        const moveKeys = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [move(k), v]));
+        setItems(xs => xs.map(it => ({ ...it, path: move(it.path) })));
+        setDrafts(moveKeys); setViews(moveKeys); setGood(moveKeys);
+        if (sel) setSel(move(sel));
+        setExpanded(e => e.map(move));
+      } else if (edit.mode === 'dir') {
+        setItems(xs => xs.concat({ path, dir: true }));
+        openDir(path);
+      } else {
+        setItems(xs => xs.concat({ path, text: '' }));
+        setSel(path);
+      }
+      setEdit(null);
+    };
+    const askDelete = it => {
+      const name = nameOf(it.path);
+      const n = items.filter(x => x.path.startsWith(it.path + '/')).length;
+      modal.confirm({
+        title: html`<span style=${{ overflowWrap: 'anywhere' }}>Excluir ${it.dir ? 'a pasta' : 'o arquivo'} "${name}"?</span>`,
+        content: it.dir
+          ? (n ? 'A pasta e ' + (n === 1 ? 'o item dentro dela saem' : 'os ' + n + ' itens dentro dela saem') + ' da pasta de trabalho. Não dá para desfazer.' : 'A pasta vazia sai da pasta de trabalho. Não dá para desfazer.')
+          : 'O arquivo sai da pasta de trabalho. Não dá para desfazer.',
+        okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar',
+        onOk: () => {
+          setItems(xs => xs.filter(x => x.path !== it.path && !x.path.startsWith(it.path + '/')));
+          if (sel && (sel === it.path || sel.startsWith(it.path + '/'))) setSel(null);
+          message.success(it.dir ? 'Pasta excluída.' : 'Arquivo excluído.');
+        }
+      });
+    };
+    const menuFor = it => ({ items: [
+      it.dir ? { key: 'file', icon: lu('FilePlus'), label: 'Novo arquivo aqui' } : null,
+      it.dir ? { key: 'dir', icon: lu('FolderPlus'), label: 'Nova pasta aqui' } : null,
+      { key: 'rename', icon: lu('Pencil'), label: 'Renomear', extra: 'F2' },
+      it.dir ? null : { key: 'show', icon: lu('FolderOpen'), label: 'Mostrar na pasta' },
+      { type: 'divider' },
+      { key: 'del', icon: lu('Trash2'), label: it.dir ? 'Excluir pasta…' : 'Excluir arquivo…', danger: true }
+    ].filter(Boolean), onClick: ({ key, domEvent }) => {
+      if (domEvent) domEvent.stopPropagation();
+      if (key === 'file' || key === 'dir') startNew(key, it.path);
+      if (key === 'rename') startRename(it.path);
+      if (key === 'show') message.info('Abre a pasta do arquivo no gerenciador de arquivos');
+      if (key === 'del') askDelete(it);
+    } });
+
+    const editInput = () => html`<div style=${{ width: '100%', minWidth: 0, padding: '2px 0', whiteSpace: 'normal' }} onClick=${e => e.stopPropagation()}>
+      <${Input} size="small" autoFocus value=${edit.value} status=${edit.error ? 'error' : undefined}
+        placeholder=${edit.mode === 'dir' ? 'Nome da pasta' : 'Nome do arquivo'} aria-label=${edit.mode === 'rename' ? 'Novo nome' : edit.mode === 'dir' ? 'Nome da pasta' : 'Nome do arquivo'}
+        aria-invalid=${edit.error ? 'true' : undefined}
+        onChange=${e => setEdit({ ...edit, value: e.target.value, error: null })}
+        onKeyDown=${e => { e.stopPropagation(); if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') setEdit(null); }}
+        />
+      ${edit.error ? html`<div role="alert" style=${{ fontSize: 12, color: 'var(--ct-error)', marginTop: 2, overflowWrap: 'anywhere' }}>${edit.error}</div>` : null}
+    </div>`;
+    const nodeTitle = node => {
+      if (node.pending || (edit && edit.mode === 'rename' && edit.path === node.key)) return editInput();
+      const it = node.it;
+      const name = nameOf(it.path);
+      const icon = it.dir ? (expanded.includes(it.path) ? 'FolderOpen' : 'Folder') : FILE_ICON[fileKind(it)];
+      return html`<${Dropdown} menu=${menuFor(it)} trigger=${['contextMenu']}>
+        <div className=${'ct-nb-node' + (sel === it.path ? ' on' : '')}>
+          <span style=${{ color: 'var(--ct-text-3)', display: 'inline-flex', flex: 'none' }}><${Lu} n=${icon} /></span>
+          <span className="ct-ellipsis" style=${{ flex: 1 }} title=${name}>${name}</span>
+          <span className="ct-nb-act"><${Dropdown} menu=${menuFor(it)} trigger=${['click']} placement="bottomRight"><${Button} size="small" type="text" aria-label=${'Ações de ' + name} icon=${lu('Ellipsis')} onClick=${e => e.stopPropagation()} /><//></span>
+        </div>
+      <//>`;
+    };
+    const treeData = toTree('');
+    const tree = html`<div className="ct-gitpane-list">
+      <div className="ct-panebar">
+        <span className="ct-mono ct-ellipsis" style=${{ flex: '1 1 0', fontSize: 12, color: 'var(--ct-text-2)' }} title=${dir}>${dir}</span>
+        <${Tooltip} title="Novo arquivo"><${Button} size="small" type="text" aria-label="Novo arquivo" icon=${lu('FilePlus')} onClick=${() => startNew('file', targetDir())} style=${{ flex: 'none' }} /><//>
+        <${Tooltip} title="Nova pasta"><${Button} size="small" type="text" aria-label="Nova pasta" icon=${lu('FolderPlus')} onClick=${() => startNew('dir', targetDir())} style=${{ flex: 'none' }} /><//>
+        <${Tooltip} title="Atualizar"><${Button} size="small" type="text" aria-label="Atualizar" icon=${lu('RefreshCw', { spin: busy })} onClick=${() => { setBusy(true); setTimeout(() => setBusy(false), 700); }} style=${{ flex: 'none' }} /><//>
+      </div>
+      <div style=${{ flex: 1, minHeight: 0, overflow: 'auto', padding: '6px 4px' }} onKeyDown=${e => { if (e.key === 'F2' && sel && !edit) { e.preventDefault(); startRename(sel); } }}>
+        ${treeData.length === 0
+          ? html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhum arquivo nesta pasta." />`
+          : html`<${Tree} blockNode showLine treeData=${treeData} titleRender=${nodeTitle}
+              selectedKeys=${sel ? [sel] : []} expandedKeys=${expanded} onExpand=${keys => setExpanded(keys.map(String))}
+              onSelect=${(keys, { node }) => { if (!node.it) return; if (node.it.dir) setExpanded(e => e.includes(node.key) ? e.filter(k => k !== node.key) : e.concat(node.key)); else setSel(node.key); }} />`}
+      </div>
+    </div>`;
+
+    const file = items.find(it => it.path === sel && !it.dir);
+    let viewer;
+    if (!file) viewer = html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha um arquivo para abrir." /></div>`;
+    else {
+      const kind = fileKind(file);
+      const view = views[file.path] || (kind === 'mmd' ? 'diag' : 'fmt');
+      const setView = v => setViews(x => ({ ...x, [file.path]: v }));
+      const draft = drafts[file.path] != null ? drafts[file.path] : file.text;
+      const dirty = kind === 'mmd' && draft !== file.text;
+      const graph = kind === 'mmd' ? parseMermaid(draft) : null;
+      const shown = graph && graph.error ? parseMermaid(good[file.path] || file.text) : graph;
+      const save = () => { setItems(xs => xs.map(it => it.path === file.path ? { ...it, text: draft } : it)); message.success('Arquivo salvo.'); };
+      const onCode = v => { setDrafts(x => ({ ...x, [file.path]: v })); if (!parseMermaid(v).error) setGood(x => ({ ...x, [file.path]: v })); };
+      const head = html`<div className="ct-panebar">
+        ${stack ? html`<${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => setSel(null)} style=${{ flex: 'none' }}>Arquivos<//>` : null}
+        <span style=${{ flex: '1 1 160px', minWidth: 0, display: 'flex' }}><${PathLabel} path=${file.path} strong /></span>
+        ${kind === 'md' ? html`<${Segmented} size="small" value=${view} onChange=${setView} options=${[{ value: 'fmt', label: 'Formatado' }, { value: 'raw', label: 'Raw' }]} />` : null}
+        ${kind === 'mmd' ? html`<${Segmented} size="small" value=${view} onChange=${setView} options=${[{ value: 'diag', label: 'Diagrama' }, { value: 'code', label: 'Código' }]} />` : null}
+        ${dirty ? html`<${Tag} bordered=${false} style=${{ margin: 0, flex: 'none' }}>Não salvo<//>` : null}
+        ${kind === 'mmd' ? html`<${Tooltip} title=${dirty ? 'Salvar (Ctrl+S)' : 'Nada para salvar'}><${Button} size="small" icon=${lu('Save')} disabled=${!dirty} onClick=${save} style=${{ flex: 'none' }}>Salvar<//><//>` : null}
+      </div>`;
+      const errAlert = graph && graph.error ? html`<${Alert} type="error" showIcon message=${'O diagrama tem um erro na linha ' + graph.error + '.'} description=${view === 'diag' ? 'O diagrama abaixo é a última versão sem erro.' : null} style=${{ margin: '12px 16px 0' }} />` : null;
+      let body;
+      if (kind === 'bin') body = html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Não dá para mostrar este arquivo aqui.">
+          <${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre a pasta do arquivo no gerenciador de arquivos')}>Mostrar na pasta<//>
+        <//></div>`;
+      else if (kind === 'md' && view === 'fmt') body = html`<div style=${{ flex: 1, minHeight: 0, overflow: 'auto', padding: '20px 24px' }}><div className="ct-note" style=${{ overflowWrap: 'anywhere' }}>${renderMd(file.text)}</div></div>`;
+      else if (kind === 'mmd' && view === 'diag') body = html`${errAlert}<div style=${{ flex: 1, minHeight: 0, overflow: 'auto' }}><${MermaidView} graph=${shown} /></div>`;
+      else if (kind === 'mmd') body = html`${errAlert}<div style=${{ flex: 1, minHeight: 0, display: 'flex', padding: 12 }}>
+          <${Input.TextArea} className="ct-mono" value=${draft} onChange=${e => onCode(e.target.value)} aria-label=${'Código de ' + nameOf(file.path)} spellCheck=${false}
+            onKeyDown=${e => { if (e.key === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (dirty) save(); } }}
+            style=${{ flex: 1, minHeight: 200, resize: 'none', fontSize: 12, lineHeight: '20px' }} />
+        </div>`;
+      else body = html`<pre className="ct-fx-raw" tabIndex=${0} role="region" aria-label=${'Conteúdo de ' + nameOf(file.path) + ', só leitura'}>${file.text || ' '}</pre>`;
+      viewer = html`<${Flex} vertical style=${{ flex: 1, minWidth: 0, minHeight: 0 }}>${head}${body}<//>`;
+    }
+
+    const content = sample === 'sem-pasta'
+      ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Esta tarefa não tem pasta de trabalho.">
+          <${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>
+        <//></div>`
+      : stack ? (file ? viewer : tree) : html`${tree}<div className="ct-gitpane-main">${viewer}</div>`;
+    return html`<div ref=${ref} className="ct-pane">
+      ${dir ? html`<${PaneSample} value=${sample} onChange=${setSample} options=${hasMmd ? FILE_SAMPLES : FILE_SAMPLES.filter(o => o.value !== 'erro')} />` : null}
+      <div className=${'ct-gitpane' + (stack ? ' stack' : '')}>${content}</div>
     </div>`;
   }
 
@@ -2932,6 +3511,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'fluxo', label: 'Fluxo de trabalho', icon: 'FieldTimeOutlined', keywords: 'jornada time leak calendário notificações avisos prazo semana notas notion' },
       { key: 'feed', label: 'Feed', icon: 'BellOutlined', isNew: true, keywords: 'feed notificações sino painel aviso sistema origem pergunta permissão retenção 30 dias mcp' },
       { key: 'terminal', label: 'Terminal', icon: 'CodeOutlined', keywords: 'shell timer comando' },
+      { key: 'arquivos', label: 'Arquivos', icon: 'FolderOutlined', isNew: true, keywords: 'explorador pasta de trabalho arquivos aba tarefa markdown mermaid diagrama' },
       { key: 'backup', label: 'Backup', icon: 'DatabaseOutlined', keywords: 'restaurar pasta snapshot' }
     ] },
     { group: 'Integrações', items: [
@@ -2959,6 +3539,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [autostart, setAutostart] = useState(true);
     const [shell, setShell] = useState('');
     const [autoTimer, setAutoTimer] = useState(true);
+    const [filesTab, setFilesTab] = useState(readFilesTab);
     const [notionAuto, setNotionAuto] = useState(true);
     const [gcalStep, setGcalStep] = useState(2);
     const [gAccount, setGAccount] = useState(null);
@@ -3018,6 +3599,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           fluxo: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.',
           feed: 'O que também aparece como notificação do sistema e quanto tempo o Feed guarda.',
           terminal: 'Shell e comportamento do terminal embutido.',
+          arquivos: 'O explorador da pasta de trabalho dentro da tarefa.',
           backup: 'Cópias do banco, das imagens das notas, dos desenhos e das configurações.',
           notion: 'Envia as tarefas para um banco "GTD APP" no Notion. Só ida: o Notion não altera o app.',
           google: 'Entre com sua conta Google para usar a agenda e o Drive na Pamis.',
@@ -3137,6 +3719,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Switch} checked=${autoTimer} onChange=${setAutoTimer} aria-label="Iniciar o timer no primeiro comando" />
         <//>
         <${SettingRow} title="Atalho do painel"><${Space} size=${4}><kbd className="ct-kbd">Ctrl</kbd><kbd className="ct-kbd">'</kbd><//><//>
+      <//>`,
+
+      arquivos: html`<${SettingsCard} title="Explorador de arquivos">
+        <${SettingRow} title="Mostrar a aba Arquivos nas tarefas" isNew desc=${filesTab ? 'A tarefa abre a pasta de trabalho dela na aba Arquivos: criar, renomear, excluir e ler Markdown e diagramas.' : 'A aba Arquivos não aparece. A aba Git continua na tarefa.'}>
+          <${Switch} checked=${filesTab} onChange=${v => { setFilesTab(v); writeFilesTab(v); message.success(v ? 'A aba Arquivos voltou às tarefas.' : 'A aba Arquivos saiu das tarefas.'); }} aria-label="Mostrar a aba Arquivos nas tarefas" />
+        <//>
       <//>`,
 
       backup: html`<${Flex} vertical gap=${16}>

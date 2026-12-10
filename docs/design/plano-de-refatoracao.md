@@ -49,6 +49,7 @@ ids que elas fecham. Itens marcados como manuais só fecham quando o usuário co
 | `components/health/`                                                     | `HealthCard`, compartilhado entre Dashboard e Revisão semanal                                                                                          |
 | `components/projects/`, `horizons/`, `labels/`, `settings/`, `calendar/` | Partes das telas de mesmo nome                                                                                                                         |
 | `components/editor/`, `terminal/`, `notebooks/`, `jira/`                 | Continuam onde estão, ganham boundary e tokens                                                                                                         |
+| `components/git/`, `components/files/`                                   | Fase G: `TaskGitPanel` (barra da branch, commit, grupos, diff) e `TaskFilesPanel` (árvore, criar/renomear/excluir, visualizador de Markdown, Mermaid e texto), montados no detalhe da tarefa |
 | `components/workflow/`, `components/teams/`                              | Fase W: canvas (`WfCanvas`), nós, paleta, painéis, selo do time; páginas `WorkflowsPage`, `WorkflowEditorPage`, `WorkflowRunPage`, `AgentPage`, `SkillPage`, `TeamsPage`, `TeamPage` |
 
 Não existe `components/task/` (singular): tudo de tarefa fica em `components/tasks/`.
@@ -315,6 +316,35 @@ e `mcp/instructions.ts` ganham as tools no PR delas.
 | Modo iterativo do membro                         | Coluna no membro, `Switch` no painel, linha no cartão, tool `ask_user` só com o modo ligado e a instrução na identidade do membro                                                                                                                                    | N.7        |
 | Configurações → Feed                             | Seção nova com o liga/desliga da notificação do sistema por origem e a retenção                                                                                                                                                                                    | N.8        |
 | Validação visual                                 | Usuário confere tudo no app rodando, nos dois temas, com textos longos                                                                                                                                                                                             | N.10       |
+
+## G — Git e arquivos da tarefa
+
+Duas abas novas na área de trabalho do detalhe da tarefa, épico Pamis #1049, mockup #1050:
+**Arquivos** (explorador da pasta de trabalho efetiva da tarefa) e **Git** (alterações, diff,
+commit e push no molde do Source Control do VS Code, com os termos git em inglês: Staged Changes,
+Changes, Stage, Unstage, Stage All, Unstage All, Commit, Push, Publish Branch; frases, avisos e
+erros em português). Regras no guia §7 (linhas "Arquivos (só task)" e "Git (só task)"), §8
+Configurações (Arquivos), §6 (ícones) e a exceção de cor do diff no §3.3 e no §14. Protótipo:
+`#git` e `#arquivos` abrem a tarefa na aba; Configurações → Arquivos liga e desliga a aba.
+Mockup primeiro: as subtarefas de código só começam depois do "aprovado" no artefato.
+
+Decisões do usuário (2026-12-10): diff com fundo vermelho suave na linha removida (exceção
+registrada); Raw de Markdown e de texto é só leitura e só o `.mmd` edita; vocabulário git em
+inglês. Fora do escopo: descartar alteração, pull/fetch, git init, estado git na árvore de
+Arquivos, modo foco nas abas novas e arrastar na árvore.
+
+O main roda o `git` do sistema (sem shell, como o runner dos workflows faz com o Claude Code) e lê
+a pasta pelo `fs`, sempre presos à pasta de trabalho da tarefa (`effectiveWorkingDir`): caminho
+que sai dela é recusado no main, não só na tela.
+
+| Subtarefa                          | Entrega                                                                                                                                                                                         | Fecha            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Mockup (#1050)                     | Protótipo e artefato com as abas Git e Arquivos, os estados de cada uma e Configurações → Arquivos; guia, este plano e os itens G do checklist (falham até o código)                             | —                |
+| Backend git e arquivos             | Sem tela: IPC `git:*` (status com M/A/D/U/R e parte preparada, diff, stage, unstage, commit com a saída do hook recusado, push e publicar branch sem pergunta interativa, git ausente) e `files:*` (listar, ler, gravar `.mmd`, criar, renomear, excluir, mostrar na pasta, aviso de mudança no disco), presos à pasta da tarefa | G.11             |
+| Aba Git                            | `TaskGitPanel` com a barra da branch, a caixa de commit, os grupos, o diff e os estados (limpo, branch nova, push recusado ou pedindo login, commit recusado, sem repositório, sem pasta, git ausente), lista → detalhe abaixo de 720px | G.1–G.6          |
+| Aba Arquivos                       | `TaskFilesPanel` com a árvore, criar/renomear/excluir, o visualizador (Markdown, Mermaid com Salvar, erro de linha, aviso ao sair sem salvar e de mudança no disco, carregado sob demanda como o Excalidraw, texto, binário), lista → detalhe abaixo de 720px | G.7–G.9, G.13    |
+| Configurações → Arquivos           | Seção nova com o `Switch` da aba, guardado em `app_prefs`                                                                                                                                        | G.10             |
+| Validação visual                   | Usuário confere as duas abas no app rodando, nos dois temas, com caminho longo e painel estreito                                                                                                 | G.12             |
 
 ## Riscos
 
