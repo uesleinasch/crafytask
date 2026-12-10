@@ -170,7 +170,7 @@ function NodeToolsField({
   return (
     <F
       label="Ferramentas permitidas"
-      extra="Vieram do “Sempre permitir” do Feed e somam às do agente na permissão restrita. Tire uma para o passo voltar a perguntar."
+      extra='Vieram do "Sempre permitir" do Feed e somam às do agente na permissão restrita. Tire uma para o passo voltar a perguntar.'
     >
       <Select
         mode="tags"
@@ -583,7 +583,7 @@ function NodeForm({
     (a) => a.id === (node.type === 'agente' ? node.agent_id : member?.agent_id)
   )
   const session = view.sessions.get(node.id)
-  const toolsField = (
+  const toolsField = !effectiveRunSettings(wf, team).fullAccess && (
     <NodeToolsField
       tools={node.allowed_tools}
       onChange={(tools) => set({ allowed_tools: tools })}
