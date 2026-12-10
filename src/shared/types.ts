@@ -1468,3 +1468,83 @@ export interface AgentUsage {
   workflows: { workflow_id: number; workflow_name: string }[]
   members: AgentMemberUsage[]
 }
+
+export type FeedOrigin = 'workflow' | 'time' | 'prazo' | 'integracao' | 'mcp' | 'sistema'
+export type FeedKind = 'informativo' | 'confirmar' | 'texto' | 'permissao'
+export type FeedTone = 'aviso' | 'erro'
+export type FeedAskState = 'aguardando' | 'respondida' | 'expirada'
+export type FeedState = 'nao_lido' | 'lido' | FeedAskState
+
+export interface FeedItem {
+  id: number
+  origin: FeedOrigin
+  sub_origin: string | null
+  kind: FeedKind
+  tone: FeedTone | null
+  title: string
+  body: string
+  state: FeedState
+  ask_state: FeedAskState | null
+  answer: string | null
+  expires_at: string | null
+  expired_reason: string | null
+  permission_tool: string | null
+  permission_input: string | null
+  permission_rule: string | null
+  task_id: number | null
+  task_name: string | null
+  workflow_id: number | null
+  workflow_name: string | null
+  run_id: number | null
+  step_id: number | null
+  node_id: string | null
+  step_label: string | null
+  team_id: number | null
+  team_name: string | null
+  member_id: number | null
+  member_role: string | null
+  route: string | null
+  created_at: string
+  read_at: string | null
+  answered_at: string | null
+}
+
+export interface PublishFeedInput {
+  origin: FeedOrigin
+  title: string
+  body?: string | null
+  sub_origin?: string | null
+  kind?: FeedKind
+  tone?: FeedTone | null
+  expires_at?: string | null
+  permission_tool?: string | null
+  permission_input?: string | null
+  permission_rule?: string | null
+  task_id?: number | null
+  workflow_id?: number | null
+  run_id?: number | null
+  step_id?: number | null
+  node_id?: string | null
+  step_label?: string | null
+  team_id?: number | null
+  member_id?: number | null
+  route?: string | null
+  dedupe_key?: string | null
+}
+
+export interface FeedListFilters {
+  origin?: FeedOrigin
+  state?: FeedState
+  unread?: boolean
+  search?: string
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface FeedCounts {
+  total: number
+  unread: number
+  pending: number
+}

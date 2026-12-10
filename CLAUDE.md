@@ -177,7 +177,7 @@ header, and the extra height can be scrolled by a programmatic `scrollIntoView` 
 ## Database
 
 - File: `app.getPath('userData')/ticktask.db` (em dev, `ticktask-dev/` — ver **Commands**). Opened with `journal_mode = WAL` and `foreign_keys = ON`. `initDatabase()` runs at startup.
-- 31 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_member_agents`, `team_entry_workflows`.
+- 32 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_member_agents`, `team_entry_workflows`, e o Feed (`feedQueries.ts`): `feed_items`.
 - **Migrations are imperative, inline in `initDatabase()`** — `CREATE TABLE IF NOT EXISTS` plus guarded `ALTER TABLE`s. Changing a `CHECK` constraint requires the create-new-table-and-copy dance (see the `tasks_new` rebuild around `src/main/database.ts:375`, used to widen the task `status` CHECK). There is no migration framework — follow the existing pattern.
 - All queries use better-sqlite3 prepared statements; multi-step writes use `db.transaction(...)`.
 - `tasks.status_changed_at` (when the status last changed, used by the health indicators in
@@ -506,6 +506,31 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `--disallowedTools "Agent(<nome>)"` para cada instalado fora da lista (`discoverInstalledClaude`);
   membro sem apoio fica como antes. Subagente em background gera vários `result` no `stream-json`:
   o runner fica com o último, que traz o texto final e o custo total.
+
+## Feed
+
+Tudo o que a Pamis conta ou pergunta ao usuário vira um item em `feed_items` (épico #1172; tela e
+painel nas fases N do plano). Queries puras e testadas em `feedQueries.ts` (schema em
+`ensureFeedSchema`, no fim de `initDatabase()`); regras compartilhadas em `shared/feed.ts`
+(origens, estados, respostas válidas, 30 dias). Lado Electron em `feedService.ts`, IPC `feed:*` em
+`feedIpc.ts`, evento `feed:refresh` para todas as janelas.
+
+- **Origens** `workflow`, `time`, `prazo`, `integracao`, `mcp`, `sistema`; **tipos** `informativo`,
+  `confirmar`, `texto`, `permissao`. Lido/não lido é `read_at`; pergunta tem `ask_state`
+  (`aguardando`, `respondida`, `expirada`). O estado exibido (`state`) é derivado em SQL.
+- **Todo aviso passa por `publishFeed`/`tellFeed`** (o `tell*` engole a falha, para quem só avisa
+  de passagem): ele grava, emite `feed:refresh` e mostra a notificação do sistema se a origem
+  estiver ligada em `workflowPrefs.feedSystemNotices` (padrão: todas). Não crie `new Notification`
+  fora de `feedService.ts`; a única notificação sem item é a dica do ditado
+  (`showSystemNotification`). Módulos que o MCP carrega sob Node puro (tools, `notebookService`)
+  publicam por `publishFeed` de `mcp/effects.ts`, que é injetado no boot.
+- `dedupe_key` (índice único) evita repetir: prazos levam a data do dia (o app reiniciado não
+  avisa de novo) e erro de sync vale um por integração por hora (`syncErrorFeedInput`).
+- **Retenção:** lidos e respondidos somem 30 dias depois de lidos/respondidos (`pruneFeed`, na
+  abertura e a cada 24 h); não lidos e perguntas aguardando ficam sempre.
+- Vínculos (`task_id`, `workflow_id`, `run_id`, `step_id`, `team_id`, `member_id`) são
+  `ON DELETE SET NULL`; `step_id` + `workflow_run_steps.claude_session_id` é o que a retomada por
+  `--resume` usa. `route` é o destino do clique (padrão `/task/<id>` com tarefa).
 
 ## MCP server
 

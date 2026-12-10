@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { BrowserWindow } from 'electron'
+import { tellFeed } from './feedService'
 import type {
   Agent,
   AgentUsage,
@@ -439,7 +440,17 @@ let scheduleTimer: NodeJS.Timeout | null = null
 
 const pauseNotified = new Set<string>()
 
-function checkSchedules(notify: (title: string, body: string) => void): void {
+function skippedOnSchedule(workflow: Workflow, body: string): void {
+  tellFeed({
+    origin: 'workflow',
+    tone: 'aviso',
+    title: `Workflow "${workflow.name}" não rodou na agenda`,
+    body,
+    workflow_id: workflow.id
+  })
+}
+
+function checkSchedules(): void {
   const db = workflowDb()
   const now = new Date()
   const workflows = wq.listWorkflows(db)
@@ -452,8 +463,8 @@ function checkSchedules(notify: (title: string, body: string) => void): void {
     const paused = pausedInLane({ workflow_id: id, team_id: workflow.team_id }, active)
     if (!paused || pauseNotified.has(`${id}:${paused.id}`)) continue
     pauseNotified.add(`${id}:${paused.id}`)
-    notify(
-      `Workflow "${workflow.name}" não rodou na agenda`,
+    skippedOnSchedule(
+      workflow,
       `Vez pulada: a execução #${paused.id} está pausada esperando você. As próximas vezes também são puladas até ela seguir.`
     )
   }
@@ -461,7 +472,7 @@ function checkSchedules(notify: (title: string, body: string) => void): void {
     const workflow = workflows.find((w) => w.id === id) as Workflow
     const error = workflowGraphError(workflow.graph, workflow.team_id)
     if (error) {
-      notify(`Workflow "${workflow.name}" não rodou na agenda`, `Vez pulada: ${error}`)
+      skippedOnSchedule(workflow, `Vez pulada: ${error}`)
       continue
     }
     enqueueRun({ workflow_id: id, origin: 'agenda' })
@@ -470,10 +481,10 @@ function checkSchedules(notify: (title: string, body: string) => void): void {
 }
 
 /** Só roda com o app aberto; a regra de quando vencer está em workflowSchedule.ts. */
-export function startWorkflowScheduler(notify: (title: string, body: string) => void): void {
+export function startWorkflowScheduler(): void {
   const check = (): void => {
     try {
-      checkSchedules(notify)
+      checkSchedules()
     } catch (err) {
       console.error('[workflows] falha na agenda:', err)
     }

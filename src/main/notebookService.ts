@@ -3,6 +3,8 @@ import { notebookDb } from './database'
 import { getNotionPageId, listPageSubtree, type NotebookNodeKind } from './notebookQueries'
 import { deleteDrawingPreview } from './drawingAssets'
 import { createDebouncedSerialQueue } from './debouncedSerialQueue'
+import { syncErrorFeedInput } from './feedQueries'
+import { publishFeed } from './mcp/effects'
 import {
   archiveNotionPage,
   isNotebookAutoSyncOn,
@@ -37,7 +39,13 @@ const runSync = (target: NotebookSyncTarget) => async (): Promise<void> => {
     send('notion:syncSuccess', label)
   } catch (error) {
     console.error('Erro ao sincronizar caderno com o Notion:', error)
-    send('notion:syncError', error instanceof Error ? error.message : 'Erro desconhecido')
+    const message = error instanceof Error ? error.message : 'Erro desconhecido'
+    send('notion:syncError', message)
+    try {
+      publishFeed(syncErrorFeedInput('Notion', message))
+    } catch (feedError) {
+      console.error('[feed] falha ao publicar:', feedError)
+    }
     throw error
   }
 }

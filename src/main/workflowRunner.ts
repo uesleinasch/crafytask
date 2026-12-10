@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { app, BrowserWindow, Notification } from 'electron'
+import { app, BrowserWindow } from 'electron'
 import type {
   Agent,
   CreateWorkflowRunInput,
@@ -52,7 +52,8 @@ import {
 } from './delegationRules'
 import { stepTokens, type StepIdentity } from './mcp/auth'
 import { readMcpConfig } from './mcp/store'
-import { broadcastRefresh, changeTaskStatus, notifyAt, notifyUser } from './mcp/effects'
+import { broadcastRefresh, changeTaskStatus } from './mcp/effects'
+import { tellFeed } from './feedService'
 import { isMcpRunning } from './mcp/transport'
 import {
   CHAIN_BROKEN,
@@ -517,11 +518,17 @@ async function startStep(
 
 function warnBudget(ctx: RunContext, before: number, after: number): void {
   if (ctx.sub || !crossedBudgetWarning(ctx.budgetUsd, before, after)) return
-  if (!Notification.isSupported()) return
-  new Notification({
+  tellFeed({
+    origin: 'workflow',
+    tone: 'aviso',
     title: `${ctx.workflow.name} passou de 80% do teto de gasto`,
-    body: `US$ ${after.toFixed(2)} de US$ ${ctx.budgetUsd?.toFixed(2)} nesta execução.`
-  }).show()
+    body: `US$ ${after.toFixed(2)} de US$ ${ctx.budgetUsd?.toFixed(2)} nesta execução.`,
+    workflow_id: ctx.workflow.id,
+    run_id: ctx.run.id,
+    task_id: ctx.run.task_id ?? null,
+    team_id: ctx.team?.id ?? null,
+    route: runRoute(ctx.run.id)
+  })
 }
 
 const timeoutText = (seconds: number): string =>
@@ -951,7 +958,9 @@ function intakeEffects(): IntakeEffects {
     setStatus: changeTaskStatus,
     addHistory: (taskId, summary) =>
       addTaskHistory({ task_id: taskId, kind: 'operation', summary }, 'app'),
-    notify: stopping ? undefined : notifyUser
+    notify: stopping
+      ? undefined
+      : (title, body, taskId) => tellFeed({ origin: 'time', title, body, task_id: taskId })
   }
 }
 
@@ -968,13 +977,21 @@ function intakeChanged(runId: number): void {
 
 function afterChange(runId: number, status: WorkflowRunStatus, detail: string | null): void {
   emit({ run_id: runId, status })
-  if ((status === 'falhou' || status === 'pausada') && Notification.isSupported()) {
-    const name = wq.getRun(workflowDb(), runId)?.workflow_name ?? 'Workflow'
-    notifyAt(
-      status === 'falhou' ? `${name} falhou` : `${name} pausou`,
-      detail ?? '',
-      runRoute(runId)
-    )
+  const run = wq.getRun(workflowDb(), runId)
+  const finished = status === 'ok' && run?.parent_step_id == null && run?.intake_id == null
+  if (status === 'falhou' || status === 'pausada' || finished) {
+    const name = run?.workflow_name ?? 'Workflow'
+    tellFeed({
+      origin: 'workflow',
+      tone: status === 'falhou' ? 'erro' : status === 'pausada' ? 'aviso' : null,
+      title: `${name} ${status === 'falhou' ? 'falhou' : status === 'pausada' ? 'pausou' : 'terminou'}`,
+      body: detail ?? `Execução #${runId} concluída.`,
+      workflow_id: run?.workflow_id ?? null,
+      run_id: runId,
+      task_id: run?.task_id ?? null,
+      team_id: run?.team_id ?? null,
+      route: runRoute(runId)
+    })
   }
   intakeChanged(runId)
   pump()

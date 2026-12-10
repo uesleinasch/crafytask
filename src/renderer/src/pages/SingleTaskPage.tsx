@@ -130,9 +130,9 @@ export function SingleTaskPage(): React.JSX.Element {
   useEffect(() => {
     if (timeLimit && displaySeconds >= timeLimit && !notifiedRef.current) {
       notifiedRef.current = true
-      notify('Tempo Limite!', `A tarefa "${task?.name}" atingiu o limite de tempo`)
+      notify('Tempo Limite!', `A tarefa "${task?.name}" atingiu o limite de tempo`, task?.id)
     }
-  }, [displaySeconds, timeLimit, task?.name, notify])
+  }, [displaySeconds, timeLimit, task?.name, task?.id, notify])
 
   const run = useCallback(
     async (action: () => Promise<unknown>, success?: string): Promise<void> => {

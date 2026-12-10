@@ -1,6 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
-import type { TaskStatus } from '@shared/types'
+import type { FeedItem, PublishFeedInput, TaskStatus } from '@shared/types'
 
 export interface IntegrationActions {
   setGcalSync: (taskId: number, enabled: boolean) => Promise<void>
@@ -26,7 +26,7 @@ interface WriteEffectDeps {
   releaseTasks: (taskIds: number[]) => void
   disposeProjectTerminals: (projectIds: number[]) => void
   recordHistory: (taskId: number, summary: string) => void
-  showNotification: (title: string, body: string, route?: string) => void
+  publishFeed: (input: PublishFeedInput) => FeedItem | null
   navigate: (route: string) => void
 }
 
@@ -96,12 +96,8 @@ function ready(): WriteEffectDeps {
   return deps
 }
 
-export function notifyUser(title: string, body: string, taskId?: number): void {
-  ready().showNotification(title, body, taskId === undefined ? undefined : `/task/${taskId}`)
-}
-
-export function notifyAt(title: string, body: string, route: string): void {
-  ready().showNotification(title, body, route)
+export function publishFeed(input: PublishFeedInput): FeedItem | null {
+  return ready().publishFeed(input)
 }
 
 export function navigateApp(route: string): void {

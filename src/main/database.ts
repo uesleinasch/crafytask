@@ -74,6 +74,7 @@ import { ensureNotebookSchema } from './notebookQueries'
 import { ensureWorkflowSchema } from './workflowQueries'
 import { taskTeamBadges } from './teamIntake'
 import { ensureTeamSchema } from './teamQueries'
+import { ensureFeedSchema } from './feedQueries'
 import {
   ensurePrefsSchema,
   readAppPrefs,
@@ -522,6 +523,7 @@ export function initDatabase(): void {
   ensureMilestoneSchema(tagDb())
   ensureWorkflowSchema(tagDb())
   ensureTeamSchema(tagDb())
+  ensureFeedSchema(tagDb())
 }
 
 // ===================== MIGRAÇÃO: someday status =====================
@@ -677,6 +679,10 @@ export function notebookDb(): SqliteLike {
 }
 
 export function workflowDb(): SqliteLike {
+  return tagDb()
+}
+
+export function feedDb(): SqliteLike {
   return tagDb()
 }
 
