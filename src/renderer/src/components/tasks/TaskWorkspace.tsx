@@ -152,6 +152,7 @@ export function TaskWorkspace({
                         <span
                           style={{
                             fontFamily: token.fontFamilyCode,
+                            fontVariantNumeric: 'tabular-nums',
                             fontSize: 12,
                             color: token.colorTextSecondary
                           }}

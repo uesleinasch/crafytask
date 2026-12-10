@@ -80,7 +80,7 @@ export function opNotice(op: GitSyncOp, result: GitOpSuccess): GitNotice {
     case 'pull':
       return n > 0
         ? { type: 'success', text: `Pull feito: ${commitsText(n)} recebido${n === 1 ? '' : 's'}.` }
-        : { type: 'info', text: 'Nada para receber: a branch já está em dia.' }
+        : { type: 'success', text: 'Nada para receber: a branch já está em dia.' }
     case 'push':
       return n > 0
         ? { type: 'success', text: `Push feito: ${commitsText(n)} enviado${n === 1 ? '' : 's'}.` }

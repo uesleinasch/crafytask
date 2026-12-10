@@ -40,7 +40,7 @@ interface TaskGitPanelProps {
 
 function usePaneWidth(): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
+  const [width, setWidth] = useState(Infinity)
   useEffect(() => {
     const el = ref.current
     if (!el) return
