@@ -72,6 +72,7 @@ nav:
       - Terminal embutido: guias/terminal.md
       - "Workflows e times: primeiros passos": guias/workflows-primeiros-passos.md
       - Workflows e times: guias/workflows-e-times.md
+      - Feed: guias/feed.md
       - Backup e restauração: guias/backup.md
   - Integrações:
       - integracoes/index.md
@@ -132,6 +133,7 @@ nav:
           - Cadernos: ui/17-cadernos.md
           - Workflows: ui/18-workflows.md
           - Times: ui/19-times.md
+          - Feed: ui/20-feed.md
       - Identidade visual:
           - design/index.md
           - Guia de design: design/guia-de-design.md
