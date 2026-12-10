@@ -14,7 +14,7 @@ describe('askedNote', () => {
         1800
       )
     ).toEqual({
-      note: 'asked',
+      note: 'permission',
       text: 'WebFetch está fora da lista do workflow: pediu sua permissão às 16:05. O tempo esperando não conta no limite de 30 min do passo.'
     })
   })

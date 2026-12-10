@@ -24,17 +24,18 @@ export function askedNote(
   timeoutSeconds: number
 ): StepNote {
   const wait = `O tempo esperando não conta no limite de ${Math.round(timeoutSeconds / 60)} min do passo.`
-  const text =
-    question.kind === 'permissao'
-      ? `${question.permission_tool ?? 'A ferramenta'} está fora da lista do workflow: pediu sua permissão às ${clock(at)}. ${wait}`
-      : `${who ?? 'O passo'} perguntou às ${clock(at)}: ${quote(question.title)}. ${wait}`
-  return { note: 'asked', text }
+  return question.kind === 'permissao'
+    ? {
+        note: 'permission',
+        text: `${question.permission_tool ?? 'A ferramenta'} está fora da lista do workflow: pediu sua permissão às ${clock(at)}. ${wait}`
+      }
+    : {
+        note: 'asked',
+        text: `${who ?? 'O passo'} perguntou às ${clock(at)}: ${quote(question.title)}. ${wait}`
+      }
 }
 
-/**
- * `resumed` ausente: o processo ainda vivia e recebeu a resposta como resultado da tool. Presente:
- * o processo já tinha parado, e o motor só relança com a sessão aberta e uma resposta (workflowEngine).
- */
+/** Com `resumed`, o motor só relança havendo sessão e resposta (`answerRun` em workflowEngine). */
 export function replyNote(
   item: Pick<FeedItem, 'kind' | 'answer' | 'ask_state' | 'expired_reason'>,
   resumed?: { session: string | null }

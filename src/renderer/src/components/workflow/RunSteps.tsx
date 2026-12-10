@@ -16,6 +16,7 @@ import {
   MessageCircleQuestion,
   MessageSquareText,
   ScrollText,
+  ShieldQuestion,
   SquareTerminal,
   TriangleAlert,
   UserRound,
@@ -260,6 +261,7 @@ const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
 
 const NOTE_ICONS: Record<StepNoteKind, typeof Wrench> = {
   asked: MessageCircleQuestion,
+  permission: ShieldQuestion,
   answered: CircleCheck,
   denied: CircleSlash,
   expired: Hourglass

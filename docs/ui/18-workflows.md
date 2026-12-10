@@ -397,9 +397,10 @@ ferramenta (`ask_permission`), o runner grava linhas de sistema no próprio `.js
 as mostra no tom secundário, com o ícone da nota. Os textos saem de `src/main/stepNotes.ts` (puro,
 testado):
 
-- Ao perguntar (`MessageCircleQuestion`): "<ferramenta> está fora da lista do workflow: pediu sua
-  permissão às HH:MM. O tempo esperando não conta no limite de N min do passo." ou "<cargo ou
-  passo> perguntou às HH:MM: “<pergunta>”. O tempo esperando…".
+- Ao pedir permissão (`ShieldQuestion`): "<ferramenta> está fora da lista do workflow: pediu sua
+  permissão às HH:MM. O tempo esperando não conta no limite de N min do passo."; ao perguntar
+  (`MessageCircleQuestion`): "<cargo ou passo> perguntou às HH:MM: “<pergunta>”. O tempo esperando…".
+- O log só recebe acréscimos: a linha do pedido fica e a da resposta vem abaixo dela.
 - Ao responder: "Você permitiu." (com "(sempre neste workflow)" no Sempre permitir) ou "Você
   respondeu Sim/Não/: “<texto>”." com `CircleCheck`; "Você negou." com `CircleSlash`, e "… sem a
   ferramenta" no fim; prazo vencido com `Hourglass` e o motivo. Segue "O passo seguiu." quando o
