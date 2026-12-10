@@ -12,10 +12,12 @@ import { getTeam, listEntryWorkflows } from './teamQueries'
 import {
   ACTIVE_RUN_STATUSES,
   RUN_SUMMARY_COLUMNS,
+  closeRunIds,
   closeRuns,
   createRun,
   getRun,
   listRuns,
+  orphanWaitingSubRuns,
   placeholders,
   updateRun
 } from './workflowQueries'
@@ -26,6 +28,7 @@ export const LEFT_TEAM = 'A tarefa saiu do time.'
 export const QUEUE_CANCELLED = 'Fila cancelada.'
 export const NO_ENTRY_WORKFLOWS = 'O time não tem workflow de entrada ligado.'
 export const APP_CLOSED = 'O app fechou com a execução em andamento.'
+export const PARENT_GONE = 'O passo que rodou a sub-execução parou e não vai receber o resultado.'
 
 export const runRoute = (runId: number): string => `/workflows/runs/${runId}`
 
@@ -271,15 +274,18 @@ export function followQueueCancel(db: SqliteLike, runIds: number[], fx: IntakeEf
 
 /**
  * Ao abrir (falhou) e ao sair (cancelada): fecha as runs rodando e pausadas e segue o recebimento de
- * cada uma. A fila e as runs aguardando resposta (estado do motor no banco) sobrevivem. Devolve as
- * runs fechadas.
+ * cada uma, e as sub-execuções aguardando que ninguém vai receber. A fila e as runs aguardando
+ * resposta (estado do motor no banco) sobrevivem. Devolve as runs fechadas.
  */
 export function closeInterruptedRuns(
   db: SqliteLike,
   status: 'falhou' | 'cancelada',
   fx: IntakeEffects
 ): number[] {
-  const closed = closeRuns(db, ['rodando', 'pausada'], status, APP_CLOSED)
+  const closed = [
+    ...closeRuns(db, ['rodando', 'pausada'], status, APP_CLOSED),
+    ...closeRunIds(db, orphanWaitingSubRuns(db), status, PARENT_GONE)
+  ]
   for (const id of closed) {
     try {
       followIntake(db, id, fx)
