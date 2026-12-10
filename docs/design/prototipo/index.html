@@ -209,7 +209,19 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-git-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-git-dir { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ct-text-2); }
 .ct-git-row.gone .ct-git-name { text-decoration: line-through; }
-.ct-git-sync { display: flex; flex: none; gap: 6px; margin-left: auto; }
+.ct-git-barbox { container-type: inline-size; border-bottom: 1px solid var(--ct-border); }
+.ct-git-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "branch counts" "sync sync"; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+.ct-git-branch { grid-area: branch; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
+.ct-git-counts { grid-area: counts; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--ct-text-2); }
+.ct-git-sync { grid-area: sync; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.ct-git-sync > * { min-width: 0; }
+.ct-git-sync .ant-btn { width: 100%; min-width: 0; }
+.ct-git-sync .ant-btn > span:not(.ant-btn-icon) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@container (min-width: 480px) {
+  .ct-git-bar { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "branch counts sync"; min-height: 44px; padding: 6px 8px 6px 12px; }
+  .ct-git-sync { grid-auto-columns: auto; }
+  .ct-git-sync .ant-btn { width: auto; }
+}
 .ct-git-act { display: inline-flex; flex: none; opacity: 0; }
 .ct-git-row:hover .ct-git-act, .ct-git-row:focus-within .ct-git-act { opacity: 1; }
 @media (hover: none) { .ct-git-act { opacity: 1; } }
@@ -2333,17 +2345,19 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const pushBtn = st.upstream
       ? html`<${Tooltip} title=${st.ahead ? 'Enviar ' + commitsText(st.ahead) : 'Nada para enviar'}><${Button} size="small" icon=${lu('ArrowUp')} loading=${busy === 'push'} disabled=${(!st.ahead || !!busy) && busy !== 'push'} onClick=${push}>Push<//><//>`
       : html`<${Button} size="small" icon=${lu('Upload')} loading=${busy === 'publish'} disabled=${!!busy && busy !== 'publish'} onClick=${publish}>Publish Branch<//>`;
-    const bar = html`<div className="ct-panebar">
-      <${Lu} n="GitBranch" style=${{ color: 'var(--ct-text-3)' }} />
-      <span className="ct-mono ct-ellipsis" style=${{ flex: '1 1 96px', fontSize: 12 }} title=${repo.branch}>${repo.branch}</span>
+    const bar = html`<div className="ct-git-barbox"><div className="ct-git-bar">
+      <span className="ct-git-branch">
+        <${Lu} n="GitBranch" style=${{ flex: 'none', color: 'var(--ct-text-3)' }} />
+        <span className="ct-mono ct-ellipsis" title=${repo.branch}>${repo.branch}</span>
+      </span>
       ${st.upstream ? html`<${Tooltip} title=${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}>
-        <span className="ct-mono" style=${{ flex: 'none', fontSize: 12, color: 'var(--ct-text-2)', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+        <span className="ct-mono ct-git-counts">
           <${Lu} n="ArrowUp" /><span aria-hidden="true">${st.ahead}</span><span style=${{ width: 4 }}></span><${Lu} n="ArrowDown" /><span aria-hidden="true">${st.behind}</span>
           <span className="ct-sr">${commitsText(st.ahead) + ' para enviar, ' + st.behind + ' para receber'}</span>
         </span>
       <//>` : null}
       <span className="ct-git-sync">${fetchBtn}${pullBtn}${pushBtn}</span>
-    </div>`;
+    </div></div>`;
 
     const opAlert = (() => {
       const a = st.alert;
