@@ -2381,6 +2381,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     });
     const fetchNow = () => after('fetch', () => {
       if (sample === 'sem-remoto') return message.info('Pasta relida. Este repositório não tem remoto.');
+      if (sample === 'varios-remotos') return message.info('Pasta relida. Há mais de um remoto e nenhum se chama origin: faça o fetch pelo terminal.');
       if (offline) return fail('fetch', offline);
       setSt(s => ({ ...s, lastFetch: 'agora mesmo', alert: s.alert && s.alert.op === 'fetch' ? null : s.alert }));
       message.success(st.upstream && st.behind ? 'Fetch feito: ' + commitsText(st.behind) + ' para receber.' : 'Fetch feito: nada de novo no remoto.');
@@ -2509,7 +2510,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <span style=${{ flex: '1 1 160px', minWidth: 0, display: 'flex' }}><${PathLabel} path=${file.path} strong /></span>
           <${Tooltip} title=${GIT_LETTER[file.st] + (file.conflicted ? ', em conflito' : '')}><span className="ct-git-letter" role="img" aria-label=${GIT_LETTER[file.st] + (file.conflicted ? ', em conflito' : '')}>${file.st}</span><//>
           <${Tooltip} title=${file.conflicted ? 'Stage (marca o conflito como resolvido)' : null}><${Button} size="small" icon=${lu(file.staged ? 'Minus' : 'Plus')} onClick=${() => toggle(file.path, !file.staged)} style=${{ flex: 'none' }}>${file.staged ? 'Unstage' : 'Stage'}<//><//>
-          ${file.conflicted ? html`<span className="ct-git-note"><span className="ct-git-conflict"><${Lu} n="TriangleAlert" size=${14} /></span><span style=${{ minWidth: 0 }}>Em conflito. O diff mostra a sua versão.</span></span>` : null}
+          ${file.conflicted ? html`<span className="ct-git-note"><span className="ct-git-conflict"><${Lu} n="TriangleAlert" size=${14} /></span><span style=${{ minWidth: 0 }}>Em conflito. O diff mostra o arquivo com as duas versões marcadas.</span></span>` : null}
         </div>
         ${file.binary
           ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Arquivo binário: não dá para mostrar o diff aqui." /></div>`
