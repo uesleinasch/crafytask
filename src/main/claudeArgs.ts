@@ -10,6 +10,7 @@ import { effectiveRunSettings, FULL_ACCESS, resolveModel } from '@shared/workflo
 import { memberIdentity } from '@shared/teamTree'
 import { agentHandle } from '@shared/claudeAgents'
 import { PERMISSION_TOOL } from './permissionPrompt'
+import { ASK_USER_TOOL } from './askUser'
 
 export { agentHandle, FULL_ACCESS, memberIdentity }
 
@@ -88,7 +89,12 @@ export function deniedAgents(input: ClaudeStepInput, installed: string[]): strin
   return installed.filter((name) => !allowed.has(name))
 }
 
-const SUPPORT_DISALLOWED_TOOLS = ['Agent', DELEGATE_TOOL, `${MCP_SERVER_TOOLS}__run_workflow`]
+const SUPPORT_DISALLOWED_TOOLS = [
+  'Agent',
+  DELEGATE_TOOL,
+  `${MCP_SERVER_TOOLS}__run_workflow`,
+  `${MCP_SERVER_TOOLS}__${ASK_USER_TOOL}`
+]
 
 function agentFlags(input: ClaudeStepInput): { name: string | null; json: string | null } {
   const definitions: Record<string, object> = {}

@@ -33,9 +33,11 @@ quem conduz o passo). No passo, os apoios viram subagentes nativos do Claude Cod
 - Os locais entram no mesmo JSON de `--agents` do principal, como `crafytask-agent-<id>`, com
   `description` (o "quando usar", senão a descrição do agente), `prompt` (as instruções),
   `model` (se o agente tem) e `disallowedTools: ["Agent", "mcp__pamis__delegate_to_member",
-  "mcp__pamis__run_workflow"]`: apoio não delega nem chama outro apoio.
+  "mcp__pamis__run_workflow", "mcp__pamis__ask_user"]`: apoio não delega, não chama outro apoio
+  e não pergunta ao usuário (no modo iterativo, só o principal pergunta).
 - Os do Claude Code (`source = 'claude'`) já estão instalados e são chamados pelo
-  `external_name`.
+  `external_name`. Não entram no JSON, então não perdem essas tools: `--disallowedTools` vale
+  para o processo todo e tiraria também as do principal.
 - A identidade do membro lista cada apoio com o nome técnico e o "quando usar", e manda chamar
   pela tool `Agent` com `run_in_background false`. O modelo decide qual chamar.
 - Sem acesso total, `--allowedTools` é a união das ferramentas do principal e dos apoios; as

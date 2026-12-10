@@ -379,7 +379,12 @@ describe('agentes de apoio', () => {
         { agent: installed, whenToUse: 'Para revisar' }
       ]
     })
-    const disallowedTools = ['Agent', DELEGATE_TOOL, 'mcp__pamis__run_workflow']
+    const disallowedTools = [
+      'Agent',
+      DELEGATE_TOOL,
+      'mcp__pamis__run_workflow',
+      'mcp__pamis__ask_user'
+    ]
     expect(JSON.parse(flag(args, '--agents')!)).toEqual({
       'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' },
       'crafytask-agent-9': {
