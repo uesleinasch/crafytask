@@ -2706,3 +2706,90 @@ button.ct-teamchip:focus-visible {
 .ct-wf-problems .ct-popup-item {
   align-items: flex-start;
 }
+
+.ct-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ct-feed-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px 6px;
+}
+
+.ct-feed-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 6px 10px 10px;
+  border-radius: var(--ant-border-radius-lg);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.ct-feed-item:hover {
+  background: var(--ant-color-bg-layout);
+}
+
+.ct-feed-item.unread {
+  background: var(--ct-feed-unread);
+}
+
+.ct-feed-item.unread:hover {
+  background: color-mix(in srgb, var(--ct-feed-unread) 70%, var(--ant-color-bg-layout));
+}
+
+.ct-feed-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--ant-border-radius-sm);
+}
+
+.ct-feed-open:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.ct-feed-ico {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ant-border-radius-lg);
+  border: 1px solid var(--ant-color-border-secondary);
+  background: var(--ant-color-bg-container);
+}
+
+.ct-feed-title {
+  font-weight: 500;
+  color: var(--ant-color-text);
+  overflow-wrap: anywhere;
+}
+
+.ct-feed-item.unread .ct-feed-title {
+  font-weight: 600;
+}
+
+.ct-feed-tool {
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  padding: 8px 10px;
+  background: var(--ant-color-bg-layout);
+  font-family: var(--ant-font-family-code);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
