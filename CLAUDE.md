@@ -463,8 +463,15 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   (`workflowEngine.ts`): confirmar sai por Sim/Não (saída "Sim"/"Não", `{{anterior}}` fica o do
   passo antes), texto vira saída e `{{anterior}}`. Prazo: `sweepQuestionDeadlines` na varredura de
   minuto da agenda; confirmar vencido segue por Não, texto vencido falha. Run encerrada expira as
-  perguntas dela (`settleQuestions`, `expired_reason`); sub-run (run_workflow de membro) que chega
-  numa Pergunta é cancelada. Aguardando segura a vez do time/workflow (`runsToStart`,
+  perguntas dela (`settleQuestions`, `expired_reason`) e cancela as sub-runs ativas dela
+  (`cancelSubRuns`). **Sub-run na Pergunta** (#1188): a sub-run (run_workflow de membro) também
+  para em aguardando, com `sub` (profundidade e teto) no estado guardado; o passo pai fica em
+  aguardando com o relógio parado (`holdStepWaiting`, o mesmo da pergunta de passo vivo) e o
+  `run_workflow` espera o fim dela (`subCalls`). Se o processo do pai acabar antes, só o passo do
+  grafo de uma run raiz recebe: a run pai fica em aguardando no passo e o fim da sub-run a retoma
+  por `--resume` com `subRunReplyPrompt` (`deliverToParent`); os outros pais (delegação, sub-run)
+  cancelam a sub-run ao perder a chamada, e a abertura/saída fecha a sub-run aguardando que ninguém
+  vai receber (`orphanWaitingSubRuns` em `closeInterruptedRuns`). Aguardando segura a vez do time/workflow (`runsToStart`,
   `pausedInLane`) mas não ocupa vaga; a resposta retoma na hora, mesmo com as vagas cheias.
   **Pergunta de passo vivo** (N6/N7): `askFromStep(caller, question, opts)` no runner publica,
   põe passo (e run, se for o passo do grafo de uma run raiz) em aguardando com o `EngineState` do

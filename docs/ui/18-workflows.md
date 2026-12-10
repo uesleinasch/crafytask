@@ -340,7 +340,9 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   que o app pode fechar e de que a fila do time espera junto; quando quem pergunta é um passo do
   Claude Code, a nota diz também que o tempo esperando não conta no limite do passo e que ele
   retoma por `--resume` (o nó Pergunta não tem sessão nem limite, então não cita). **Abrir no Feed** (`Bell`) leva a `/feed?state=aguardando&id=<item>`, com o
-  item aberto.
+  item aberto. A Pergunta de uma sub-execução aparece na tela dela (o item do Feed leva para lá); na
+  execução pai, o passo que rodou o `run_workflow` fica em aguardando (e a execução também, quando
+  é o passo do grafo de uma execução de topo) até a sub-execução terminar.
 - **Pedido de permissão**: num passo com permissão restrita, uma ferramenta fora da lista vira um
   item `permissao` (título "<passo> quer usar <ferramenta>") no mesmo aviso: o bloco mono com a
   ferramenta e a entrada (o comando, a URL, o arquivo ou o JSON), "Sempre permitir <regra> neste
