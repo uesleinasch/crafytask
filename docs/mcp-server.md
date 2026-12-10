@@ -123,6 +123,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
+| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo com permissão restrita. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando, pausada ou aguardando; as perguntas dela no Feed expiram) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). Status `aguardando`: a execução espera a resposta de uma pergunta no Feed e segue sozinha quando o usuário responde (`feed` com `answer`, só quando ele pedir). |
 | `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente principal, chefe, `is_leader` e `support_agents` — os agentes de apoio, em ordem, com `agent_id`, `name`, `source` e `when_to_use`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
 | `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro e o nó Pergunta), ligações, condição, pergunta, laço, variáveis, sessão, agenda e um exemplo. |
@@ -241,6 +242,8 @@ time e profundidade), grava no arquivo `--mcp-config` do passo e, quando o passo
 token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app invalida todos. Com ele, `ToolContext.caller` vira `{ kind: 'step', ... }`:
 
 - `my_team` e `delegate_to_member` só existem com o token do passo;
+- `ask_permission` também só existe com o token do passo, e quem a chama é o próprio Claude Code
+  (ver "Pedido de permissão de ferramenta" abaixo);
 - `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
 - `workflow_runs` só lê;
 - da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
@@ -281,6 +284,30 @@ delega a subordinado direto, uma delegação por vez; passo que não pode delega
 no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
 (`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das
 recusas ficam em `delegationRules.ts`.
+
+### Pedido de permissão de ferramenta
+
+Passo com permissão restrita roda com `--permission-mode default --allowedTools …` e
+`--permission-prompt-tool mcp__pamis__ask_permission` (só com o MCP ligado: sem a tool, o Claude Code
+sai com erro). Uma ferramenta fora da lista não é mais recusada na hora: o Claude Code chama
+`ask_permission` com `tool_name`, `input` e `tool_use_id`, e a tool publica no Feed um item
+`permissao` pelo `askFromStep` do runner (`permission_tool`, `permission_input` legível e
+`permission_rule`, a regra sugerida: `Bash(<comando> <subcomando>:*)`, o comando exato se tiver
+sintaxe de shell, `WebFetch(domain:<host>)` ou o nome da ferramenta). A resposta volta como um único
+bloco de texto com o JSON que o Claude Code espera: `{"behavior":"allow","updatedInput":<input>}`
+para `permitir`/`sempre`, `{"behavior":"deny","message":…}` para `negar`, prazo vencido, falha ou
+processo parado. As regras puras estão em `permissionPrompt.ts`.
+
+- **Sempre permitir** (`sempre`) grava a regra em `allowed_tools` do nó no grafo do workflow (soma
+  às do agente; aparece e sai em "Ferramentas permitidas" no painel do nó). Só o passo do próprio
+  nó oferece a opção: delegação herda o `node_id` do pai, então o item dela vem sem
+  `permission_rule`.
+- Se o processo morrer com o pedido aberto, a resposta relança o passo com `--resume` e um prompt
+  próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
+  vai só para esse relançamento, para o Claude Code não perguntar de novo.
+- Com o pedido aberto, o tempo limite das tools MCP do passo é de 6 h (o mesmo da delegação), e
+  não o tempo limite do passo.
+- Passo com acesso total (`--dangerously-skip-permissions`) não muda.
 
 ## Regras de status
 

@@ -256,6 +256,13 @@ com `-`, para nenhum virar flag do Claude Code.
   `--resume <claude_session_id>` e a resposta como prompt. Por isso o runner grava a sessão no
   `init` do stream, não só no fim. Só o passo do grafo de uma run de topo retoma assim; delegação e
   sub-execução não guardam estado, e a pergunta delas expira quando o processo acaba.
+- **Permissão de ferramenta**: passo restrito roda com `--permission-prompt-tool
+  mcp__pamis__ask_permission`. Conferido no Claude Code 2.1.341 com um MCP de teste: a tool recebe
+  `{ tool_name, input, tool_use_id }` só para ferramentas fora do `--allowedTools`, e a resposta é um
+  único bloco de texto com `{"behavior":"allow","updatedInput":…}` ou
+  `{"behavior":"deny","message":…}` (o deny entra em `permission_denials` do `result`). A regra
+  `Bash(pwd:*)` libera o `pwd` sem argumento. "Sempre permitir" grava a regra no `allowed_tools` do
+  nó, não do agente: o agente é compartilhado entre workflows e a escolha é "neste workflow".
 - **Vaga**: aguardando segura a vez do time ou do workflow, mas não ocupa vaga no app. A resposta
   retoma na hora, mesmo com as vagas cheias: recusar depois de o usuário responder perderia a
   resposta.

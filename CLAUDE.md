@@ -478,6 +478,14 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita
   `run_workflow` aos workflows do membro, esconde as tools de escrita do catálogo e recusa as
   destrutivas, a troca de time e qualquer `confirm_token` (`mcp/stepPolicy.ts`).
+- **Permissão de ferramenta.** Passo restrito (e com o MCP ligado) roda com
+  `--permission-prompt-tool mcp__pamis__ask_permission` (`mcp/tools/permission.ts`, só com token
+  de passo): ferramenta fora do `--allowedTools` vira item `permissao` no Feed por `askPermission`
+  → `askFromStep` (runner), e a resposta volta como `{"behavior":"allow"|"deny",…}`. "Sempre
+  permitir" grava a regra em `allowed_tools` do **nó** no grafo (soma às do agente em
+  `buildClaudeArgs`; só o passo do próprio nó oferece). Processo morto com o pedido aberto: o
+  `--resume` usa `permissionReplyPrompt` e, se permitido, leva a regra só naquele relançamento
+  (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
   há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`),
   com o plugin de skills de cada execução (`<run>/plugin`, `skillPluginDir`). Nada disso entra no
