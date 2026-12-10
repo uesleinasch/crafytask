@@ -3135,6 +3135,26 @@
       }
     },
     {
+      "id": "G.18",
+      "fase": "G",
+      "titulo": "Aba Arquivos: árvore lida por pasta aberta (loadData), pasta sem permissão de leitura e de escrita, pasta cortada em 2000 itens, exclusão de pasta com mais de 5000 itens, nome inválido (., .., .git, mais de 255 bytes), link simbólico e erro ao ler a pasta de trabalho com Tentar de novo · mockup #1054",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["loadData", "Sem\\s+permissão\\s+para\\s+ler\\s+esta\\s+pasta", "Sem\\s+permissão\\s+para\\s+mudar\\s+esta\\s+pasta", "Mostrando\\s+os\\s+primeiros\\s+2000\\s+itens", "mais\\s+de\\s+5000\\s+itens", "Esse\\s+nome\\s+não\\s+pode\\s+ser\\s+usado", "Link\\s+simbólico", "Não\\s+deu\\s+para\\s+ler\\s+a\\s+pasta\\s+de\\s+trabalho", "Tentar\\s+de\\s+novo"]
+      }
+    },
+    {
+      "id": "G.19",
+      "fase": "G",
+      "titulo": "Aba Arquivos: arquivo aberto apagado por fora (Empty sem rascunho, aviso de mudança externa com rascunho), save recusado com o arquivo mudado no disco, erro do Mermaid sem linha, .mmd vazio que abre em Código, limite de 1 MB e motivo do binário · mockup #1054",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["Este\\s+arquivo\\s+não\\s+existe\\s+mais", "ExternalChangeAlert", "O\\s+diagrama\\s+tem\\s+um\\s+erro\\.", "Diagrama\\s+vazio\\.\\s+Escreva\\s+em\\s+Código", "Arquivo\\s+maior\\s+que\\s+1\\s+MB", "Arquivo\\s+binário\\."]
+      }
+    },
+    {
       "id": "G.12",
       "fase": "G",
       "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px, também com HEAD solto e sem remoto), os avisos de pull e fetch, o arquivo em conflito na lista e no diff abaixo de 720px e o rodapé do diff cortado · mockup #1050",
