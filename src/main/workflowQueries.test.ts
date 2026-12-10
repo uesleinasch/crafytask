@@ -105,6 +105,14 @@ describe('ensureWorkflowSchema', () => {
     expect(columns.filter((c) => c.name === 'working_dir')).toHaveLength(1)
   })
 
+  it('banco antigo ganha workflows.allowed_tools vazio', () => {
+    const wf = createWorkflow(db, { name: 'Antigo' })
+    raw.prepare('ALTER TABLE workflows DROP COLUMN allowed_tools').run()
+    ensureWorkflowSchema(db)
+    ensureWorkflowSchema(db)
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([])
+  })
+
   it('banco antigo ganha workflows.by_task ligado em quem usa {{task.*}}', () => {
     const plain = createWorkflow(db, { name: 'Sem task' })
     const graph = {
@@ -284,17 +292,20 @@ describe('workflows', () => {
     })
     expect(wf.step_budget_usd).toBeNull()
     expect(wf.by_task).toBe(false)
+    expect(wf.allowed_tools).toEqual([])
     updateWorkflow(db, wf.id, {
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
-      by_task: true
+      by_task: true,
+      allowed_tools: ['WebSearch']
     })
     expect(getWorkflow(db, wf.id)).toMatchObject({
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
-      by_task: true
+      by_task: true,
+      allowed_tools: ['WebSearch']
     })
   })
 

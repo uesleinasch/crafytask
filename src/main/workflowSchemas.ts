@@ -25,6 +25,15 @@ export const RUN_STATUS = z.enum([
   'cancelada'
 ])
 
+const allowedTools = z.array(
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
+)
+
 const node = z.object({
   id: z.string().min(1).max(100),
   type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'pergunta', 'fim']),
@@ -107,7 +116,8 @@ export const CREATE_WORKFLOW = z.object({
   step_budget_usd: z.number().positive().max(1000).nullable().optional(),
   schedule: schedule.optional(),
   schedule_enabled: z.boolean().optional(),
-  by_task: z.boolean().optional()
+  by_task: z.boolean().optional(),
+  allowed_tools: allowedTools.optional()
 })
 
 export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()
@@ -121,16 +131,7 @@ export const CREATE_AGENT = z.object({
   description: text.optional(),
   instructions: text.optional(),
   model: model.optional(),
-  allowed_tools: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(200)
-        .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
-    )
-    .optional(),
+  allowed_tools: allowedTools.optional(),
   source: source.optional(),
   external_name: externalName.optional(),
   skill_ids: z.array(id).optional()

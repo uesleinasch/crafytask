@@ -329,6 +329,11 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   Claude Code, a nota diz também que o tempo esperando não conta no limite do passo e que ele
   retoma por `--resume` (o nó Pergunta não tem sessão nem limite, então não cita). **Abrir no Feed** (`Bell`) leva a `/feed?state=aguardando&id=<item>`, com o
   item aberto.
+- **Pedido de permissão**: num passo com permissão restrita, uma ferramenta fora da lista vira um
+  item `permissao` (título "<passo> quer usar <ferramenta>") no mesmo aviso: o bloco mono com a
+  ferramenta e a entrada (o comando, a URL, o arquivo ou o JSON), "Sempre permitir <regra> neste
+  workflow" e Permitir/Negar. "Sempre permitir" grava em `workflows.allowed_tools`, que ainda não
+  aparece em nenhuma tela (mockup na subtarefa #1182). Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no

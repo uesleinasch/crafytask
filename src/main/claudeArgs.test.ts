@@ -219,15 +219,39 @@ describe('buildClaudeArgs', () => {
     ])
   })
 
+  it('permissão restrita soma as ferramentas do workflow e pede o resto pelo Feed', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      workflow: {
+        default_model: null,
+        permission_mode: null,
+        allowed_tools: ['WebFetch(domain:electronjs.org)', '--verbose-x']
+      },
+      agent: agent({ allowed_tools: ['Read'] }),
+      permissionPrompt: true
+    })
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, from + 3)).toEqual([
+      'mcp__pamis',
+      'Read',
+      'WebFetch(domain:electronjs.org)'
+    ])
+    expect(args).not.toContain('--verbose-x')
+    expect(flag(args, '--permission-prompt-tool')).toBe('mcp__pamis__ask_permission')
+    expect(buildClaudeArgs(base)).not.toContain('--permission-prompt-tool')
+  })
+
   it('acesso total usa --dangerously-skip-permissions; o workflow vence o time', () => {
     const args = buildClaudeArgs({
       ...base,
       workflow: { default_model: null, permission_mode: 'total' },
-      team: { default_model: null, permission_mode: 'restrita' }
+      team: { default_model: null, permission_mode: 'restrita' },
+      permissionPrompt: true
     })
     expect(args).toContain('--dangerously-skip-permissions')
     expect(args).not.toContain('--allowedTools')
     expect(args).not.toContain('--permission-mode')
+    expect(args).not.toContain('--permission-prompt-tool')
   })
 
   it('teto de gasto é o menor entre o do passo e o que sobra da run', () => {

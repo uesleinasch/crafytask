@@ -29,7 +29,12 @@ import type {
 } from '@shared/types'
 import { claudeAgentRefusal } from '@shared/claudeAgents'
 import { directReports } from '@shared/teamTree'
-import { resolveModel, validateWorkflowGraph, visibleAgentIds } from '@shared/workflowGraph'
+import {
+  effectiveRunSettings,
+  resolveModel,
+  validateWorkflowGraph,
+  visibleAgentIds
+} from '@shared/workflowGraph'
 import {
   buildClaudeArgs,
   canDelegate,
@@ -95,6 +100,16 @@ import {
 } from './workflowEngine'
 import * as wq from './workflowQueries'
 import { openStepLog } from './stepLog'
+import {
+  isPermissionGranted,
+  permissionDecision,
+  permissionInputText,
+  permissionReplyPrompt,
+  permissionRule,
+  withTool,
+  type PermissionDecision,
+  type ToolInput
+} from './permissionPrompt'
 import {
   findClaudeBinary,
   guardLaunch,
@@ -473,7 +488,11 @@ async function startStep(
   const mcpConfigPath = join(dir, `${l.step.id}.mcp.json`)
   const agentsPath = join(dir, `${l.step.id}.agents.json`)
   const timeoutMs = l.timeoutSeconds * 1000
-  const toolTimeoutMs = l.member ? Math.max(timeoutMs, MEMBER_TOOL_TIMEOUT_MS) : timeoutMs
+  const waitsForPeople = !!l.member || !effectiveRunSettings(workflow, team).fullAccess
+  const toolTimeoutMs = waitsForPeople ? Math.max(timeoutMs, MEMBER_TOOL_TIMEOUT_MS) : timeoutMs
+  const grant = resumeGrants.get(l.step.id)
+  resumeGrants.delete(l.step.id)
+  const mcpUp = isMcpRunning()
   const token = stepTokens.issue({
     runId: run.id,
     stepId: l.step.id,
@@ -495,8 +514,9 @@ async function startStep(
       delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION),
       support: supportHandles(l.support)
     },
-    workflow,
+    workflow: grant ? { ...workflow, allowed_tools: [...workflow.allowed_tools, grant] } : workflow,
     team,
+    permissionPrompt: mcpUp,
     session: l.session,
     budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
@@ -508,7 +528,7 @@ async function startStep(
     if (agentsJson) writeFileSync(agentsPath, agentsJson, { mode: 0o600 })
     writeFileSync(
       mcpConfigPath,
-      isMcpRunning()
+      mcpUp
         ? stepMcpConfig({
             url: `http://127.0.0.1:${readMcpConfig().port}/mcp`,
             token,
@@ -1195,11 +1215,52 @@ function resumeWaiting(item: FeedItem, reply: EngineReply): void {
   )
 }
 
+// Sem a regra, o passo relançado por --resume pediria de novo a ferramenta que o usuário permitiu.
+const resumeGrants = new Map<number, string>()
+
+function refreshWorkflowList(): void {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.isDestroyed()) win.webContents.send('workflows:refresh')
+  }
+}
+
+function allowInWorkflow(item: FeedItem): void {
+  const { workflow_id, permission_rule } = item
+  if (workflow_id == null || !permission_rule) return
+  const db = workflowDb()
+  const workflow = wq.getWorkflow(db, workflow_id)
+  const tools = workflow && withTool(workflow.allowed_tools, permission_rule)
+  if (!tools) return
+  wq.updateWorkflow(db, workflow_id, { allowed_tools: tools })
+  const ctx = item.run_id == null ? undefined : live.get(item.run_id)?.ctx
+  if (ctx?.workflow.id === workflow_id) ctx.workflow.allowed_tools = tools
+  refreshWorkflowList()
+}
+
 function questionAnswered(item: FeedItem): void {
   if (item.run_id == null || item.answer === null) return
+  const permission = item.kind === 'permissao'
+  if (permission && item.answer === 'sempre') {
+    try {
+      allowInWorkflow(item)
+    } catch (err) {
+      console.error('[workflows] falha ao gravar a regra no workflow:', err)
+    }
+  }
+  if (
+    permission &&
+    !live.has(item.run_id) &&
+    item.step_id != null &&
+    item.permission_rule &&
+    isPermissionGranted(item.answer)
+  ) {
+    resumeGrants.set(item.step_id, item.permission_rule)
+  }
   resumeWaiting(item, {
     answer: item.answer,
-    prompt: stepReplyPrompt([item.title, item.body].filter(Boolean).join('\n'), item.answer)
+    prompt: permission
+      ? permissionReplyPrompt(item)
+      : stepReplyPrompt([item.title, item.body].filter(Boolean).join('\n'), item.answer)
   })
 }
 
@@ -1227,6 +1288,35 @@ export interface StepQuestion {
  * a run foi cancelada). Se o processo acabar com a pergunta aberta, a run fica em aguardando com o
  * estado no banco e a resposta posterior relança o passo com --resume.
  */
+function stepLabel(ctx: RunContext, caller: StepIdentity): string | null {
+  const member = ctx.members.find((m) => m.id === caller.memberId)
+  const nodeId = wq.getRunStep(workflowDb(), caller.stepId)?.node_id
+  const node = ctx.run.graph_snapshot.nodes.find((n) => n.id === nodeId)
+  return member?.role ?? (node?.title?.trim() || null)
+}
+
+export async function askPermission(
+  caller: StepIdentity,
+  tool: string,
+  input: ToolInput,
+  opts: ChildCallOptions
+): Promise<PermissionDecision> {
+  const { entry } = liveTree(caller)
+  const item = await askFromStep(
+    caller,
+    {
+      kind: 'permissao',
+      title: `${stepLabel(entry.ctx, caller) ?? 'O passo'} quer usar ${tool}`,
+      body: `O passo pediu uma ferramenta fora da lista do workflow ${entry.ctx.workflow.name}, que roda com permissão restrita.`,
+      permission_tool: tool,
+      permission_input: permissionInputText(input),
+      permission_rule: permissionRule(tool, input)
+    },
+    opts
+  )
+  return permissionDecision(item, input)
+}
+
 export async function askFromStep(
   caller: StepIdentity,
   question: StepQuestion,
@@ -1237,7 +1327,6 @@ export async function askFromStep(
   const db = workflowDb()
   const step = wq.getRunStep(db, caller.stepId)
   const member = ctx.members.find((m) => m.id === caller.memberId)
-  const node = ctx.run.graph_snapshot.nodes.find((n) => n.id === step?.node_id)
   const item = publishFeed({
     origin: member ? 'time' : 'workflow',
     ...question,
@@ -1245,7 +1334,7 @@ export async function askFromStep(
     run_id: ctx.run.id,
     step_id: caller.stepId,
     node_id: step?.node_id ?? null,
-    step_label: member?.role ?? (node?.title?.trim() || null),
+    step_label: stepLabel(ctx, caller),
     task_id: ctx.run.task_id ?? null,
     team_id: ctx.team?.id ?? null,
     member_id: caller.memberId,
