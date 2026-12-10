@@ -25,14 +25,31 @@ export const RUN_STATUS = z.enum([
   'cancelada'
 ])
 
-const allowedTools = z.array(
-  z
-    .string()
-    .trim()
-    .min(1)
-    .max(200)
-    .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
-)
+const toolRule = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
+const allowedTools = z.array(toolRule)
+
+const workflowAllowedTools = z
+  .array(
+    z.union([
+      toolRule,
+      z.object({
+        rule: toolRule,
+        origin: z
+          .object({ run_id: id, feed_item_id: id, at: z.string().trim().min(1).max(40) })
+          .optional()
+      })
+    ])
+  )
+  .transform((tools) => tools.map((t) => (typeof t === 'string' ? { rule: t } : t)))
+  .refine(
+    (tools) => new Set(tools.map((t) => t.rule)).size === tools.length,
+    'Ferramenta permitida repetida.'
+  )
 
 const node = z.object({
   id: z.string().min(1).max(100),
@@ -117,7 +134,7 @@ export const CREATE_WORKFLOW = z.object({
   schedule: schedule.optional(),
   schedule_enabled: z.boolean().optional(),
   by_task: z.boolean().optional(),
-  allowed_tools: allowedTools.optional()
+  allowed_tools: workflowAllowedTools.optional()
 })
 
 export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()

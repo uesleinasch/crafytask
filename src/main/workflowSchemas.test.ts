@@ -101,6 +101,23 @@ describe('workflowSchemas', () => {
     }
   })
 
+  it('ferramentas permitidas do workflow: regra com origem, string antiga, "-" e repetida', () => {
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
+    expect(
+      parseInput(UPDATE_WORKFLOW, {
+        allowed_tools: [{ rule: 'Bash(npm test:*)', origin }, ' WebSearch ']
+      })
+    ).toEqual({ allowed_tools: [{ rule: 'Bash(npm test:*)', origin }, { rule: 'WebSearch' }] })
+    for (const allowed_tools of [
+      [{ rule: '-p' }],
+      ['--dangerously-skip-permissions'],
+      ['WebSearch', { rule: 'WebSearch ' }],
+      [{ rule: 'Read', origin: { run_id: 0, feed_item_id: 1, at: 'x' } }]
+    ]) {
+      expect(() => parseInput(UPDATE_WORKFLOW, { allowed_tools })).toThrow(/allowed_tools/)
+    }
+  })
+
   it('valida permission_mode e session_mode do workflow', () => {
     expect(parseInput(CREATE_WORKFLOW, { name: ' W ', permission_mode: 'total' })).toMatchObject({
       name: 'W',

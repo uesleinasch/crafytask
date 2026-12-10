@@ -66,7 +66,9 @@ Uma ligação que volta a um nó anterior passando por uma Condição vira **la�
   confirmação a cada execução. Na Restrita, quando o passo precisa de uma ferramenta fora da lista,
   ele pergunta no **Feed** e espera: Permitir libera só aquela vez, Negar faz o passo seguir sem
   ela, e "Sempre permitir … neste workflow" grava a regra no workflow, e nenhum passo dele volta a
-  perguntar por ela, nem na execução em curso. Se o app fechar com o pedido aberto, o passo retoma pela
+  perguntar por ela, nem na execução em curso. As regras ficam em Opções do workflow →
+  Permissões → **Ferramentas permitidas**, com a execução que as liberou e o link para o pedido no
+  Feed; ali dá para remover uma regra ou adicionar outra à mão (ex.: `Bash(npm run lint:*)`). Se o app fechar com o pedido aberto, o passo retoma pela
   sessão do Claude Code quando você responder.
 - **Limites**: tempo limite e teto de gasto por passo (Opções do workflow) e, no time, teto de
   gasto por execução. O teto é aproximado: o Claude Code confere depois do turno.

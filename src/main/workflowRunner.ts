@@ -30,6 +30,7 @@ import type {
   WorkflowRunStep
 } from '@shared/types'
 import { claudeAgentRefusal } from '@shared/claudeAgents'
+import { toolRules, withTool } from '@shared/allowedTools'
 import { directReports } from '@shared/teamTree'
 import {
   effectiveRunSettings,
@@ -110,7 +111,6 @@ import {
   permissionInputText,
   permissionReplyPrompt,
   permissionRule,
-  withTool,
   type PermissionDecision,
   type ToolInput
 } from './permissionPrompt'
@@ -538,7 +538,10 @@ async function startStep(
       delegationBlocked: !canDelegateBelow(l.depth, team ?? NO_DELEGATION),
       support: supportHandles(l.support)
     },
-    workflow: grant ? { ...workflow, allowed_tools: [...workflow.allowed_tools, grant] } : workflow,
+    workflow: {
+      ...workflow,
+      allowed_tools: [...toolRules(workflow.allowed_tools), ...(grant ? [grant] : [])]
+    },
     team,
     permissionPrompt: mcpUp,
     session: l.session,
@@ -1252,11 +1255,14 @@ function refreshWorkflowList(): void {
 }
 
 function allowInWorkflow(item: FeedItem): void {
-  const { workflow_id, permission_rule } = item
-  if (workflow_id == null || !permission_rule) return
+  const { workflow_id, permission_rule, run_id } = item
+  if (workflow_id == null || run_id == null || !permission_rule) return
   const db = workflowDb()
   const workflow = wq.getWorkflow(db, workflow_id)
-  const tools = workflow && withTool(workflow.allowed_tools, permission_rule)
+  const at = item.answered_at ?? new Date().toISOString().slice(0, 19).replace('T', ' ')
+  const tools =
+    workflow &&
+    withTool(workflow.allowed_tools, permission_rule, { run_id, feed_item_id: item.id, at })
   if (!tools) return
   wq.updateWorkflow(db, workflow_id, { allowed_tools: tools })
   const ctx = item.run_id == null ? undefined : live.get(item.run_id)?.ctx

@@ -293,20 +293,43 @@ describe('workflows', () => {
     expect(wf.step_budget_usd).toBeNull()
     expect(wf.by_task).toBe(false)
     expect(wf.allowed_tools).toEqual([])
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
     updateWorkflow(db, wf.id, {
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
       by_task: true,
-      allowed_tools: ['WebSearch']
+      allowed_tools: [{ rule: 'WebSearch', origin }]
     })
     expect(getWorkflow(db, wf.id)).toMatchObject({
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
       by_task: true,
-      allowed_tools: ['WebSearch']
+      allowed_tools: [{ rule: 'WebSearch', origin }]
     })
+  })
+
+  it('update sem origem mantém a origem gravada da regra', () => {
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
+    const wf = createWorkflow(db, { name: 'W', allowed_tools: [{ rule: 'WebSearch', origin }] })
+    updateWorkflow(db, wf.id, { allowed_tools: [{ rule: 'WebSearch' }, { rule: 'Read' }] })
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([
+      { rule: 'WebSearch', origin },
+      { rule: 'Read' }
+    ])
+  })
+
+  it('lê allowed_tools gravado no formato antigo (string[])', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    db.prepare('UPDATE workflows SET allowed_tools = ? WHERE id = ?').run(
+      JSON.stringify(['WebSearch', 'Bash(npm test:*)']),
+      wf.id
+    )
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([
+      { rule: 'WebSearch' },
+      { rule: 'Bash(npm test:*)' }
+    ])
   })
 
   it('recusa apagar com run ativa e devolve as runs apagadas', () => {

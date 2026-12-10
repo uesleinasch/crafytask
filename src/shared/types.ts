@@ -1086,6 +1086,17 @@ export type WorkflowSchedule =
   | { type: 'semanal'; days: number[]; time: string }
   | { type: 'intervalo'; minutes: number }
 
+export interface WorkflowToolOrigin {
+  run_id: number
+  feed_item_id: number
+  at: string
+}
+
+export interface WorkflowAllowedTool {
+  rule: string
+  origin?: WorkflowToolOrigin
+}
+
 export interface Workflow {
   id: number
   team_id: number | null
@@ -1103,7 +1114,7 @@ export interface Workflow {
   schedule_enabled: boolean
   last_scheduled_at: string | null
   by_task: boolean
-  allowed_tools: string[]
+  allowed_tools: WorkflowAllowedTool[]
   created_at: string
   updated_at: string
 }
@@ -1123,7 +1134,7 @@ export interface CreateWorkflowInput {
   schedule?: WorkflowSchedule | null
   schedule_enabled?: boolean
   by_task?: boolean
-  allowed_tools?: string[]
+  allowed_tools?: WorkflowAllowedTool[]
 }
 
 export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {

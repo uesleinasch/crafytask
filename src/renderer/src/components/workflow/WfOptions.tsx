@@ -44,6 +44,7 @@ import type { Project, Team, Workflow, WorkflowGraph, WorkflowSchedule } from '@
 import { effectiveRunSettings, type WorkflowIssue } from '@shared/workflowGraph'
 import { Section } from '@renderer/components/shell/SectionHeader'
 import { nodeTitle } from './workflowEditor'
+import { WfAllowedTools } from './WfAllowedTools'
 import type { TeamEntryRef } from '@renderer/components/teams/teamMeta'
 import {
   DEFAULT_SCHEDULE,
@@ -73,6 +74,7 @@ export type WorkflowPatch = Partial<
     | 'schedule'
     | 'schedule_enabled'
     | 'by_task'
+    | 'allowed_tools'
   >
 >
 
@@ -456,6 +458,13 @@ export function WfOptions({
                   description="O agente pode ler, alterar e apagar qualquer arquivo e rodar qualquer comando, sem perguntar. Use só com workflows e pastas em que você confia."
                 />
               )}
+              <div style={{ marginTop: 4 }}>
+                <WfAllowedTools
+                  tools={wf.allowed_tools}
+                  total={total}
+                  onChange={(allowed_tools) => onChange({ allowed_tools })}
+                />
+              </div>
             </Flex>
           </Section>
           <Section icon={Zap} title="Gatilho">

@@ -57,7 +57,7 @@ Modo iterativo (iterative em manage_teams, desligado por padrão): o membro ganh
 ## Workflow
 - team_id: o time dono (null = global, sem nó Membro). project_id e working_dir são opcionais; a pasta da execução é a da task, depois a do workflow, a do projeto, a do time e a pessoal.
 - default_model, permission_mode ("restrito" ou "total"), step_timeout_seconds (30 a 86400), step_budget_usd.
-- Permissão restrita: o passo usa o MCP da Pamis, as ferramentas do agente e as do workflow (allowed_tools do workflow, regras do --allowedTools como "Bash(npm test:*)", somadas em todos os passos). Uma ferramenta fora da lista vira pedido de permissão no Feed (ask_permission); "Sempre permitir … neste workflow" grava a regra em allowed_tools do workflow.
+- Permissão restrita: o passo usa o MCP da Pamis, as ferramentas do agente e as do workflow (allowed_tools do workflow, regras do --allowedTools como "Bash(npm test:*)", somadas em todos os passos). Uma ferramenta fora da lista vira pedido de permissão no Feed (ask_permission); "Sempre permitir … neste workflow" grava a regra em allowed_tools do workflow. Cada item de allowed_tools é { rule, origin? } (origin = run_id, feed_item_id e at do pedido); em write_workflow a regra pode ir como string, e regra repetida ou começando com "-" é recusada.
 - by_task: true faz o workflow aparecer no campo Workflow das tarefas e no Rodar pela task.
 - Agenda: schedule = { "type": "diario", "time": "08:00" } | { "type": "semanal", "days": [1, 3, 5], "time": "08:00" } (0 = domingo) | { "type": "intervalo", "minutes": 120 }, com schedule_enabled: true. Só roda com o app aberto; horários perdidos rodam uma vez ao abrir.
 - Agente do Claude Code de um projeto só existe na pasta daquele projeto: fora dela o passo falha.
