@@ -19,6 +19,10 @@ import { NotesActions } from '@renderer/components/editor/NotesActions'
 import { TaskHeader, type InspectorPlacement } from '@renderer/components/tasks/TaskHeader'
 import { TaskHistoryPanel } from '@renderer/components/tasks/TaskHistoryPanel'
 import { TaskWorkspace } from '@renderer/components/tasks/TaskWorkspace'
+import { TaskGitPanel } from '@renderer/components/git/TaskGitPanel'
+import { changedCount } from '@renderer/components/git/gitView'
+import { useGitStatus } from '@renderer/hooks/useGitStatus'
+import { effectiveWorkingDir } from '@shared/workingDir'
 import {
   TaskDetailTabs,
   TaskInspector,
@@ -64,6 +68,7 @@ export function SingleTaskPage(): React.JSX.Element {
     deleteTask
   } = useTaskDetail(taskId)
   const parent = useParentTask(task?.id === taskId ? task.parent_task_id : null)
+  const git = useGitStatus(taskId)
 
   const { timers, startTimer, stopTimer, resetTimer, syncWithDatabase } = useTimerStore()
   const { notify } = useNotification()
@@ -445,6 +450,19 @@ export function SingleTaskPage(): React.JSX.Element {
           readOnly={task.is_archived}
         />
       }
+      git={{
+        count: changedCount(git.data),
+        render: (active) => (
+          <TaskGitPanel
+            key={task.id}
+            taskId={task.id}
+            dir={effectiveWorkingDir(task).dir}
+            active={active}
+            git={git}
+            onWorkingDirChange={refreshTask}
+          />
+        )
+      }}
       timer={{
         displaySeconds,
         isRunning,
