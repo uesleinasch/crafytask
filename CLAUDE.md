@@ -471,7 +471,9 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   grafo de uma run raiz recebe: a run pai fica em aguardando no passo e o fim da sub-run a retoma
   por `--resume` com `subRunReplyPrompt` (`deliverToParent`); os outros pais (delegação, sub-run)
   cancelam a sub-run ao perder a chamada, e a abertura/saída fecha a sub-run aguardando que ninguém
-  vai receber (`orphanWaitingSubRuns` em `closeInterruptedRuns`). Aguardando segura a vez do time/workflow (`runsToStart`,
+  vai receber (`orphanWaitingSubRuns` em `closeInterruptedRuns`). Sub-run fechada pela saída/crash
+  depois da resposta (estava rodando) é entregue à run pai na abertura, depois do MCP subir
+  (`undeliveredSubRuns` → `deliverToParent`). Aguardando segura a vez do time/workflow (`runsToStart`,
   `pausedInLane`) mas não ocupa vaga; a resposta retoma na hora, mesmo com as vagas cheias.
   **Pergunta de passo vivo** (N6/N7): `askFromStep(caller, question, opts)` no runner publica,
   põe passo (e run, se for o passo do grafo de uma run raiz) em aguardando com o `EngineState` do

@@ -40,11 +40,13 @@ import {
   updateAgent,
   updateRun,
   updateRunStep,
+  undeliveredSubRuns,
   updateWorkflow
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
 import { createMember, createTeam, ensureTeamSchema } from './teamQueries'
 import { runsToStart } from './workflowRunPlan'
+import { ensureFeedSchema } from './feedQueries'
 
 function adapt(raw: DatabaseSync): SqliteLike {
   return {
@@ -599,6 +601,41 @@ describe('runs', () => {
     expect(getRunStep(db, live.id)).toMatchObject({ status: 'falhou' })
     expect(getRunStep(db, live.id)?.ended_at).not.toBeNull()
     expect(closeRuns(db, ['rodando'], 'cancelada', null)).toEqual([])
+  })
+
+  it('acha a sub-execução encerrada cuja run de topo ainda espera no passo que a rodou', () => {
+    ensureFeedSchema(db)
+    const wf = createWorkflow(db, { name: 'W' })
+    const parent = (): { run: number; step: number } => {
+      const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+      updateRun(db, run.id, { status: 'rodando' })
+      const step = createRunStep(db, { run_id: run.id, node_id: 'n1', node_type: 'membro' })
+      updateRun(db, run.id, { status: 'aguardando' })
+      saveEngineState(db, run.id, JSON.stringify({ waiting: { kind: 'passo', step_id: step.id } }))
+      return { run: run.id, step: step.id }
+    }
+    const sub = (step: number, status: 'ok' | 'cancelada' | 'aguardando'): number => {
+      const run = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: step })
+      updateRun(db, run.id, { status: 'rodando' })
+      updateRun(db, run.id, { status })
+      return run.id
+    }
+    const closedByExit = parent()
+    const delivered = sub(closedByExit.step, 'cancelada')
+    const stillWaiting = parent()
+    sub(stillWaiting.step, 'cancelada')
+    sub(stillWaiting.step, 'aguardando')
+    const asking = parent()
+    sub(asking.step, 'ok')
+    raw
+      .prepare(
+        "INSERT INTO feed_items (origin, kind, title, ask_state, step_id) VALUES ('time', 'texto', 'Nome?', 'aguardando', ?)"
+      )
+      .run(asking.step)
+    const running = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, running.id, { status: 'rodando' })
+
+    expect(undeliveredSubRuns(db)).toEqual([delivered])
   })
 
   it('tarefas apagadas: cancela as runs ativas delas, nenhuma inicia e o histórico fica', () => {

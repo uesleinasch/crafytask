@@ -264,7 +264,9 @@ com `-`, para nenhum virar flag do Claude Code.
   mesma regra do `--resume`: no passo do grafo de uma run de topo, a run pai fica em aguardando
   nesse passo e o fim da sub-execução a retoma com o resultado como prompt; em delegação ou dentro
   de outra sub-execução não há como retomar, e a sub-execução é cancelada quando a chamada cai. Na
-  abertura e na saída, a sub-execução aguardando cuja run pai não espera no passo dela é fechada.
+  abertura e na saída, a sub-execução aguardando cuja run pai não espera no passo dela é fechada; a
+  que já tinha resposta e rodava é fechada com as outras, e na abertura (depois do MCP subir) o
+  resultado dela, falhou ou cancelada, retoma a run pai por `--resume` para o passo decidir.
   Run encerrada (cancelada inclusive) cancela as sub-execuções ativas e expira as perguntas delas.
 - **Permissão de ferramenta**: passo restrito roda com `--permission-prompt-tool
   mcp__pamis__ask_permission`. Conferido no Claude Code 2.1.341 com um MCP de teste: a tool recebe

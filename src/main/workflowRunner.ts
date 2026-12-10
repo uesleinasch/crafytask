@@ -1027,8 +1027,8 @@ export async function runMemberWorkflow(
       cost_usd: end.cost_usd
     }
     if (parked !== null && !tree.signal.aborted) {
-      const callOpen = live.get(ctx.run.id) === entry && entry.tree === tree
-      // O processo do passo acabou esperando: o resultado (e o custo) vão pela retomada da run pai.
+      const callOpen = live.get(ctx.run.id) === entry && entry.tree === tree && !opts.signal.aborted
+      // O processo acabou ou a chamada caiu: o resultado (e o custo) vão pela retomada da run pai.
       if (parked && !callOpen) {
         deliverToParent(sub.id)
         return result
@@ -1717,6 +1717,15 @@ function killOrphanSteps(): void {
   }
 }
 
+/** Depois do MCP subir: o resultado que o app fechado não entregou retoma a run pai por --resume. */
+function deliverUndelivered(): void {
+  try {
+    for (const id of wq.undeliveredSubRuns(workflowDb())) deliverToParent(id)
+  } catch (err) {
+    console.error('[workflows] falha ao entregar as sub-execuções encerradas:', err)
+  }
+}
+
 function closeInterrupted(status: 'falhou' | 'cancelada'): void {
   try {
     const closed = closeInterruptedRuns(workflowDb(), status, intakeEffects())
@@ -1740,6 +1749,7 @@ export function initWorkflowRunner(mcpSettled: Promise<void>): void {
   pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS)
   void mcpSettled.then(() => {
     released = true
+    deliverUndelivered()
     pump()
   })
 }
