@@ -13,7 +13,8 @@
     "F9": "Limpeza do legado",
     "W": "Workflows e Times",
     "R": "Marca Pamis",
-    "N": "Feed"
+    "N": "Feed",
+    "G": "Git e arquivos da tarefa"
   },
   "itens": [
     {
@@ -2972,6 +2973,154 @@
         "tipo": "manual"
       },
       "validado": "2026-12-10"
+    },
+    {
+      "id": "G.1",
+      "fase": "G",
+      "titulo": "Detalhe da tarefa: aba Git (GitBranch, com o número de alterados) depois de Histórico, sem ações de nota nem modo foco, mestre-detalhe que vira lista → detalhe abaixo de 720px do painel · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages,components/tasks,components/git}/**/*.tsx",
+        "padroes": ["TaskGitPanel", "GitBranch", "720"]
+      }
+    },
+    {
+      "id": "G.2",
+      "fase": "G",
+      "titulo": "Aba Git: barra com a branch, commits a enviar e a receber, Fetch (RefreshCw, sem Atualizar à parte), Pull e Push (desligado com \"Nada para enviar\") ou Publish Branch na branch sem remoto (sem Pull) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "padroes": ["GitBranch", "RefreshCw", ">\\s*Fetch\\s*<|['\"]Fetch['\"]", ">\\s*Pull\\s*<|['\"]Pull['\"]", ">\\s*Push\\s*<|['\"]Push['\"]", ">\\s*Publish Branch\\s*<|['\"]Publish Branch['\"]", "Nada para enviar", "para receber"]
+      }
+    },
+    {
+      "id": "G.3",
+      "fase": "G",
+      "titulo": "Aba Git: caixa de commit com Ctrl+Enter, Commit desligado com tooltip sem Staged Changes ou sem mensagem, aviso do commit criado e o commit recusado (Alert com Abrir terminal e Detalhes) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "padroes": ["Mensagem do commit \\(Ctrl\\+Enter confirma\\)", ">\\s*Commit\\s*<|['\"]Commit['\"]", "Escreva a mensagem do commit", "criado\\.", "O commit foi recusado"]
+      }
+    },
+    {
+      "id": "G.4",
+      "fase": "G",
+      "titulo": "Aba Git: grupos Staged Changes e Changes com Stage, Unstage, Stage All e Unstage All, contagem +N/−N e letras M, A, D, U e R com tooltip Modified, Added, Deleted, Untracked e Renamed · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "padroes": [">\\s*Staged Changes\\s*<|['\"]Staged Changes['\"]", ">\\s*Changes\\s*<|['\"]Changes['\"]", ">\\s*Stage All\\s*<|['\"]Stage All['\"]", ">\\s*Unstage All\\s*<|['\"]Unstage All['\"]", ">\\s*Stage\\s*<|['\"]Stage['\"]", ">\\s*Unstage\\s*<|['\"]Unstage['\"]", "Modified", "Added", "Deleted", "Untracked", "Renamed"]
+      }
+    },
+    {
+      "id": "G.5",
+      "fase": "G",
+      "titulo": "Aba Git: diff unificado em mono com números, cabeçalho @@, linha adicionada e removida com fundo suave (color-mix de success e error, exceção do guia §14), rolagem horizontal, Stage/Unstage no cabeçalho e arquivo binário · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{components/git/**/*.{tsx,ts,css},theme/**/*.ts}",
+        "padroes": ["color-mix", "colorSuccess|--ant-color-success", "colorError|--ant-color-error", "@@|hunk", "Arquivo binário"]
+      }
+    },
+    {
+      "id": "G.6",
+      "fase": "G",
+      "titulo": "Aba Git: estados Nenhuma alteração, push recusado na branch divergida (Alert fechável com Abrir terminal e Detalhes com a saída do git, sem botão Pull), pasta que não é repositório e tarefa sem pasta (Escolher pasta) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/{git,files,tasks}/**/*.tsx",
+        "padroes": ["Nenhuma alteração\\.", "O push foi recusado", "Abrir terminal", "Detalhes", "não é um repositório git", "não tem pasta de trabalho"]
+      }
+    },
+    {
+      "id": "G.7",
+      "fase": "G",
+      "titulo": "Aba Arquivos: árvore (Tree) com pastas antes dos arquivos e a barra com a pasta de trabalho, Novo arquivo, Nova pasta e Atualizar · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["<Tree", "Novo arquivo", "Nova pasta", "Atualizar"]
+      }
+    },
+    {
+      "id": "G.8",
+      "fase": "G",
+      "titulo": "Aba Arquivos: Markdown Formatado e Raw só leitura, Mermaid Diagrama e Código com Salvar, Não salvo e o erro de linha mantendo o último diagrama válido, texto só leitura e binário com Mostrar na pasta · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["Formatado", "Raw", "Diagrama", "Código", "Não salvo", "O diagrama tem um erro na linha", "Não dá para mostrar este arquivo aqui", "Mostrar na pasta"]
+      }
+    },
+    {
+      "id": "G.9",
+      "fase": "G",
+      "titulo": "Aba Arquivos: criar e renomear no lugar (Enter grava, Esc cancela, F2), erros de nome e exclusão confirmada que diz quantos itens vão junto · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["F2", "O nome não pode ter /", "Já existe um item com esse nome", "Não dá para desfazer"]
+      }
+    },
+    {
+      "id": "G.10",
+      "fase": "G",
+      "titulo": "Configurações → Arquivos: card Explorador de arquivos com o Switch \"Mostrar a aba Arquivos nas tarefas\" · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.tsx",
+        "padroes": ["Explorador de arquivos", "Mostrar a aba Arquivos nas tarefas"]
+      }
+    },
+    {
+      "id": "G.11",
+      "fase": "G",
+      "titulo": "Backend: canais IPC git:* e files:* presos à pasta de trabalho da tarefa · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["'git:[a-zA-Z]+'", "'files:[a-zA-Z]+'"]
+      }
+    },
+    {
+      "id": "G.13",
+      "fase": "G",
+      "titulo": "Detalhe da tarefa: aba Arquivos (FolderTree) depois de Histórico, sem ações de nota nem modo foco, que some com Configurações → Arquivos desligado, mestre-detalhe que vira lista → detalhe abaixo de 720px do painel · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages,components/tasks,components/files}/**/*.tsx",
+        "padroes": ["TaskFilesPanel", "FolderTree", "720"]
+      }
+    },
+    {
+      "id": "G.14",
+      "fase": "G",
+      "titulo": "Aba Git: avisos de pull e fetch (Pull feito, Nada para receber, Fetch feito, branch divergida que vai para o terminal, alterações locais com até 3 caminhos e \"e mais N\", sem conexão, login) e \"Último fetch\" no tooltip · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["Pull feito", "Nada para receber: a branch já está em dia", "Fetch feito", "nada de novo no remoto", "O pull não foi feito", "seguiram caminhos diferentes", "e mais", "Não deu para falar com o remoto", "precisa de login", "Último fetch"]
+      }
+    },
+    {
+      "id": "G.15",
+      "fase": "G",
+      "titulo": "Backend: git:fetch e git:pull só fast-forward (--ff-only), sem pergunta interativa (GIT_TERMINAL_PROMPT=0) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["['\"]git:fetch['\"]", "['\"]git:pull['\"]", "--ff-only", "GIT_TERMINAL_PROMPT"]
+      }
+    },
+    {
+      "id": "G.12",
+      "fase": "G",
+      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px), e os avisos de pull e fetch · mockup #1050",
+      "check": {
+        "tipo": "manual"
+      }
     }
   ]
 }
