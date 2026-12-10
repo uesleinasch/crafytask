@@ -1381,6 +1381,7 @@ export interface TeamMember {
   agent_id: number | null
   reports_to_member_id: number | null
   can_delegate: boolean
+  iterative: boolean
   pos_x: number
   pos_y: number
   workflow_ids: number[]
@@ -1419,6 +1420,7 @@ export interface CreateTeamMemberInput {
   agent_id?: number | null
   reports_to_member_id?: number | null
   can_delegate?: boolean
+  iterative?: boolean
   pos_x?: number
   pos_y?: number
   workflow_ids?: number[]
@@ -1527,8 +1529,10 @@ export interface FeedItem {
   step_label: string | null
   team_id: number | null
   team_name: string | null
+  team_color: string | null
   member_id: number | null
   member_role: string | null
+  member_iterative: boolean
   route: string | null
   created_at: string
   read_at: string | null

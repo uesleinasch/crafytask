@@ -30,6 +30,7 @@ const m = (
   agent_id: 7,
   reports_to_member_id: boss,
   can_delegate: false,
+  iterative: false,
   pos_x: id * 300,
   pos_y: 0,
   workflow_ids: [],

@@ -37,6 +37,7 @@ export const toDraft = (m: TeamMember): OrgDraft => ({
   agent_id: m.agent_id,
   reports_to_member_id: m.reports_to_member_id,
   can_delegate: m.can_delegate,
+  iterative: m.iterative,
   pos_x: m.pos_x,
   pos_y: m.pos_y,
   workflow_ids: m.workflow_ids,
@@ -179,6 +180,7 @@ export function addMember(
     agent_id: fields.agent_id,
     reports_to_member_id: leaderOf(members)?.id ?? null,
     can_delegate: false,
+    iterative: false,
     pos_x: snap(fields.x),
     pos_y: snap(fields.y),
     workflow_ids: [],
@@ -297,6 +299,7 @@ export function orgPayload(
     reports_to_member_id:
       m.reports_to_member_id === null ? null : realId(m.reports_to_member_id, saved),
     can_delegate: m.can_delegate,
+    iterative: m.iterative,
     pos_x: m.pos_x,
     pos_y: m.pos_y,
     workflow_ids: m.workflow_ids,

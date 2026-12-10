@@ -57,7 +57,8 @@ const SELECT_SQL = `SELECT f.id, f.origin, f.sub_origin, f.kind, f.tone, f.title
     f.permission_tool, f.permission_input, f.permission_rule,
     f.task_id, t.name AS task_name, f.workflow_id, w.name AS workflow_name,
     f.run_id, f.step_id, f.node_id, f.step_label,
-    f.team_id, tm.name AS team_name, f.member_id, m.role AS member_role,
+    f.team_id, tm.name AS team_name, tm.color AS team_color,
+    f.member_id, m.role AS member_role, m.iterative AS member_iterative,
     f.route, f.created_at, f.read_at, f.answered_at
   FROM feed_items f
   LEFT JOIN tasks t ON t.id = f.task_id
@@ -79,8 +80,16 @@ const clip = (value: string | null | undefined, limit: number): string | null =>
   return text ? text.slice(0, limit) : null
 }
 
+type FeedRow = Omit<FeedItem, 'member_iterative'> & { member_iterative: number | null }
+
+const toItem = (row: FeedRow): FeedItem => ({
+  ...row,
+  member_iterative: row.member_iterative === 1
+})
+
 export function getFeedItem(db: SqliteLike, id: number): FeedItem | null {
-  return (db.prepare(`${SELECT_SQL} WHERE f.id = ?`).get(id) as FeedItem | undefined) ?? null
+  const row = db.prepare(`${SELECT_SQL} WHERE f.id = ?`).get(id) as FeedRow | undefined
+  return row ? toItem(row) : null
 }
 
 /** Devolve null quando já existe um item com o mesmo dedupe_key. */
@@ -155,12 +164,14 @@ export function listFeedItems(db: SqliteLike, filters: FeedListFilters = {}): Fe
   }
   const limit = Math.min(Math.max(filters.limit ?? FEED_DEFAULT_LIMIT, 1), FEED_MAX_LIMIT)
   const offset = Math.max(filters.offset ?? 0, 0)
-  return db
-    .prepare(
-      `${SELECT_SQL} ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+  return (
+    db
+      .prepare(
+        `${SELECT_SQL} ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY f.created_at DESC, f.id DESC LIMIT ? OFFSET ?`
-    )
-    .all(...params, limit, offset) as FeedItem[]
+      )
+      .all(...params, limit, offset) as FeedRow[]
+  ).map(toItem)
 }
 
 export function feedCounts(db: SqliteLike): FeedCounts {

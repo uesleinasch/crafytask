@@ -600,8 +600,12 @@ type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
   team_snapshot: string | null
 }
 
-export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids' | 'support_agents'> & {
+export type MemberRow = Omit<
+  TeamMember,
+  'can_delegate' | 'iterative' | 'workflow_ids' | 'support_agents'
+> & {
   can_delegate: number
+  iterative: number
   workflow_ids: string | null
   support_agents: string | null
 }
@@ -618,6 +622,7 @@ export function toMember(row: MemberRow): TeamMember {
   return {
     ...row,
     can_delegate: row.can_delegate === 1,
+    iterative: row.iterative === 1,
     workflow_ids: row.workflow_ids
       ? row.workflow_ids
           .split(',')

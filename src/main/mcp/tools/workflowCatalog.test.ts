@@ -83,6 +83,7 @@ const member = (id: number, reportsTo: number | null): TeamMember => ({
   agent_id: 1,
   reports_to_member_id: reportsTo,
   can_delegate: true,
+  iterative: false,
   pos_x: 0,
   pos_y: 0,
   workflow_ids: [],

@@ -29,14 +29,14 @@ beforeEach(() => {
     CREATE TABLE workflows (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE workflow_runs (id INTEGER PRIMARY KEY);
     CREATE TABLE workflow_run_steps (id INTEGER PRIMARY KEY);
-    CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, name TEXT);
-    CREATE TABLE team_members (id INTEGER PRIMARY KEY, role TEXT);
+    CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, name TEXT, color TEXT);
+    CREATE TABLE team_members (id INTEGER PRIMARY KEY, role TEXT, iterative INTEGER NOT NULL DEFAULT 0);
     INSERT INTO tasks VALUES (7, 'Planejar sprint');
     INSERT INTO workflows VALUES (3, 'Revisar PR');
     INSERT INTO workflow_runs VALUES (66);
     INSERT INTO workflow_run_steps VALUES (90);
-    INSERT INTO agent_teams VALUES (1, 'Jacto');
-    INSERT INTO team_members VALUES (6, 'Designer');
+    INSERT INTO agent_teams VALUES (1, 'Jacto', '#2f7d5b');
+    INSERT INTO team_members VALUES (6, 'Designer', 1);
   `)
   db = {
     prepare: (sql) => raw.prepare(sql) as unknown as ReturnType<SqliteLike['prepare']>,
@@ -74,7 +74,9 @@ describe('publishFeedItem', () => {
       task_name: 'Planejar sprint',
       workflow_name: 'Revisar PR',
       team_name: 'Jacto',
+      team_color: '#2f7d5b',
       member_role: 'Designer',
+      member_iterative: true,
       step_id: 90,
       node_id: 'n4',
       route: '/task/7',
