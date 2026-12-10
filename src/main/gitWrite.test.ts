@@ -1,16 +1,17 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { GitOpResult } from '@shared/gitTypes'
-import { commit, stage, unstage } from './gitWrite'
+import { commit, fetchRemote, pickRemote, publish, pull, push, stage, unstage } from './gitWrite'
 
 const base = mkdtempSync(join(tmpdir(), 'pamis-git-write-'))
 const globalConfig = join(base, 'gitconfig-vazio')
 writeFileSync(globalConfig, '')
 vi.stubEnv('GIT_CONFIG_GLOBAL', globalConfig)
 vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1')
+vi.stubEnv('GIT_SSH_COMMAND', undefined)
 afterAll(() => {
   vi.unstubAllEnvs()
   rmSync(base, { recursive: true, force: true })
@@ -173,5 +174,157 @@ describe('commit', () => {
     const [staged, done] = await Promise.all([stage(dir, null), commit(dir, 'na fila')])
     expect(staged.ok).toBe(true)
     expect(done).toMatchObject({ ok: true })
+  })
+})
+
+function cloned(): { remote: string; a: string; b: string } {
+  const remote = join(base, `remoto${count++}.git`)
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote])
+  const clone = (): string => {
+    const dir = join(base, `clone${count++}`)
+    execFileSync('git', ['clone', '-q', remote, dir], { stdio: 'pipe' })
+    configure(dir)
+    return dir
+  }
+  const a = clone()
+  write(a, 'a.txt')
+  git(a, 'add', '-A')
+  git(a, 'commit', '-qm', 'base')
+  git(a, 'push', '-q', '-u', 'origin', 'main')
+  return { remote, a, b: clone() }
+}
+
+function commitFile(dir: string, name: string, text?: string): void {
+  write(dir, name, text)
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-qm', name)
+}
+
+function counts(result: GitOpResult): { ahead: number; behind: number; upstream: string | null } {
+  const status = result.status
+  if (!status?.ok) throw new Error(`sem status: ${JSON.stringify(result)}`)
+  return { ahead: status.ahead, behind: status.behind, upstream: status.upstream }
+}
+
+describe('remoto', () => {
+  it('escolhe pushDefault, depois origin, depois o único', () => {
+    expect(pickRemote(['a', 'origin'], 'a')).toBe('a')
+    expect(pickRemote(['a', 'origin'], 'sumiu')).toBe('origin')
+    expect(pickRemote(['a'], '')).toBe('a')
+    expect(pickRemote(['a', 'b'], '')).toBeNull()
+    expect(pickRemote([], '')).toBeNull()
+  })
+
+  it('publish cria a branch no remoto e liga o upstream', async () => {
+    const { a, remote } = cloned()
+    git(a, 'switch', '-qc', 'feature/x')
+    commitFile(a, 'b.txt')
+    expect(await push(a)).toMatchObject({ ok: false, kind: 'no-upstream' })
+    const result = await publish(a)
+    expect(result).toMatchObject({ ok: true })
+    expect(counts(result)).toEqual({ ahead: 0, behind: 0, upstream: 'origin/feature/x' })
+    expect(git(remote, 'rev-parse', 'feature/x')).toBe(git(a, 'rev-parse', 'HEAD'))
+  })
+
+  it('publish recusa vários remotos sem origin; segue remote.pushDefault', async () => {
+    const { a, remote } = cloned()
+    git(a, 'remote', 'rename', 'origin', 'um')
+    git(a, 'remote', 'add', 'dois', remote)
+    git(a, 'switch', '-qc', 'nova')
+    expect(await publish(a)).toMatchObject({ ok: false, kind: 'no-remote', output: /terminal/ })
+    git(a, 'config', 'remote.pushDefault', 'dois')
+    expect(counts(await publish(a)).upstream).toBe('dois/nova')
+  })
+
+  it('push conta os commits; em dia não chama o remoto', async () => {
+    const { a } = cloned()
+    commitFile(a, 'b.txt')
+    commitFile(a, 'c.txt')
+    const result = await push(a)
+    expect(result).toMatchObject({ ok: true, count: 2 })
+    expect(counts(result).ahead).toBe(0)
+    expect(await push(a)).toMatchObject({ ok: true, count: 0, skipped: true })
+  })
+
+  it('push divergido busca e devolve o atraso real; pre-receive é recusa', async () => {
+    const { a, b, remote } = cloned()
+    commitFile(b, 'b.txt')
+    git(b, 'push', '-q')
+    commitFile(a, 'c.txt')
+    const diverged = await push(a)
+    expect(diverged).toMatchObject({ ok: false, kind: 'diverged', output: /fetch first/ })
+    expect(counts(diverged)).toMatchObject({ ahead: 1, behind: 1 })
+
+    writeFileSync(join(remote, 'hooks', 'pre-receive'), '#!/bin/sh\necho proibido\nexit 1\n', {
+      mode: 0o755
+    })
+    commitFile(b, 'd.txt')
+    expect(await push(b)).toMatchObject({ ok: false, kind: 'rejected', output: /proibido/ })
+  })
+
+  it('fetch traz o atraso; o automático pula dentro de 5 min e sem remoto', async () => {
+    const { a, b } = cloned()
+    commitFile(b, 'b.txt')
+    git(b, 'push', '-q')
+    const fetched = await fetchRemote(a)
+    expect(fetched).toMatchObject({ ok: true })
+    expect(counts(fetched).behind).toBe(1)
+    expect(await fetchRemote(a, { auto: true })).toMatchObject({ ok: true, skipped: true })
+    expect(await fetchRemote(seeded())).toMatchObject({ ok: true, skipped: true })
+  })
+
+  it('fetch sem upstream busca no remoto escolhido', async () => {
+    const { a, b } = cloned()
+    git(a, 'switch', '-qc', 'solta')
+    commitFile(b, 'b.txt')
+    git(b, 'push', '-q')
+    expect(await fetchRemote(a)).toMatchObject({ ok: true })
+    expect(git(a, 'rev-parse', 'origin/main')).toBe(git(b, 'rev-parse', 'HEAD'))
+  })
+
+  it('pull só fast-forward: atualiza, em dia, divergido e mudança local', async () => {
+    const { a, b } = cloned()
+    commitFile(b, 'b.txt')
+    git(b, 'push', '-q')
+    const pulled = await pull(a)
+    expect(pulled).toMatchObject({ ok: true, count: 1 })
+    expect(counts(pulled).behind).toBe(0)
+    expect(await pull(a)).toMatchObject({ ok: true, count: 0 })
+
+    commitFile(b, 'a.txt', 'remoto\n')
+    git(b, 'push', '-q')
+    write(a, 'a.txt', 'local\n')
+    write(a, 'novo.txt')
+    expect(await pull(a)).toMatchObject({ ok: false, kind: 'local-changes', files: ['a.txt'] })
+
+    git(a, 'checkout', '-q', '--', 'a.txt')
+    commitFile(a, 'c.txt')
+    const diverged = await pull(a)
+    expect(diverged).toMatchObject({ ok: false, kind: 'diverged' })
+    expect(counts(diverged)).toMatchObject({ ahead: 1, behind: 1 })
+  })
+
+  it('offline sem rede externa; o automático não repete', async () => {
+    const dir = seeded()
+    git(dir, 'remote', 'add', 'origin', 'https://127.0.0.1:1/x.git')
+    expect(await fetchRemote(dir, { auto: true })).toMatchObject({ ok: false, kind: 'offline' })
+    expect(await fetchRemote(dir, { auto: true })).toMatchObject({ ok: true, skipped: true })
+    expect(await fetchRemote(dir)).toMatchObject({ ok: false, kind: 'offline' })
+  })
+
+  it('ssh roda em BatchMode sobre o core.sshCommand', async () => {
+    const dir = seeded()
+    const log = join(base, 'ssh-args.txt')
+    const fake = join(base, 'ssh-falso', 'ssh')
+    mkdirSync(join(base, 'ssh-falso'))
+    writeFileSync(
+      fake,
+      `#!/bin/sh\necho "$@" > ${log}\necho "ssh: connect to host x port 22: Connection refused" >&2\nexit 255\n`,
+      { mode: 0o755 }
+    )
+    git(dir, 'config', 'core.sshCommand', fake)
+    git(dir, 'remote', 'add', 'origin', 'ssh://git@127.0.0.1:1/x.git')
+    expect(await fetchRemote(dir)).toMatchObject({ ok: false, kind: 'offline' })
+    expect(readFileSync(log, 'utf8')).toMatch(/-o BatchMode=yes -o ConnectTimeout=15/)
   })
 })
