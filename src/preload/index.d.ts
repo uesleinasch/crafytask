@@ -1,6 +1,6 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
-import type { GitDiffRequest, GitDiffResult, GitStatusResult } from '@shared/gitTypes'
+import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
   FeedCounts,
   FeedItem,
@@ -283,6 +283,13 @@ interface API {
   onFeedRefresh: (callback: () => void) => () => void
   gitStatus: (taskId: number) => Promise<GitStatusResult>
   gitDiff: (taskId: number, request: GitDiffRequest) => Promise<GitDiffResult>
+  gitStage: (taskId: number, paths: string[] | null) => Promise<GitOpResult>
+  gitUnstage: (taskId: number, paths: string[] | null) => Promise<GitOpResult>
+  gitCommit: (taskId: number, message: string) => Promise<GitOpResult>
+  gitPush: (taskId: number) => Promise<GitOpResult>
+  gitPublish: (taskId: number) => Promise<GitOpResult>
+  gitFetch: (taskId: number, opts?: { auto?: boolean }) => Promise<GitOpResult>
+  gitPull: (taskId: number) => Promise<GitOpResult>
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]) => Promise<void>

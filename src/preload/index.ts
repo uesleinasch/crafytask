@@ -1,7 +1,7 @@
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { GitDiffRequest, GitDiffResult, GitStatusResult } from '@shared/gitTypes'
+import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
   FeedCounts,
   FeedItem,
@@ -379,6 +379,17 @@ const api = {
   gitStatus: (taskId: number): Promise<GitStatusResult> => ipcRenderer.invoke('git:status', taskId),
   gitDiff: (taskId: number, request: GitDiffRequest): Promise<GitDiffResult> =>
     ipcRenderer.invoke('git:diff', taskId, request),
+  gitStage: (taskId: number, paths: string[] | null): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:stage', taskId, paths),
+  gitUnstage: (taskId: number, paths: string[] | null): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:unstage', taskId, paths),
+  gitCommit: (taskId: number, message: string): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:commit', taskId, message),
+  gitPush: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:push', taskId),
+  gitPublish: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:publish', taskId),
+  gitFetch: (taskId: number, opts?: { auto?: boolean }): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:fetch', taskId, opts),
+  gitPull: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:pull', taskId),
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]): Promise<void> =>
