@@ -531,6 +531,8 @@ painel nas fases N do plano). Queries puras e testadas em `feedQueries.ts` (sche
 - Vínculos (`task_id`, `workflow_id`, `run_id`, `step_id`, `team_id`, `member_id`) são
   `ON DELETE SET NULL`; `step_id` + `workflow_run_steps.claude_session_id` é o que a retomada por
   `--resume` usa. `route` é o destino do clique (padrão `/task/<id>` com tarefa).
+- **MCP:** a tool `feed` (`mcp/tools/feed.ts`, `feedService` por import dinâmico) publica, lista,
+  marca, espera e responde; o token de passo não responde (`stepPolicy.ts`).
 
 ## MCP server
 

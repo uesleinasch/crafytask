@@ -80,6 +80,16 @@ Dentro de um passo de workflow, as ferramentas de escrita do catálogo (`write_w
 `manage_agents`, `manage_teams`) não aparecem. Detalhes em
 [Servidor MCP](../mcp-server.md#token-do-passo-e-limites-da-delegacao).
 
+## Feed
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `feed` | publica no Feed um aviso ou uma pergunta (Confirmar/Negar ou texto), lista e filtra, conta não lidos e perguntas aguardando, marca como lido ou não lido (todos de uma vez com **confirmação** acima de 5 itens), lê um item, espera a resposta com tempo limite e responde quando você pedir |
+| `notify` | aviso rápido no Feed, com a notificação do sistema |
+
+Um passo de workflow publica e lê o Feed, mas não responde pergunta nem aprova permissão: a
+decisão é sua.
+
 ## Diagnóstico
 
 | Ferramenta | O que faz |

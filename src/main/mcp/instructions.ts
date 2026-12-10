@@ -17,7 +17,7 @@ Task com subtarefas: abra a sessão na subtarefa em andamento, uma por vez. Conc
 
 Ao abrir um pull request da task, grave o link com update_task (pr_url).
 
-Use notify ao terminar um trabalho longo ou quando precisar de uma decisão do usuário, nunca para progresso. Use open_in_app para levar o usuário à task, projeto ou página em que você mexeu.
+Use notify ao terminar um trabalho longo, nunca para progresso. Para pedir uma decisão do usuário, publique uma pergunta com feed (action=publish, kind=confirmar ou texto) e espere com feed action=wait. Use open_in_app para levar o usuário à task, projeto ou página em que você mexeu.
 
 Para montar times, agentes e workflows: leia workflow_guide, pegue os ids em list_workflows, crie agentes com manage_agents e o time e os membros com manage_teams, grave o grafo com write_workflow (com erro de validação nada é gravado: corrija pelo issues) e rode com run_workflow, acompanhando por workflow_runs.
 

@@ -1,0 +1,183 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import type { FeedItem } from '@shared/types'
+import type { McpCaller } from '../auth'
+import { createConfirmStore } from '../confirmGuard'
+import { stepRefusal } from '../stepPolicy'
+import type { ToolContext } from '../toolContext'
+import * as feed from '../../feedService'
+import { registerFeedTools, waitForAnswer } from './feed'
+
+vi.mock('../../database', () => ({
+  getTask: (id: number) => (id === 1 ? { id } : null),
+  workflowDb: () => ({})
+}))
+vi.mock('../../workflowQueries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../workflowQueries')>()),
+  getRun: () => ({ workflow_id: 4 })
+}))
+vi.mock('../../feedService', () => ({
+  publishFeed: vi.fn((input) => ({ id: 10, ...input })),
+  listFeed: vi.fn(() => []),
+  countFeed: vi.fn(() => ({ total: 9, unread: 7, pending: 1 })),
+  getFeedItem: vi.fn(),
+  markFeed: vi.fn(() => 7),
+  answerFeed: vi.fn()
+}))
+
+type Handler = (args: Record<string, unknown>, extra?: unknown) => Promise<CallToolResult>
+
+const step: McpCaller = { kind: 'step', runId: 3, stepId: 30, memberId: 5, teamId: 9, depth: 0 }
+
+function feedTool(caller: McpCaller = { kind: 'user' }): Handler {
+  let handler: Handler | null = null
+  const server = {
+    registerTool: (_name: string, _def: unknown, h: Handler) => (handler = h)
+  } as unknown as McpServer
+  registerFeedTools(server, {
+    caller,
+    bulkThreshold: 5,
+    confirmStore: createConfirmStore()
+  } as ToolContext)
+  return handler!
+}
+
+function body(result: CallToolResult): Record<string, unknown> {
+  const first = result.content[0]
+  return JSON.parse(first.type === 'text' ? first.text : '{}')
+}
+
+const question = (over: Partial<FeedItem> = {}): FeedItem =>
+  ({ id: 8, kind: 'confirmar', ask_state: 'aguardando', answer: null, ...over }) as FeedItem
+
+const extra = { signal: new AbortController().signal, sendNotification: vi.fn() }
+
+beforeEach(() => vi.clearAllMocks())
+afterEach(() => vi.useRealTimers())
+
+describe('feed publish', () => {
+  it('publica com origem mcp, sub_origin e a rota do projeto', async () => {
+    const result = await feedTool()({
+      action: 'publish',
+      kind: 'texto',
+      title: 'Qual nome?',
+      sub_origin: 'Claude Code',
+      project_id: 2
+    })
+    expect(feed.publishFeed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        origin: 'mcp',
+        kind: 'texto',
+        sub_origin: 'Claude Code',
+        route: '/project/2'
+      })
+    )
+    expect(body(result).item).toMatchObject({ id: 10 })
+  })
+
+  it('recusa task inexistente', async () => {
+    const result = await feedTool()({ action: 'publish', title: 'x', task_id: 99 })
+    expect(body(result).code).toBe('not_found')
+  })
+
+  it('pelo passo vira origem workflow com execução, passo, membro e workflow', async () => {
+    await feedTool(step)({ action: 'publish', title: 'Pronto' })
+    expect(feed.publishFeed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        origin: 'workflow',
+        run_id: 3,
+        step_id: 30,
+        member_id: 5,
+        team_id: 9,
+        workflow_id: 4,
+        route: '/workflows/runs/3'
+      })
+    )
+  })
+})
+
+describe('feed list e mark', () => {
+  it('lista com os filtros e devolve as contagens', async () => {
+    const result = await feedTool()({ action: 'list', origin: 'mcp', unread: true, limit: 10 })
+    expect(feed.listFeed).toHaveBeenCalledWith(
+      expect.objectContaining({ origin: 'mcp', unread: true, limit: 10 })
+    )
+    expect(body(result).counts).toEqual({ total: 9, unread: 7, pending: 1 })
+  })
+
+  it('marcar todos acima do limite pede confirm_token', async () => {
+    const tool = feedTool()
+    const first = body(await tool({ action: 'mark', all: true }))
+    expect(first.code).toBe('needs_confirmation')
+    expect(feed.markFeed).not.toHaveBeenCalled()
+
+    const second = body(
+      await tool({ action: 'mark', all: true, confirm_token: first.confirm_token })
+    )
+    expect(feed.markFeed).toHaveBeenCalledWith('all', true)
+    expect(second).toEqual({ changed: 7 })
+  })
+
+  it('marca ids como não lidos sem confirmação', async () => {
+    await feedTool()({ action: 'mark', ids: [1, 2], read: false })
+    expect(feed.markFeed).toHaveBeenCalledWith([1, 2], false)
+  })
+})
+
+describe('feed answer', () => {
+  it('valida a resposta pelo tipo da pergunta', async () => {
+    vi.mocked(feed.getFeedItem).mockReturnValue(question())
+    const result = await feedTool()({ action: 'answer', id: 8, answer: 'talvez' })
+    expect(body(result).code).toBe('validation')
+    expect(feed.answerFeed).not.toHaveBeenCalled()
+
+    await feedTool()({ action: 'answer', id: 8, answer: 'sim' })
+    expect(feed.answerFeed).toHaveBeenCalledWith(8, 'sim')
+  })
+
+  it('o passo não responde nem aprova permissão, mas publica e lê', () => {
+    expect(stepRefusal('feed', { action: 'answer', id: 8, answer: 'sim' })).not.toBeNull()
+    expect(stepRefusal('feed', { action: 'publish', title: 'x' })).toBeNull()
+    expect(stepRefusal('feed', { action: 'wait', id: 8 })).toBeNull()
+  })
+})
+
+describe('feed wait', () => {
+  it('devolve a resposta quando chega', async () => {
+    vi.useFakeTimers()
+    vi.mocked(feed.getFeedItem)
+      .mockReturnValueOnce(question())
+      .mockReturnValueOnce(question())
+      .mockReturnValue(question({ ask_state: 'respondida', answer: 'sim' }))
+    const pending = feedTool()({ action: 'wait', id: 8, timeout_seconds: 60 }, extra)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(body(await pending)).toMatchObject({ still_waiting: false, answer: 'sim' })
+  })
+
+  it('estoura o limite e diz que ainda aguarda', async () => {
+    vi.useFakeTimers()
+    vi.mocked(feed.getFeedItem).mockReturnValue(question())
+    const pending = feedTool()({ action: 'wait', id: 8, timeout_seconds: 2 }, extra)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(body(await pending)).toMatchObject({ still_waiting: true })
+  })
+
+  it('recusa esperar item que não é pergunta', async () => {
+    vi.mocked(feed.getFeedItem).mockReturnValue(question({ kind: 'informativo', ask_state: null }))
+    const result = await feedTool()({ action: 'wait', id: 8 }, extra)
+    expect(body(result).code).toBe('validation')
+  })
+
+  it('avisa o progresso a cada 30 s', async () => {
+    vi.useFakeTimers()
+    const onProgress = vi.fn()
+    const pending = waitForAnswer(() => question(), 61_000, {
+      signal: new AbortController().signal,
+      onProgress
+    })
+    await vi.advanceTimersByTimeAsync(61_000)
+    await pending
+    expect(onProgress).toHaveBeenCalledTimes(2)
+  })
+})

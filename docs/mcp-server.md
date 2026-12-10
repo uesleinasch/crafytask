@@ -118,6 +118,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `integrations` | Aciona integrações já configuradas: `gcal_sync` (liga/desliga a task na agenda do Google), `notion_sync`, `jira_import`, `jira_transitions` e `jira_transition` (muda o status no Jira; sempre exige `confirm_token`), `export_task` (regrava o Markdown local) e `backup`. Integração não configurada devolve `app_state`. |
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
 | `notify` | Grava um aviso no Feed (origem MCP; devolve `feed_item_id`) e mostra a notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja, se a origem MCP estiver ligada. Com `task_id`, o aviso abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
+| `feed` | O Feed da Pamis (`feed_items`), pelo mesmo serviço do app: o item aparece no sino e na tela na hora (`feed:refresh`). `action`: `publish` (`kind` `informativo`, `confirmar` — resposta `sim`/`nao` — ou `texto`; `title` até 200, `body` até 4000, `tone` `aviso`/`erro`, `sub_origin` com o nome do cliente, vínculos `task_id`, `project_id`, `workflow_id`, `run_id`; o destino do clique é a task, o projeto ou a execução; mostra a notificação do sistema se a origem estiver ligada), `list` (filtros `origin`, `state`, `unread`, `search`, `from`/`to`, `limit` até 200 e `offset`; devolve `items` e `counts`), `counts` (`total`, `unread`, `pending`), `get` (`id`, com `answer`), `mark` (`ids` ou `all: true`, `read` padrão `true`; `all` acima do `bulkThreshold` exige `confirm_token`), `wait` (espera a resposta da pergunta `id` por até `timeout_seconds`, padrão 300 e máximo 3600, com progresso a cada 30 s; devolve `answer` ou `still_waiting: true`) e `answer` (responde a pergunta `id`, validada por `feedAnswerError`: `sim`/`nao`, `permitir`/`negar`/`sempre` ou texto até 4000). Com o token do usuário a origem é `mcp`; com o de um passo é `workflow`, com execução, passo, membro, time e workflow preenchidos, e `answer` volta `forbidden`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
 | `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
@@ -214,6 +215,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Visão do momento (o que roda, hoje, atrasos, onde parou) | `briefing` |
 | Cadernos, seções e páginas | `list_notebooks`, `search_pages`, `read_page`, `create_page`, `write_page`, `delete_page`, `manage_notebooks`, `write_drawing` (`page_id`) |
 | Google Calendar, Notion, Jira, export local, backup | `integrations` |
+| Feed: avisar, perguntar, listar, marcar como lido, esperar e responder | `feed`, `notify` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 | Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
 | Times, organograma, agentes, skills e workflows (montar e editar) | `list_workflows`, `manage_teams`, `manage_agents`, `write_workflow`, `workflow_guide` |
@@ -245,8 +247,10 @@ token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app in
   `manage_teams` e `write_workflow` ficam escondidas);
 - um passo roda sem ninguém olhando, então recebe `forbidden` em `delete_tasks`, `delete_page`,
   `bulk_update_tasks`, `manage_structure` com `delete` ou `merge_tag`, `manage_notebooks` com
-  `delete`, `create_task`/`update_task` com `team` (entregar a time é por `delegate_to_member`,
-  dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a confirmação é do usuário.
+  `delete`, `feed` com `answer` (o passo publica e lê o Feed, mas não responde pergunta nem
+  aprova permissão), `create_task`/`update_task` com `team` (entregar a time é por
+  `delegate_to_member`, dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a
+  confirmação é do usuário.
   A lista fica em `mcp/stepPolicy.ts`.
 
 Pelo token do usuário, `write_workflow` e `manage_teams` (`create`/`update` de time) pedem
@@ -338,7 +342,7 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 `delete_tasks`, `manage_structure` (delete/merge_tag), `delete_page`, `write_notes`/`write_page`
 (`mode=replace` sobre nota não vazia), `write_drawing` (`mode=replace` sobre desenho existente) e
 `time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`), `manage_agents` e
-`manage_teams` (`delete`) e `integrations` (`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
+`manage_teams` (`delete`) e `integrations` (`jira_transition`) sempre exigem confirmação. `bulk_update_tasks`, `plan_day` e `feed` (`mark` com `all`) só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
 ## Limitações conhecidas
