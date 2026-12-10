@@ -28,6 +28,12 @@ export interface OrgIssue {
 export type OrgChange = { members: OrgDraft[]; message: string } | { error: string }
 
 export const ORG_NODE = { width: 232, height: 152 }
+const ORG_ROW = 22
+
+export const orgNodeSize = (m: OrgDraft): { width: number; height: number } => ({
+  width: ORG_NODE.width,
+  height: ORG_NODE.height + (m.support_agents.length ? ORG_ROW : 0) + (m.iterative ? ORG_ROW : 0)
+})
 
 export const toDraft = (m: TeamMember): OrgDraft => ({
   id: m.id,
@@ -88,7 +94,7 @@ export function arrangeIfStacked(members: OrgDraft[]): OrgDraft[] {
   const spots = new Set(members.map((m) => `${m.pos_x},${m.pos_y}`))
   if (members.length < 2 || spots.size > 1) return members
   const positions = layoutPositions(
-    members.map((m) => ({ id: String(m.id), ...ORG_NODE })),
+    members.map((m) => ({ id: String(m.id), ...orgNodeSize(m) })),
     orgGraph(members).edges,
     'vertical',
     GRID

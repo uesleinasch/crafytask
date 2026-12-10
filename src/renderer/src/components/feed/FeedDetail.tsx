@@ -160,7 +160,7 @@ export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps):
                 <TeamLabel
                   team={{ name: item.team_name ?? `#${item.team_id}`, color: item.team_color }}
                 />,
-                item.team_name ?? ''
+                ''
               )}
             </Field>
           )}

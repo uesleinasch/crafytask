@@ -9,6 +9,7 @@ import {
   orgGraph,
   orgIssues,
   orgLevels,
+  orgNodeSize,
   orgPayload,
   removeMember,
   unlinkMember,
@@ -289,5 +290,16 @@ describe('addMember, problemas e gravação', () => {
     expect(new Set(arranged.map((x) => `${x.pos_x},${x.pos_y}`)).size).toBe(4)
     expect(arranged[0].pos_y).toBeLessThan(arranged[2].pos_y)
     expect(arrangeIfStacked(org)).toBe(org)
+  })
+})
+
+describe('orgNodeSize', () => {
+  it('cresce uma linha com apoio e outra com o modo iterativo', () => {
+    expect(orgNodeSize(m(1, 'A', null)).height).toBe(152)
+    expect(
+      orgNodeSize(
+        m(1, 'A', null, { iterative: true, support_agents: [{ agent_id: 8, when_to_use: '' }] })
+      ).height
+    ).toBe(196)
   })
 })
