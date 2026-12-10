@@ -5,4 +5,5 @@ export interface ToolContext {
   confirmStore: ConfirmStore
   bulkThreshold: number
   caller: McpCaller
+  client?: string
 }

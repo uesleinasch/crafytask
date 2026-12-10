@@ -28,13 +28,14 @@ import { registerWorkflowTools } from './tools/workflows'
 export function createMcpServer(
   bulkThreshold: number,
   confirmStore: ConfirmStore,
-  caller: McpCaller
+  caller: McpCaller,
+  client?: string
 ): McpServer {
   const server = new McpServer(
     { name: 'pamis', version: '1.0.0' },
     { instructions: MCP_INSTRUCTIONS }
   )
-  const ctx = { confirmStore, bulkThreshold, caller }
+  const ctx = { confirmStore, bulkThreshold, caller, client }
   if (caller.kind === 'step') guardStepTools(server)
 
   server.registerTool(
@@ -57,7 +58,7 @@ export function createMcpServer(
   registerNotebookTools(server, ctx)
   registerPlanningTools(server, ctx)
   registerIntegrationTools(server, ctx)
-  registerAppTools(server)
+  registerAppTools(server, ctx)
   registerFeedTools(server, ctx)
   registerBriefingTools(server)
   registerSearchTools(server)
