@@ -9,6 +9,7 @@ import type {
 import { effectiveRunSettings, FULL_ACCESS, resolveModel } from '@shared/workflowGraph'
 import { memberIdentity } from '@shared/teamTree'
 import { agentHandle } from '@shared/claudeAgents'
+import { PERMISSION_TOOL } from './permissionPrompt'
 
 export { agentHandle, FULL_ACCESS, memberIdentity }
 
@@ -19,6 +20,7 @@ const LEGACY_TOOL_PREFIX = /^mcp__(crafytask|ticktask)(?=__|$)/
 export const currentMcpTool = (tool: string): string =>
   tool.replace(LEGACY_TOOL_PREFIX, MCP_SERVER_TOOLS)
 export const DELEGATE_TOOL = `${MCP_SERVER_TOOLS}__delegate_to_member`
+export const PERMISSION_PROMPT_TOOL = `${MCP_SERVER_TOOLS}__${PERMISSION_TOOL}`
 
 export interface MemberContext {
   member: TeamMember
@@ -49,6 +51,8 @@ export interface ClaudeStepInput {
   workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
   pluginDir?: string | null
+  // Só com o MCP no ar: sem a tool, o Claude Code sai com erro.
+  permissionPrompt?: boolean
   session?: StepSession | null
   budget?: { stepUsd?: number | null; runRemainingUsd?: number | null }
 }
@@ -163,10 +167,12 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
       MCP_SERVER_TOOLS,
       ...[input.agent, ...(input.supportAgents ?? []).map((s) => s.agent)]
         .flatMap((a) => a?.allowed_tools ?? [])
+        .concat(input.node?.allowed_tools ?? [])
         .filter((tool) => !tool.trim().startsWith('-'))
         .map(currentMcpTool)
     ])
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
+    if (input.permissionPrompt) args.push('--permission-prompt-tool', PERMISSION_PROMPT_TOOL)
   }
 
   const disallowed = [

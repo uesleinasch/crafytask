@@ -25,6 +25,15 @@ export const RUN_STATUS = z.enum([
   'cancelada'
 ])
 
+const allowedTools = z.array(
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
+)
+
 const node = z.object({
   id: z.string().min(1).max(100),
   type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'pergunta', 'fim']),
@@ -36,6 +45,7 @@ const node = z.object({
   member_id: id.nullable().optional(),
   agent_id: id.nullable().optional(),
   skill_ids: z.array(id).optional(),
+  allowed_tools: allowedTools.optional(),
   can_delegate: z.boolean().optional(),
   condition: z
     .discriminatedUnion('type', [
@@ -121,16 +131,7 @@ export const CREATE_AGENT = z.object({
   description: text.optional(),
   instructions: text.optional(),
   model: model.optional(),
-  allowed_tools: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(200)
-        .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
-    )
-    .optional(),
+  allowed_tools: allowedTools.optional(),
   source: source.optional(),
   external_name: externalName.optional(),
   skill_ids: z.array(id).optional()

@@ -14,6 +14,7 @@ import { registerIntegrationTools } from './tools/integrations'
 import { registerMilestoneTools } from './tools/milestones'
 import { registerNotebookTools } from './tools/notebooks'
 import { registerNotesTools } from './tools/notes'
+import { registerPermissionTools } from './tools/permission'
 import { registerPlanningTools } from './tools/planning'
 import { registerSearchTools } from './tools/search'
 import { registerStructureTools } from './tools/structure'
@@ -63,6 +64,7 @@ export function createMcpServer(
   registerWorkflowTools(server, ctx)
   registerWorkflowCatalogTools(server, ctx)
   registerTeamTools(server, ctx)
+  registerPermissionTools(server, ctx)
   registerPrompts(server)
 
   return server
