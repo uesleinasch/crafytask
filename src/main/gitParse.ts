@@ -1,5 +1,5 @@
 import { posix } from 'node:path'
-import type { GitDiffHunk, GitDiffLine, GitFile, GitFileStatus } from '@shared/gitTypes'
+import type { GitDiffHunk, GitDiffLine, GitFile, GitFileStatus, GitOpKind } from '@shared/gitTypes'
 
 export const MAX_STATUS_FILES = 2000
 export const MAX_DIFF_LINES = 5000
@@ -197,4 +197,54 @@ export function countText(bytes: Uint8Array): { binary: boolean; lines: number }
   for (const byte of bytes) if (byte === 10) lines++
   if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++
   return { binary: false, lines }
+}
+
+export const MAX_OP_OUTPUT = 20_000
+
+export interface GitOutput {
+  stderr: string
+  timedOut: boolean
+}
+
+const OFFLINE =
+  /could not resolve host|failed to connect to|could not connect to server|connection refused|connection timed out|operation timed out|network is unreachable|no route to host/i
+const AUTH =
+  /terminal prompts disabled|authentication failed|permission denied \(|could not read (username|password)|host key verification failed|returned error: 40[13]\b/i
+
+export function clipOutput(text: string): string {
+  const trimmed = text.trim()
+  return trimmed.length > MAX_OP_OUTPUT ? `${trimmed.slice(0, MAX_OP_OUTPUT)}\n…` : trimmed
+}
+
+export function classifyRemote(run: GitOutput): GitOpKind {
+  if (run.timedOut || OFFLINE.test(run.stderr)) return 'offline'
+  return AUTH.test(run.stderr) ? 'auth' : 'error'
+}
+
+export function classifyPush(run: GitOutput): GitOpKind {
+  if (/\[rejected\].*\((fetch first|non-fast-forward)\)/.test(run.stderr)) return 'diverged'
+  if (/\[remote rejected\]/.test(run.stderr)) return 'rejected'
+  return classifyRemote(run)
+}
+
+export function overwrittenFiles(stderr: string): string[] {
+  const files: string[] = []
+  let inList = false
+  for (const line of stderr.split('\n')) {
+    if (/would be overwritten by merge:$/.test(line)) inList = true
+    else if (inList && line.startsWith('\t')) files.push(line.slice(1))
+    else inList = false
+  }
+  return files
+}
+
+export function classifyCommit(run: GitOutput): GitOpKind {
+  if (run.timedOut || /please tell me who you are|gpg failed|fatal:/i.test(run.stderr)) {
+    return 'error'
+  }
+  return 'hook-failed'
+}
+
+export function isIndexLocked(stderr: string): boolean {
+  return /index\.lock': File exists/.test(stderr)
 }

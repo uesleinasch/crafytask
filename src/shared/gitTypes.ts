@@ -66,3 +66,28 @@ export type GitDiffResult =
   | GitDiff
   | GitFailure
   | { ok: false; reason: 'bad-path'; message?: string }
+
+export type GitOpKind =
+  | GitFailureReason
+  | 'bad-path'
+  | 'offline'
+  | 'auth'
+  | 'diverged'
+  | 'rejected'
+  | 'local-changes'
+  | 'hook-failed'
+  | 'locked'
+  | 'nothing'
+  | 'no-branch'
+  | 'no-upstream'
+  | 'no-remote'
+
+export type GitOpResult =
+  | { ok: true; status: GitStatusResult; count?: number; hash?: string; skipped?: true }
+  | {
+      ok: false
+      kind: GitOpKind
+      output?: string
+      files?: string[]
+      status?: GitStatusResult
+    }

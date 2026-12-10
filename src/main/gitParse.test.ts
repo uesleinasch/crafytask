@@ -4,12 +4,20 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_DIFF_LINES,
   MAX_LINE_CHARS,
+  MAX_OP_OUTPUT,
+  classifyCommit,
+  classifyPush,
+  classifyRemote,
+  clipOutput,
   countText,
+  isIndexLocked,
+  overwrittenFiles,
   mergeStats,
   parseDiff,
   parseNumstat,
   parseStatus,
-  safeRepoPath
+  safeRepoPath,
+  type GitOutput
 } from './gitParse'
 
 const fixture = (name: string): string =>
@@ -172,5 +180,58 @@ describe('countText', () => {
   it('NUL no começo = binário', () => {
     expect(countText(bytes('a\0b')).binary).toBe(true)
     expect(countText(bytes('a'.repeat(8000) + '\0')).binary).toBe(false)
+  })
+})
+
+const err = (name: string): GitOutput => ({ stderr: fixture(`err-${name}.txt`), timedOut: false })
+
+describe('classificação da saída de escrita', () => {
+  it('rede: offline antes de "Could not read from remote", depois auth', () => {
+    for (const name of ['offline-https', 'offline-ssh', 'offline-dns-ssh', 'offline-dns-https']) {
+      expect(classifyRemote(err(name)), name).toBe('offline')
+    }
+    expect(classifyRemote({ stderr: '', timedOut: true })).toBe('offline')
+    expect(classifyRemote(err('auth-https'))).toBe('auth')
+    const ssh = (line: string): GitOutput => ({
+      stderr: `${line}\nfatal: Could not read from remote repository.\n`,
+      timedOut: false
+    })
+    expect(classifyRemote(ssh('git@github.com: Permission denied (publickey).'))).toBe('auth')
+    expect(classifyRemote(ssh('Host key verification failed.'))).toBe('auth')
+    expect(
+      classifyRemote({
+        stderr: "fatal: unable to access 'https://x/y.git/': The requested URL returned error: 403",
+        timedOut: false
+      })
+    ).toBe('auth')
+    expect(classifyRemote({ stderr: 'fatal: bad object HEAD', timedOut: false })).toBe('error')
+  })
+
+  it('push: fetch first e non-fast-forward divergem; remote rejected é recusa', () => {
+    expect(classifyPush(err('push-fetch-first'))).toBe('diverged')
+    expect(classifyPush(err('push-non-ff'))).toBe('diverged')
+    expect(classifyPush(err('push-remote-rejected'))).toBe('rejected')
+    expect(classifyPush(err('offline-ssh'))).toBe('offline')
+  })
+
+  it('merge: lista os arquivos que seriam sobrescritos, rastreados e untracked', () => {
+    expect(overwrittenFiles(fixture('err-merge-local-changes.txt'))).toEqual(['b.txt', 'x.txt'])
+    expect(overwrittenFiles(fixture('err-merge-diverged.txt'))).toEqual([])
+  })
+
+  it('commit: identidade e fatal são erro; o resto é hook', () => {
+    expect(classifyCommit(err('commit-identity'))).toBe('error')
+    expect(classifyCommit(err('commit-hook'))).toBe('hook-failed')
+    expect(classifyCommit({ stderr: 'lint falhou', timedOut: true })).toBe('error')
+  })
+
+  it('index.lock ocupado', () => {
+    expect(isIndexLocked(fixture('err-index-lock.txt'))).toBe(true)
+    expect(isIndexLocked(fixture('err-commit-hook.txt'))).toBe(false)
+  })
+
+  it('saída cortada no limite', () => {
+    expect(clipOutput('  ok \n')).toBe('ok')
+    expect(clipOutput('x'.repeat(MAX_OP_OUTPUT + 5))).toHaveLength(MAX_OP_OUTPUT + 2)
   })
 })
