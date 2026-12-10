@@ -34,9 +34,17 @@ npm run test
 Mexeu no runner de workflows (`workflowRunner.ts`), no Feed ou no MCP? Rode também
 `npm run test:e2e`. Ele gera o `out/` e sobe o app de verdade, escondido na bandeja, numa pasta
 temporária (`HOME` e `TICKTASK_USER_DATA` próprios, MCP numa porta livre), com um Claude Code falso
-(`e2e/fake-claude.mjs`). Os cenários rodam pelo MCP: run de topo com Pergunta, sub-execução de um
-membro e as duas sobrevivendo ao app fechado. Não toca no app instalado nem na pasta de dev. Sem
-tela, rode com `xvfb-run -a npm run test:e2e`.
+(`e2e/fake-claude.mjs`). Os cenários rodam pelo MCP:
+
+- run de topo com Pergunta e sub-execução de um membro, as duas sobrevivendo ao app fechado
+  (`SIGTERM` e `SIGKILL`);
+- `ask_user` de um membro iterativo, com o processo vivo e com o processo morto (retomada por
+  `--resume` na mesma sessão);
+- `ask_permission` num passo restrito: permitir, negar e "Sempre permitir";
+- prazo vencido de Pergunta;
+- passo órfão morto na abertura.
+
+Não toca no app instalado nem na pasta de dev. Sem tela, rode com `xvfb-run -a npm run test:e2e`.
 
 A CI roda typecheck, testes, o e2e (sob `xvfb-run`) e `mkdocs build --strict` em todo PR. Se você mexeu numa tela, confira
 no app de verdade — testes verdes no jsdom não garantem o comportamento no navegador.
