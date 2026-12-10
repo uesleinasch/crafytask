@@ -1,4 +1,4 @@
-# Feed — sino do header e painel
+# Feed — sino, painel e tela
 
 O lugar para tudo o que a Pamis quer contar ou perguntar: avisos de workflows, times, prazos,
 integrações, MCP e sistema, e as perguntas que esperam resposta. Regras de desenho no guia §7 (sino)
@@ -39,12 +39,11 @@ texto da resposta) ficam em `lib/feedView.ts`.
 - **Vazio**: `Empty` com o texto da aba ("O Feed está vazio…", "Tudo lido.", "Nenhuma pergunta
   esperando você."). Carregando: `Spin`. Falha na primeira leitura: `Empty` com Tentar de novo.
 - **Rodapé**: "Lidos e respondidos somem em 30 dias" e **Abrir o Feed** (`ArrowRight`), que leva a
-  `/feed` com o filtro da aba (`?state=nao_lido` ou `?state=aguardando`). A rota `/feed` chega com a
-  tela do Feed (N.3); até lá o link abre uma área vazia.
+  `/feed` com o filtro da aba (`?state=nao_lido` ou `?state=aguardando`).
 
 ### Item (`components/feed/FeedListItem.tsx`)
 
-Reaproveitado pela tela `/feed` abaixo de `md`.
+Reaproveitado pela tela `/feed` abaixo de `md`, onde o clique abre o detalhe em vez de navegar.
 
 - Ícone em quadro de 28px (`FeedIcon`): o da origem (Workflow `Waypoints`, Time `UsersRound`, Prazo
   `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor`), ou
@@ -63,7 +62,7 @@ Reaproveitado pela tela `/feed` abaixo de `md`.
 
 ### Peça de resposta (`components/feed/FeedAnswer.tsx`)
 
-A mesma no painel e na tela. Grava por `feed:answer`, que marca o item como lido; sucesso avisa por
+A mesma no painel, na lista e no detalhe da tela. Grava por `feed:answer`, que marca o item como lido; sucesso avisa por
 `message` ("Resposta enviada: a execução #66 segue."), falha mostra o erro do main.
 
 - **Confirmar ou negar**: Confirmar (primário, `Check`) e Negar (`X`, padrão).
@@ -75,3 +74,51 @@ A mesma no painel e na tela. Grava por `feed:answer`, que marca o item como lido
 - **Respondida**: `CircleCheck` "Você respondeu **Confirmado** às 16:25" (dia e hora quando não é
   hoje; "(sempre neste workflow)" quando foi `sempre`). **Expirada**: `Hourglass` "Expirou sem
   resposta." e o motivo.
+
+## Tela (`pages/FeedPage.tsx`, rota `/feed`)
+
+Item **Feed** (`Bell`) no rodapé da sidebar, antes de Terminais, com o número de perguntas
+esperando resposta num `Badge` em `warning` (dica "3 precisam de você"; vem de `useFeedCounts` em
+`useNavCounts`). O título do header é "Feed".
+
+- **Topo**: o texto da tela e, em mono, "6 não lidos · 42 no total" (`feed:counts`).
+- **Aviso**: `Alert` de aviso "3 perguntas esperam sua resposta" com **Mostrar só elas**, quando há
+  pergunta esperando e o filtro de status não é Aguardando resposta.
+- **Barra**: busca ("Buscar no título, texto e contexto", com debounce), **Origem** (Todas as
+  origens ou uma, com o ícone da origem), **Status** (exclusivo: Qualquer status, Não lido, Lido,
+  Aguardando resposta, Respondida, Expirada, com ícone) e **Marcar todas como lidas** (`CheckCheck`).
+  O status mora na URL (`?state=`), então "Abrir o Feed" do painel chega filtrado; valor
+  desconhecido vale como Qualquer status (`feedStateParam`). Filtro, busca e página vão ao SQL
+  (`feed:list` com `origin`, `state`, `search`, `limit` e `offset`); o renderer só agrupa.
+- **Lista** (a partir de `md`): `Table` no molde do Arquivo, agrupada por dia (`CalendarDays`, nome
+  do dia e a conta em mono), com seleção. Colunas: ícone, **Item** (ponto de não lido, título num
+  `button` com reticências — 640px, ou 260/360px em `xl`/`xxl` ao lado do detalhe — em 600 quando
+  não lido e na cor primária quando aberto; o texto numa linha), **Origem** (a partir de `lg`; em
+  `xl` só a partir de `xxl`; sem ela, a origem vai antes do texto), **Contexto** (a partir de
+  `xxl`), **Status** (chip `FeedStateChip`: ícone e texto, cores dos status de tarefa) e **Hora**
+  (mono). Clicar na linha abre o detalhe e marca como lido.
+- **Abaixo de `md`**: os grupos por dia com o mesmo `FeedListItem` do painel.
+- **Páginas de 100**: com mais itens, "Mais recentes" e "Mais antigos" e o intervalo em mono
+  ("101–200"). Trocar filtro ou busca volta à primeira página.
+- **Lote**: com linhas marcadas, a barra flutuante (`FloatingActionBar`) com "2 selecionados",
+  Limpar, **Marcar como lidos** (`MailOpen`) e **Marcar como não lidos** (`Mail`).
+- **Vazio**: sem filtro, "O Feed está vazio. Avisos de workflows, times, prazos, integrações, MCP e
+  sistema chegam aqui."; com filtro, "Nenhum item com esses filtros." e **Limpar filtros**. Falha
+  na primeira leitura: Tentar de novo.
+
+### Detalhe (`components/feed/FeedDetail.tsx`)
+
+A partir de `xl`, num `Card` de 340px (420px em `xxl`) à direita, preso ao topo ao rolar; sem
+escolha, mostra a primeira pergunta esperando da página (ou o primeiro item). Abaixo de `xl`, num
+`Drawer` "Item do Feed" de 440px (tela cheia abaixo de `sm`). O item é relido por `feed:get`
+(`useFeedItem`), então continua aberto mesmo quando sai do filtro (ex.: Não lido, depois de lido).
+
+- Ícone, origem (reticências) e o chip do estado; título 16/600 que quebra em qualquer ponto; dia e
+  hora (mono); o texto inteiro.
+- **Sua resposta** (ou **Resposta**): a peça de resposta e, em pergunta de execução ainda
+  esperando, a nota do que acontece depois (permissão: só o passo que pediu recebe; demais: o tempo
+  esperando não conta no limite do passo).
+- **Contexto** (`Link`, `Field`): Workflow, Execução (mono), Passo (leva à execução), Time, Membro
+  (leva ao organograma do time) e Tarefa (`#id` em mono e nome), todos links com reticências.
+- Botões: o destino (`feedTarget`: "Abrir execução #66", "Abrir tarefa #698", "Abrir time", "Abrir
+  workflow", "Abrir Configurações") e **Marcar como lido / não lido**.

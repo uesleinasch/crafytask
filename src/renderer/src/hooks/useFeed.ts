@@ -23,3 +23,11 @@ export function useFeed(filters: FeedListFilters | null): UseFeedReturn {
   )
   return { items: data, error, reload }
 }
+
+export function useFeedItem(id: number | null): FeedItem | null | undefined {
+  return useLiveLoad(id === null ? null : `item:${id}`, () => window.api.getFeedItem(id ?? 0), {
+    what: 'o item do Feed',
+    on: { feed: true },
+    firstError: 'state'
+  }).data
+}

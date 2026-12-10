@@ -13,6 +13,7 @@ export type NavKey =
   | 'dashboard'
   | 'teams'
   | 'workflows'
+  | 'feed'
   | 'archived'
   | 'settings'
 
@@ -62,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
 ]
 
 export const NAV_FOOTER: NavRoute[] = [
+  { key: 'feed', label: 'Feed', route: '/feed' },
   { key: 'archived', label: 'Arquivo', route: '/archived' },
   { key: 'settings', label: 'Configurações', route: '/settings' }
 ]

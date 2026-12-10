@@ -10,6 +10,7 @@ export const APP_SCREENS = {
   dashboard: '/dashboard',
   teams: '/teams',
   workflows: '/workflows',
+  feed: '/feed',
   archived: '/archived',
   settings: '/settings'
 } as const

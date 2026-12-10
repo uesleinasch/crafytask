@@ -1,4 +1,5 @@
-import type { FeedItem, FeedOrigin } from '@shared/types'
+import type { FeedItem, FeedOrigin, FeedState } from '@shared/types'
+import { FEED_STATES } from '@shared/feed'
 
 export const FEED_ORIGIN_LABEL: Record<FeedOrigin, string> = {
   workflow: 'Workflow',
@@ -72,6 +73,28 @@ export function feedRoute(item: FeedItem): string | null {
   if (item.team_id) return `/teams/${item.team_id}`
   if (item.workflow_id) return `/workflows/${item.workflow_id}`
   return null
+}
+
+export type FeedTargetKind = 'run' | 'task' | 'team' | 'workflow' | 'settings' | 'other'
+
+export function feedTarget(
+  item: FeedItem
+): { route: string; kind: FeedTargetKind; label: string } | null {
+  const route = feedRoute(item)
+  if (!route) return null
+  const run = /^\/workflows\/runs\/(\d+)/.exec(route)
+  if (run) return { route, kind: 'run', label: `Abrir execução #${run[1]}` }
+  const task = /^\/task\/(\d+)/.exec(route)
+  if (task) return { route, kind: 'task', label: `Abrir tarefa #${task[1]}` }
+  if (route.startsWith('/teams/')) return { route, kind: 'team', label: 'Abrir time' }
+  if (/^\/workflows\/\d+/.test(route)) return { route, kind: 'workflow', label: 'Abrir workflow' }
+  if (route.startsWith('/settings'))
+    return { route, kind: 'settings', label: 'Abrir Configurações' }
+  return { route, kind: 'other', label: 'Abrir' }
+}
+
+export function feedStateParam(value: string | null): FeedState | null {
+  return FEED_STATES.find((state) => state === value) ?? null
 }
 
 export function feedAnswerText(item: FeedItem): string {
