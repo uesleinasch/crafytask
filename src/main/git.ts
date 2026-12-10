@@ -180,6 +180,7 @@ export async function readStatus(
     ok: true,
     root: repo.root,
     branch: parsed.branch,
+    head: parsed.head,
     initial: parsed.initial,
     upstream: parsed.upstream,
     ahead: parsed.ahead,

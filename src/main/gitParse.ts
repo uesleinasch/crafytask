@@ -7,6 +7,7 @@ export const MAX_LINE_CHARS = 2000
 
 export interface ParsedStatus {
   branch: string | null
+  head: string | null
   initial: boolean
   upstream: string | null
   ahead: number
@@ -35,6 +36,7 @@ function file(path: string, status: GitFileStatus, staged: boolean): GitFile {
 export function parseStatus(raw: string): ParsedStatus {
   const out: ParsedStatus = {
     branch: null,
+    head: null,
     initial: false,
     upstream: null,
     ahead: 0,
@@ -58,8 +60,10 @@ export function parseStatus(raw: string): ParsedStatus {
     if (entry.startsWith('# ')) {
       const [key, ...rest] = entry.slice(2).split(' ')
       const value = rest.join(' ')
-      if (key === 'branch.oid') out.initial = value === '(initial)'
-      else if (key === 'branch.head') out.branch = value === '(detached)' ? null : value
+      if (key === 'branch.oid') {
+        out.initial = value === '(initial)'
+        out.head = out.initial ? null : value.slice(0, 7)
+      } else if (key === 'branch.head') out.branch = value === '(detached)' ? null : value
       else if (key === 'branch.upstream') upstream = value
       else if (key === 'branch.ab') {
         const match = /^\+(\d+) -(\d+)$/.exec(value)
