@@ -1,6 +1,9 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
 import type {
+  FeedCounts,
+  FeedItem,
+  FeedListFilters,
   GcalStatus,
   GoogleClientMode,
   GooglePermission,
@@ -270,7 +273,13 @@ interface API {
   deleteTimeEntry: (id: number) => Promise<void>
   listTimeEntriesRange: (fromIso: string, toIso: string) => Promise<TimeEntrySpan[]>
   getActiveTimeEntry: (taskId: number) => Promise<TimeEntry | undefined>
-  showNotification: (title: string, body: string) => void
+  showNotification: (title: string, body: string, taskId?: number) => void
+  listFeed: (filters?: FeedListFilters) => Promise<FeedItem[]>
+  getFeedItem: (id: number) => Promise<FeedItem | null>
+  getFeedCounts: () => Promise<FeedCounts>
+  markFeedRead: (ids: number[] | 'all', read: boolean) => Promise<number>
+  answerFeed: (id: number, answer: string) => Promise<FeedItem>
+  onFeedRefresh: (callback: () => void) => () => void
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]) => Promise<void>

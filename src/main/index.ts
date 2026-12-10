@@ -5,7 +5,6 @@ import {
   BrowserWindow,
   clipboard,
   ipcMain,
-  Notification,
   screen,
   globalShortcut,
   dialog,
@@ -257,6 +256,15 @@ import {
   unlockBackups
 } from './backup'
 import { pickDueNotifications } from './dueNotifications'
+import { AUTO_BACKUP_KEEP } from '@shared/appPrefs'
+import {
+  publishFeed,
+  showSystemNotification,
+  startFeedRetention,
+  tellFeed,
+  tellSyncError
+} from './feedService'
+import { registerFeedIpc } from './feedIpc'
 import { localDateString } from '../shared/dueState'
 import {
   ACCELERATOR_RULE,
@@ -389,6 +397,7 @@ async function autoSyncToNotion(taskId: number): Promise<void> {
       console.error('Erro na sincronização automática:', error)
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
       mainWindow?.webContents.send('notion:syncError', errorMessage)
+      tellSyncError('Notion', errorMessage)
     }
   }
 }
@@ -412,6 +421,7 @@ async function runJiraImport(): Promise<JiraImportResult | null> {
     console.error('[jira] erro na importação:', error)
     const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
     mainWindow?.webContents.send('jira:syncError', errorMessage)
+    tellSyncError('Jira', errorMessage)
     throw error
   } finally {
     jiraImporting = false
@@ -428,6 +438,7 @@ async function runGoogleSync(taskId: number): Promise<void> {
     console.error('[gcal] erro na sincronização:', error)
     const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
     mainWindow?.webContents.send('gcal:syncError', errorMessage)
+    tellSyncError('Google', errorMessage)
     throw error
   }
 }
@@ -458,6 +469,7 @@ onJiraBackgroundError((error) => {
   console.error('[jira] erro na sincronização em segundo plano:', error)
   const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
   mainWindow?.webContents.send('jira:syncError', errorMessage)
+  tellSyncError('Jira', errorMessage)
 })
 
 async function afterJiraIssueChange(taskId: number): Promise<void> {
@@ -519,6 +531,7 @@ async function syncTasksAfterTagChange(taskIds: number[]): Promise<void> {
     console.error('Erro ao ressincronizar tarefas após mudança de tag:', error)
     const message = error instanceof Error ? error.message : 'Erro desconhecido'
     mainWindow?.webContents.send('notion:syncError', message)
+    tellSyncError('Notion', message)
   }
 }
 
@@ -804,7 +817,7 @@ function deliverDictation(text: string): void {
   }
   clipboard.writeText(text)
   try {
-    showNotification('Ditado copiado', 'Cole com Ctrl+V onde quiser.')
+    showSystemNotification('Ditado copiado', 'Cole com Ctrl+V onde quiser.')
   } catch (error) {
     console.error('[handy] aviso do ditado:', error)
   }
@@ -814,27 +827,6 @@ function sendHandyStatus(status: HandyStatus): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send('handy:status', status)
   }
-}
-
-// O Electron não segura a Notification: sem esta referência ela pode ser coletada antes do clique.
-const liveNotifications = new Set<Notification>()
-
-function showNotification(title: string, body: string, route?: string): void {
-  if (!Notification.isSupported()) {
-    throw new Error('Este sistema não aceita notificações.')
-  }
-  const notification = new Notification({ title, body })
-  liveNotifications.add(notification)
-  const release = (): void => {
-    liveNotifications.delete(notification)
-  }
-  notification.on('close', release)
-  notification.on('failed', release)
-  notification.on('click', () => {
-    release()
-    if (route) navigateMainWindow(route)
-  })
-  notification.show()
 }
 
 // Em AppImage o process.execPath aponta para o volume temporário montado, que some quando este
@@ -979,7 +971,15 @@ const statusChangeDeps: StatusChangeDeps = {
   autoSync: (id) => {
     autoSyncTask(id)
   },
-  notifyUnblocked: (id, name) => mainWindow?.webContents.send('task:unblocked', id, name)
+  notifyUnblocked: (id, name) => {
+    mainWindow?.webContents.send('task:unblocked', id, name)
+    tellFeed({
+      origin: 'sistema',
+      title: `Tarefa desbloqueada: #${id} ${name}`,
+      body: 'Não depende mais de nenhuma tarefa aberta.',
+      task_id: id
+    })
+  }
 }
 
 function applyStatusChange(id: number, status: TaskStatus): void {
@@ -1281,8 +1281,8 @@ function setupIpcHandlers(): void {
   ipcMain.handle('task:getActiveTimeEntry', (_, taskId: number) => getActiveTimeEntry(taskId))
 
   // Notifications
-  ipcMain.handle('notification:show', (_, title: string, body: string) => {
-    if (Notification.isSupported()) showNotification(title, body)
+  ipcMain.handle('notification:show', (_, title: string, body: string, taskId?: number) => {
+    tellFeed({ origin: 'sistema', title, body, task_id: taskId ?? null })
   })
 
   // Float window controls
@@ -1457,11 +1457,13 @@ function setupIpcHandlers(): void {
     const task = createTask({ name })
     // Notificar a janela principal para atualizar
     mainWindow?.webContents.send('tasks:refresh')
-    // Mostrar notificação
-    new Notification({
-      title: 'Pamis',
-      body: `"${name}" capturado para Inbox`
-    }).show()
+    tellFeed({
+      origin: 'sistema',
+      sub_origin: 'Captura rápida',
+      title: `Capturado no Inbox: ${task.name}`,
+      body: 'Criada pela captura rápida, sem projeto nem contexto.',
+      task_id: task.id
+    })
     return task
   })
   ipcMain.handle('quickCapture:close', () => {
@@ -1486,6 +1488,7 @@ function setupIpcHandlers(): void {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
       mainWindow?.webContents.send('notion:syncError', errorMessage)
+      tellSyncError('Notion', errorMessage)
       throw error
     }
   })
@@ -1613,6 +1616,7 @@ function setupIpcHandlers(): void {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido'
       mainWindow?.webContents.send('gcal:syncError', errorMessage)
+      tellSyncError('Google', errorMessage)
       throw error
     }
   })
@@ -1765,11 +1769,25 @@ const AUTO_BACKUP_FIRST_CHECK_MS = 2 * 60 * 1000
 async function checkAutoBackup(): Promise<void> {
   try {
     const snapshot = await runAutoBackupIfDue()
-    if (snapshot && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('backup:changed')
-    }
+    if (!snapshot) return
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('backup:changed')
+    tellFeed({
+      origin: 'sistema',
+      sub_origin: 'Backup',
+      title: 'Backup automático criado',
+      body: `${snapshot.name} · ${(snapshot.sizeBytes / 1024 / 1024).toFixed(1)} MB. Ficam os ${AUTO_BACKUP_KEEP} automáticos mais recentes; os manuais nunca são apagados.`,
+      route: '/settings?section=backup'
+    })
   } catch (error) {
     console.error('[backup] backup automático falhou:', error)
+    tellFeed({
+      origin: 'sistema',
+      sub_origin: 'Backup',
+      tone: 'erro',
+      title: 'O backup automático falhou',
+      body: error instanceof Error ? error.message : String(error),
+      route: '/settings?section=backup'
+    })
   }
 }
 
@@ -1800,7 +1818,13 @@ function checkDueDateNotifications(): void {
     getWorkflowPrefs().dueNotices
   )) {
     notifiedToday.add(notification.key)
-    new Notification({ title: notification.title, body: notification.body }).show()
+    tellFeed({
+      origin: 'prazo',
+      title: notification.title,
+      body: notification.body,
+      task_id: notification.taskId,
+      dedupe_key: `prazo:${localDateString(now)}:${notification.key}`
+    })
   }
 }
 
@@ -1835,7 +1859,7 @@ app.whenReady().then(() => {
     syncCalendar: (ids) => pushToGoogle(ids),
     releaseTasks: (ids) => releaseDeletedTasks(ids),
     disposeProjectTerminals: (ids) => disposeTerminalsForProjects(ids),
-    showNotification,
+    publishFeed,
     navigate: navigateMainWindow,
     recordHistory: (taskId, summary) => {
       addTaskHistory({ task_id: taskId, summary, kind: 'operation' }, 'mcp')
@@ -1858,12 +1882,12 @@ app.whenReady().then(() => {
 
   registerAssetProtocol()
   setupIpcHandlers()
+  registerFeedIpc()
   startNotificationScheduler()
   startAutoBackupScheduler()
   initWorkflowRunner(mcpSettled)
-  startWorkflowScheduler((title, body) => {
-    if (Notification.isSupported()) showNotification(title, body)
-  })
+  startWorkflowScheduler()
+  startFeedRetention()
   startJiraScheduler(() => {
     runJiraImport().catch(() => undefined)
   })

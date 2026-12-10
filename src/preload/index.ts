@@ -2,6 +2,9 @@ import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingR
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type {
+  FeedCounts,
+  FeedItem,
+  FeedListFilters,
   GcalStatus,
   GoogleClientMode,
   GooglePermission,
@@ -354,9 +357,22 @@ const api = {
   getActiveTimeEntry: (taskId: number): Promise<TimeEntry | undefined> =>
     ipcRenderer.invoke('task:getActiveTimeEntry', taskId),
 
-  // Notifications
-  showNotification: (title: string, body: string): void => {
-    ipcRenderer.invoke('notification:show', title, body)
+  showNotification: (title: string, body: string, taskId?: number): void => {
+    ipcRenderer.invoke('notification:show', title, body, taskId)
+  },
+
+  listFeed: (filters?: FeedListFilters): Promise<FeedItem[]> =>
+    ipcRenderer.invoke('feed:list', filters),
+  getFeedItem: (id: number): Promise<FeedItem | null> => ipcRenderer.invoke('feed:get', id),
+  getFeedCounts: (): Promise<FeedCounts> => ipcRenderer.invoke('feed:counts'),
+  markFeedRead: (ids: number[] | 'all', read: boolean): Promise<number> =>
+    ipcRenderer.invoke('feed:markRead', ids, read),
+  answerFeed: (id: number, answer: string): Promise<FeedItem> =>
+    ipcRenderer.invoke('feed:answer', id, answer),
+  onFeedRefresh: (callback: () => void): (() => void) => {
+    const handler = (): void => callback()
+    ipcRenderer.on('feed:refresh', handler)
+    return () => ipcRenderer.removeListener('feed:refresh', handler)
   },
 
   // Float window controls
