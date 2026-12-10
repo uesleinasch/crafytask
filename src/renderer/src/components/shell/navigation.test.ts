@@ -24,7 +24,7 @@ describe('navegação', () => {
       'Conhecimento',
       'Automação'
     ])
-    expect(NAV_FOOTER.map((item) => item.route)).toEqual(['/archived', '/settings'])
+    expect(NAV_FOOTER.map((item) => item.route)).toEqual(['/feed', '/archived', '/settings'])
   })
 
   it('marca o item da lista no detalhe da tarefa e o de projetos no detalhe do projeto', () => {
@@ -32,6 +32,8 @@ describe('navegação', () => {
     expect(navKeyFor('/task/42')).toBe('tasks')
     expect(navKeyFor('/project/7')).toBe('projects')
     expect(navKeyFor('/tags')).toBe('labels')
+    expect(navKeyFor('/feed')).toBe('feed')
+    expect(screenTitle('/feed')).toBe('Feed')
     expect(navKeyFor('/contexts')).toBe('labels')
     expect(navKeyFor('/settings')).toBe('settings')
     expect(navKeyFor('/workflows')).toBe('workflows')

@@ -21,7 +21,21 @@ Clique no sino para abrir o painel à direita. No alto, escolha o que ver:
 Clique num item para marcá-lo como lido e ir ao que o gerou (a execução, a tarefa, o time). O botão
 de envelope em cada item marca como lido ou não lido, e o botão de visto duplo no alto marca todos
 como lidos. Itens lidos e respondidos somem depois de 30 dias; não lidos e perguntas esperando
-ficam.
+ficam. **Abrir o Feed**, no rodapé do painel, leva à tela do Feed com o filtro da aba.
+
+## A tela do Feed
+
+Abra pelo item **Feed** no rodapé da barra lateral (o número ali conta as perguntas esperando você)
+ou por **Abrir o Feed** no painel.
+
+- Busque no título, no texto e no contexto, e filtre por **Origem** e por **Status** (não lido,
+  lido, aguardando resposta, respondida, expirada).
+- Quando há perguntas esperando, um aviso no alto oferece **Mostrar só elas**.
+- Os itens vêm agrupados por dia, 100 por página. Marque várias linhas para **Marcar como lidos**
+  ou **Marcar como não lidos** de uma vez.
+- Clique num item para ver o detalhe: o texto inteiro, a resposta (quando é pergunta) e o contexto
+  (workflow, execução, passo, time, membro e tarefa), com links para cada um. Em telas largas o
+  detalhe fica ao lado da lista; nas menores, abre num painel.
 
 ## Responder
 

@@ -1112,7 +1112,8 @@ mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste w
   em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
   que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
   iterativo", Tarefa; Passo leva à execução e Membro ao organograma do time, todos com reticências), e os botões do destino ("Abrir execução #66")
-  e Marcar como lido/não lido. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
+  e Marcar como lido/não lido. Páginas de 100 itens (filtro e página no SQL), com Mais recentes e
+  Mais antigos e o intervalo em mono. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
   esses filtros").
 - **Configurações → Feed** (§8 Configurações): card "Notificação do sistema por origem" com
   um `Switch` por origem (todos ligados por padrão) e a regra fixa "Sempre no Feed" (desligar só

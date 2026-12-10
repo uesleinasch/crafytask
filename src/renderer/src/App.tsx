@@ -21,6 +21,7 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamPage } from './pages/TeamPage'
 import { AgentPage } from './pages/AgentPage'
 import { SkillPage } from './pages/SkillPage'
+import { FeedPage } from './pages/FeedPage'
 import { AppShell } from './components/shell/AppShell'
 
 function App(): React.JSX.Element {
@@ -33,6 +34,7 @@ function App(): React.JSX.Element {
           <Route path="/" element={<TaskListPage />} />
           <Route path="/task/:id" element={<SingleTaskPage />} />
           <Route path="/archived" element={<ArchivePage />} />
+          <Route path="/feed" element={<FeedPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/projects" element={<ProjectsPage />} />

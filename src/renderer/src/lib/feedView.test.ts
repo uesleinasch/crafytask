@@ -8,6 +8,8 @@ import {
   feedGroups,
   feedOriginText,
   feedRoute,
+  feedStateParam,
+  feedTarget,
   feedTime
 } from './feedView'
 
@@ -125,5 +127,30 @@ describe('feedView', () => {
       [1],
       [4]
     ])
+  })
+})
+
+describe('feedTarget', () => {
+  it('nomeia o destino pela rota', () => {
+    expect(feedTarget(item({ run_id: 66, task_id: 3 }))).toEqual({
+      route: '/workflows/runs/66',
+      kind: 'run',
+      label: 'Abrir execução #66'
+    })
+    expect(feedTarget(item({ task_id: 698 }))?.label).toBe('Abrir tarefa #698')
+    expect(feedTarget(item({ team_id: 2 }))?.kind).toBe('team')
+    expect(feedTarget(item({ workflow_id: 9 }))?.label).toBe('Abrir workflow')
+    expect(feedTarget(item({ route: '/settings?section=jira' }))?.label).toBe('Abrir Configurações')
+    expect(feedTarget(item({ route: '/calendar' }))?.kind).toBe('other')
+    expect(feedTarget(item({}))).toBeNull()
+  })
+})
+
+describe('feedStateParam', () => {
+  it('aceita só estados do Feed', () => {
+    expect(feedStateParam('aguardando')).toBe('aguardando')
+    expect(feedStateParam('nao_lido')).toBe('nao_lido')
+    expect(feedStateParam('qualquer')).toBeNull()
+    expect(feedStateParam(null)).toBeNull()
   })
 })
