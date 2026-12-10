@@ -87,6 +87,26 @@ const toItem = (row: FeedRow): FeedItem => ({
   member_iterative: row.member_iterative === 1
 })
 
+export type FeedLinks = Partial<Record<'task_id' | 'project_id' | 'workflow_id' | 'run_id', number>>
+
+const FEED_LINK_TABLES = [
+  ['task_id', 'tasks', 'Task'],
+  ['project_id', 'projects', 'Projeto'],
+  ['workflow_id', 'workflows', 'Workflow'],
+  ['run_id', 'workflow_runs', 'Execução']
+] as const
+
+/** Mensagem do primeiro vínculo que não existe no banco, ou null. */
+export function missingFeedLink(db: SqliteLike, links: FeedLinks): string | null {
+  for (const [key, table, label] of FEED_LINK_TABLES) {
+    const id = links[key]
+    if (id !== undefined && !db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(id)) {
+      return `${label} ${id} não existe.`
+    }
+  }
+  return null
+}
+
 export function getFeedItem(db: SqliteLike, id: number): FeedItem | null {
   const row = db.prepare(`${SELECT_SQL} WHERE f.id = ?`).get(id) as FeedRow | undefined
   return row ? toItem(row) : null

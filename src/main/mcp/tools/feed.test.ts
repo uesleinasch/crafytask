@@ -10,8 +10,16 @@ import * as feed from '../../feedService'
 import { registerFeedTools, waitForAnswer } from './feed'
 
 vi.mock('../../database', () => ({
-  getTask: (id: number) => (id === 1 ? { id } : null),
+  feedDb: () => ({}),
   workflowDb: () => ({})
+}))
+vi.mock('../../feedQueries', () => ({
+  missingFeedLink: (_db: unknown, links: { task_id?: number; run_id?: number }) =>
+    links.task_id === 99
+      ? 'Task 99 não existe.'
+      : links.run_id === 98
+        ? 'Execução 98 não existe.'
+        : null
 }))
 vi.mock('../../workflowQueries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../workflowQueries')>()),
@@ -76,9 +84,12 @@ describe('feed publish', () => {
     expect(body(result).item).toMatchObject({ id: 10 })
   })
 
-  it('recusa task inexistente', async () => {
-    const result = await feedTool()({ action: 'publish', title: 'x', task_id: 99 })
-    expect(body(result).code).toBe('not_found')
+  it('recusa vínculo inexistente sem publicar', async () => {
+    const task = await feedTool()({ action: 'publish', title: 'x', task_id: 99 })
+    expect(body(task)).toMatchObject({ code: 'not_found', message: 'Task 99 não existe.' })
+    const run = await feedTool()({ action: 'publish', title: 'x', run_id: 98 })
+    expect(body(run)).toMatchObject({ code: 'not_found', message: 'Execução 98 não existe.' })
+    expect(feed.publishFeed).not.toHaveBeenCalled()
   })
 
   it('pelo passo vira origem workflow com execução, passo, membro e workflow', async () => {

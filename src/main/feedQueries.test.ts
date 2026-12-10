@@ -12,6 +12,7 @@ import {
   getFeedItem,
   listFeedItems,
   markFeedRead,
+  missingFeedLink,
   pruneFeed,
   publishFeedItem,
   sqlTime,
@@ -27,12 +28,14 @@ beforeEach(() => {
   raw.exec(`
     CREATE TABLE tasks (id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE workflows (id INTEGER PRIMARY KEY, name TEXT);
+    CREATE TABLE projects (id INTEGER PRIMARY KEY);
     CREATE TABLE workflow_runs (id INTEGER PRIMARY KEY);
     CREATE TABLE workflow_run_steps (id INTEGER PRIMARY KEY);
     CREATE TABLE agent_teams (id INTEGER PRIMARY KEY, name TEXT, color TEXT);
     CREATE TABLE team_members (id INTEGER PRIMARY KEY, role TEXT, iterative INTEGER NOT NULL DEFAULT 0);
     INSERT INTO tasks VALUES (7, 'Planejar sprint');
     INSERT INTO workflows VALUES (3, 'Revisar PR');
+    INSERT INTO projects VALUES (2);
     INSERT INTO workflow_runs VALUES (66);
     INSERT INTO workflow_run_steps VALUES (90);
     INSERT INTO agent_teams VALUES (1, 'Jacto', '#2f7d5b');
@@ -49,6 +52,22 @@ beforeEach(() => {
 const age = (id: number, days: number, column = 'read_at'): void => {
   raw.exec(`UPDATE feed_items SET ${column} = datetime('now', '-${days} days') WHERE id = ${id}`)
 }
+
+describe('missingFeedLink', () => {
+  it('aceita vínculos que existem ou ausentes', () => {
+    expect(missingFeedLink(db, {})).toBeNull()
+    expect(
+      missingFeedLink(db, { task_id: 7, project_id: 2, workflow_id: 3, run_id: 66 })
+    ).toBeNull()
+  })
+
+  it('aponta o vínculo que não existe', () => {
+    expect(missingFeedLink(db, { task_id: 99 })).toBe('Task 99 não existe.')
+    expect(missingFeedLink(db, { task_id: 7, project_id: 5 })).toBe('Projeto 5 não existe.')
+    expect(missingFeedLink(db, { workflow_id: 8 })).toBe('Workflow 8 não existe.')
+    expect(missingFeedLink(db, { run_id: 67 })).toBe('Execução 67 não existe.')
+  })
+})
 
 describe('publishFeedItem', () => {
   it('grava o item com vínculos, nomes e rota da tarefa', () => {
