@@ -2,7 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import { FEED_ANSWER_LIMIT, FEED_ORIGINS, FEED_STATES, feedAnswerError } from '@shared/feed'
 import type { FeedItem, FeedOrigin, FeedState, PublishFeedInput } from '@shared/types'
-import { getTask, workflowDb } from '../../database'
+import { feedDb, workflowDb } from '../../database'
+import { missingFeedLink } from '../../feedQueries'
 import { runRoute } from '../../teamIntake'
 import { getRun } from '../../workflowQueries'
 import { needsConfirmation } from '../confirmGuard'
@@ -90,9 +91,9 @@ export function registerFeedTools(server: McpServer, ctx: ToolContext): void {
 
         if (args.action === 'publish') {
           if (!args.title) return fail('validation', 'publish exige title.')
-          if (args.task_id !== undefined && !getTask(args.task_id)) {
-            return fail('not_found', `Task ${args.task_id} não existe.`)
-          }
+          const { task_id, project_id, workflow_id, run_id } = args
+          const missing = missingFeedLink(feedDb(), { task_id, project_id, workflow_id, run_id })
+          if (missing) return fail('not_found', missing)
           const step = caller.kind === 'step' ? caller : null
           const runId = step ? step.runId : args.run_id
           const input: PublishFeedInput = {
