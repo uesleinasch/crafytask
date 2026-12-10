@@ -31,6 +31,7 @@ times.
 | **Instrução** | roda o Claude Code sem agente, com uma instrução solta |
 | **Membro** | chama um cargo do time (o agente dele, com cargo e responsabilidade); só em workflow de time |
 | **Condição** | escolhe a saída Sim ou Não: por regra pronta (deu certo, falhou, contém o texto, expressão regular) ou por IA |
+| **Pergunta** | para a execução e manda uma pergunta ao Feed: Confirmar ou negar (segue por Sim ou por Não) ou Texto (a resposta vira a saída); prazo opcional |
 | **Fim** | encerra a execução como ok ou falhou |
 
 Uma ligação que volta a um nó anterior passando por uma Condição vira **laço**, com limite de 1 a
@@ -67,7 +68,13 @@ Uma ligação que volta a um nó anterior passando por uma Condição vira **la�
   gasto por execução. O teto é aproximado: o Claude Code confere depois do turno.
 - Execuções e logs ficam **7 dias** depois de terminar e então são apagados. Os logs não entram no
   backup.
-- Fechar o app com execução rodando ou pausada: ao abrir, ela aparece como **falhou**.
+- **Aguardando você**: na Pergunta (ou quando um passo pergunta pelo Feed), a execução fica em
+  "Aguardando você", sem processo aberto. Responda no Feed, na tela da execução ou por um cliente
+  MCP. O tempo esperando não conta no limite do passo; a fila do time espera junto, mas a vaga das 2
+  execuções fica livre. Com prazo, sem resposta a pergunta expira: Confirmar segue por Não, Texto
+  termina como falhou. Cancelar a execução expira as perguntas dela.
+- Fechar o app com execução rodando ou pausada: ao abrir, ela aparece como **falhou**. A que está
+  aguardando você continua aguardando, e segue quando você responder.
 
 ## Times
 

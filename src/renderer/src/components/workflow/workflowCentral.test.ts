@@ -253,7 +253,7 @@ describe('execuções ativas e origem', () => {
     const runs = (['rodando', 'rodando', 'pausada', 'fila', 'ok', 'falhou'] as const).map(
       (status, i) => run({ id: i + 1, status })
     )
-    expect(activeRunCounts(runs)).toEqual({ rodando: 2, pausada: 1, fila: 1 })
+    expect(activeRunCounts(runs)).toEqual({ rodando: 2, pausada: 1, aguardando: 0, fila: 1 })
   })
 
   it('descreve a origem com o time e a task quando houver', () => {

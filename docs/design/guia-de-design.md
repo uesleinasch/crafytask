@@ -1164,7 +1164,8 @@ Concluída e Só marcada.
   `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
   e minimapa (168×104) no inferior direito, ambos em `elevated`. No editor, o minimapa pinta cada nó
   com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
-  Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
+  Instrução, Condição e Fim nos seis primeiros slots e Pergunta no sétimo (o vermelho do oitavo fica
+  de fora). No claro,
   três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
   `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
   focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de

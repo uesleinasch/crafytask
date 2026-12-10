@@ -270,7 +270,7 @@ export function TaskTeamSection({
             <MemberNow run={run} members={team.members} withDepth />
           ) : (
             secondary(
-              run?.status === 'pausada'
+              run?.status === 'pausada' || run?.status === 'aguardando'
                 ? 'Ninguém: a execução espera você'
                 : run
                   ? 'Esperando a vez'

@@ -58,6 +58,15 @@ interface Indicator {
   warning?: boolean
 }
 
+function workflowsHint(paused: number, waiting: number): string {
+  const p = paused === 1 ? '1 execução pausada' : `${paused} execuções pausadas`
+  const w = `${waiting} aguardando sua resposta`
+  if (!waiting) return `${p} esperando você`
+  if (!paused)
+    return `${waiting === 1 ? '1 execução' : `${waiting} execuções`} aguardando sua resposta`
+  return `${p} e ${w}`
+}
+
 function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
   if (key === 'tasks' && counts.inbox > 0)
     return { count: counts.inbox, hint: `${counts.inbox} no Inbox` }
@@ -67,13 +76,10 @@ function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
     return { count: counts.activeProjects, hint: `${counts.activeProjects} projetos ativos` }
   if (key === 'review' && counts.reviewOverdue) return { dot: true, hint: 'Revisão atrasada' }
   if (key === 'teams' && counts.teamQueue) return counts.teamQueue
-  if (key === 'workflows' && counts.pausedRuns > 0)
+  if (key === 'workflows' && counts.pausedRuns + counts.waitingRuns > 0)
     return {
-      count: counts.pausedRuns,
-      hint:
-        counts.pausedRuns === 1
-          ? '1 execução pausada esperando você'
-          : `${counts.pausedRuns} execuções pausadas esperando você`
+      count: counts.pausedRuns + counts.waitingRuns,
+      hint: workflowsHint(counts.pausedRuns, counts.waitingRuns)
     }
   if (key === 'feed' && counts.feedPending > 0)
     return {

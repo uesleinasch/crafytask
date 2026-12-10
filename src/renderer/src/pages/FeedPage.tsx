@@ -87,7 +87,7 @@ export function FeedPage(): React.JSX.Element {
   const filterKey = JSON.stringify([origin, state, search])
   const [paging, setPaging] = useState({ key: filterKey, page: 0 })
   const page = paging.key === filterKey ? paging.page : 0
-  const [selId, setSelId] = useState<number | null>(null)
+  const [selId, setSelId] = useState<number | null>(() => Number(params.get('id')) || null)
   const [selected, setSelected] = useState<number[]>([])
 
   const counts = useFeedCounts()

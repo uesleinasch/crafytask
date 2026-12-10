@@ -57,6 +57,9 @@ describe('intakeState', () => {
   it('pausa vence e para a fila', () => {
     expect(intakeState(s('ok', 'pausada', 'fila'))).toBe('parada')
   })
+  it('execução aguardando sua resposta também para a fila', () => {
+    expect(intakeState(s('ok', 'aguardando', 'fila'))).toBe('parada')
+  })
   it('entre uma execução e a próxima o recebimento continua andando', () => {
     expect(intakeState(s('ok', 'fila'))).toBe('andando')
     expect(intakeState(s('rodando', 'fila'))).toBe('andando')

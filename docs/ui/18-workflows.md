@@ -203,7 +203,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   à tela, Organizar e Travar edição no canto inferior esquerdo e minimapa no direito (some com o
   canvas abaixo de 560 px). No editor, o minimapa pinta cada nó com a cor do tipo (paleta
   categórica, `WORKFLOW_NODE_SLOT` em `theme/semantic.ts`: Início, Agente, Membro, Instrução,
-  Condição e Fim), com contorno em `colorBorder` e o selecionado com contorno de 2 px em
+  Condição, Pergunta e Fim), com contorno em `colorBorder` e o selecionado com contorno de 2 px em
   `colorText`; cada nó tem a dica "Tipo · título". O minimapa é focável e, no hover ou no foco, abre
   o `Popover` "Tipos de nó" com amostra, ícone e nome. Na execução e no organograma (sem
   `typeColors`) o selecionado segue na cor primária; no organograma os demais nós ficam em
@@ -224,7 +224,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   com o Início, o centro diz "Arraste um nó da paleta para o canvas e ligue o Início a ele".
   Arrastar da alça de saída até outro nó liga; a ligação é conferida por `canConnect`
   (`shared/workflowGraph.ts`) e, recusada, diz o motivo. Uma ligação que fecha um laço pela Condição
-  nasce tracejada com "até 3×". Saídas da Condição levam o rótulo Sim/Não.
+  nasce tracejada com "até 3×". Saídas da Condição e da Pergunta de confirmar levam o rótulo Sim/Não.
   **Religar**: a ligação selecionada, ou com o mouse em cima, mostra uma alça na ponta de chegada
   (só essa ponta religa). Ao arrastar, a ligação original fica tracejada a 35%, os nós que recusam
   ficam a 45% com cursor de proibido e, sobre eles, um chip com `CircleSlash` mostra o motivo
@@ -238,7 +238,8 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
 - **Cartão de nó** (`WfNode.tsx`): ícone e tipo, título com reticências, agente (ou membro), modelo
   e de onde vem, sessão (abre, continua, nova, bifurca; "· no nó" quando o nó troca o padrão), aviso
   "Agente muda: instruções no prompt", chips de skill, prompt da Instrução em 2 linhas, regra da
-  Condição e resultado do Fim. Erro: borda vermelha e `CircleX` com a lista na dica; aviso:
+  Condição, tipo de resposta, pergunta ("Sem pergunta" quando vazia) e prazo da Pergunta (`Bell`,
+  "Expira em …" ou "Sem prazo: espera você", `deadlineText`) e resultado do Fim. Erro: borda vermelha e `CircleX` com a lista na dica; aviso:
   `TriangleAlert`.
 - **Propriedades** (direita, `WfProps.tsx`): sem seleção, o resumo do workflow e os atalhos;
   ligação, o campo Destino (todos os nós; os que recusam ficam desabilitados com o motivo ao lado;
@@ -246,8 +247,13 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   e, no laço, o limite de voltas (1 a 10); nó, o formulário do tipo (agente, prompt com
   variáveis, modelo herdado, sessão, skills; membro com o alerta "Membro, não Agente", o agente principal
   (abre a tela dele), os agentes de apoio ("Apoio", nomes com reticências e a lista na dica), chefe, quem está abaixo, os limites de delegação do time e as skills; Condição por regra
-  ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Fim ok ou
-  falhou) e Apagar nó. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
+  ou por IA (critério e modelo, gravado em `node.model`; vazio usa haiku), com as saídas; Pergunta
+  com o alerta "A execução para e pergunta a você", Tipo de resposta (Confirmar ou negar / Texto;
+  trocar para Texto apaga a saída Não e a Sim vira a saída única, e o caminho inverso põe as saídas
+  em Sim: `setQuestionAsk` em `workflowEditor.ts`), Pergunta com as variáveis, Prazo (Sem prazo, 1
+  hora, 4 horas, 1 dia; a dica diz o que acontece sem resposta), Saída `{{no.<id>.saida}}` e, no
+  confirmar, as saídas; Fim ok ou falhou) e Apagar nó. A saída da Pergunta entra nas variáveis dos
+  outros nós. O campo Skills (`SkillsField`) é o mesmo no Agente e no Membro: as do
   agente (no Membro, o agente do cargo) sem borda e só leitura, no Membro também as dos agentes de
   apoio (`BotMessageSquare`, dica "Do agente de apoio <nome>"; `supportSkills` em
   `workflowEditor.ts`, também no cartão do nó e ao soltar uma skill), as extras do passo tracejadas e
@@ -313,9 +319,15 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   (Manual, Agenda, Task, MCP, Time, ou "Sub-execução de #id" para a run que um membro disparou), a
   task, a posição no recebimento ("2 de 3, em cadeia") e "Próxima"; início, duração (corre enquanto
   roda), custo (com o teto do time, em `warning` a partir de 80%), delegações e nível contra os
-  limites do time, sessões. Ações: Cancelar (com confirmação) enquanto está na fila, rodando ou
-  pausada; Rodar de novo com a mesma entrada (pede confirmação com acesso total; desligado na
+  limites do time, sessões. Ações: Cancelar (com confirmação) enquanto está na fila, rodando,
+  pausada ou aguardando; Rodar de novo com a mesma entrada (pede confirmação com acesso total; desligado na
   sub-execução) quando acabou; Abrir workflow.
+- **Aguardando você**: para cada pergunta aberta da execução no Feed (`useFeed` com `run_id` e
+  `state: 'aguardando'`), um aviso `warning` com `MessageCircleQuestion`: "Aguardando sua resposta
+  desde <hora>: <título>", o corpo, os botões de resposta (`FeedAnswer`, o mesmo do Feed) e a nota de
+  que o tempo esperando não conta no limite do passo, de que o app pode fechar e de que a fila do
+  time espera junto. **Abrir no Feed** (`Bell`) leva a `/feed?state=aguardando&id=<item>`, com o
+  item aberto.
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no
@@ -327,7 +339,7 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   que não chegou fica tracejado e esmaecido, com as linhas do editor. A ligação percorrida fica mais
   grossa. Clicar num nó abre o último passo dele.
 - **Passos** (à direita a partir de 1200 px, abaixo do canvas antes disso): lista com estado,
-  título, volta e ramo da Condição, duração e custo. As delegações ficam em árvore sob o passo do
+  título, volta e ramo da Condição ou da Pergunta, duração e custo. As delegações ficam em árvore sob o passo do
   membro (recolhíveis), com a recusada (`CircleSlash`, "recusada") no meio delas, e as
   sub-execuções abrem a tela delas. O passo aberto mostra Delegado por (com o nível), agente,
   modelo, sessão (Abrir no terminal e Copiar comando), custo e as abas Log (ao vivo enquanto roda),
@@ -342,6 +354,10 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   A pasta é a que a execução usou de fato (`workflow_runs.working_dir`, gravada pelo runner);
   execuções de antes dessa coluna usam a do workflow ou a do time (`runResumeDir`).
 - Execuções de antes desta tela não têm o prompt guardado: a aba diz isso.
+- O passo da Pergunta não abre o Claude Code: o log diz "Pergunta enviada ao Feed às HH:MM, sem
+  chamar o Claude Code." e, enquanto espera, "Esperando sua resposta. O app pode fechar: a pergunta
+  fica guardada e a execução segue quando você responder."; depois, a resposta. A aba Prompt vira
+  Pergunta, com o texto que chegou ao Feed.
 
 O aviso de teto tem **Configurar**, que abre o time na aba Configuração (`/teams/:id?tab=config`),
 e o nome do time no cabeçalho abre a aba Fila do time. "Copiar comando" no aviso de falha copia
@@ -370,11 +386,13 @@ Agente mostram a chamada como qualquer outra tool. O texto e o raciocínio do ap
 ## Sidebar
 
 Item Workflows (`Waypoints`) no grupo Automação, abaixo de Times, com o número de execuções pausadas
-esperando você.
+ou aguardando sua resposta; a dica separa as duas ("1 execução pausada e 2 aguardando sua
+resposta").
 
 ## Barra de status e paleta
 
-- A barra de status (`StatusBar`) mostra `Waypoints` e "N rodando · N pausada(s) · N na fila", só
+- A barra de status (`StatusBar`) mostra `Waypoints` e "N rodando · N pausada(s) · N aguardando você
+  · N na fila", só
   com as partes diferentes de zero, e some quando nada está ativo. Clicar (ou Enter) abre
   `/workflows?tab=runs`. Conta com `listWorkflowRuns({ status: ACTIVE_RUN })`, relido nos eventos
   de execução e em `workflows:refresh`.

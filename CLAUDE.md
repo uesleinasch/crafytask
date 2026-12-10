@@ -471,6 +471,8 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   começo do nó, para o relógio e espera. Se o processo acabar com a pergunta aberta, o motor para
   em aguardando (`waitingStepId`) e a resposta relança o mesmo passo (`resumeStepId`) com
   `--resume <claude_session_id>` (gravado no `init` do stream) e `stepReplyPrompt` como prompt.
+  Na tela, a execução lista as perguntas abertas dela (`useFeed` com `run_id`) com `FeedAnswer`
+  e "Abrir no Feed" (`/feed?id=`); o contador de Workflows da sidebar soma pausadas e aguardando.
 - **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
   em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita

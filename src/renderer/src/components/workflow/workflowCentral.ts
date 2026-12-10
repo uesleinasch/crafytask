@@ -229,11 +229,12 @@ export function runBlockedReason(state: ClaudeState | null): string | null {
 export interface ActiveRunCounts {
   rodando: number
   pausada: number
+  aguardando: number
   fila: number
 }
 
 export function activeRunCounts(runs: readonly WorkflowRunSummary[]): ActiveRunCounts {
-  const counts: ActiveRunCounts = { rodando: 0, pausada: 0, fila: 0 }
+  const counts: ActiveRunCounts = { rodando: 0, pausada: 0, aguardando: 0, fila: 0 }
   for (const r of runs) if (r.status in counts) counts[r.status as keyof ActiveRunCounts]++
   return counts
 }

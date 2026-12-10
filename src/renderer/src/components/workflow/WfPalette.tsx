@@ -46,8 +46,8 @@ export function WfPalette({
   const teamId = team?.id ?? null
 
   const nodeTypes: AddableNodeType[] = team
-    ? ['agente', 'membro', 'instrucao', 'condicao', 'fim']
-    : ['agente', 'instrucao', 'condicao', 'fim']
+    ? ['agente', 'membro', 'instrucao', 'condicao', 'pergunta', 'fim']
+    : ['agente', 'instrucao', 'condicao', 'pergunta', 'fim']
   const groups: [string, Entry[]][] = [
     [
       'Nós',

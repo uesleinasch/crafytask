@@ -3,6 +3,7 @@ import type {
   Team,
   TeamMember,
   Workflow,
+  WorkflowAskKind,
   WorkflowCondition,
   WorkflowEdge,
   WorkflowGraph,
@@ -69,6 +70,22 @@ export const NODE_HINTS: Record<AddableNodeType, string> = {
   condicao: 'Escolhe Sim ou Não pela saída anterior',
   pergunta: 'Para e pergunta a você: confirmar ou negar, ou resposta em texto',
   fim: 'Encerra a execução como ok ou falhou'
+}
+
+export const DEADLINE_OPTIONS: { value: number | null; label: string }[] = [
+  { value: null, label: 'Sem prazo' },
+  { value: 60, label: '1 hora' },
+  { value: 240, label: '4 horas' },
+  { value: 1440, label: '1 dia' }
+]
+
+export function deadlineText(minutes: number | null | undefined): string {
+  if (!minutes) return 'Sem prazo: espera você'
+  const known = DEADLINE_OPTIONS.find((o) => o.value === minutes)?.label
+  if (known) return `Expira em ${known}`
+  if (minutes % 1440 === 0) return `Expira em ${minutes / 1440} dias`
+  if (minutes % 60 === 0) return `Expira em ${minutes / 60} horas`
+  return `Expira em ${minutes} min`
 }
 
 const STEPS: WorkflowNodeType[] = ['membro', 'agente', 'instrucao']
@@ -266,6 +283,32 @@ export function updateNode(
   patch: Partial<WorkflowNode>
 ): WorkflowGraph {
   return { ...graph, nodes: graph.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) }
+}
+
+/** Texto tem uma saída só: a Sim vira a saída única e a Não sai; confirmar faz o caminho inverso. */
+export function setQuestionAsk(
+  graph: WorkflowGraph,
+  id: string,
+  ask: WorkflowAskKind
+): WorkflowGraph {
+  const nodes = graph.nodes.map((n) => (n.id === id ? { ...n, ask } : n))
+  if (ask !== 'texto')
+    return {
+      nodes,
+      edges: graph.edges.map((e) => (e.source === id ? { ...e, output: 'sim' as const } : e))
+    }
+  const single = (e: WorkflowEdge): WorkflowEdge => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    ...(e.max_loops !== undefined ? { max_loops: e.max_loops } : {})
+  })
+  return {
+    nodes,
+    edges: graph.edges
+      .filter((e) => !(e.source === id && e.output === 'nao'))
+      .map((e) => (e.source === id ? single(e) : e))
+  }
 }
 
 export function supportSkills(
