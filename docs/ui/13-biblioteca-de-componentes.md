@@ -83,7 +83,8 @@ o antd está no guia de design, §10.
 | `NewTaskModal` | "Nova tarefa" do header, por cima de qualquer tela | `Modal` com as pílulas do detalhe |
 | `propertyPills` (`PropPill` e as pílulas de Categoria, Projeto, Contextos, Prazo, Energia, Programado, Recorrência, Tags e Link) | detalhe (`TaskPropertyBar`), `NewTaskModal`, cabeçalho do projeto | cada pílula com `value`/`onChange` |
 | `TaskHeader`, `TaskInspector`, `TaskDetailsPanel`, `TaskTimePanel`, `TaskRelationsPanel` | detalhe da tarefa | ver [02](02-detalhe-da-tarefa.md) |
-| `TaskWorkspace` | detalhe da tarefa e página de caderno | abas Notas/Desenho, ações da nota e modo foco |
+| `TaskWorkspace` | detalhe da tarefa e página de caderno | abas Notas/Desenho (e Histórico e Git só na tarefa), ações da nota e modo foco |
+| `TaskGitPanel` (`components/git/`) | aba Git do detalhe da tarefa | Source Control da pasta da task: `GitBar`, `GitOpAlert`, `GitCommitBox`, `GitFileList`, `GitDiffView`; textos em `gitView.ts` |
 | `ArchivedTaskBanner` | tarefa arquivada aberta | faixa "Arquivada em … · só leitura" com Desarquivar |
 | `TaskTeamSection` (`EntryList`, `NewTaskTeamPreview`) | bloco Time do detalhe; campo Time do `NewTaskModal` | membro atual, "2 de 3 · workflow", Enviar de novo, Cancelar fila; confirmação na 1ª vez por time |
 | `TaskWorkflow.tsx` (`TaskWorkflowSection`, `TaskRunWorkflowButton`, `TaskRunWorkflowModal`) | bloco Workflow e botão "Rodar workflow" do detalhe | seletor, última execução, aviso de pausa; modal Rodar com a tarefa já escolhida |
