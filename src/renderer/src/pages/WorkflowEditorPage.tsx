@@ -142,6 +142,7 @@ const toInput = (w: Workflow): WorkflowPatch & { graph: WorkflowGraph } => ({
   schedule: w.schedule,
   schedule_enabled: w.schedule_enabled,
   by_task: w.by_task,
+  allowed_tools: w.allowed_tools,
   graph: w.graph
 })
 

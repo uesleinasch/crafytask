@@ -2947,11 +2947,21 @@
     {
       "id": "N.15",
       "fase": "N",
-      "titulo": "Opções do workflow → Permissões: Ferramentas permitidas (regras de allowed_tools com origem no Feed, remover, adicionar à mão, vazio e a linha com acesso total) · mockup #1182",
+      "titulo": "Opções do workflow → Permissões: Ferramentas permitidas (regras de allowed_tools com a origem do Sempre permitir guardada no workflow, Ver no Feed enquanto o item existe, remover, adicionar à mão, vazio e a linha com acesso total) · #1182",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/workflow/**/*.tsx",
         "padroes": ["Ferramentas permitidas", "Ver no Feed", "Nenhuma ainda", "consulta as ferramentas permitidas"]
+      }
+    },
+    {
+      "id": "N.16",
+      "fase": "N",
+      "titulo": "Log do passo: notas de sistema da pergunta (ask_user), do pedido de permissão e da resposta (O passo seguiu, retomou por --resume, prazo vencido) com ícone lucide · #1183",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/stepNotes.ts",
+        "padroes": ["perguntou às", "pediu sua permissão às", "O passo seguiu", "O passo retomou pela sessão", "expired"]
       }
     },
     {

@@ -1259,12 +1259,14 @@ Concluída e Só marcada.
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única
   ou nova por passo, modelo, tempo limite e teto de gasto por passo em US$; vazio, sem teto por
   passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
-  **Ferramentas permitidas** (mockup #1182, protótipo `#ferramentas-permitidas`): na seção
+  **Ferramentas permitidas** (#1182, protótipo `#ferramentas-permitidas`): na seção
   Permissões, abaixo dos dois cartões, as regras de `workflows.allowed_tools`, que valem em todo
   passo restrito do workflow somadas às do agente. Lista com borda, uma linha por regra: a regra em
-  mono com quebra em qualquer ponto e, quando veio do Feed, a origem em `--ct-text-3`
-  ("Sempre permitir" na execução #57, hoje às 11:10 · Ver no Feed, que abre o item); sem origem
-  conhecida (adicionada à mão, ou o item do Feed já saiu pela retenção de 30 dias), só a regra.
+  mono com quebra em qualquer ponto e, quando veio do "Sempre permitir", a origem em `--ct-text-3`
+  ("Sempre permitir" na execução #57, hoje às 11:10; dia como hoje, ontem ou dd/mm). A origem fica
+  guardada na própria regra do workflow, então não some quando o item sai do Feed pela retenção de
+  30 dias: só o "· Ver no Feed", que abre o item, aparece enquanto ele existe. Regra adicionada à
+  mão não tem origem e mostra só a regra.
   Remover é o botão de texto `X` com `aria-label` "Remover <regra>", sem confirmação (o passo pede
   de novo no Feed), com `message` curta. Adicionar à mão: `AutoComplete` com as ferramentas comuns +
   "Adicionar" (`Plus`, desligado vazio), Enter adiciona; regra começando com `-` ou repetida mostra
@@ -1359,6 +1361,19 @@ Concluída e Só marcada.
   resposta do apoio na linha seguinte, e o recusado pela lista fechada com `BotOff`, no tom das
   tools; falha do apoio que não é recusa sai como erro. No limite de
   8, o motivo também aparece em texto secundário abaixo do botão, não só na dica.
+- **Notas de sistema no log do passo** (#1183): quando um passo do Claude Code pergunta
+  (`ask_user`, membro em modo iterativo) ou pede uma ferramenta (`ask_permission`), a Pamis escreve
+  linhas próprias no log do passo (`{"type":"pamis","note"}`), no tom `sys` e com ícone lucide antes
+  do texto, nunca glifo: a pergunta (`MessageCircleQuestion`, "<cargo> perguntou às HH:MM:
+  “<pergunta>”. O tempo esperando não conta no limite de N min do passo.") e o pedido
+  (`ShieldQuestion`, "<ferramenta> está fora da lista do workflow: pediu sua permissão às HH:MM…").
+  A resposta vem numa linha abaixo, sem apagar a do pedido: `CircleCheck` "Você permitiu." (com
+  "(sempre neste workflow)") ou "Você respondeu Sim/Não/: “<texto>”.", `CircleSlash` "Você negou."
+  com "sem a ferramenta" no fim e `Hourglass` com o motivo quando o prazo venceu. O fim diz o que o
+  passo fez: "O passo seguiu." (o processo esperava a resposta), "O passo retomou pela sessão <id>
+  (--resume)." (a resposta o relançou) ou "O passo não retomou.". Os textos saem de
+  `src/main/stepNotes.ts`. No protótipo: a delegação do Designer na execução #62 (pergunta, e a
+  resposta ao responder no Feed), a dele na #64 (prazo vencido) e o Revisor da #67 (permissão).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
   atual ("delegado pelo X · nível N" numa delegação), quem espera a vez (Tirar da fila), "Fila
