@@ -105,6 +105,7 @@ npm run format       # prettier --write
 npm run start        # preview a built app
 npm run test         # vitest run (config em vitest.config.ts, environment node)
 npm run test:watch   # vitest in watch mode
+npm run test:e2e     # build + e2e da Pergunta no app Electron real (vitest.e2e.config.ts, e2e/)
 npm run build:linux  # package AppImage + .deb (Linux é o único alvo)
 npm run build:unpack # build + electron-builder --dir (no installer)
 ```
@@ -133,6 +134,18 @@ modules, backup planning, due-date notices and most of `src/main/mcp/`. Anything
 `electron` or `better-sqlite3` is not testable as-is; extract the logic into a pure module next to
 it (as `src/main/taskQuery.ts` does for `database.ts`, or `tagQueries.ts` does by taking an
 injected `SqliteLike`) and test that.
+
+The runner wiring that only exists inside Electron is covered by **`npm run test:e2e`**
+(`e2e/pergunta.test.ts`, its own `vitest.e2e.config.ts`, outside `npm run test`). It builds `out/`,
+starts the real app with `--hidden` in a temporary `HOME` and `TICKTASK_USER_DATA` (a pre-written
+`mcp-config.json` turns the MCP on at a free port), without the session D-Bus and with
+`XDG_SESSION_TYPE`/`XDG_CURRENT_DESKTOP` removed, so it never touches the installed app, GNOME
+shortcuts or notifications. Claude Code is `e2e/fake-claude.mjs`, found as `~/.local/bin/claude` of
+that `HOME`: it reads the prompt from stdin, emits `init`/`result` in `stream-json`, echoes the
+prompt (`RETOMADA:` with `--resume`), sleeps on `DORMIR` and, on `RODAR_WORKFLOW <id> <input>`, calls
+`run_workflow` with the step token from `--mcp-config`. Everything is driven through the MCP
+(`write_workflow`, `manage_*`, `run_workflow`, `workflow_runs`, `feed answer`); closing the app is
+`SIGTERM` (graceful `before-quit`). The CI runs it under `xvfb-run` (job `e2e` in `ci.yml`).
 
 `build` (and `dist`/`build:unpack`) runs `typecheck` first, so a type error fails it —
 but `build:linux` calls `electron-vite build` directly and skips it. After meaningful changes run `npm run typecheck && npm run lint` to validate.
