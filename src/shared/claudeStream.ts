@@ -1,7 +1,11 @@
 export type ClaudeFailure = 'login' | 'budget' | 'error'
 
+export const STEP_NOTES = ['asked', 'answered', 'denied', 'expired'] as const
+export type StepNoteKind = (typeof STEP_NOTES)[number]
+
 export type ClaudeStreamEvent =
   | { type: 'init'; sessionId: string; model: string | null }
+  | { type: 'note'; note: StepNoteKind; text: string }
   | { type: 'text'; text: string }
   | { type: 'tool_use'; id: string; name: string; input: unknown }
   | { type: 'tool_result'; toolUseId: string; isError: boolean; text: string }
@@ -100,6 +104,10 @@ export function parseClaudeEvent(e: Json, loginFailed = false): ClaudeStreamEven
         }
       ]
     }
+    case 'pamis':
+      return STEP_NOTES.includes(e.note as StepNoteKind) && str(e.text)
+        ? [{ type: 'note', note: e.note as StepNoteKind, text: e.text as string }]
+        : []
     default:
       return []
   }

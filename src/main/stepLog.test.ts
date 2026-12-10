@@ -11,6 +11,15 @@ describe('openStepLog', () => {
     await new Promise((resolve) => log.on('close', resolve))
     expect(log.destroyed).toBe(true)
   })
+
+  it('passo retomado (--resume) acrescenta ao log em vez de apagá-lo', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'steplog-')), 'p.jsonl')
+    writeFileSync(path, '{"a":1}\n')
+    const log = openStepLog(path)
+    log.end('{"b":2}\n')
+    await new Promise((resolve) => log.on('close', resolve))
+    expect(await readStepLogTail(path)).toBe('{"a":1}\n{"b":2}\n')
+  })
 })
 
 describe('readStepLogTail', () => {

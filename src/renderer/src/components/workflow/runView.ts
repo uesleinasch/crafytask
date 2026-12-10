@@ -10,7 +10,7 @@ import type {
   WorkflowRunSummary,
   TeamMember
 } from '@shared/types'
-import { parseClaudeEvent, type ClaudeStreamEvent } from '@shared/claudeStream'
+import { parseClaudeEvent, type ClaudeStreamEvent, type StepNoteKind } from '@shared/claudeStream'
 import { parseSqlTime } from '@shared/healthLimits'
 import { RUN_RETENTION_DAYS, findLoopExit, hasBranches } from '@shared/workflowGraph'
 import { formatUsd } from './workflowCentral'
@@ -325,6 +325,7 @@ export interface LogLine {
   kind: LogKind
   text: string
   instruction?: string
+  note?: StepNoteKind
 }
 
 export interface SupportCall {
@@ -434,6 +435,7 @@ export function parseStepLog(
           kind: 'sys',
           text: `Sessão ${ev.sessionId}${ev.model ? ` · ${ev.model}` : ''}`
         })
+      else if (ev.type === 'note') lines.push({ kind: 'sys', text: ev.text, note: ev.note })
       else if (ev.type === 'text') lines.push({ kind: 'text', text: ev.text })
       else if (ev.type === 'tool_use')
         lines.push({ kind: 'tool', text: `${toolName(ev.name)} ${toolSummary(ev.input)}`.trim() })
