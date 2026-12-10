@@ -29,7 +29,7 @@ import type {
   WorkflowUsage
 } from '@shared/types'
 import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
-import { normalizeAllowedTools } from '@shared/allowedTools'
+import { keepOrigins, normalizeAllowedTools } from '@shared/allowedTools'
 import type { SqliteLike, SqliteParam } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 
@@ -535,6 +535,9 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
 }
 
 export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflowInput): void {
+  const allowedTools =
+    input.allowed_tools &&
+    keepOrigins(getWorkflow(db, id)?.allowed_tools ?? [], input.allowed_tools)
   setFields(db, 'workflows', id, {
     team_id: input.team_id,
     project_id: input.project_id,
@@ -551,7 +554,7 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
     schedule_enabled:
       input.schedule_enabled === undefined ? undefined : input.schedule_enabled ? 1 : 0,
     by_task: input.by_task === undefined ? undefined : input.by_task ? 1 : 0,
-    allowed_tools: json(input.allowed_tools),
+    allowed_tools: json(allowedTools),
     last_scheduled_at: input.last_scheduled_at
   })
 }

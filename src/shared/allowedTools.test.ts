@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { allowedToolError, normalizeAllowedTools, toolRules, withTool } from './allowedTools'
+import {
+  allowedToolError,
+  keepOrigins,
+  normalizeAllowedTools,
+  toolRules,
+  withTool
+} from './allowedTools'
 
 const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
 
@@ -53,5 +59,27 @@ describe('withTool', () => {
 
   it('toolRules devolve só as regras', () => {
     expect(toolRules([{ rule: 'Read' }, { rule: 'Grep', origin }])).toEqual(['Read', 'Grep'])
+  })
+})
+
+describe('keepOrigins', () => {
+  const other = { run_id: 60, feed_item_id: 21, at: '2026-12-11 09:00:00' }
+  it('regra sem origem mantém a gravada, a enviada vence e a removida sai', () => {
+    const prev = [
+      { rule: 'Bash(npm test:*)', origin },
+      { rule: 'WebSearch', origin },
+      { rule: 'Read' }
+    ]
+    expect(
+      keepOrigins(prev, [
+        { rule: 'Bash(npm test:*)' },
+        { rule: 'WebSearch', origin: other },
+        { rule: 'Grep' }
+      ])
+    ).toEqual([
+      { rule: 'Bash(npm test:*)', origin },
+      { rule: 'WebSearch', origin: other },
+      { rule: 'Grep' }
+    ])
   })
 })

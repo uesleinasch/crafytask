@@ -39,6 +39,17 @@ export function normalizeAllowedTools(raw: unknown): WorkflowAllowedTool[] {
   return tools
 }
 
+export function keepOrigins(
+  prev: WorkflowAllowedTool[],
+  next: WorkflowAllowedTool[]
+): WorkflowAllowedTool[] {
+  const origins = new Map(prev.flatMap((t) => (t.origin ? [[t.rule, t.origin] as const] : [])))
+  return next.map((t) => {
+    const origin = t.origin ?? origins.get(t.rule)
+    return origin ? { ...t, origin } : t
+  })
+}
+
 export const toolRules = (tools: WorkflowAllowedTool[]): string[] => tools.map((t) => t.rule)
 
 export function allowedToolError(tools: WorkflowAllowedTool[], rule: string): string | null {

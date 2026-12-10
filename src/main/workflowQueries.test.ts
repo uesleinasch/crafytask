@@ -310,6 +310,16 @@ describe('workflows', () => {
     })
   })
 
+  it('update sem origem mantém a origem gravada da regra', () => {
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
+    const wf = createWorkflow(db, { name: 'W', allowed_tools: [{ rule: 'WebSearch', origin }] })
+    updateWorkflow(db, wf.id, { allowed_tools: [{ rule: 'WebSearch' }, { rule: 'Read' }] })
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([
+      { rule: 'WebSearch', origin },
+      { rule: 'Read' }
+    ])
+  })
+
   it('lê allowed_tools gravado no formato antigo (string[])', () => {
     const wf = createWorkflow(db, { name: 'W' })
     db.prepare('UPDATE workflows SET allowed_tools = ? WHERE id = ?').run(
