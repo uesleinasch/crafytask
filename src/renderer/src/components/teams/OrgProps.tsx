@@ -540,6 +540,20 @@ export function OrgProps(props: OrgPropsProps): React.JSX.Element | null {
             />
           </F>
           <F
+            label="Modo iterativo"
+            extra={
+              member.iterative
+                ? 'Ligado: quando faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no Feed e o passo espera a resposta, sem contar no limite de tempo.'
+                : 'Desligado (padrão): o membro trabalha sozinho até o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão.'
+            }
+          >
+            <Switch
+              checked={member.iterative}
+              onChange={(v) => set({ iterative: v })}
+              aria-label="Modo iterativo"
+            />
+          </F>
+          <F
             label="Workflows que dispara"
             extra="Ele pode rodar estes sozinho, pela tool run_workflow. Viram sub-execuções e contam nos limites do time."
           >

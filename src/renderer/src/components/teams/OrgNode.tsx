@@ -9,6 +9,7 @@ import {
   Crown,
   Forward,
   Lock,
+  MessageCircleQuestion,
   TriangleAlert,
   UserRound,
   Waypoints
@@ -108,6 +109,9 @@ export function OrgNodeCard({
               : 'Não dispara workflow'
           }
         />
+        {member.iterative && (
+          <Row icon={MessageCircleQuestion} text="Modo iterativo: pergunta a você" />
+        )}
       </div>
       <Handle type="source" position={sides.source} className="ct-wf-main-out" />
     </div>
