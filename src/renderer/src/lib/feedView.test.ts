@@ -6,7 +6,7 @@ import {
   feedContext,
   feedDayLabel,
   feedGroups,
-  feedMomentText,
+  feedMoment,
   feedOriginText,
   feedRoute,
   feedStateParam,
@@ -106,9 +106,10 @@ describe('feedView', () => {
   })
 
   it('diz o momento como hoje, ontem ou dia/mês, com a hora', () => {
-    expect(feedMomentText(sql(new Date(2026, 10, 16, 9, 5)), now)).toBe('hoje às 09:05')
-    expect(feedMomentText(sql(new Date(2026, 10, 15, 23, 59)), now)).toBe('ontem às 23:59')
-    expect(feedMomentText(sql(new Date(2026, 10, 14, 9, 12)), now)).toBe('14/11 às 09:12')
+    const at = (d: Date): { day: string; time: string } => feedMoment(sql(d), now)
+    expect(at(new Date(2026, 10, 16, 9, 5))).toEqual({ day: 'hoje', time: '09:05' })
+    expect(at(new Date(2026, 10, 15, 23, 59))).toEqual({ day: 'ontem', time: '23:59' })
+    expect(at(new Date(2026, 10, 14, 9, 12))).toEqual({ day: '14/11', time: '09:12' })
   })
 
   it('nomeia o dia como Hoje, Ontem ou por extenso', () => {

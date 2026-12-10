@@ -39,7 +39,7 @@ export function feedAnsweredAt(item: FeedItem, now: Date): string {
     : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${clock(d)}`
 }
 
-export function feedMomentText(sqlite: string, now: Date): string {
+export function feedMoment(sqlite: string, now: Date): { day: string; time: string } {
   const d = feedDate(sqlite)
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
   const day =
@@ -48,7 +48,7 @@ export function feedMomentText(sqlite: string, now: Date): string {
       : dayKey(d) === dayKey(yesterday)
         ? 'ontem'
         : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
-  return `${day} às ${clock(d)}`
+  return { day, time: clock(d) }
 }
 
 export function feedOriginText(item: FeedItem): string {

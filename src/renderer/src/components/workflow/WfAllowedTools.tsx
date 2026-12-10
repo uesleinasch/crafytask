@@ -5,7 +5,7 @@ import { Plus, X } from 'lucide-react'
 import type { WorkflowAllowedTool } from '@shared/types'
 import { COMMON_TOOLS, allowedToolError } from '@shared/allowedTools'
 import { useFeedItem } from '@renderer/hooks/useFeed'
-import { feedMomentText } from '@renderer/lib/feedView'
+import { feedMoment } from '@renderer/lib/feedView'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
@@ -20,6 +20,7 @@ function ToolRow({
   const { token } = theme.useToken()
   const { origin } = tool
   const item = useFeedItem(origin?.feed_item_id ?? null)
+  const moment = origin && feedMoment(origin.at, new Date())
   return (
     <li>
       <div style={{ minWidth: 0, flex: 1 }}>
@@ -29,8 +30,8 @@ function ToolRow({
         {origin && (
           <div style={{ fontSize: 12, color: token.colorTextTertiary, overflowWrap: 'anywhere' }}>
             &quot;Sempre permitir&quot; na execução{' '}
-            <span className="ct-wf-mono">#{origin.run_id}</span>,{' '}
-            {feedMomentText(origin.at, new Date())}
+            <span className="ct-wf-mono">#{origin.run_id}</span>, {moment?.day} às{' '}
+            <span className="ct-wf-mono">{moment?.time}</span>
             {item && (
               <>
                 {' · '}
