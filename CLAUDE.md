@@ -482,10 +482,10 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   `--permission-prompt-tool mcp__pamis__ask_permission` (`mcp/tools/permission.ts`, só com token
   de passo): ferramenta fora do `--allowedTools` vira item `permissao` no Feed por `askPermission`
   → `askFromStep` (runner), e a resposta volta como `{"behavior":"allow"|"deny",…}`. "Sempre
-  permitir" grava a regra em `allowed_tools` do **nó** no grafo (soma às do agente em
-  `buildClaudeArgs`; só o passo do próprio nó oferece). Processo morto com o pedido aberto: o
-  `--resume` usa `permissionReplyPrompt` e, se permitido, leva a regra só naquele relançamento
-  (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
+  permitir" grava a regra em `workflows.allowed_tools` (soma às do agente em `buildClaudeArgs` em
+  todo passo restrito do workflow; a execução em curso também passa a enxergar; ainda sem tela).
+  Processo morto com o pedido aberto: o `--resume` usa `permissionReplyPrompt` e, se permitido,
+  leva a regra só naquele relançamento (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
   há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`),
   com o plugin de skills de cada execução (`<run>/plugin`, `skillPluginDir`). Nada disso entra no

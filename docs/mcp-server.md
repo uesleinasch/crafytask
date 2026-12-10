@@ -298,10 +298,11 @@ bloco de texto com o JSON que o Claude Code espera: `{"behavior":"allow","update
 para `permitir`/`sempre`, `{"behavior":"deny","message":…}` para `negar`, prazo vencido, falha ou
 processo parado. As regras puras estão em `permissionPrompt.ts`.
 
-- **Sempre permitir** (`sempre`) grava a regra em `allowed_tools` do nó no grafo do workflow (soma
-  às do agente; aparece e sai em "Ferramentas permitidas" no painel do nó). Só o passo do próprio
-  nó oferece a opção: delegação herda o `node_id` do pai, então o item dela vem sem
-  `permission_rule`.
+- **Sempre permitir** (`sempre`) grava a regra em `workflows.allowed_tools` (coluna JSON, também
+  em `write_workflow`), que `buildClaudeArgs` soma às do agente em todo passo restrito daquele
+  workflow, inclusive delegação. A execução em curso enxerga a regra a partir do próximo passo
+  lançado (o `ctx.workflow` vivo é atualizado). A regra ainda não aparece na tela (mockup na
+  subtarefa #1182).
 - Se o processo morrer com o pedido aberto, a resposta relança o passo com `--resume` e um prompt
   próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
   vai só para esse relançamento, para o Claude Code não perguntar de novo.

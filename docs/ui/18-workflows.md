@@ -259,11 +259,7 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   `workflowEditor.ts`, também no cartão do nó e ao soltar uma skill), as extras do passo tracejadas e
   removíveis, e o Select "Adicionar skill só neste passo" só com as skills que o time enxerga.
   Trocar o agente do nó Agente ou o membro do nó Membro tira das extras só as que o agente novo já
-  tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. Nos nós
-  Agente, Membro e Instrução, **Ferramentas permitidas** (`NodeToolsField`, Select de tags) só
-  aparece quando o nó tem `allowed_tools`: as regras gravadas pelo "Sempre permitir" de um pedido
-  de permissão no Feed, que somam às do agente na permissão restrita. Tirar uma faz o passo voltar a
-  perguntar; tirar todas esconde o campo. O
+  tem (`splitExtras`), com uma mensagem dizendo quais saíram; as outras extras ficam. O
   Início não é apagado. O resumo mostra em Limites o teto por passo (quando
   há) e o tempo limite.
 - **Problemas**: `validateWorkflowGraph` com os agentes e os membros do time, mais o aviso de nó
@@ -336,8 +332,8 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - **Pedido de permissão**: num passo com permissão restrita, uma ferramenta fora da lista vira um
   item `permissao` (título "<passo> quer usar <ferramenta>") no mesmo aviso: o bloco mono com a
   ferramenta e a entrada (o comando, a URL, o arquivo ou o JSON), "Sempre permitir <regra> neste
-  workflow" e Permitir/Negar. A caixa só aparece no passo do próprio nó (delegação não tem regra
-  para gravar). Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
+  workflow" e Permitir/Negar. "Sempre permitir" grava em `workflows.allowed_tools`, que ainda não
+  aparece em nenhuma tela (mockup na subtarefa #1182). Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no

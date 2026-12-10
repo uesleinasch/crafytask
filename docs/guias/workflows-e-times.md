@@ -65,8 +65,8 @@ Uma ligação que volta a um nó anterior passando por uma Condição vira **la�
 - **Permissões**: Restrita (padrão: só as ferramentas liberadas) ou Acesso total, que pede
   confirmação a cada execução. Na Restrita, quando o passo precisa de uma ferramenta fora da lista,
   ele pergunta no **Feed** e espera: Permitir libera só aquela vez, Negar faz o passo seguir sem
-  ela, e "Sempre permitir … neste workflow" grava a regra no nó (aparece em Ferramentas permitidas,
-  no painel do nó, de onde dá para tirar). Se o app fechar com o pedido aberto, o passo retoma pela
+  ela, e "Sempre permitir … neste workflow" grava a regra no workflow, e nenhum passo dele volta a
+  perguntar por ela, nem na execução em curso. Se o app fechar com o pedido aberto, o passo retoma pela
   sessão do Claude Code quando você responder.
 - **Limites**: tempo limite e teto de gasto por passo (Opções do workflow) e, no time, teto de
   gasto por execução. O teto é aproximado: o Claude Code confere depois do turno.

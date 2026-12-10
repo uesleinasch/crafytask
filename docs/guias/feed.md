@@ -45,8 +45,7 @@ As perguntas se respondem ali mesmo:
 - **Texto**: escreva a resposta e clique em Responder (ou `Ctrl+Enter`).
 - **Permissão de ferramenta**: veja a ferramenta e o que ela quer fazer, e clique em Permitir ou
   Negar. Marque **Sempre permitir … neste workflow** para não ser perguntado de novo por essa regra
-  (a regra fica nas Ferramentas permitidas do nó). A caixa não aparece em pedido de um membro
-  delegado, que não tem nó próprio.
+  (a regra vale para todos os passos do workflow, inclusive os membros delegados).
 
 Depois de respondida, a pergunta mostra o que você respondeu e a que horas, e a execução que
 esperava segue sozinha.
