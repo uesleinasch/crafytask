@@ -34,6 +34,7 @@ describe('parseStatus', () => {
     const status = parseStatus(fixture('status-work.bin'))
     expect(status).toMatchObject({
       branch: 'main',
+      head: expect.stringMatching(/^[0-9a-f]{7}$/),
       initial: false,
       upstream: 'origin/main',
       ahead: 1,
@@ -65,7 +66,7 @@ describe('parseStatus', () => {
 
   it('repo sem commit', () => {
     const status = parseStatus(fixture('status-initial.bin'))
-    expect(status).toMatchObject({ branch: 'main', initial: true, upstream: null })
+    expect(status).toMatchObject({ branch: 'main', head: null, initial: true, upstream: null })
     expect(brief(status.files)).toEqual(['S A x.txt'])
   })
 

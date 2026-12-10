@@ -375,6 +375,15 @@ tiradas do git real).
   `FETCH_HEAD` tem menos de 5 min ou se o último automático deu `offline` há menos de 5 min.
   Timeouts: 10 s local, 60 s rede, 120 s commit e merge (hooks).
 
+Tela: aba **Git** do detalhe da task (`components/git/`, `TaskGitPanel`; doc em
+`docs/ui/02-detalhe-da-tarefa.md`). A `SingleTaskPage` chama `useGitStatus` (o número de alterados
+vai no rótulo da aba) e o `TaskWorkspace` monta o painel na primeira abertura. Textos dos avisos e
+regras puras (seleção por `staged + path` com `nextSelection`, avisos por `kind`) ficam em
+`gitView.ts`, testado. O fetch automático ao abrir a aba chama `gitFetch(id, { auto: true })`
+direto, mudo, sem passar pelo `busy` do `useGitActions`; a barra usa um estado `op` próprio.
+"Abrir terminal" usa `showFor` do `terminalStore` (abre, nunca fecha) e "Escolher pasta",
+`useTaskDirPick`. Fundo do diff: `diffLineBg` em `theme/semantic.ts`.
+
 ## Notion sync (src/main/notion.ts)
 
 Config (API key, target page/database id, auto-sync flag) is persisted to `app.getPath('userData')/notion-config.json`, not the DB. On first sync the app provisions a "GTD APP" Notion database and maps local task fields to Notion properties (names are Portuguese: Nome, Status, etc.), translating the local status union to Notion status options. Sync progress is surfaced to the UI through the `notion:sync*` events above.

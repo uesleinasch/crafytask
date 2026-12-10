@@ -63,6 +63,12 @@ export function timeLeakBackground(mode: ThemeMode, level: TimeLeakLevel): strin
   return level === 0 ? undefined : TIME_LEAK_SCALE[mode][level - 1]
 }
 
+export const DIFF_TINT = 10
+
+export function diffLineBg(color: string, surface: string): string {
+  return `color-mix(in srgb, ${color} ${DIFF_TINT}%, ${surface})`
+}
+
 export const ENERGY_BARS: Record<EnergyLevel, 1 | 2 | 3> = { alto: 3, medio: 2, baixo: 1 }
 
 export interface ChartColors {

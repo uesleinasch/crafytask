@@ -110,8 +110,8 @@ sistema uma única vez (até zerar o tempo ou trocar de tarefa).
 
 ## Área de trabalho — `TaskWorkspace`
 
-Cartão com as abas **Notas | Desenho | Histórico**, as ações da nota (só na aba Notas) e o botão
-**Modo foco** (`Expand`, "Modo foco (Esc sai)"; some na aba Histórico).
+Cartão com as abas **Notas | Desenho | Histórico | Git**, as ações da nota (só na aba Notas) e o
+botão **Modo foco** (`Expand`, "Modo foco (Esc sai)"; some nas abas Histórico e Git).
 
 ### Aba Histórico — `TaskHistoryPanel`
 
@@ -147,6 +147,44 @@ As duas ações (`NotesActions`) são botões `text` com tooltip, também na bar
 - **Salvar e sincronizar com o Notion** (`RefreshCw`, gira enquanto sincroniza) — força o save e
   empurra a nota para o Notion. Além disso, a cada **60
   segundos** a página sincroniza sozinha se houver alteração pendente e o Notion estiver configurado.
+
+### Aba Git — `TaskGitPanel`
+
+Última aba, só na task (prop `git` do `TaskWorkspace`, que a página de caderno não passa). O rótulo
+leva `GitBranch` e o número de arquivos alterados em mono `colorTextSecondary` (arquivo nos dois
+grupos conta uma vez; `changedCount`). O status vem de `useGitStatus` na `SingleTaskPage`, então o
+número aparece antes de abrir a aba; o painel só monta na primeira abertura e depois fica montado
+(`display: none`), para não perder a mensagem do commit ao trocar de aba. Cada abertura da aba
+dispara `git:fetch` com `auto: true`, sem aviso e sem girar o ícone (o main pula se o último fetch
+tem menos de 5 min). Código em `components/git/`; textos e regras puras em `gitView.ts` (testado).
+
+- **Mestre-detalhe:** à esquerda (280px) a barra (`GitBar`), os avisos, a caixa de commit
+  (`GitCommitBox`) e os grupos Staged Changes e Changes (`GitFileList`); à direita o diff
+  (`GitDiffView`). Abaixo de 720px de largura do painel (`ResizeObserver`), vira lista → diff, com
+  "Alterações" (`ArrowLeft`) para voltar.
+- **Barra:** branch em mono, ↑/↓ com tooltip, **Fetch** (relê e busca), **Pull** e **Push**, ou
+  **Publish Branch** na branch sem upstream. Layout por container query de 480px (`.ct-git-bar`,
+  botões com a classe própria `ct-git-syncbtn`). Sem branch ou sem remoto, ↑/↓ viram "–" e Pull e
+  Push ficam desligados com o motivo no tooltip. Enquanto uma operação roda (estado local `op`, não
+  o `busy` do hook, que também conta o fetch automático), os outros botões ficam desligados.
+- **Avisos:** falha de push, pull, fetch ou publish vira um único `GitOpAlert` fechável (título, o
+  que fazer, **Abrir terminal** quando faz sentido e "Detalhes" com a saída do git); Pull ou Push
+  feito o fecha, Fetch feito fecha só o do fetch. Sucesso vai por `message`. Branch divergida só
+  manda ao terminal: o pull é sempre fast-forward.
+- **Commit:** `Ctrl+Enter` confirma; recusado pelo hook ou falho vira `GitOpAlert` abaixo da caixa
+  e a mensagem fica; repositório ocupado só dá `message` de erro.
+- **Seleção:** chave `staged + path` (`fileKey`); depois de Stage/Unstage, `nextSelection` segue o
+  arquivo para o outro grupo ou solta a seleção. O diff relê a cada status novo.
+- **Abrir terminal** abre (nunca fecha) o terminal da task (`showFor` em `terminalStore`).
+  **Escolher pasta** (tarefa sem pasta ou pasta que sumiu) usa `useTaskDirPick`, o mesmo caminho
+  do botão de terminal do cabeçalho.
+- **Vazios:** sem pasta, pasta que sumiu, não é repositório, git ausente e erro de leitura (com
+  **Tentar de novo**), conforme o `reason` do `git:status` (`emptyView`).
+- **Diff:** tabela de 4 colunas (número antigo, novo, sinal, texto), cabeçalho `@@` em
+  `colorBgLayout`, fundo das linhas por `diffLineBg` (`theme/semantic.ts`), passado ao CSS pelas
+  variáveis `--ct-diff-add`/`--ct-diff-del` na raiz do painel. Fora do protótipo: falha ao ler o
+  diff mostra o `Empty` "Não deu para ler o diff deste arquivo.", e Push com nada a enviar (o botão
+  já fica desligado, só numa corrida) avisa "Nada para enviar.".
 
 ### Modo foco — `FocusOverlay`
 

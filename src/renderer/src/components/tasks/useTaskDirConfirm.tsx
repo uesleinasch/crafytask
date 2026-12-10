@@ -46,3 +46,13 @@ export function useTaskDirConfirm(): TaskDirConfirm {
     return ask(changes, patch.project_id !== undefined ? 'projeto' : 'pasta')
   }
 }
+
+export function useTaskDirPick(): (taskId: number, current: string | null) => Promise<boolean> {
+  const confirmDir = useTaskDirConfirm()
+  return async (taskId, current) => {
+    const dir = await window.api.pickWorkflowDirectory(current)
+    if (!dir || !(await confirmDir(taskId, { working_dir: dir }))) return false
+    await window.api.terminalSetTaskWorkspace(taskId, { working_dir: dir }, { confirmDir: true })
+    return true
+  }
+}

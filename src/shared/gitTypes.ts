@@ -23,6 +23,7 @@ export interface GitStatus {
   ok: true
   root: string
   branch: string | null
+  head: string | null
   initial: boolean
   upstream: string | null
   ahead: number
