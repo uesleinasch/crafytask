@@ -483,7 +483,13 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   de passo): ferramenta fora do `--allowedTools` vira item `permissao` no Feed por `askPermission`
   → `askFromStep` (runner), e a resposta volta como `{"behavior":"allow"|"deny",…}`. "Sempre
   permitir" grava a regra em `workflows.allowed_tools` (soma às do agente em `buildClaudeArgs` em
-  todo passo restrito do workflow; a execução em curso também passa a enxergar; ainda sem tela).
+  todo passo restrito do workflow; a execução em curso também passa a enxergar). Cada entrada é
+  `{ rule, origin? }`, com `origin` = `{ run_id, feed_item_id, at }` do "Sempre permitir" (regra
+  posta à mão não tem); a origem fica no workflow, não vem do `feed_items`, então não some na
+  retenção. `normalizeAllowedTools` (`shared/allowedTools.ts`, puro e testado) lê também o
+  `string[]` antigo; `buildClaudeArgs` recebe só as regras (`toolRules`). O zod
+  (`workflowSchemas.ts`) recusa regra com `-` e repetida. Tela: Opções do workflow → Permissões,
+  campo Ferramentas permitidas (`WfAllowedTools.tsx`).
   Processo morto com o pedido aberto: o `--resume` usa `permissionReplyPrompt` e, se permitido,
   leva a regra só naquele relançamento (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas

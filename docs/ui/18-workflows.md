@@ -269,12 +269,24 @@ e orientação vertical). O grafo é a coluna `workflows.graph`, gravada inteira
   "Escolher pasta", que abre o seletor do sistema por `workflow:pickDirectory` e só preenche o
   campo), Execução (modelo, sessão única ou nova por passo, tempo limite e teto de gasto por passo,
   `workflows.step_budget_usd`; vazio, sem teto por passo) e Permissões (Restrita ou Acesso total,
-  que pede confirmação) e Gatilho: "Tarefa recebida" (só leitura, quando o workflow está na
+  que pede confirmação, e o campo **Ferramentas permitidas**, `WfAllowedTools.tsx`) e Gatilho: "Tarefa recebida" (só leitura, quando o workflow está na
   entrada de um time), Manual (sempre), "Pela task" (interruptor; aparece no campo Workflow das
   tarefas e o modal Rodar oferece a task; aberto a partir de uma tarefa, o modal mostra a task
   mesmo com o interruptor desligado) e Agenda (interruptor; Diário, Dias da semana ou
   Intervalo em horas, com a hora). Desligar a agenda guarda o horário e a central mostra
   "· pausada". Os times e membros vêm de `workflow:editorContext`; a entrada do time, de `team:list`.
+- **Ferramentas permitidas** (Opções → Permissões): as regras de `workflows.allowed_tools`, que
+  valem em todo passo restrito do workflow somadas às do agente. Lista com borda, uma linha por
+  regra em mono; a que veio do "Sempre permitir" mostra a origem guardada no workflow ("Sempre
+  permitir" na execução #57, hoje às 11:10) e **Ver no Feed**, que abre `/feed?id=<item>` só
+  enquanto o item existe (`useFeedItem`); a adicionada à mão mostra só a regra. `X` remove sem
+  confirmação, com `message`. Adicionar: `AutoComplete` com as ferramentas comuns + Adicionar
+  (Enter também); regra com `-` ou repetida mostra o erro abaixo e não entra (o zod recusa de novo
+  no main). Vazio: caixa tracejada "Nenhuma ainda…". Com acesso total (próprio ou do time) a lista
+  some e fica a linha "Com acesso total, o passo não pede permissão nem consulta as ferramentas
+  permitidas", com quantas regras ficam guardadas. Salva junto com o resto do workflow
+  (`workflow:update`); um "Sempre permitir" com o editor aberto recarrega a lista, ou abre o
+  conflito se houver edição pendente.
 - **Início**: o cartão e o painel mostram o gatilho que vale (entrada do time, agenda ligada,
   "Manual ou pela task" ou "Manual"); o painel tem "Mudar gatilho", que abre as opções, e o menu do
   nó (clique direito) também. O resumo do workflow lista agenda ligada, "Pela task" e "Manual".
@@ -332,8 +344,8 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
 - **Pedido de permissão**: num passo com permissão restrita, uma ferramenta fora da lista vira um
   item `permissao` (título "<passo> quer usar <ferramenta>") no mesmo aviso: o bloco mono com a
   ferramenta e a entrada (o comando, a URL, o arquivo ou o JSON), "Sempre permitir <regra> neste
-  workflow" e Permitir/Negar. "Sempre permitir" grava em `workflows.allowed_tools`, que ainda não
-  aparece em nenhuma tela (mockup na subtarefa #1182). Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
+  workflow" e Permitir/Negar. "Sempre permitir" grava em `workflows.allowed_tools`, com a execução e o
+  item do Feed como origem; a regra aparece em Opções → Permissões → Ferramentas permitidas. Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no

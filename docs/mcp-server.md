@@ -316,8 +316,11 @@ processo parado. As regras puras estão em `permissionPrompt.ts`.
 - **Sempre permitir** (`sempre`) grava a regra em `workflows.allowed_tools` (coluna JSON, também
   em `write_workflow`), que `buildClaudeArgs` soma às do agente em todo passo restrito daquele
   workflow, inclusive delegação. A execução em curso enxerga a regra a partir do próximo passo
-  lançado (o `ctx.workflow` vivo é atualizado). A regra ainda não aparece na tela (mockup na
-  subtarefa #1182).
+  lançado (o `ctx.workflow` vivo é atualizado). Cada entrada é `{ "rule": "...", "origin":
+  { "run_id", "feed_item_id", "at" } }`; a origem vem do pedido respondido e fica no workflow (não
+  some com a retenção do Feed). Regra repetida não duplica. `write_workflow` aceita também a regra
+  como string (sem origem) e recusa regra repetida. A lista aparece em Opções do workflow →
+  Permissões → Ferramentas permitidas.
 - Se o processo morrer com o pedido aberto, a resposta relança o passo com `--resume` e um prompt
   próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
   vai só para esse relançamento, para o Claude Code não perguntar de novo.
