@@ -436,5 +436,7 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 - O estado de uma execução pausada vive na memória do app: se ele fechar, a execução vira `falhou`
   e não pode mais ser retomada. A execução `aguardando` (nó Pergunta) guarda o estado no banco e
   segue quando a pergunta for respondida, mesmo depois de reabrir o app.
-- Um workflow com nó Pergunta rodado por `run_workflow` de um membro (sub-execução) é cancelado ao
-  chegar na Pergunta: só quem rodou a execução de topo responde.
+- Um workflow com nó Pergunta rodado por `run_workflow` de um membro (sub-execução) espera a
+  resposta no Feed como uma execução de topo, e o `run_workflow` só devolve quando ela termina. Se o
+  processo do passo que a rodou acabar antes, só o passo do grafo de uma execução de topo recebe o
+  resultado depois (retomado por `--resume`); nos outros casos a sub-execução é cancelada.

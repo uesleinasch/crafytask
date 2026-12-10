@@ -6,6 +6,7 @@ import {
   evaluateRule,
   questionOutcome,
   stepReplyPrompt,
+  subRunReplyPrompt,
   parseConditionAnswer,
   resumeRun,
   startRun,
@@ -605,5 +606,17 @@ describe('passo que espera resposta (pergunta do Claude Code)', () => {
     expect(text).toContain('Pergunta: Pode apagar a pasta?')
     expect(text).toContain('Resposta do usuário: Não')
     expect(stepReplyPrompt('Nome?', 'Ana')).toContain('Resposta do usuário: Ana')
+  })
+
+  it('subRunReplyPrompt leva o workflow, o status e a saída ou o erro da sub-execução', () => {
+    const base = { id: 9, workflow_name: 'Revisão', output: null, error: null }
+    const ok = subRunReplyPrompt({ ...base, status: 'ok', output: 'Tudo certo' })
+    expect(ok).toContain('workflow "Revisão"')
+    expect(ok).toContain('A execução #9 terminou como ok.')
+    expect(ok).toContain('Saída:\nTudo certo')
+    expect(ok).not.toContain('Erro:')
+    const failed = subRunReplyPrompt({ ...base, status: 'falhou', error: 'Sem acesso' })
+    expect(failed).toContain('Erro: Sem acesso')
+    expect(failed).not.toContain('Saída:')
   })
 })

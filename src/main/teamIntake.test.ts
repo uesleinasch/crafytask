@@ -6,6 +6,7 @@ import {
   BLOCKED_FOR_TEAM,
   CHAIN_BROKEN,
   LEFT_TEAM,
+  PARENT_GONE,
   QUEUE_CANCELLED,
   assignTeam,
   cancelQueuedRuns,
@@ -34,6 +35,7 @@ import {
   createWorkflow,
   ensureWorkflowSchema,
   getRun,
+  saveEngineState,
   updateRun
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
@@ -291,6 +293,46 @@ describe('status automático da task', () => {
 })
 
 describe('saída e abertura do app', () => {
+  it('sub-execução aguardando só sobrevive se a run pai espera no passo que a rodou', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const top = (status: WorkflowRunStatus): { run: number; step: number } => {
+      const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+      updateRun(db, run.id, { status: 'rodando' })
+      const step = createRunStep(db, { run_id: run.id, node_id: 'n1', node_type: 'membro' })
+      if (status !== 'rodando') updateRun(db, run.id, { status })
+      return { run: run.id, step: step.id }
+    }
+    const waitingSub = (parentStep: number): number => {
+      const sub = createRun(db, {
+        workflow_id: wf.id,
+        origin: 'membro',
+        parent_step_id: parentStep
+      })
+      updateRun(db, sub.id, { status: 'rodando' })
+      updateRun(db, sub.id, { status: 'aguardando' })
+      return sub.id
+    }
+    const waitsOn = (run: number, step: number): void =>
+      saveEngineState(db, run, JSON.stringify({ waiting: { kind: 'passo', step_id: step } }))
+
+    const resumable = top('aguardando')
+    waitsOn(resumable.run, resumable.step)
+    const kept = waitingSub(resumable.step)
+    const elsewhere = top('aguardando')
+    waitsOn(elsewhere.run, elsewhere.step + 100)
+    const wrongStep = waitingSub(elsewhere.step)
+    const running = top('rodando')
+    const gone = waitingSub(running.step)
+    const { fx } = effects([], false)
+
+    expect(closeInterruptedRuns(db, 'falhou', fx)).toEqual([running.run, wrongStep, gone])
+
+    expect(status(kept)).toBe('aguardando')
+    expect(status(resumable.run)).toBe('aguardando')
+    expect(getRun(db, gone)).toMatchObject({ status: 'falhou', error: PARENT_GONE })
+    expect(status(wrongStep)).toBe('falhou')
+  })
+
   it('abertura: a run interrompida falha, a cadeia para e a tarefa vai para aguardando com histórico', () => {
     const team = teamWith('Dev', [
       { name: 'Spec', mode: 'cadeia' },

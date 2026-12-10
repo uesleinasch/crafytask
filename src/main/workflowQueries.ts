@@ -808,6 +808,59 @@ export function closeRuns(
       .prepare(`SELECT id FROM workflow_runs WHERE status IN (${placeholders(from)}) ORDER BY id`)
       .all(...from) as { id: number }[]
   ).map((r) => r.id)
+  return closeRunIds(db, ids, status, error)
+}
+
+/**
+ * Sub-execuções em aguardando que ninguém vai receber: só a run pai em aguardando no passo que
+ * rodou o run_workflow é retomada (--resume) com o resultado delas.
+ */
+export function orphanWaitingSubRuns(db: SqliteLike): number[] {
+  return (
+    db
+      .prepare(
+        `SELECT r.id FROM workflow_runs r
+         JOIN workflow_run_steps s ON s.id = r.parent_step_id
+         JOIN workflow_runs p ON p.id = s.run_id
+         WHERE r.status = 'aguardando'
+           AND NOT (p.status = 'aguardando'
+             AND json_extract(p.engine_state, '$.waiting.step_id') IS s.id)
+         ORDER BY r.id`
+      )
+      .all() as { id: number }[]
+  ).map((r) => r.id)
+}
+
+/**
+ * Sub-execuções já encerradas cuja run de topo ainda espera no passo que as rodou: o app fechou
+ * com a sub-execução rodando depois da resposta e ninguém entregou o resultado. Fica de fora o
+ * passo que espera uma pergunta própria aberta no Feed.
+ */
+export function undeliveredSubRuns(db: SqliteLike): number[] {
+  return (
+    db
+      .prepare(
+        `SELECT r.id FROM workflow_runs p
+         JOIN workflow_runs r ON r.id = (
+           SELECT MAX(id) FROM workflow_runs
+           WHERE parent_step_id = json_extract(p.engine_state, '$.waiting.step_id'))
+         WHERE p.status = 'aguardando' AND p.parent_step_id IS NULL
+           AND json_extract(p.engine_state, '$.waiting.kind') = 'passo'
+           AND r.status IN ('ok', 'falhou', 'cancelada')
+           AND NOT EXISTS (SELECT 1 FROM feed_items f
+             WHERE f.step_id = r.parent_step_id AND f.ask_state = 'aguardando')
+         ORDER BY r.id`
+      )
+      .all() as { id: number }[]
+  ).map((r) => r.id)
+}
+
+export function closeRunIds(
+  db: SqliteLike,
+  ids: number[],
+  status: 'falhou' | 'cancelada',
+  error: string | null
+): number[] {
   if (ids.length === 0) return []
   db.prepare(
     `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP

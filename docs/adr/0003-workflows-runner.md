@@ -256,6 +256,18 @@ com `-`, para nenhum virar flag do Claude Code.
   `--resume <claude_session_id>` e a resposta como prompt. Por isso o runner grava a sessão no
   `init` do stream, não só no fim. Só o passo do grafo de uma run de topo retoma assim; delegação e
   sub-execução não guardam estado, e a pergunta delas expira quando o processo acaba.
+- **Sub-execução na Pergunta** (#1188): a sub-execução (`run_workflow` de um membro) para em
+  aguardando como uma run de topo e guarda no estado a profundidade e o teto com que começou, para
+  seguir igual depois da resposta. O passo que a rodou fica em aguardando com o relógio parado
+  (como na pergunta de passo vivo) e o `run_workflow` espera até ela terminar, sem passar pela fila
+  nem contar delegação. Se o processo do passo pai acabar antes (tempo da tool, app fechado), vale a
+  mesma regra do `--resume`: no passo do grafo de uma run de topo, a run pai fica em aguardando
+  nesse passo e o fim da sub-execução a retoma com o resultado como prompt; em delegação ou dentro
+  de outra sub-execução não há como retomar, e a sub-execução é cancelada quando a chamada cai. Na
+  abertura e na saída, a sub-execução aguardando cuja run pai não espera no passo dela é fechada; a
+  que já tinha resposta e rodava é fechada com as outras, e na abertura (depois do MCP subir) o
+  resultado dela, falhou ou cancelada, retoma a run pai por `--resume` para o passo decidir.
+  Run encerrada (cancelada inclusive) cancela as sub-execuções ativas e expira as perguntas delas.
 - **Permissão de ferramenta**: passo restrito roda com `--permission-prompt-tool
   mcp__pamis__ask_permission`. Conferido no Claude Code 2.1.341 com um MCP de teste: a tool recebe
   `{ tool_name, input, tool_use_id }` só para ferramentas fora do `--allowedTools`, e a resposta é um

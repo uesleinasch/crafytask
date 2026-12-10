@@ -39,7 +39,7 @@ Modo iterativo (iterative em manage_teams, desligado por padrão): o membro ganh
 - ask "texto": o usuário escreve a resposta; uma saída só, sem output. A saída do nó e {{anterior}} viram o texto.
 - Use {{no.<id>.saida}} para levar a resposta adiante. A execução fica "aguardando" (sem processo) até a resposta, mesmo com o app fechado; o tempo esperando não conta no limite do passo.
 - Sem deadline_minutes, espera para sempre. Com prazo vencido, confirmar segue por "nao" e texto faz a execução falhar.
-- Quem responde é o usuário, no Feed (ou feed action=answer quando ele pedir). Num workflow rodado por run_workflow de um membro, a Pergunta cancela a sub-execução.
+- Quem responde é o usuário, no Feed (ou feed action=answer quando ele pedir). Num workflow rodado por run_workflow de um membro, a sub-execução também espera a resposta e o run_workflow só devolve quando ela termina; o passo que a rodou fica aguardando, sem contar o tempo.
 
 ## Ligação (edge)
 { "id": "e1", "source": "revisar", "target": "ok" }

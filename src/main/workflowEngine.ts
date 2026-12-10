@@ -250,6 +250,25 @@ export function stepReplyPrompt(question: string, answer: string): string {
   ].join('\n')
 }
 
+/** Prompt do passo retomado por --resume: o processo morreu esperando a sub-execução (run_workflow). */
+export function subRunReplyPrompt(run: {
+  id: number
+  workflow_name: string
+  status: string
+  output: string | null
+  error: string | null
+}): string {
+  return [
+    `Você rodou o workflow "${run.workflow_name}" com run_workflow e o processo parou antes de ele terminar.`,
+    `A execução #${run.id} terminou como ${run.status}.`,
+    run.output ? `Saída:\n${run.output}` : null,
+    run.error ? `Erro: ${run.error}` : null,
+    'Continue o trabalho a partir deste resultado.'
+  ]
+    .filter((line) => line !== null)
+    .join('\n')
+}
+
 export function evaluateRule(
   condition: WorkflowCondition | undefined,
   previous: { ok: boolean; output: string }
