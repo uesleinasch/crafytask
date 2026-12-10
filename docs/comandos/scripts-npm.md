@@ -30,6 +30,7 @@ endereço, e `git remote set-url origin https://github.com/uesleinasch/pamis.git
 | `npm run format` | Prettier em todo o repositório (veja o aviso abaixo) |
 | `npm run test` | testes com Vitest, uma vez |
 | `npm run test:watch` | Vitest em modo observação |
+| `npm run test:e2e` | gera o `out/` e roda o teste de ponta a ponta da Pergunta no app Electron de verdade |
 
 Rodar um arquivo ou um caso de teste específico:
 
