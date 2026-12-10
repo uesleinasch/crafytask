@@ -13,6 +13,7 @@ export const DEFAULT_MAX_LOOPS = 3
 export const MAX_LOOPS_LIMIT = 10
 export const RUN_RETENTION_DAYS = 7
 export const MAX_CONCURRENT_RUNS = 2
+export const MAX_QUESTION_DEADLINE_MINUTES = 30 * 24 * 60
 
 const STEP_TYPES: WorkflowNodeType[] = ['membro', 'agente', 'instrucao']
 
@@ -27,6 +28,9 @@ export type WorkflowIssueCode =
   | 'prompt_vazio'
   | 'condicao_sem_regra'
   | 'condicao_saida_solta'
+  | 'pergunta_vazia'
+  | 'pergunta_saida_solta'
+  | 'prazo_invalido'
   | 'ciclo_sem_condicao'
   | 'laco_sem_limite'
   | 'variavel_no_inexistente'
@@ -103,6 +107,10 @@ function hasCycle(nodeIds: string[], adj: Map<string, string[]>): boolean {
   return nodeIds.some((id) => !state.has(id) && visit(id))
 }
 
+/** Condição e Pergunta de confirmar saem por sim ou não; os outros nós, por uma saída só. */
+export const hasBranches = (node: Pick<WorkflowNode, 'type' | 'ask'>): boolean =>
+  node.type === 'condicao' || (node.type === 'pergunta' && node.ask !== 'texto')
+
 function structuralProblem(nodes: Map<string, WorkflowNode>, conn: Connection): string | null {
   const source = nodes.get(conn.source)
   const target = nodes.get(conn.target)
@@ -110,8 +118,11 @@ function structuralProblem(nodes: Map<string, WorkflowNode>, conn: Connection): 
   if (source.id === target.id) return 'Um nó não liga nele mesmo.'
   if (target.type === 'inicio') return 'Nada liga no Início.'
   if (source.type === 'fim') return 'O Fim não tem saída.'
-  if (source.type === 'condicao' && !conn.output) return 'Escolha a saída sim ou não da Condição.'
-  if (source.type !== 'condicao' && conn.output) return 'Só a Condição tem saídas sim e não.'
+  if (hasBranches(source) && !conn.output)
+    return `Escolha a saída sim ou não da ${NODE_NAMES[source.type]}.`
+  if (!hasBranches(source) && conn.output) {
+    return 'Só a Condição e a Pergunta de confirmar têm saídas sim e não.'
+  }
   return null
 }
 
@@ -169,6 +180,7 @@ const NODE_NAMES: Record<WorkflowNodeType, string> = {
   agente: 'Agente',
   instrucao: 'Instrução',
   condicao: 'Condição',
+  pergunta: 'Pergunta',
   fim: 'Fim'
 }
 
@@ -287,14 +299,29 @@ export function validateWorkflowGraph(
     if (node.type === 'condicao') {
       const problem = conditionProblem(node)
       if (problem) erro('condicao_sem_regra', `${name}: ${problem}`, at)
+    }
+    if (hasBranches(node)) {
       for (const branch of ['sim', 'nao'] as const) {
         if (!valid.some((e) => e.source === node.id && e.output === branch)) {
           erro(
-            'condicao_saida_solta',
+            node.type === 'condicao' ? 'condicao_saida_solta' : 'pergunta_saida_solta',
             `${name}: a saída ${branch === 'sim' ? 'sim' : 'não'} está solta.`,
             at
           )
         }
+      }
+    }
+    if (node.type === 'pergunta') {
+      if (!node.prompt?.trim()) erro('pergunta_vazia', `${name}: escreva a pergunta.`, at)
+      if (node.ask === 'texto' && !adj.has(node.id)) {
+        aviso('saida_solta', `${name}: saída solta, a execução termina depois da resposta.`, at)
+      }
+      if (node.deadline_minutes != null && !isDeadline(node.deadline_minutes)) {
+        erro(
+          'prazo_invalido',
+          `${name}: o prazo vai de 1 minuto a ${MAX_QUESTION_DEADLINE_MINUTES / 1440} dias.`,
+          at
+        )
       }
     }
     const texts = [node.prompt ?? '', node.condition?.type === 'ia' ? node.condition.criterion : '']
@@ -331,6 +358,10 @@ export function validateWorkflowGraph(
   return issues
 }
 
+function isDeadline(n: number): boolean {
+  return Number.isInteger(n) && n >= 1 && n <= MAX_QUESTION_DEADLINE_MINUTES
+}
+
 function isLoopLimit(n: number): boolean {
   return Number.isInteger(n) && n >= 1 && n <= MAX_LOOPS_LIMIT
 }
@@ -360,7 +391,7 @@ export function nextStep(
   if (!node) return { kind: 'fim', result: 'falhou' }
   if (node.type === 'fim') return { kind: 'fim', result: node.result ?? 'ok', node_id: node.id }
 
-  const isCondition = node.type === 'condicao'
+  const isCondition = hasBranches(node)
   if (isCondition && !step.branch) return { kind: 'fim', result: 'falhou' }
   const edge = graph.edges.find(
     (e) => e.source === nodeId && (isCondition ? e.output === step.branch : !e.output)

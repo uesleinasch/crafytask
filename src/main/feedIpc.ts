@@ -11,6 +11,7 @@ const FILTERS = z
     origin: z.custom<FeedOrigin>((v) => FEED_ORIGINS.includes(v as FeedOrigin)),
     state: z.custom<FeedState>((v) => FEED_STATES.includes(v as FeedState)),
     unread: z.boolean(),
+    run_id: ID,
     search: z.string().max(200),
     from: z.string().max(40),
     to: z.string().max(40),

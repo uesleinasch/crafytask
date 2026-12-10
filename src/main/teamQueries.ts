@@ -208,7 +208,7 @@ export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
          (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
             AND r.parent_step_id IS NULL AND r.status IN ('fila', 'rodando')) AS running_runs,
          (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
-            AND r.parent_step_id IS NULL AND r.status = 'pausada') AS paused_runs,
+            AND r.parent_step_id IS NULL AND r.status IN ('pausada', 'aguardando')) AS paused_runs,
          (SELECT r.task_id FROM workflow_runs r WHERE r.team_id = t.id
             AND r.parent_step_id IS NULL AND r.status = 'rodando' AND r.task_id IS NOT NULL
             ORDER BY r.id LIMIT 1) AS running_task_id,
@@ -263,7 +263,7 @@ export function deleteTeam(db: SqliteLike, id: number): void {
        WHERE team_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
     )
     .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
-  if (runs.n > 0) throw new Error('O time tem execução na fila, rodando ou pausada.')
+  if (runs.n > 0) throw new Error('O time tem execução na fila, rodando ou parada.')
   db.prepare('DELETE FROM agent_teams WHERE id = ?').run(id)
 }
 

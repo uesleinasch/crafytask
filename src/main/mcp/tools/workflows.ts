@@ -149,7 +149,7 @@ export function registerWorkflowTools(server: McpServer, ctx: ToolContext): void
     'workflow_runs',
     {
       title: 'Execuções de workflows',
-      description: `Execuções (runs) de workflows. action=list lista as mais recentes primeiro, com filtros opcionais. action=get lê uma execução: estado, saída, erro, custo e a árvore de passos (nó, membro, volta do laço, saída de cada um). action=cancel cancela uma execução na fila, rodando ou pausada. action=resume responde à pausa do laço (status pausada, pause_reason): resume=continuar dá mais "loops" voltas (1 a ${MAX_LOOPS_LIMIT}), resume=sair segue pela saída do laço, resume=encerrar cancela.`,
+      description: `Execuções (runs) de workflows. action=list lista as mais recentes primeiro, com filtros opcionais. action=get lê uma execução: estado, saída, erro, custo e a árvore de passos (nó, membro, volta do laço, saída de cada um). action=cancel cancela uma execução na fila, rodando, pausada ou aguardando (as perguntas dela no Feed expiram). Status aguardando: a execução espera a resposta do usuário a uma Pergunta no Feed (tool feed, state aguardando) e segue sozinha quando ele responde. action=resume responde à pausa do laço (status pausada, pause_reason): resume=continuar dá mais "loops" voltas (1 a ${MAX_LOOPS_LIMIT}), resume=sair segue pela saída do laço, resume=encerrar cancela.`,
       inputSchema: {
         action: z.enum(['list', 'get', 'cancel', 'resume']),
         run_id: z.number().int().positive().optional(),

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { MAX_LOOPS_LIMIT, MAX_QUESTION_DEADLINE_MINUTES } from '@shared/workflowGraph'
 import { MAX_SUPPORT_AGENTS, MAX_WHEN_TO_USE } from '@shared/teamTree'
 
 const id = z.number().int().positive()
@@ -15,11 +15,19 @@ const workingDir = z
   .nullable()
 
 export const PERMISSION_MODE = z.enum(['restrito', 'total']).nullable()
-export const RUN_STATUS = z.enum(['fila', 'rodando', 'pausada', 'ok', 'falhou', 'cancelada'])
+export const RUN_STATUS = z.enum([
+  'fila',
+  'rodando',
+  'pausada',
+  'aguardando',
+  'ok',
+  'falhou',
+  'cancelada'
+])
 
 const node = z.object({
   id: z.string().min(1).max(100),
-  type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'fim']),
+  type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'pergunta', 'fim']),
   position: z.object({ x: z.number().finite(), y: z.number().finite() }),
   title: z.string().max(200).optional(),
   prompt: text.optional(),
@@ -39,7 +47,9 @@ const node = z.object({
       z.object({ type: z.literal('ia'), criterion: z.string().max(4000) })
     ])
     .optional(),
-  result: z.enum(['ok', 'falhou']).optional()
+  result: z.enum(['ok', 'falhou']).optional(),
+  ask: z.enum(['confirmar', 'texto']).optional(),
+  deadline_minutes: z.number().int().min(1).max(MAX_QUESTION_DEADLINE_MINUTES).nullable().optional()
 })
 
 const edge = z.object({

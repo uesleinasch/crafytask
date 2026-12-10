@@ -22,6 +22,7 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 | instrucao | Roda o Claude Code sem agente: uma instrução solta ("use a skill X"). | prompt, model, session |
 | membro | Chama um membro do time (o agente dele, com cargo e responsabilidade). Só em workflow de time. | member_id, prompt, can_delegate (false impede este passo de delegar aos subordinados), model, session |
 | condicao | Escolhe a saída sim ou nao olhando o passo anterior. | condition, model (só na condição por IA; vazio usa haiku) |
+| pergunta | Para a execução e pergunta ao usuário pelo Feed, sem chamar o Claude Code. | prompt (a pergunta; aceita variáveis), ask ("confirmar", padrão, ou "texto"), deadline_minutes (opcional, 1 a 43200) |
 | fim | Encerra a execução. | result: "ok" (padrão) ou "falhou" |
 
 ## Membro: agente principal e agentes de apoio
@@ -32,9 +33,16 @@ O membro tem um agente principal, que conduz o passo, e pode ter agentes de apoi
 - Por IA: { "type": "ia", "criterion": "A revisão aprovou o código?" }.
 - As duas saídas (sim e nao) precisam estar ligadas.
 
+## Pergunta
+- ask "confirmar": botões Confirmar e Negar; sai por "output": "sim" ou "nao" (as duas ligadas). A saída do nó é "Sim" ou "Não" e {{anterior}} continua sendo a do passo antes da Pergunta.
+- ask "texto": o usuário escreve a resposta; uma saída só, sem output. A saída do nó e {{anterior}} viram o texto.
+- Use {{no.<id>.saida}} para levar a resposta adiante. A execução fica "aguardando" (sem processo) até a resposta, mesmo com o app fechado; o tempo esperando não conta no limite do passo.
+- Sem deadline_minutes, espera para sempre. Com prazo vencido, confirmar segue por "nao" e texto faz a execução falhar.
+- Quem responde é o usuário, no Feed (ou feed action=answer quando ele pedir). Num workflow rodado por run_workflow de um membro, a Pergunta cancela a sub-execução.
+
 ## Ligação (edge)
 { "id": "e1", "source": "revisar", "target": "ok" }
-- A Condição liga com "output": "sim" ou "nao"; os outros nós não têm output.
+- A Condição e a Pergunta de confirmar ligam com "output": "sim" ou "nao"; os outros nós não têm output.
 - Cada saída leva a um só destino. Nada liga no Início; o Fim não tem saída.
 - Laço: uma ligação que volta a um nó anterior precisa passar por uma Condição e ter "max_loops" (1 a 10). No limite, a execução pausa e pergunta (workflow_runs action=resume).
 

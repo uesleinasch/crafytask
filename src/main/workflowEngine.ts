@@ -11,6 +11,7 @@ import type {
 } from '@shared/types'
 import {
   findLoopExit,
+  hasBranches,
   nextStep,
   resolveSessionMode,
   substituteVariables,
@@ -31,6 +32,10 @@ export interface EngineStepRequest {
   budgetUsd: number | null
   runCostUsd: number
   memberSessions: Record<number, MemberSession>
+  /** Estado do motor ao começar o nó: o runner o grava se o passo passar a esperar resposta. */
+  state: EngineState
+  /** Passo do banco que volta a rodar (retomada por --resume depois de uma resposta). */
+  resumeStepId?: number | null
   timeoutSeconds: number
   signal: AbortSignal
   /** Para o relógio do tempo limite até chamar a função devolvida (o passo espera um filho). */
@@ -52,6 +57,8 @@ export interface EngineStepOutcome {
   costUsd?: number
   /** Sessões dos membros que trabalharam por delegação dentro do passo. */
   memberSessions?: Record<number, MemberSession>
+  /** O processo acabou com o passo esperando resposta no Feed: a execução para em aguardando. */
+  waitingStepId?: number | null
 }
 
 export interface EngineConditionRecord {
@@ -71,6 +78,18 @@ export interface EngineOptions {
   memberRoles?: Record<number, string>
   signal?: AbortSignal
 }
+
+/** Onde a execução parou esperando resposta: nó Pergunta ou passo do Claude Code sem processo. */
+export interface EngineWaiting {
+  kind: 'pergunta' | 'passo'
+  node_id: string
+  iteration: number
+  step_id: number | null
+  question: string | null
+  session_id: string | null
+}
+
+export type EngineReply = { answer: string; prompt?: string } | { expired: string }
 
 export type ResumeAction =
   | { type: 'continuar'; loops: number }
@@ -95,6 +114,7 @@ export interface EngineState {
   error: string | null
   pause: { edge_id: string } | null
   pauseReason: string | null
+  waiting: EngineWaiting | null
 }
 
 export function startRun(graph: WorkflowGraph): EngineState {
@@ -112,7 +132,8 @@ export function startRun(graph: WorkflowGraph): EngineState {
     output: null,
     error: null,
     pause: null,
-    pauseReason: null
+    pauseReason: null,
+    waiting: null
   }
   return start ? state : finish(state, 'falhou', 'O workflow não tem Início.')
 }
@@ -151,6 +172,82 @@ export async function resumeRun(
     { ...base, at: { node_id: exit.node_id, step: { ok: true, branch: exit.branch } } },
     opts
   )
+}
+
+const NO_ANSWER = 'A pergunta expirou sem resposta.'
+
+/** Responde a execução em aguardando: a Pergunta vira a saída do nó; o passo retoma por --resume. */
+export async function answerRun(
+  state: EngineState,
+  reply: EngineReply,
+  opts: EngineOptions
+): Promise<EngineState> {
+  const w = state.waiting
+  if (state.status !== 'aguardando' || !w) return state
+  const base: EngineState = { ...state, status: 'rodando', waiting: null }
+  const node = base.graph.nodes.find((n) => n.id === w.node_id)
+  if (!node) return finish(base, 'falhou', 'A pergunta aponta para um nó que não existe.')
+  const expired = 'expired' in reply ? reply.expired : null
+
+  if (w.kind === 'passo') {
+    if (expired !== null || !('answer' in reply))
+      return finish(base, 'falhou', expired ?? NO_ANSWER)
+    if (!w.session_id) {
+      return finish(base, 'falhou', 'O passo parou antes de abrir a sessão do Claude Code.')
+    }
+    const session = {
+      mode: 'continuar' as const,
+      id: w.session_id,
+      previousIdentity: base.sessions.identities[w.session_id] ?? null
+    }
+    const prompt = reply.prompt ?? reply.answer
+    const s = await runStepNode(base, node, w.iteration, session, prompt, opts, w.step_id)
+    return s.status === 'rodando' ? driveRun(s, opts) : s
+  }
+
+  const outcome = questionOutcome(node, reply)
+  if ('error' in outcome) return finish(base, 'falhou', outcome.error)
+  const { output, branch } = outcome
+  return driveRun(
+    {
+      ...base,
+      outputs: { ...base.outputs, [node.id]: output },
+      last: branch ? base.last : { ok: true, output },
+      at: { node_id: node.id, step: { ok: true, branch } }
+    },
+    opts
+  )
+}
+
+/** Confirmar sai por Sim ou Não (sem resposta no prazo, por Não); texto sem resposta falha. */
+export function questionOutcome(
+  node: Pick<WorkflowNode, 'type' | 'ask'>,
+  reply: EngineReply
+): { output: string; branch?: WorkflowBranch } | { error: string } {
+  if (!hasBranches(node)) {
+    return 'answer' in reply ? { output: reply.answer } : { error: reply.expired }
+  }
+  return 'answer' in reply && reply.answer === 'sim'
+    ? { output: 'Sim', branch: 'sim' }
+    : { output: 'Não', branch: 'nao' }
+}
+
+const ANSWER_LABEL: Record<string, string> = {
+  sim: 'Sim',
+  nao: 'Não',
+  permitir: 'Permitido',
+  negar: 'Negado',
+  sempre: 'Sempre permitido'
+}
+
+/** Prompt do passo retomado por --resume: o processo morreu antes de a resposta chegar. */
+export function stepReplyPrompt(question: string, answer: string): string {
+  return [
+    'Você fez uma pergunta ao usuário e o processo parou antes de a resposta chegar.',
+    `Pergunta: ${question}`,
+    `Resposta do usuário: ${ANSWER_LABEL[answer] ?? answer}`,
+    'Continue o trabalho a partir desta resposta.'
+  ].join('\n')
 }
 
 export function evaluateRule(
@@ -238,6 +335,21 @@ async function runNode(s: EngineState, nodeId: string, opts: EngineOptions): Pro
   const iteration = s.visits[nodeId] ?? 0
   s = { ...s, visits: { ...s.visits, [nodeId]: iteration + 1 } }
 
+  if (node.type === 'pergunta') {
+    return {
+      ...s,
+      status: 'aguardando',
+      waiting: {
+        kind: 'pergunta',
+        node_id: nodeId,
+        iteration,
+        step_id: null,
+        question: fill(node.prompt ?? '', s, node, opts),
+        session_id: null
+      }
+    }
+  }
+
   if (node.type === 'condicao' && node.condition?.type !== 'ia') {
     const branch = evaluateRule(node.condition, previous(s, opts))
     opts.recordCondition?.({ node, iteration, branch })
@@ -268,7 +380,8 @@ async function runNode(s: EngineState, nodeId: string, opts: EngineOptions): Pro
       session: { mode: 'nova', id: null, previousIdentity: null },
       budgetUsd: budget,
       runCostUsd: s.costUsd,
-      memberSessions: memberSessions(s)
+      memberSessions: memberSessions(s),
+      state: s
     })
     s = { ...s, costUsd: s.costUsd + (outcome.costUsd ?? 0) }
     if (opts.signal?.aborted) return finish(s, 'cancelada')
@@ -287,18 +400,47 @@ async function runNode(s: EngineState, nodeId: string, opts: EngineOptions): Pro
   }
 
   const session = sessionFor(s, node, opts.sessionMode)
+  return runStepNode(s, node, iteration, session, fill(node.prompt ?? '', s, node, opts), opts)
+}
+
+async function runStepNode(
+  s: EngineState,
+  node: WorkflowNode,
+  iteration: number,
+  session: EngineStepRequest['session'],
+  prompt: string,
+  opts: EngineOptions,
+  resumeStepId: number | null = null
+): Promise<EngineState> {
+  const nodeId = node.id
   const outcome = await callStep(opts, {
     kind: 'passo',
     node,
     iteration,
-    prompt: fill(node.prompt ?? '', s, node, opts),
+    prompt,
     session,
-    budgetUsd: budget,
+    budgetUsd: remainingBudget(s, opts),
     runCostUsd: s.costUsd,
-    memberSessions: memberSessions(s)
+    memberSessions: memberSessions(s),
+    state: s,
+    resumeStepId
   })
   s = { ...s, costUsd: s.costUsd + (outcome.costUsd ?? 0) }
   if (opts.signal?.aborted) return finish(s, 'cancelada')
+  if (outcome.waitingStepId != null) {
+    return {
+      ...s,
+      status: 'aguardando',
+      waiting: {
+        kind: 'passo',
+        node_id: nodeId,
+        iteration,
+        step_id: outcome.waitingStepId,
+        question: null,
+        session_id: outcome.sessionId ?? session.id
+      }
+    }
+  }
   const output = outcome.output ?? outcome.error ?? ''
   return {
     ...s,

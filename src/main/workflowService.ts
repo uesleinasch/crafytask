@@ -44,6 +44,7 @@ import {
   resumeLoop,
   runsDir,
   stopRuns,
+  sweepQuestionDeadlines,
   workflowGraphError
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
@@ -465,7 +466,7 @@ function checkSchedules(): void {
     pauseNotified.add(`${id}:${paused.id}`)
     skippedOnSchedule(
       workflow,
-      `Vez pulada: a execução #${paused.id} está pausada esperando você. As próximas vezes também são puladas até ela seguir.`
+      `Vez pulada: a execução #${paused.id} está ${paused.status === 'aguardando' ? 'aguardando sua resposta' : 'pausada esperando você'}. As próximas vezes também são puladas até ela seguir.`
     )
   }
   for (const id of tick.run) {
@@ -487,6 +488,11 @@ export function startWorkflowScheduler(): void {
       checkSchedules()
     } catch (err) {
       console.error('[workflows] falha na agenda:', err)
+    }
+    try {
+      sweepQuestionDeadlines()
+    } catch (err) {
+      console.error('[workflows] falha ao expirar as perguntas:', err)
     }
   }
   check()

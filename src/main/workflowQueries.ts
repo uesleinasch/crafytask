@@ -167,6 +167,9 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
   if (!runColumns.some((c) => c.name === 'working_dir')) {
     db.prepare('ALTER TABLE workflow_runs ADD COLUMN working_dir TEXT').run()
   }
+  if (!runColumns.some((c) => c.name === 'engine_state')) {
+    db.prepare('ALTER TABLE workflow_runs ADD COLUMN engine_state TEXT').run()
+  }
   const stepColumns = db.prepare("PRAGMA table_info('workflow_run_steps')").all() as {
     name: string
   }[]
@@ -540,7 +543,7 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
   })
 }
 
-export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 export const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
 
 export function placeholders(values: unknown[]): string {
@@ -555,7 +558,7 @@ export function deleteWorkflow(db: SqliteLike, id: number): number[] {
        WHERE workflow_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
     )
     .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
-  if (active.n > 0) throw new Error('O workflow tem execução na fila, rodando ou pausada.')
+  if (active.n > 0) throw new Error('O workflow tem execução na fila, rodando ou parada.')
   const runIds = (
     db.prepare('SELECT id FROM workflow_runs WHERE workflow_id = ?').all(id) as { id: number }[]
   ).map((r) => r.id)
@@ -567,8 +570,9 @@ export function deleteWorkflow(db: SqliteLike, id: number): number[] {
 
 const RUN_TRANSITIONS: Record<WorkflowRunStatus, WorkflowRunStatus[]> = {
   fila: ['rodando', 'falhou', 'cancelada'],
-  rodando: ['pausada', 'ok', 'falhou', 'cancelada'],
+  rodando: ['pausada', 'aguardando', 'ok', 'falhou', 'cancelada'],
   pausada: ['rodando', 'falhou', 'cancelada'],
+  aguardando: ['rodando', 'falhou', 'cancelada'],
   ok: [],
   falhou: [],
   cancelada: []
@@ -722,7 +726,8 @@ export function listRuns(db: SqliteLike, filters: WorkflowRunFilters = {}): Work
 
 /**
  * Muda o estado conforme RUN_TRANSITIONS: entrar em `rodando` marca o início (só na primeira vez),
- * um estado final marca o fim, e sair de `pausada` limpa o motivo da pausa.
+ * um estado final marca o fim, sair de `pausada` limpa o motivo da pausa e sair de `aguardando`
+ * apaga o estado do motor guardado.
  */
 export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunInput): void {
   const current = db.prepare('SELECT status FROM workflow_runs WHERE id = ?').get(id) as
@@ -748,11 +753,26 @@ export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunIn
     sets.push(`${key} = ?`)
     params.push(value)
   }
+  if (status !== 'aguardando') sets.push('engine_state = NULL')
   if (status === 'rodando') sets.push('started_at = COALESCE(started_at, CURRENT_TIMESTAMP)')
   if (status !== current.status && ENDED_RUN_STATUSES.includes(status)) {
     sets.push('ended_at = CURRENT_TIMESTAMP')
   }
   db.prepare(`UPDATE workflow_runs SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+/** O estado do motor de uma run em aguardando, guardado para responder depois de reiniciar o app. */
+export function saveEngineState(db: SqliteLike, id: number, state: string): void {
+  db.prepare(
+    "UPDATE workflow_runs SET engine_state = ? WHERE id = ? AND status = 'aguardando'"
+  ).run(state, id)
+}
+
+export function readEngineState(db: SqliteLike, id: number): string | null {
+  const row = db.prepare('SELECT engine_state FROM workflow_runs WHERE id = ?').get(id) as
+    | { engine_state: string | null }
+    | undefined
+  return row?.engine_state ?? null
 }
 
 /** Encerra de uma vez as runs nesses estados e os passos ainda rodando delas. Devolve os ids. */
@@ -770,13 +790,25 @@ export function closeRuns(
   if (ids.length === 0) return []
   db.prepare(
     `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
-     WHERE status = 'rodando' AND run_id IN (${placeholders(ids)})`
+     WHERE status IN ('rodando', 'aguardando') AND run_id IN (${placeholders(ids)})`
   ).run(status, ...ids)
   db.prepare(
     `UPDATE workflow_runs SET status = ?, error = COALESCE(?, error), pause_reason = NULL,
        ended_at = CURRENT_TIMESTAMP WHERE id IN (${placeholders(ids)})`
   ).run(status, error, ...ids)
   return ids
+}
+
+/** Run encerrada: os passos dela que esperavam resposta encerram junto. */
+export function closeWaitingSteps(
+  db: SqliteLike,
+  runId: number,
+  status: 'falhou' | 'cancelada'
+): void {
+  db.prepare(
+    `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
+     WHERE run_id = ? AND status = 'aguardando'`
+  ).run(status, runId)
 }
 
 export function activeTaskRuns(
@@ -794,8 +826,8 @@ export function activeTaskRuns(
 }
 
 /**
- * Antes de apagar tarefas: cancela no banco as runs delas na fila ou pausadas e devolve as que
- * estão rodando, que param pelo sinal do runner.
+ * Antes de apagar tarefas: cancela no banco as runs delas na fila, pausadas ou aguardando e devolve
+ * as que estão rodando, que param pelo sinal do runner.
  */
 export function cancelTaskRuns(
   db: SqliteLike,
@@ -926,7 +958,7 @@ export function liveStepProcesses(db: SqliteLike): LiveStepProcess[] {
   return db
     .prepare(
       `SELECT id, run_id, pid FROM workflow_run_steps
-       WHERE status = 'rodando' AND pid IS NOT NULL ORDER BY id`
+       WHERE status IN ('rodando', 'aguardando') AND pid IS NOT NULL ORDER BY id`
     )
     .all() as LiveStepProcess[]
 }
@@ -935,7 +967,7 @@ export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowR
   const current = getRunStep(db, id)
   if (!current) throw new Error('Passo não encontrado.')
   const status = input.status ?? current.status
-  if (status !== current.status && current.status !== 'rodando') {
+  if (status !== current.status && ENDED_STEP_STATUSES.includes(current.status)) {
     throw new Error(`O passo não pode ir de ${current.status} para ${status}.`)
   }
   const sets: string[] = ['status = ?']

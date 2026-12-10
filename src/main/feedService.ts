@@ -68,10 +68,34 @@ export function markFeed(ids: number[] | 'all', read: boolean): number {
   return changed
 }
 
+const answerListeners = new Set<(item: FeedItem) => void>()
+
+/** Quem perguntou (o runner de workflows) segue com a resposta. */
+export function onFeedAnswered(listener: (item: FeedItem) => void): void {
+  answerListeners.add(listener)
+}
+
 export function answerFeed(id: number, answer: string): FeedItem {
   const item = fq.answerFeedItem(feedDb(), id, answer)
   refreshFeed()
+  for (const listener of answerListeners) {
+    try {
+      listener(item)
+    } catch (error) {
+      console.error('[feed] falha ao seguir a resposta:', error)
+    }
+  }
   return item
+}
+
+export function expireQuestions(of: 'run_id' | 'step_id', id: number, reason: string): void {
+  if (fq.expireQuestions(feedDb(), of, id, reason)) refreshFeed()
+}
+
+export function expireDueQuestions(reason: string): FeedItem[] {
+  const items = fq.expireDueQuestions(feedDb(), reason)
+  if (items.length) refreshFeed()
+  return items
 }
 
 function prune(): void {

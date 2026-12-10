@@ -8,6 +8,7 @@ import {
   agentUsage,
   cancelTaskRuns,
   closeRuns,
+  closeWaitingSteps,
   countDelegations,
   recordRefusedDelegation,
   createAgent,
@@ -29,6 +30,8 @@ import {
   listAgents,
   listClaudeProjectDirs,
   listRuns,
+  readEngineState,
+  saveEngineState,
   listRunSteps,
   liveStepProcesses,
   prunableRuns,
@@ -403,6 +406,32 @@ describe('runs', () => {
     })
     expect(getRun(db, run.id)?.ended_at).not.toBeNull()
     expect(() => updateRun(db, run.id, { status: 'rodando' })).toThrow(/ok para rodando/)
+  })
+
+  it('aguardando guarda o estado do motor até sair dele; o passo volta a rodar', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const step = createRunStep(db, { run_id: run.id, node_type: 'pergunta' })
+    updateRun(db, run.id, { status: 'rodando' })
+    saveEngineState(db, run.id, '{"x":1}')
+    expect(readEngineState(db, run.id)).toBeNull()
+    updateRun(db, run.id, { status: 'aguardando' })
+    saveEngineState(db, run.id, '{"x":1}')
+    updateRunStep(db, step.id, { status: 'aguardando' })
+    expect(readEngineState(db, run.id)).toBe('{"x":1}')
+    expect(listRuns(db, { status: ACTIVE_RUN_STATUSES }).map((r) => r.id)).toEqual([run.id])
+
+    updateRunStep(db, step.id, { status: 'rodando' })
+    updateRunStep(db, step.id, { status: 'aguardando' })
+    updateRun(db, run.id, { status: 'rodando' })
+    expect(readEngineState(db, run.id)).toBeNull()
+    updateRun(db, run.id, { status: 'aguardando' })
+    updateRun(db, run.id, { status: 'cancelada' })
+    closeWaitingSteps(db, run.id, 'cancelada')
+    expect(getRunStep(db, step.id)?.status).toBe('cancelada')
+    expect(() => updateRunStep(db, step.id, { status: 'rodando' })).toThrow(
+      /cancelada para rodando/
+    )
   })
 
   it('lista com filtros por workflow, time, task e estado', () => {
