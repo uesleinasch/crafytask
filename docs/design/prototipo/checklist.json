@@ -915,7 +915,8 @@
       "titulo": "Menção @ conferida no app, claro e escuro, nas notas da task, na página de caderno e no Anotar do Histórico, com o cursor perto do fim da janela e em janela estreita; nome e origem não vazam da linha · #1164",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-11"
     },
     {
       "id": "F4.1",
