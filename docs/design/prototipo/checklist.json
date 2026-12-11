@@ -871,6 +871,48 @@
       "validado": "2026-11-18"
     },
     {
+      "id": "F3.21",
+      "fase": "F3",
+      "titulo": "Menção @: lista agrupada em Tarefas, Páginas de caderno, Projetos e Contextos, com a origem embaixo do nome, \"Mais N resultados\" por grupo e rodapé de teclas · mockup #1164",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/editor/mention/MentionList.tsx",
+        "padroes": [
+          "Páginas de caderno",
+          "Nada encontrado para",
+          "navega"
+        ]
+      }
+    },
+    {
+      "id": "F3.22",
+      "fase": "F3",
+      "titulo": "Popups do editor (menção e /) nunca saem da janela: viram para cima sem espaço embaixo, encostam a 8px da borda e rolam por dentro · mockup #1164",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/editor/suggestionPopup.ts",
+        "padrao": "innerHeight"
+      }
+    },
+    {
+      "id": "F3.23",
+      "fase": "F3",
+      "titulo": "Menção @ aceita espaço na busca (\"@refatoração visual\") · mockup #1164",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/editor/mention/mentionConfig.ts",
+        "padrao": "allowSpaces"
+      }
+    },
+    {
+      "id": "F3.24",
+      "fase": "F3",
+      "titulo": "Menção @ conferida no app, claro e escuro, nas notas da task, na página de caderno e no Anotar do Histórico, com o cursor perto do fim da janela e em janela estreita; nome e origem não vazam da linha · #1164",
+      "check": {
+        "tipo": "manual"
+      }
+    },
+    {
       "id": "F4.1",
       "fase": "F4",
       "titulo": "Plano do dia com carga vs. jornada e semana lateral",

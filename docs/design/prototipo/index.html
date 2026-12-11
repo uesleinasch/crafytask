@@ -131,6 +131,26 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-rich a { color: var(--ct-primary); }
 .ct-rich img { display: block; max-width: 100%; max-height: 320px; border-radius: 6px; border: 1px solid var(--ct-border); }
 .ct-rich .ct-mention { color: var(--ct-primary); background: var(--ct-primary-soft); padding: 0 4px; border-radius: 4px; }
+.ct-note .ct-mention { color: var(--ct-primary); background: var(--ct-primary-soft); padding: 0 4px; border-radius: 4px; }
+.ct-mention-line { outline: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+.ct-mention-line:focus { background: var(--ct-primary-soft); }
+.ct-mention-line:empty::before { content: attr(data-placeholder); color: var(--ct-text-3); }
+.ct-mpop { position: fixed; z-index: 1050; display: flex; flex-direction: column; background: var(--ct-elevated); border: 1px solid var(--ct-border); border-radius: 10px; box-shadow: var(--ct-shadow-float); overflow: hidden; font-size: 14px; }
+.ct-mpop-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px; }
+.ct-mpop-group { padding: 8px 8px 4px; font-size: 12px; font-weight: 500; color: var(--ct-text-3); }
+.ct-mpop-group + .ct-mpop-group, .ct-mpop-item + .ct-mpop-group, .ct-mpop-more + .ct-mpop-group { border-top: 1px solid var(--ct-border); margin-top: 4px; padding-top: 10px; }
+.ct-mpop-item, .ct-mpop-more { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--ct-text); text-align: left; cursor: pointer; font: inherit; }
+.ct-mpop-item.active, .ct-mpop-more.active { background: var(--ct-primary-soft); }
+.ct-mpop-ic { flex: none; width: 20px; display: inline-flex; justify-content: center; color: var(--ct-text-2); font-size: 16px; }
+.ct-mpop-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ct-mpop-title, .ct-mpop-origin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-mpop-title b { font-weight: 600; }
+.ct-mpop-origin { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ct-text-3); }
+.ct-mpop-origin > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.ct-mpop-dot { flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.ct-mpop-more { color: var(--ct-text-2); }
+.ct-mpop-empty { padding: 12px; color: var(--ct-text-3); overflow-wrap: anywhere; }
+.ct-mpop-foot { flex: none; display: flex; gap: 12px; flex-wrap: wrap; padding: 6px 12px; border-top: 1px solid var(--ct-border); font-size: 12px; color: var(--ct-text-3); }
 .ct-bulkbar { position: sticky; bottom: 12px; z-index: 5; margin-top: 12px; }
 .ct-bulkbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--ct-elevated); border: 1px solid var(--ct-border-strong); box-shadow: var(--ct-shadow-float); }
 :focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
@@ -1629,6 +1649,166 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     subtasks: [], deps: [], sessions: [{ id: 220, day: '18/11', start: '09:10', end: '10:40', dur: 5400 }]
   };
 
+  const MENTION_PAGES = [
+    { id: 41, title: 'Critérios do protótipo', notebook: 'Pamis', section: 'Design' },
+    { id: 42, title: 'Crítica do onboarding do squad', notebook: 'Trabalho', section: 'Squad Connect' },
+    { id: 43, title: 'Rascunho das notas da release v3.20', notebook: 'Pamis', section: 'Releases' },
+    { id: 44, title: 'Receitas da semana', notebook: 'Casa', section: 'Cozinha' }
+  ];
+  const MENTION_STATUS_ICON = { inbox: 'Inbox', aguardando: 'Hourglass', proximas: 'CircleArrowRight', executando: 'CirclePlay', finalizada: 'CircleCheck', someday: 'Lightbulb' };
+  const MENTION_LIMIT = 5;
+  function mentionSearch(query) {
+    const q = query.trim().toLowerCase();
+    const hit = (s) => s.toLowerCase().includes(q);
+    const parentOf = {};
+    Object.entries(SUBTASKS).forEach(([pid, subs]) => subs.forEach(s => { parentOf[s.id] = +pid; }));
+    const byId = Object.fromEntries(TASKS.map(t => [t.id, t]));
+    const allTasks = [...TASKS, ...Object.values(SUBTASKS).flat()];
+    const taskOrigin = (t) => {
+      const parent = parentOf[t.id] ? byId[parentOf[t.id]] : null;
+      const proj = P[(parent || t).project];
+      return { color: proj ? proj.color : null, text: [proj ? proj.name : 'Sem projeto', parent ? parent.name : null].filter(Boolean).join(' / ') };
+    };
+    return [
+      { type: 'task', label: 'Tarefas', items: allTasks.filter(t => hit(t.name)).map(t => ({ id: t.id, label: t.name, status: t.status, origin: taskOrigin(t) })) },
+      { type: 'page', label: 'Páginas de caderno', items: MENTION_PAGES.filter(p => hit(p.title)).map(p => ({ id: p.id, label: p.title, origin: { text: p.notebook + ' / ' + p.section } })) },
+      { type: 'project', label: 'Projetos', items: PROJECTS.filter(p => p.status !== 'archived' && hit(p.name)).map(p => ({ id: p.id, label: p.name, color: p.color, origin: { text: p.area } })) },
+      { type: 'context', label: 'Contextos', items: CONTEXTS.filter(c => hit(c.name)).map(c => ({ id: c.name, label: c.name, emoji: c.emoji, origin: null })) }
+    ].filter(g => g.items.length);
+  }
+  function placeMentionPopup(rect, width) {
+    const gap = 6, margin = 8, ideal = 360;
+    const below = window.innerHeight - rect.bottom - gap - margin;
+    const above = rect.top - gap - margin;
+    const up = below < 240 && above > below;
+    const maxHeight = Math.max(120, Math.min(ideal, up ? above : below));
+    const left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin);
+    return up ? { left, bottom: window.innerHeight - rect.top + gap, maxHeight, width } : { left, top: rect.bottom + gap, maxHeight, width };
+  }
+  function highlightMatch(label, query) {
+    const q = query.trim();
+    const i = q ? label.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    if (i < 0) return label;
+    return html`${label.slice(0, i)}<b>${label.slice(i, i + q.length)}</b>${label.slice(i + q.length)}`;
+  }
+
+  function MentionPopup({ mode, query, rect, onPick, onClose, keyRef }) {
+    const [expanded, setExpanded] = useState({});
+    const [active, setActive] = useState(0);
+    const listRef = React.useRef(null);
+    const groups = mentionSearch(query);
+    const rows = [];
+    groups.forEach(g => {
+      const shown = expanded[g.type] ? g.items : g.items.slice(0, MENTION_LIMIT);
+      shown.forEach(it => rows.push({ kind: 'item', type: g.type, it }));
+      if (g.items.length > shown.length) rows.push({ kind: 'more', type: g.type, count: g.items.length - shown.length });
+    });
+    useEffect(() => { setActive(0); setExpanded({}); }, [query]);
+    useEffect(() => {
+      const el = listRef.current && listRef.current.querySelector('[data-active="true"]');
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }, [active, rows.length]);
+    const choose = (r) => {
+      if (!r) return;
+      if (r.kind === 'more') { setExpanded(e => ({ ...e, [r.type]: true })); return; }
+      onPick(r.type, r.it);
+    };
+    keyRef.current = (ev) => {
+      if (ev.key === 'Escape') { onClose(); return true; }
+      if (!rows.length) return false;
+      if (ev.key === 'ArrowDown') { setActive(i => (i + 1) % rows.length); return true; }
+      if (ev.key === 'ArrowUp') { setActive(i => (i - 1 + rows.length) % rows.length); return true; }
+      if (ev.key === 'Enter' || ev.key === 'Tab') { choose(rows[active]); return true; }
+      return false;
+    };
+    const width = Math.min(360, window.innerWidth - 16);
+    const place = placeMentionPopup(rect, width);
+    const icon = (type, it) => {
+      if (type === 'task') { const def = STATUS[it.status]; return html`<span className="ct-mpop-ic" style=${{ color: def[mode][0] }} title=${def.label}><${Lu} n=${MENTION_STATUS_ICON[it.status]} label=${def.label} /></span>`; }
+      if (type === 'page') return html`<span className="ct-mpop-ic"><${Lu} n="FileText" /></span>`;
+      if (type === 'project') return html`<span className="ct-mpop-ic" style=${{ color: it.color }}><${Lu} n="Folder" /></span>`;
+      return html`<span className="ct-mpop-ic" aria-hidden="true">${it.emoji}</span>`;
+    };
+    let rowIndex = -1;
+    const body = groups.length
+      ? groups.map(g => {
+          const groupRows = rows.filter(r => r.type === g.type);
+          return html`<${React.Fragment} key=${g.type}>
+            <div className="ct-mpop-group" role="presentation">${g.label}</div>
+            ${groupRows.map(r => {
+              rowIndex += 1;
+              const idx = rowIndex;
+              const on = idx === active;
+              if (r.kind === 'more') return html`<button key="more" type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-more' + (on ? ' active' : '')}
+                onMouseEnter=${() => setActive(idx)} onMouseDown=${(e) => e.preventDefault()} onClick=${() => choose(r)}>
+                <span className="ct-mpop-ic"><${Lu} n="Ellipsis" /></span>Mais ${r.count} ${r.count === 1 ? 'resultado' : 'resultados'}
+              </button>`;
+              return html`<button key=${r.it.id} type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-item' + (on ? ' active' : '')}
+                onMouseEnter=${() => setActive(idx)} onMouseDown=${(e) => e.preventDefault()} onClick=${() => choose(r)}>
+                ${icon(r.type, r.it)}
+                <span className="ct-mpop-txt">
+                  <span className="ct-mpop-title">${highlightMatch(r.it.label, query)}</span>
+                  ${r.it.origin ? html`<span className="ct-mpop-origin">
+                    ${r.it.origin.color ? html`<span className="ct-mpop-dot" style=${{ background: r.it.origin.color }} />` : null}
+                    <span>${r.it.origin.text}</span>
+                  </span>` : null}
+                </span>
+              </button>`;
+            })}
+          <//>`;
+        })
+      : html`<div className="ct-mpop-empty">Nada encontrado para “${query.trim()}”</div>`;
+    return html`<div className="ct-mpop" style=${place} role="listbox" aria-label="Mencionar tarefa, página, projeto ou contexto">
+      <div className="ct-mpop-list" ref=${listRef}>${body}</div>
+      <div className="ct-mpop-foot"><span><span className="ct-mono">↑↓</span> navega</span><span><span className="ct-mono">Enter</span> insere</span><span><span className="ct-mono">Esc</span> fecha</span></div>
+    </div>`;
+  }
+
+  function MentionDemoLine({ mode }) {
+    const ref = React.useRef(null);
+    const keyRef = React.useRef(null);
+    const [pop, setPop] = useState(null);
+    const read = () => {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || !ref.current.contains(sel.anchorNode) || sel.anchorNode.nodeType !== 3) { setPop(null); return; }
+      const text = sel.anchorNode.textContent.slice(0, sel.anchorOffset);
+      const at = text.lastIndexOf('@');
+      if (at < 0 || (at > 0 && !/\s/.test(text[at - 1]))) { setPop(null); return; }
+      const query = text.slice(at + 1);
+      if (query.length > 60 || (/\s$/.test(query) && !mentionSearch(query).length)) { setPop(null); return; }
+      const r = document.createRange();
+      r.setStart(sel.anchorNode, at);
+      r.setEnd(sel.anchorNode, sel.anchorOffset);
+      setPop({ query, node: sel.anchorNode, at, rect: r.getBoundingClientRect() });
+    };
+    const pick = (type, it) => {
+      const { node, at } = pop;
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, sel.anchorOffset);
+      range.deleteContents();
+      const span = document.createElement('span');
+      span.className = 'ct-mention';
+      span.contentEditable = 'false';
+      span.textContent = '@' + it.label;
+      const space = document.createTextNode(' ');
+      range.insertNode(space);
+      range.insertNode(span);
+      sel.collapse(space, 1);
+      setPop(null);
+    };
+    return html`<p>
+      <span ref=${ref} className="ct-mention-line" contentEditable suppressContentEditableWarning role="textbox" aria-label="Linha de teste da menção"
+        data-placeholder="Digite @ e parte do nome (ex.: @cri, @release, @dev)…"
+        onInput=${read} onClick=${read}
+        onKeyDown=${(ev) => { if (pop && keyRef.current && keyRef.current(ev)) ev.preventDefault(); }}
+        onKeyUp=${(ev) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) read(); }}
+        onBlur=${() => setPop(null)} />
+      ${pop ? ReactDOM.createPortal(html`<${MentionPopup} mode=${mode} query=${pop.query} rect=${pop.rect} onPick=${pick} onClose=${() => setPop(null)} keyRef=${keyRef} />`, document.body) : null}
+    </p>`;
+  }
+
   function TaskDetailPage(props) {
     const [sample, setSample] = useState(() => {
       try { const s = sessionStorage.getItem('ct:detailSample'); sessionStorage.removeItem('ct:detailSample'); return s || 'local'; } catch (e) { return 'local'; }
@@ -2107,6 +2287,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <p>Pesquisar UI/UX para apps GTD, criar a pasta <code>docs/design</code>, o guia de orientação e um protótipo em Ant Design com paleta própria.</p>
           <p>Não perder as <b>abas de status</b>. AppShell isolando crashes, responsivo e com modo escuro.</p>
           <p>As notas são a área principal desta tela: é aqui que se retoma o trabalho.</p>
+          <h4>Relacionado</h4>
+          <p>Depende de <span className="ct-mention">@Publicar release v3.16.0</span> e segue os <span className="ct-mention">@Critérios do protótipo</span>.</p>
+          <${MentionDemoLine} mode=${mode} />
         </div>`
       : html`<div className="ct-draw-area"><${Empty} image=${html`<${I.HighlightOutlined} style=${{ fontSize: 40, color: 'var(--ct-text-3)' }} />`} description="Excalidraw carrega aqui sob demanda" /></div>`;
 

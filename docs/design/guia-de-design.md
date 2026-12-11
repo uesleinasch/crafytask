@@ -485,6 +485,25 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   Mudou no disco mostra o Salvar recusado, sem o aviso antes do clique); "Task do Jira" abre o Git em Push
   recusado.
 
+  **Menção `@`** (mockup #1164, protótipo: linha de teste em Notas → Relacionado): o mesmo popup nas
+  notas da task, na página de caderno e no Anotar do Histórico. Digitar `@` abre uma lista de
+  360px (no máximo a janela menos 16px) agrupada em **Tarefas**, **Páginas de caderno**,
+  **Projetos** e **Contextos**, nessa ordem, com o nome do grupo em 12px `colorTextTertiary` e
+  borda entre grupos; grupo sem resultado some. Cada linha tem duas linhas de texto: o nome
+  (trecho buscado em negrito) e, embaixo, em 12px `colorTextTertiary`, de onde ele vem: tarefa
+  mostra o quadrado da cor do projeto + "Projeto / Tarefa pai" ("Sem projeto" sem projeto), página
+  "Caderno / Seção", projeto a área; contexto não tem segunda linha. As duas cortam com
+  reticências, nunca quebram nem passam da borda. Ícone à esquerda: tarefa com o ícone do status na
+  cor dele (o nome do status vai no `title`), página `FileText`, projeto `Folder` na cor do
+  projeto, contexto o emoji. Cada grupo mostra 5 e, se houver mais, a linha **Mais N resultados**
+  (`Ellipsis`) abre o resto do grupo ali mesmo. A busca aceita espaço ("@refatoração visual") e
+  fecha sozinha quando o texto termina em espaço sem nenhum resultado. A lista nunca sai da
+  janela: abre abaixo do cursor e vira para cima quando sobra menos de 240px embaixo e mais em
+  cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
+  vista; na horizontal encosta a 8px da borda (o menu `/` usa o mesmo posicionamento). Rodapé fixo com "↑↓ navega · Enter insere · Esc
+  fecha" (teclas em mono). Sem resultado: "Nada encontrado para “texto”". Tarefas arquivadas e
+  projetos arquivados ficam de fora.
+
   O cronômetro grande da coluna central sai: o tempo fica no bloco do cabeçalho (sempre visível),
   na pílula do header do shell e no modo foco. O cronômetro fica em `text3` parado, `text` rodando
   e `error` ao passar do limite. Editar e excluir sessão são recursos novos (hoje a lista é só
