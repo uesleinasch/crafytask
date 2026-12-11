@@ -480,7 +480,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   inválido, Sem permissão de escrita e Excluir pasta grande; Arquivo aberto com Diagrama com erro, Erro
   sem linha, Diagrama vazio, Mudou no disco, Apagado por fora, Apagado com rascunho, Maior que 1 MB,
   Binário e Markdown com frontmatter; Vazios com Sem pasta e Erro de leitura; a task do Jira não tem
-  `.mmd`, então os exemplos do diagrama somem dela); "Task do Jira" abre o Git em Push
+  `.mmd`, então Diagrama com erro, Erro sem linha, Mudou no disco e Apagado com rascunho somem dela;
+  Mudou no disco mostra o Salvar recusado, sem o aviso antes do clique); "Task do Jira" abre o Git em Push
   recusado.
 
   O cronômetro grande da coluna central sai: o tempo fica no bloco do cabeçalho (sempre visível),
