@@ -3,6 +3,17 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
+  FileReadResult,
+  FilesCountResult,
+  FilesCreateRequest,
+  FilesCreateResult,
+  FilesListResult,
+  FilesOpResult,
+  FilesRenameRequest,
+  FilesWriteRequest,
+  FilesWriteResult
+} from '@shared/filesTypes'
+import type {
   FeedCounts,
   FeedItem,
   FeedListFilters,
@@ -390,6 +401,23 @@ const api = {
   gitFetch: (taskId: number, opts?: { auto?: boolean }): Promise<GitOpResult> =>
     ipcRenderer.invoke('git:fetch', taskId, opts),
   gitPull: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:pull', taskId),
+
+  filesList: (taskId: number, path: string): Promise<FilesListResult> =>
+    ipcRenderer.invoke('files:list', taskId, path),
+  filesRead: (taskId: number, path: string): Promise<FileReadResult> =>
+    ipcRenderer.invoke('files:read', taskId, path),
+  filesWrite: (taskId: number, request: FilesWriteRequest): Promise<FilesWriteResult> =>
+    ipcRenderer.invoke('files:write', taskId, request),
+  filesCreate: (taskId: number, request: FilesCreateRequest): Promise<FilesCreateResult> =>
+    ipcRenderer.invoke('files:create', taskId, request),
+  filesRename: (taskId: number, request: FilesRenameRequest): Promise<FilesCreateResult> =>
+    ipcRenderer.invoke('files:rename', taskId, request),
+  filesCount: (taskId: number, path: string): Promise<FilesCountResult> =>
+    ipcRenderer.invoke('files:count', taskId, path),
+  filesDelete: (taskId: number, path: string): Promise<FilesOpResult> =>
+    ipcRenderer.invoke('files:delete', taskId, path),
+  filesShow: (taskId: number, path: string): Promise<FilesOpResult> =>
+    ipcRenderer.invoke('files:show', taskId, path),
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]): Promise<void> =>

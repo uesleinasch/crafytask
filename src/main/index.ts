@@ -266,6 +266,7 @@ import {
 } from './feedService'
 import { registerFeedIpc } from './feedIpc'
 import { registerGitIpc } from './gitIpc'
+import { registerFilesIpc } from './filesIpc'
 import { localDateString } from '../shared/dueState'
 import {
   ACCELERATOR_RULE,
@@ -1885,6 +1886,7 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   registerFeedIpc()
   registerGitIpc()
+  registerFilesIpc()
   startNotificationScheduler()
   startAutoBackupScheduler()
   initWorkflowRunner(mcpSettled)
