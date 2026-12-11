@@ -23,7 +23,7 @@ import { STATUS_COLORS } from '@renderer/theme/semantic'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
 import { useTasks } from '@renderer/hooks/useTasks'
 import { usePersistedState } from '@renderer/hooks/usePersistedState'
-import { useIncrementalList } from '@renderer/hooks/useIncrementalList'
+import { useLoadMoreSentinel } from '@renderer/hooks/useLoadMoreSentinel'
 import { applyGroupOrder, moveGroupKey } from '@renderer/lib/groupOrder'
 import {
   buildTaskGroups,
@@ -240,19 +240,18 @@ export function TaskListView({
     ]
   )
 
-  const { tasks, loading, error, createTask, refreshTasks } = useTasks(filters)
+  const { tasks, total, loading, error, hasMore, loadMore, createTask, refreshTasks } = useTasks(
+    filters,
+    !kanbanActive
+  )
   const [statusCounts, setStatusCounts] = useState<TaskStatusCounts | null>(null)
 
   useEffect(() => {
     window.api.getTaskStatusCounts(filters).then(setStatusCounts).catch(console.error)
   }, [filters, tasks])
   const [totalTasks, setTotalTasks] = useState(0)
-  const {
-    visible: renderedTasks,
-    hasMore,
-    remaining,
-    sentinelRef
-  } = useIncrementalList(tasks, JSON.stringify(filters))
+  const sentinelRef = useLoadMoreSentinel(hasMore, loadMore)
+  const remaining = total - tasks.length
 
   useEffect(() => {
     window.api.listTags().then(setAvailableTags).catch(console.error)
@@ -497,7 +496,7 @@ export function TaskListView({
           projects={availableProjects}
           tags={availableTags}
           teams={teams}
-          shown={tasks.length}
+          shown={total}
           total={totalTasks}
           hideProject={inProject}
         />
@@ -734,7 +733,7 @@ export function TaskListView({
             ) : viewMode === 'cards' ? (
               <RegionBoundary region="cards de tarefas">
                 <TaskCardGrid
-                  tasks={renderedTasks}
+                  tasks={tasks}
                   onTaskClick={handleTaskClick}
                   selectedTaskIds={selectedTaskIdSet}
                   onToggleTaskSelection={toggleTaskSelection}
@@ -747,7 +746,7 @@ export function TaskListView({
             ) : (
               <RegionBoundary region="tabela de tarefas">
                 <TaskTable
-                  tasks={renderedTasks}
+                  tasks={tasks}
                   groups={groupingEnabled ? taskGroups : null}
                   groupBy={groupingEnabled ? activeGroupBy : null}
                   status={statusFilter}
@@ -766,7 +765,7 @@ export function TaskListView({
               </RegionBoundary>
             )}
 
-            {hasMore && !showGroups && (
+            {hasMore && (
               <div ref={sentinelRef} style={{ padding: '24px 0', textAlign: 'center' }}>
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   Carregando mais {remaining} {remaining === 1 ? 'tarefa' : 'tarefas'}...

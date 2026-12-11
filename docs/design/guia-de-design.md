@@ -557,6 +557,9 @@ mais um badge (pesquisa: poucos elementos por linha; Hick e carga cognitiva).
   projeto ou emoji do contexto, nome, quantidade, "Selecionar grupo" e tempo somado), recolhível.
   Agrupar por contexto repete a tarefa em cada contexto dela, com um ícone discreto "Também em …" e
   um aviso acima da tabela de que a soma dos grupos passa do total.
+- **Carregamento:** a lista vem do banco 30 por vez; a sentinela "Carregando mais N tarefas…" no
+  fim traz as próximas ao se aproximar. Quantidade e tempo somado do grupo e "Selecionar todas (N)"
+  contam só as tarefas já carregadas. O Kanban carrega tudo de uma vez.
 - **Ações da linha:** Hoje, timer e `⋯`. O `⋯` abre o mesmo menu do botão direito.
 - **Barra de ações em massa:** flutua no fundo, só com seleção: contagem, "Selecionar todas (N)"
   quando faltam visíveis, Limpar, Marcar como…, Mover para projeto… (com "Sem projeto"), Hoje,
