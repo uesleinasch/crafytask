@@ -369,7 +369,7 @@ busca o que precisa através de hooks que chamam `window.api.*` (IPC para o proc
 
 | Hook | Fornece |
 | --- | --- |
-| `useTasks(filters)` | Lista de tarefas filtrada + `createTask` / `refreshTasks` |
+| `useTasks(filters)` | Lista de tarefas filtrada, 30 por vez (`loadMore`/`hasMore`) + `createTask` / `refreshTasks` |
 | `useTaskDetail(id)` | Tarefa, sessões de tempo, update/status/arquivar/deletar |
 | `useParentTask(parentId)` | Tarefa pai de uma subtarefa (cabeçalho e Relações), relida a cada `tasks:refresh` |
 | `useProjects()` | Projetos |
@@ -379,7 +379,7 @@ busca o que precisa através de hooks que chamam `window.api.*` (IPC para o proc
 | `useTimer()` / `timerStore` | Cronômetros ativos |
 | `useNotification()` | Notificações do SO |
 | `usePersistedState(chave, inicial)` | Preferência de visualização em `localStorage` |
-| `useIncrementalList(itens, chave)` | Renderização em lotes de 60 via `IntersectionObserver` |
+| `useLoadMoreSentinel(hasMore, loadMore)` | Chama `loadMore` quando a sentinela chega perto da tela (`IntersectionObserver`) |
 
 **Atualização entre telas** acontece por evento, não por estado compartilhado: o processo principal
 emite `tasks:refresh` e as telas interessadas recarregam. Outros eventos push: `float:update`,

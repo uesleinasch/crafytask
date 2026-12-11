@@ -105,7 +105,7 @@ de baixo). Campos, em `Select` do antd com busca onde a lista é longa:
 | Só com prazo vencido | `Checkbox`; abertas com prazo antes de hoje (`overdueAt` + `excludeStatus: ['finalizada']`) |
 | Só bloqueadas | `Checkbox` |
 
-No pé: `Mostrando {tasks.length} de {totalTasks}` e **Limpar filtros** (não mexe na aba nem na
+No pé: `Mostrando {total} de {totalTasks}` (`total` = quantas casam com o filtro, não só as carregadas) e **Limpar filtros** (não mexe na aba nem na
 busca). A contagem do botão soma os campos acima (`taskFilterState.ts`, testado).
 
 **Pela URL** (`listIntentFromSearch`): `?status=inbox|proximas|…`, `?context=<id>`, `?tag=<id>`,
@@ -318,12 +318,18 @@ apenas como leitura agrupada.
 
 ## ⑥ Carregamento incremental
 
-A consulta traz todas as tarefas do filtro, mas o DOM recebe **60 por vez**. Uma sentinela no fim da
-lista ("Carregando mais N tarefas…" em texto secundário de 12px) é observada por um
-`IntersectionObserver` com `rootMargin: 400px`; ao se aproximar, mais 60 entram.
+A consulta pede ao banco só as **30 primeiras** tarefas do filtro (`limit` em SQL, `useTasks`), e o
+total vem de `task:count`. Uma sentinela no fim da lista ("Carregando mais N tarefas…" em texto
+secundário de 12px) é observada por um `IntersectionObserver` com `rootMargin: 400px`
+(`useLoadMoreSentinel`); ao se aproximar, a consulta é refeita com mais 30. Um `tasks:refresh` relê
+o que já estava carregado, sem voltar para 30 nem mostrar o spinner; trocar aba, busca ou filtro
+volta para 30.
 
-A paginação é **desligada nos modos agrupado e Kanban** — esses renderizam a lista inteira de uma
-vez.
+Vale também para a visão agrupada: cada grupo mostra (e conta, e soma o tempo de) só as tarefas já
+carregadas, e "Selecionar todas" na barra de ações em massa seleciona as carregadas. O **Kanban**
+carrega tudo de uma vez (`useTasks(filtros, false)`): com 30, colunas inteiras ficariam vazias e a
+sentinela sob o quadro encadearia página após página. A busca também
+roda em SQL com o mesmo limite.
 
 ## Modal "Enviar ao time" (`tasks/SendToTeamModal`)
 

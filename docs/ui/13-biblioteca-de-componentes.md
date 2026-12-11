@@ -172,7 +172,7 @@ O terminal (`components/terminal/`) tem documento próprio: [16](16-terminal.md)
 | Hook | Função |
 | --- | --- |
 | `usePersistedState(chave, inicial)` | `useState` espelhado em `localStorage`; tolerante a falha de acesso |
-| `useIncrementalList(itens, chaveDeReset, tamanho=60)` | renderização em lotes via `IntersectionObserver` com `rootMargin: 400px` |
+| `useLoadMoreSentinel(hasMore, loadMore)` | chama `loadMore` quando a sentinela se aproxima da tela (`IntersectionObserver` com `rootMargin: 400px`) |
 | `useDebouncedValue(valor, ms)` | valor atrasado; a busca da lista espera 250 ms |
 | `useLiveSeconds(tarefa)` | segundos da tarefa: os do timer rodando (`timerStore`) ou o `total_seconds` gravado |
 | `useAuxWindow()` | marca o `body` das janelas auxiliares (`aux-window`, fundo transparente) |
