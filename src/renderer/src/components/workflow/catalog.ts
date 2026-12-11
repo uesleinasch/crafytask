@@ -22,8 +22,8 @@ export const CLAUDE_ITEM = 'claude'
 
 export const catalogRoute = (kind: CatalogKind, row: Pick<CatalogRow, 'id' | 'name'>): string =>
   row.id === null
-    ? `/workflows/${kind}/${CLAUDE_ITEM}?name=${encodeURIComponent(row.name)}`
-    : `/workflows/${kind}/${row.id}`
+    ? `/catalog/${kind}/${CLAUDE_ITEM}?name=${encodeURIComponent(row.name)}`
+    : `/catalog/${kind}/${row.id}`
 
 export const CLAUDE_AGENT = 'claude:'
 
@@ -47,7 +47,7 @@ export const claudeAgentOptions = (
     ...pending.map((c) => ({ value: `${CLAUDE_AGENT}${c.name}`, label: c.name }))
   ].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR', { sensitivity: 'base' }))
 
-export const catalogTabRoute = (kind: CatalogKind): string => `/workflows?tab=${kind}`
+export const catalogTabRoute = (kind: CatalogKind): string => `/catalog?tab=${kind}`
 
 type CatalogItem = Agent | AgentSkill
 

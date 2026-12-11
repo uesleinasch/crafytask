@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Agent, AgentUsage, ClaudeItem } from '@shared/types'
 import {
   catalogRoute,
+  catalogTabRoute,
   catalogRows,
   claudeAgentOptions,
   filterCatalog,
@@ -61,10 +62,11 @@ describe('catalogRows', () => {
 
 describe('catalogRoute', () => {
   it('id do banco ou nome do Claude Code', () => {
-    expect(catalogRoute('agents', { id: 4, name: 'x' })).toBe('/workflows/agents/4')
+    expect(catalogRoute('agents', { id: 4, name: 'x' })).toBe('/catalog/agents/4')
     expect(catalogRoute('skills', { id: null, name: 'p:a b' })).toBe(
-      '/workflows/skills/claude?name=p%3Aa%20b'
+      '/catalog/skills/claude?name=p%3Aa%20b'
     )
+    expect(catalogTabRoute('skills')).toBe('/catalog?tab=skills')
   })
 })
 

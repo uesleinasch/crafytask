@@ -3,6 +3,7 @@ import {
   Archive,
   Bell,
   BarChart3,
+  Bot,
   Calendar,
   CalendarDays,
   ClipboardCheck,
@@ -38,6 +39,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   dashboard: BarChart3,
   teams: UsersRound,
   workflows: Waypoints,
+  catalog: Bot,
   feed: Bell,
   archived: Archive,
   settings: Settings
