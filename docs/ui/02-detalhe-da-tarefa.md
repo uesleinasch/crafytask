@@ -192,7 +192,7 @@ textos nos `.tsx`.
   `Empty` "Não dá para mostrar este arquivo aqui." com **Mostrar na pasta**, sem motivo; criar ou
   renomear um item que sumiu dá a `message` "Este item não existe mais."; erro sem texto previsto,
   "Não deu para concluir.". Nome e caminho cortados mostram o texto todo pelo `title` nativo, como o
-  `GitPath` da aba Git, e não pelo `Tooltip` do §7.
+  `GitPath` da aba Git (guia §7).
 
 ### Aba Git — `TaskGitPanel`
 
