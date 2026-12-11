@@ -47,6 +47,7 @@ export function SlashMenu(props: PopupComponentProps<SlashItem>): React.JSX.Elem
       {items.map((it, i) => (
         <button
           key={it.title}
+          ref={i === index ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
           className={i === index ? 'ct-popup-item active' : 'ct-popup-item'}
           onMouseEnter={() => setIndex(i)}
           onClick={() => command(it)}

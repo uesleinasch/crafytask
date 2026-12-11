@@ -49,6 +49,12 @@ import {
   type ClaudeRunner
 } from './mcpRegistration'
 import { isSafeHttpUrl } from '@shared/externalUrl'
+import {
+  MENTION_EXPANDED_LIMIT,
+  MENTION_MAX_QUERY,
+  MENTION_TYPES,
+  type MentionType
+} from '@shared/mentions'
 import { isThemePreference } from '@shared/themePreference'
 import type { RendererErrorReport } from '@shared/rendererError'
 import { guardRenderer } from './rendererGuard'
@@ -1101,7 +1107,12 @@ function setupIpcHandlers(): void {
   ipcMain.handle('drawing:renderResult', (_, requestId: string, result: DrawingRenderResult) =>
     drawingRenderBridge.resolve(requestId, result)
   )
-  ipcMain.handle('notes:searchMentions', (_, query: string) => searchMentions(query))
+  ipcMain.handle('notes:searchMentions', (_, query: unknown, type: unknown) => {
+    const text = typeof query === 'string' ? query.slice(0, MENTION_MAX_QUERY) : ''
+    return MENTION_TYPES.includes(type as MentionType)
+      ? searchMentions(text, { type: type as MentionType, limit: MENTION_EXPANDED_LIMIT })
+      : searchMentions(text)
+  })
   ipcMain.handle(
     'notes:saveImage',
     (_, owner: NotesOwner, bytes: Uint8Array, filename: string, mime: string) =>

@@ -1,4 +1,5 @@
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
+import type { MentionGroup, MentionType } from '@shared/mentions'
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
@@ -297,10 +298,8 @@ const api = {
     ipcRenderer.invoke('task:updateNotes', id, notes),
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null): Promise<void> =>
     ipcRenderer.invoke('drawing:save', id, drawing, preview),
-  searchMentions: (
-    query: string
-  ): Promise<Array<{ id: number; label: string; type: 'task' | 'project' | 'context' | 'page' }>> =>
-    ipcRenderer.invoke('notes:searchMentions', query),
+  searchMentions: (query: string, type?: MentionType): Promise<MentionGroup[]> =>
+    ipcRenderer.invoke('notes:searchMentions', query, type),
   saveNoteImage: (
     owner: NotesOwner,
     bytes: Uint8Array,

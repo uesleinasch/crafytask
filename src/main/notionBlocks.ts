@@ -1,3 +1,5 @@
+import { mentionText } from '@shared/mentions'
+
 // Conversor puro: dados do Editor.js -> blocos nativos do Notion.
 // Não faz I/O; pode ser testado isoladamente.
 
@@ -283,7 +285,7 @@ export function inlineNodesToRichText(nodes: PMNode[] | undefined): RichText[] {
       continue
     }
     if (node.type === 'mention') {
-      pushSegments(out, '@' + String(node.attrs?.label ?? ''), defaultAnnotations(), null)
+      pushSegments(out, mentionText(String(node.attrs?.label ?? '')), defaultAnnotations(), null)
       continue
     }
     if (node.type !== 'text') continue

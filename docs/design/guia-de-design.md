@@ -497,13 +497,13 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   reticências, nunca quebram nem passam da borda. Ícone à esquerda: tarefa com o ícone do status na
   cor dele (o nome do status vai no `title`), página `FileText`, projeto `Folder` na cor do
   projeto, contexto o emoji. Cada grupo mostra 5 e, se houver mais, a linha **Mais N resultados**
-  (`Ellipsis`) abre o resto do grupo ali mesmo. A busca aceita espaço ("@refatoração visual") e
+  (`Ellipsis`) abre o resto do grupo ali mesmo, até 50. A busca aceita espaço ("@refatoração visual") e
   fecha sozinha quando o texto termina em espaço sem nenhum resultado. A lista nunca sai da
   janela: abre abaixo do cursor e vira para cima quando sobra menos de 240px embaixo e mais em
   cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
   vista; na horizontal encosta a 8px da borda (o menu `/` usa o mesmo posicionamento). Rodapé fixo com "↑↓ navega · Enter insere · Esc
   fecha" (teclas em mono). Sem resultado: "Nada encontrado para “texto”". Tarefas arquivadas e
-  projetos arquivados ficam de fora. A linha ativa tem fundo `primarySoft` (o mouse em cima também
+  projetos arquivados ficam de fora. A linha ativa tem fundo `colorPrimaryBg`, o mesmo do chip de menção (o mouse em cima também
   a ativa); `Enter` ou `Tab` insere, `Esc` fecha, e texto depois do `@` com mais de 60 caracteres
   fecha a lista. O contexto entra com o nome dele, que já começa com `@` ("@dev", nunca "@@dev").
   Acessibilidade: o editor é o combobox (`aria-expanded`, `aria-controls` e

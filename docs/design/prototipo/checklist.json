@@ -876,7 +876,7 @@
       "titulo": "Menção @: lista agrupada em Tarefas, Páginas de caderno, Projetos e Contextos, com a origem embaixo do nome, \"Mais N resultados\" por grupo e rodapé de teclas · mockup #1164",
       "check": {
         "tipo": "contem-todos",
-        "arquivos": "src/renderer/src/components/editor/mention/MentionList.tsx",
+        "arquivos": "src/{main/mentionQueries.ts,renderer/src/components/editor/mention/MentionList.tsx}",
         "padroes": [
           "Páginas de caderno",
           "Nada encontrado para",
@@ -915,7 +915,8 @@
       "titulo": "Menção @ conferida no app, claro e escuro, nas notas da task, na página de caderno e no Anotar do Histórico, com o cursor perto do fim da janela e em janela estreita; nome e origem não vazam da linha · #1164",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-11"
     },
     {
       "id": "F4.1",
