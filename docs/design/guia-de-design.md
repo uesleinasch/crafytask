@@ -312,6 +312,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Pergunta `MessageCircleQuestion` (confirmar ou negar `SquareCheck`, texto `TextCursorInput`, prazo `Bell`, aviso do painel `BellRing`) · Fim `FlagTriangleRight` · laço `Repeat`. Execução: Aguardando você `MessageCircleQuestion` · pedido de permissão `ShieldQuestion` · Abrir no Feed `Bell`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`) · Modo iterativo `MessageCircleQuestion`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
 | Arquivos e Git da task | Arquivos: novo arquivo `FilePlus` · nova pasta `FolderPlus` · atualizar `RefreshCw` · pasta `Folder`/`FolderOpen` · Markdown `FileText` · Mermaid `Workflow` · texto `FileCode` · binário `File` · mais `Ellipsis` · renomear `Pencil` · mostrar na pasta `FolderOpen` · excluir `Trash2` · salvar `Save` · voltar à lista `ArrowLeft` · diagrama `ArrowRight` entre colunas. Git: branch `GitBranch` · a enviar `ArrowUp` · a receber `ArrowDown` · Fetch `RefreshCw` · Pull `ArrowDown` · Push `ArrowUp` · Publish Branch `Upload` · Commit `Check` · Stage e Stage All `Plus` · Unstage e Unstage All `Minus` · Abrir terminal `SquareTerminal` · Escolher pasta `FolderOpen` · arquivo em conflito `TriangleAlert` (14px, `warning`) · aviso de lista cortada `TriangleAlert` · Tentar de novo `RotateCcw` |
 | Feed                  | sino `Bell` · origens: Workflow `Waypoints`, Time `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor` · pergunta `MessageCircleQuestion` · permissão `ShieldQuestion` · estados: não lido `Mail`, lido `MailOpen`, respondida `CircleCheck`, expirada `Hourglass` · marcar como lido `MailOpen` / não lido `Mail` · marcar todas `CheckCheck` · apagar `Trash2` · configurar `Settings2` · Abrir o Feed `ArrowRight` · Confirmar `Check` · Negar `X` · Permitir `ShieldCheck` · Responder `Send` · grupo por dia `CalendarDays` · contexto `Link` |
+| Menção `@`            | tarefa: ícone do status (`Inbox`, `Hourglass`, `CircleArrowRight`, `CirclePlay`, `CircleCheck`, `Lightbulb`) na cor dele · página de caderno `FileText` · projeto `Folder` na cor do projeto · contexto: o emoji · Mais N resultados `Ellipsis` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -484,6 +485,31 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   `.mmd`, então Diagrama com erro, Erro sem linha, Mudou no disco e Apagado com rascunho somem dela;
   Mudou no disco mostra o Salvar recusado, sem o aviso antes do clique); "Task do Jira" abre o Git em Push
   recusado.
+
+  **Menção `@`** (mockup #1164, protótipo: linha de teste em Notas → Relacionado): o mesmo popup nas
+  notas da task, na página de caderno e no Anotar do Histórico. Digitar `@` abre uma lista de
+  360px (no máximo a janela menos 16px) agrupada em **Tarefas**, **Páginas de caderno**,
+  **Projetos** e **Contextos**, nessa ordem, com o nome do grupo em 12px `colorTextTertiary` e
+  borda entre grupos; grupo sem resultado some. Cada linha tem duas linhas de texto: o nome
+  (trecho buscado em negrito) e, embaixo, em 12px `colorTextTertiary`, de onde ele vem: tarefa
+  mostra o quadrado da cor do projeto + "Projeto / Tarefa pai" ("Sem projeto" sem projeto), página
+  "Caderno / Seção", projeto a área; contexto não tem segunda linha. As duas cortam com
+  reticências, nunca quebram nem passam da borda. Ícone à esquerda: tarefa com o ícone do status na
+  cor dele (o nome do status vai no `title`), página `FileText`, projeto `Folder` na cor do
+  projeto, contexto o emoji. Cada grupo mostra 5 e, se houver mais, a linha **Mais N resultados**
+  (`Ellipsis`) abre o resto do grupo ali mesmo. A busca aceita espaço ("@refatoração visual") e
+  fecha sozinha quando o texto termina em espaço sem nenhum resultado. A lista nunca sai da
+  janela: abre abaixo do cursor e vira para cima quando sobra menos de 240px embaixo e mais em
+  cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
+  vista; na horizontal encosta a 8px da borda (o menu `/` usa o mesmo posicionamento). Rodapé fixo com "↑↓ navega · Enter insere · Esc
+  fecha" (teclas em mono). Sem resultado: "Nada encontrado para “texto”". Tarefas arquivadas e
+  projetos arquivados ficam de fora. A linha ativa tem fundo `primarySoft` (o mouse em cima também
+  a ativa); `Enter` ou `Tab` insere, `Esc` fecha, e texto depois do `@` com mais de 60 caracteres
+  fecha a lista. O contexto entra com o nome dele, que já começa com `@` ("@dev", nunca "@@dev").
+  Acessibilidade: o editor é o combobox (`aria-expanded`, `aria-controls` e
+  `aria-activedescendant` apontando para a opção ativa); só a lista é `listbox`, cada grupo é
+  `group` com `aria-labelledby` no nome do grupo e cada linha é `option` com `id`, fora do Tab
+  (`tabIndex -1`); o rodapé fica fora do `listbox`.
 
   O cronômetro grande da coluna central sai: o tempo fica no bloco do cabeçalho (sempre visível),
   na pílula do header do shell e no modo foco. O cronômetro fica em `text3` parado, `text` rodando
