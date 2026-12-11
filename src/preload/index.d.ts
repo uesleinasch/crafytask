@@ -1,5 +1,6 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
+import type { MentionGroup, MentionType } from '@shared/mentions'
 import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
   FileReadResult,
@@ -243,9 +244,7 @@ interface API {
   ) => Promise<void>
   updateTaskNotes: (id: number, notes: string | null) => Promise<void>
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null) => Promise<void>
-  searchMentions: (
-    query: string
-  ) => Promise<Array<{ id: number; label: string; type: 'task' | 'project' | 'context' | 'page' }>>
+  searchMentions: (query: string, type?: MentionType) => Promise<MentionGroup[]>
   saveNoteImage: (
     owner: NotesOwner,
     bytes: Uint8Array,

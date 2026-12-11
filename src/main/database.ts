@@ -46,7 +46,8 @@ import type {
 } from '@shared/types'
 import { DEFAULT_CONTEXTS } from '@shared/types'
 import { toStatusCounts, type TaskStatusCounts } from '@shared/taskStatusCounts'
-import { UNTITLED_PAGE } from '@shared/notebookTree'
+import type { MentionGroup, MentionType } from '@shared/mentions'
+import { searchMentions as searchMentionsIn } from './mentionQueries'
 import {
   buildTaskCountQuery,
   buildTaskIdsQuery,
@@ -1450,37 +1451,11 @@ export function setTaskLocalExportPath(id: number, filePath: string | null): voi
   db.prepare('UPDATE tasks SET local_export_path = ? WHERE id = ?').run(filePath, id)
 }
 
-export interface MentionResult {
-  id: number
-  label: string
-  type: 'task' | 'project' | 'context' | 'page'
-}
-
-// Busca entidades mencionáveis (tasks, projetos, contextos, páginas de caderno) para o "@" das notas.
-export function searchMentions(query: string): MentionResult[] {
-  const like = `%${query}%`
-  const tasks = db
-    .prepare(
-      'SELECT id, name AS label FROM tasks WHERE is_archived = 0 AND name LIKE ? ORDER BY updated_at DESC LIMIT 5'
-    )
-    .all(like) as Array<{ id: number; label: string }>
-  const projects = db
-    .prepare('SELECT id, name AS label FROM projects WHERE name LIKE ? LIMIT 5')
-    .all(like) as Array<{ id: number; label: string }>
-  const contexts = db
-    .prepare('SELECT id, name AS label FROM contexts WHERE name LIKE ? LIMIT 5')
-    .all(like) as Array<{ id: number; label: string }>
-  const pages = db
-    .prepare(
-      "SELECT id, CASE WHEN title = '' THEN ? ELSE title END AS label FROM notebook_pages WHERE title LIKE ? ORDER BY updated_at DESC LIMIT 5"
-    )
-    .all(UNTITLED_PAGE, like) as Array<{ id: number; label: string }>
-  return [
-    ...tasks.map((t) => ({ ...t, type: 'task' as const })),
-    ...projects.map((p) => ({ ...p, type: 'project' as const })),
-    ...contexts.map((c) => ({ ...c, type: 'context' as const })),
-    ...pages.map((p) => ({ ...p, type: 'page' as const }))
-  ]
+export function searchMentions(
+  query: string,
+  only?: { type: MentionType; limit: number }
+): MentionGroup[] {
+  return searchMentionsIn(tagDb(), query, only)
 }
 
 export interface NoteAsset {
