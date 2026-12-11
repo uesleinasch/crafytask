@@ -2611,7 +2611,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { value: 'mudou-no-disco', label: 'Mudou no disco' }, { value: 'apagado', label: 'Apagado por fora' }, { value: 'apagado-rascunho', label: 'Apagado com rascunho' },
       { value: 'grande', label: 'Maior que 1 MB' }, { value: 'binario', label: 'Binário' }, { value: 'frontmatter', label: 'Markdown com frontmatter' }
     ] },
-    { label: 'Vazios', options: [{ value: 'sem-pasta', label: 'Sem pasta' }, { value: 'erro-leitura', label: 'Erro de leitura' }] }
+    { label: 'Vazios', options: [{ value: 'sem-pasta', label: 'Sem pasta' }, { value: 'pasta-sumiu', label: 'Pasta sumiu' }, { value: 'erro-leitura', label: 'Erro de leitura' }] }
   ];
   const FILE_DRAFT = { erro: MERMAID_BROKEN, 'erro-sem-linha': MERMAID_NO_TYPE, 'mudou-no-disco': MERMAID_DRAFT, 'apagado-rascunho': MERMAID_DRAFT };
   const FILE_OPEN = { apagado: 'README.md', grande: 'package-lock.json', link: 'compartilhado', 'mmd-vazio': 'rascunho.mmd', frontmatter: 'NOTAS.md' };
@@ -2921,6 +2921,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Esta tarefa não tem pasta de trabalho.">
           <${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>
         <//></div>`
+      : sample === 'pasta-sumiu'
+        ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${html`<${Flex} vertical gap=${4} align="center"><span>A pasta de trabalho não existe mais.</span><span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-2)', overflowWrap: 'anywhere' }}>${dir}</span><//>`}>
+            <${Button} icon=${lu('FolderOpen')} onClick=${() => message.info('Abre o seletor de pasta do sistema')}>Escolher pasta<//>
+          <//></div>`
       : sample === 'erro-leitura'
         ? html`<div className="ct-pane-empty"><${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Não deu para ler a pasta de trabalho.">
             <${Button} icon=${lu('RotateCcw')} onClick=${() => setSample('explorador')}>Tentar de novo<//>
