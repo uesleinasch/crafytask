@@ -233,9 +233,8 @@ describe('deleteFeedItems', () => {
     })!
     expect(isFeedDeletable(running)).toBe(false)
     expect(isFeedDeletable(loose)).toBe(true)
-    expect(
-      deleteFeedItems(db, [info.id, answered.id, expired.id, loose.id, running.id, 999])
-    ).toBe(4)
+    const ids = [info.id, answered.id, expired.id, loose.id, running.id, 999]
+    expect(deleteFeedItems(db, ids)).toBe(4)
     expect(listFeedItems(db).map((i) => i.id)).toEqual([running.id])
     expect(deleteFeedItems(db, [])).toBe(0)
   })

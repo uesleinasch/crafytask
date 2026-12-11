@@ -5,6 +5,8 @@ import {
   feedAnsweredAt,
   feedContext,
   feedDayLabel,
+  feedDeleteConfirm,
+  feedDeleteResult,
   feedGroups,
   feedMoment,
   feedOriginText,
@@ -162,5 +164,29 @@ describe('feedStateParam', () => {
     expect(feedStateParam('nao_lido')).toBe('nao_lido')
     expect(feedStateParam('qualquer')).toBeNull()
     expect(feedStateParam(null)).toBeNull()
+  })
+})
+
+describe('feedDeleteConfirm e feedDeleteResult', () => {
+  it('um item, vários e o lote com perguntas de execução que ficam', () => {
+    expect(feedDeleteConfirm(1, 1)).toEqual({
+      title: 'Apagar este item do Feed?',
+      content: 'O item some do Feed de vez. Não dá para desfazer.'
+    })
+    expect(feedDeleteConfirm(3, 3).title).toBe('Apagar 3 itens do Feed?')
+    expect(feedDeleteConfirm(3, 1)).toEqual({
+      title: 'Apagar 1 item do Feed?',
+      content:
+        'O item some do Feed de vez. Não dá para desfazer. 2 perguntas esperando resposta ficam no Feed: responda ou cancele a execução.'
+    })
+  })
+
+  it('avisa o que ficou quando o main apagou menos', () => {
+    expect(feedDeleteResult(1, 1)).toEqual({ type: 'success', text: 'Item apagado.' })
+    expect(feedDeleteResult(2, 2)).toEqual({ type: 'success', text: '2 itens apagados.' })
+    expect(feedDeleteResult(3, 2)).toEqual({
+      type: 'warning',
+      text: '2 itens apagados. 1 pergunta esperando resposta ficou: responda ou cancele a execução.'
+    })
   })
 })

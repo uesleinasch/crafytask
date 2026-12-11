@@ -1,4 +1,4 @@
-import { Button, Divider, Empty, Flex, Typography, theme } from 'antd'
+import { Button, Divider, Empty, Flex, Tooltip, Typography, theme } from 'antd'
 import {
   Link as LinkIcon,
   ListTodo,
@@ -6,13 +6,16 @@ import {
   MailOpen,
   Settings,
   SquareArrowOutUpRight,
+  Trash2,
   UsersRound,
   Waypoints,
   type LucideIcon
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { isFeedDeletable } from '@shared/feed'
 import type { FeedItem } from '@shared/types'
 import {
+  FEED_DELETE_BLOCKED_TIP,
   feedDate,
   feedDayLabel,
   feedOriginText,
@@ -41,17 +44,24 @@ const TARGET_ICON: Record<FeedTargetKind, LucideIcon> = {
 interface FeedDetailProps {
   item: FeedItem | null
   onToggleRead: (item: FeedItem) => void
+  onDelete: (item: FeedItem) => void
   onNavigate?: () => void
 }
 
-export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps): React.JSX.Element {
+export function FeedDetail({
+  item,
+  onToggleRead,
+  onDelete,
+  onNavigate
+}: FeedDetailProps): React.JSX.Element {
   const { token } = theme.useToken()
   const navigate = useNavigate()
   if (!item) {
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="Escolha um item para ver o contexto e responder."
+        style={{ marginTop: 48 }}
+        description="Este item não existe mais."
       />
     )
   }
@@ -69,6 +79,7 @@ export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps):
   const target = feedTarget(item)
   const TargetIcon = target ? TARGET_ICON[target.kind] : null
   const unread = !item.read_at
+  const blocked = !isFeedDeletable(item)
   const hasContext =
     item.workflow_id ||
     item.run_id ||
@@ -205,7 +216,24 @@ export function FeedDetail({ item, onToggleRead, onNavigate }: FeedDetailProps):
         >
           {unread ? 'Marcar como lido' : 'Marcar como não lido'}
         </Button>
+        <Tooltip title={blocked ? FEED_DELETE_BLOCKED_TIP : null}>
+          <span style={{ display: 'inline-flex', marginLeft: 'auto' }}>
+            <Button
+              danger
+              icon={<Trash2 {...ICON} />}
+              disabled={blocked}
+              onClick={() => onDelete(item)}
+            >
+              Apagar
+            </Button>
+          </span>
+        </Tooltip>
       </Flex>
+      {blocked && (
+        <Typography.Text type="secondary" style={{ fontSize: 12, marginTop: -6 }}>
+          {FEED_DELETE_BLOCKED_TIP}.
+        </Typography.Text>
+      )}
     </Flex>
   )
 }

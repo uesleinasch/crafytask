@@ -158,3 +158,41 @@ export function feedGroups(items: FeedItem[], pinPending: boolean, now: Date): F
   }
   return groups
 }
+
+export const FEED_DELETE_BLOCKED_TIP = 'Responda ou cancele a execução antes de apagar'
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+const keptQuestions = (kept: number): string =>
+  plural(kept, 'pergunta esperando resposta', 'perguntas esperando resposta')
+
+export function feedDeleteConfirm(
+  asked: number,
+  deletable: number
+): { title: string; content: string } {
+  const kept = asked - deletable
+  return {
+    title:
+      asked === 1
+        ? 'Apagar este item do Feed?'
+        : `Apagar ${plural(deletable, 'item', 'itens')} do Feed?`,
+    content:
+      (deletable === 1 ? 'O item some do Feed de vez.' : 'Os itens somem do Feed de vez.') +
+      ' Não dá para desfazer.' +
+      (kept
+        ? ` ${keptQuestions(kept)} ${kept === 1 ? 'fica' : 'ficam'} no Feed: responda ou cancele a execução.`
+        : '')
+  }
+}
+
+export function feedDeleteResult(
+  asked: number,
+  deleted: number
+): { type: 'success' | 'warning'; text: string } {
+  const kept = asked - deleted
+  const done = plural(deleted, 'item apagado', 'itens apagados')
+  if (!kept) return { type: 'success', text: deleted === 1 ? 'Item apagado.' : `${done}.` }
+  return {
+    type: 'warning',
+    text: `${done}. ${keptQuestions(kept)} ${kept === 1 ? 'ficou' : 'ficaram'}: responda ou cancele a execução.`
+  }
+}
