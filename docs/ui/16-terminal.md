@@ -106,6 +106,9 @@ main) são puras, em `stores/terminalPanes.ts` (testadas).
 - **Shift + Enter** envia `ESC + CR` (o "Alt+Enter" dos terminais) em vez do CR puro que o xterm
   manda nas duas teclas. Claude Code e outras TUIs entendem como nova linha sem enviar; no zsh é o
   `self-insert-unmeta` (quebra a linha no buffer). Regra pura em `terminalKeys.ts` (testada).
+- Clicar num link (hyperlink OSC 8, como os do Claude Code) abre a URL no navegador por
+  `app:openExternal`, sem confirmação; o main só aceita `http(s)`. O padrão do xterm abriria uma
+  janela vazia e o navegador receberia `about:blank`. URL em texto puro não vira link.
 - O primeiro Enter de cada sessão de task inicia o timer da task se ele não estiver rodando e o toggle
   estiver ligado (sessão de projeto não tem timer); a notificação (`notification` do antd) oferece **Parar**.
 - Diretório que deixou de existir ou shell configurado inválido viram notificação (`terminalNotices.ts`,
