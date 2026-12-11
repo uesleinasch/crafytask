@@ -880,7 +880,9 @@
         "padroes": [
           "Páginas de caderno",
           "Nada encontrado para",
-          "navega"
+          "Sem projeto",
+          "resultados?",
+          "aria-activedescendant"
         ]
       }
     },
@@ -889,9 +891,12 @@
       "fase": "F3",
       "titulo": "Popups do editor (menção e /) nunca saem da janela: viram para cima sem espaço embaixo, encostam a 8px da borda e rolam por dentro · mockup #1164",
       "check": {
-        "tipo": "contem",
+        "tipo": "contem-todos",
         "arquivos": "src/renderer/src/components/editor/suggestionPopup.ts",
-        "padrao": "innerHeight"
+        "padroes": [
+          "innerHeight",
+          "innerWidth"
+        ]
       }
     },
     {
@@ -901,7 +906,7 @@
       "check": {
         "tipo": "contem",
         "arquivos": "src/renderer/src/components/editor/mention/mentionConfig.ts",
-        "padrao": "allowSpaces"
+        "padrao": "allowSpaces:\\s*true"
       }
     },
     {

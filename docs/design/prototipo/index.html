@@ -130,8 +130,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-rich pre { font-family: var(--ct-mono); font-size: 12.5px; background: var(--ct-bg); border: 1px solid var(--ct-border); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; }
 .ct-rich a { color: var(--ct-primary); }
 .ct-rich img { display: block; max-width: 100%; max-height: 320px; border-radius: 6px; border: 1px solid var(--ct-border); }
-.ct-rich .ct-mention { color: var(--ct-primary); background: var(--ct-primary-soft); padding: 0 4px; border-radius: 4px; }
-.ct-note .ct-mention { color: var(--ct-primary); background: var(--ct-primary-soft); padding: 0 4px; border-radius: 4px; }
+.ct-rich .ct-mention, .ct-note .ct-mention { color: var(--ct-primary); background: var(--ct-primary-soft); padding: 0 4px; border-radius: 4px; }
 .ct-mention-line { outline: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
 .ct-mention-line:focus { background: var(--ct-primary-soft); }
 .ct-mention-line:empty::before { content: attr(data-placeholder); color: var(--ct-text-3); }
@@ -1692,7 +1691,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     return html`${label.slice(0, i)}<b>${label.slice(i, i + q.length)}</b>${label.slice(i + q.length)}`;
   }
 
-  function MentionPopup({ mode, query, rect, onPick, onClose, keyRef }) {
+  function MentionPopup({ mode, query, rect, onPick, onClose, keyRef, anchorRef }) {
     const [expanded, setExpanded] = useState({});
     const [active, setActive] = useState(0);
     const listRef = React.useRef(null);
@@ -1707,7 +1706,12 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     useEffect(() => {
       const el = listRef.current && listRef.current.querySelector('[data-active="true"]');
       if (el) el.scrollIntoView({ block: 'nearest' });
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      if (rows.length) anchor.setAttribute('aria-activedescendant', 'ct-mpop-o-' + Math.min(active, rows.length - 1));
+      else anchor.removeAttribute('aria-activedescendant');
     }, [active, rows.length]);
+    useEffect(() => () => { if (anchorRef.current) anchorRef.current.removeAttribute('aria-activedescendant'); }, []);
     const choose = (r) => {
       if (!r) return;
       if (r.kind === 'more') { setExpanded(e => ({ ...e, [r.type]: true })); return; }
@@ -1733,17 +1737,17 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const body = groups.length
       ? groups.map(g => {
           const groupRows = rows.filter(r => r.type === g.type);
-          return html`<${React.Fragment} key=${g.type}>
-            <div className="ct-mpop-group" role="presentation">${g.label}</div>
+          return html`<div key=${g.type} role="group" aria-labelledby=${'ct-mpop-g-' + g.type}>
+            <div className="ct-mpop-group" id=${'ct-mpop-g-' + g.type}>${g.label}</div>
             ${groupRows.map(r => {
               rowIndex += 1;
               const idx = rowIndex;
               const on = idx === active;
-              if (r.kind === 'more') return html`<button key="more" type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-more' + (on ? ' active' : '')}
+              if (r.kind === 'more') return html`<button key="more" id=${'ct-mpop-o-' + idx} tabIndex=${-1} type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-more' + (on ? ' active' : '')}
                 onMouseEnter=${() => setActive(idx)} onMouseDown=${(e) => e.preventDefault()} onClick=${() => choose(r)}>
                 <span className="ct-mpop-ic"><${Lu} n="Ellipsis" /></span>Mais ${r.count} ${r.count === 1 ? 'resultado' : 'resultados'}
               </button>`;
-              return html`<button key=${r.it.id} type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-item' + (on ? ' active' : '')}
+              return html`<button key=${r.it.id} id=${'ct-mpop-o-' + idx} tabIndex=${-1} type="button" role="option" aria-selected=${on} data-active=${on} className=${'ct-mpop-item' + (on ? ' active' : '')}
                 onMouseEnter=${() => setActive(idx)} onMouseDown=${(e) => e.preventDefault()} onClick=${() => choose(r)}>
                 ${icon(r.type, r.it)}
                 <span className="ct-mpop-txt">
@@ -1755,11 +1759,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
                 </span>
               </button>`;
             })}
-          <//>`;
+          </div>`;
         })
       : html`<div className="ct-mpop-empty">Nada encontrado para “${query.trim()}”</div>`;
-    return html`<div className="ct-mpop" style=${place} role="listbox" aria-label="Mencionar tarefa, página, projeto ou contexto">
-      <div className="ct-mpop-list" ref=${listRef}>${body}</div>
+    return html`<div className="ct-mpop" style=${place}>
+      <div className="ct-mpop-list" id="ct-mpop-list" ref=${listRef} role="listbox" aria-label="Mencionar tarefa, página, projeto ou contexto">${body}</div>
       <div className="ct-mpop-foot"><span><span className="ct-mono">↑↓</span> navega</span><span><span className="ct-mono">Enter</span> insere</span><span><span className="ct-mono">Esc</span> fecha</span></div>
     </div>`;
   }
@@ -1791,7 +1795,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       const span = document.createElement('span');
       span.className = 'ct-mention';
       span.contentEditable = 'false';
-      span.textContent = '@' + it.label;
+      span.textContent = it.label.startsWith('@') ? it.label : '@' + it.label;
       const space = document.createTextNode(' ');
       range.insertNode(space);
       range.insertNode(span);
@@ -1799,13 +1803,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       setPop(null);
     };
     return html`<p>
-      <span ref=${ref} className="ct-mention-line" contentEditable suppressContentEditableWarning role="textbox" aria-label="Linha de teste da menção"
+      <span ref=${ref} className="ct-mention-line" contentEditable suppressContentEditableWarning role="combobox" aria-autocomplete="list" aria-expanded=${!!pop} aria-controls=${pop ? 'ct-mpop-list' : undefined} aria-label="Linha de teste da menção"
         data-placeholder="Digite @ e parte do nome (ex.: @cri, @release, @dev)…"
         onInput=${read} onClick=${read}
         onKeyDown=${(ev) => { if (pop && keyRef.current && keyRef.current(ev)) ev.preventDefault(); }}
         onKeyUp=${(ev) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) read(); }}
         onBlur=${() => setPop(null)} />
-      ${pop ? ReactDOM.createPortal(html`<${MentionPopup} mode=${mode} query=${pop.query} rect=${pop.rect} onPick=${pick} onClose=${() => setPop(null)} keyRef=${keyRef} />`, document.body) : null}
+      ${pop ? ReactDOM.createPortal(html`<${MentionPopup} mode=${mode} query=${pop.query} rect=${pop.rect} onPick=${pick} onClose=${() => setPop(null)} keyRef=${keyRef} anchorRef=${ref} />`, document.body) : null}
     </p>`;
   }
 
