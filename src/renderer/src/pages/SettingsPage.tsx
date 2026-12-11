@@ -19,6 +19,7 @@ import {
   Cable,
   Cloud,
   DatabaseBackup,
+  FolderTree,
   Info,
   Mic,
   Palette,
@@ -44,6 +45,7 @@ import { JiraSection } from '@renderer/components/settings/JiraSection'
 import { McpSection } from '@renderer/components/settings/McpSection'
 import { NotionSection } from '@renderer/components/settings/NotionSection'
 import { TerminalSection } from '@renderer/components/settings/TerminalSection'
+import { FilesSection } from '@renderer/components/settings/FilesSection'
 import { WorkflowSection } from '@renderer/components/settings/WorkflowSection'
 import { SettingsHeader } from '@renderer/components/settings/SettingsLayout'
 import {
@@ -63,6 +65,7 @@ const SECTION_IDS = [
   'fluxo',
   'feed',
   'terminal',
+  'arquivos',
   'backup',
   'notion',
   'google',
@@ -186,6 +189,13 @@ export function SettingsPage(): React.JSX.Element {
           icon: SquareTerminal,
           keywords: 'shell timer comando atalho',
           description: 'Shell e comportamento do terminal embutido.'
+        },
+        {
+          id: 'arquivos',
+          label: 'Arquivos',
+          icon: FolderTree,
+          keywords: 'explorador pasta de trabalho arquivos aba tarefa markdown mermaid diagrama',
+          description: 'A aba Arquivos no detalhe da tarefa.'
         },
         {
           id: 'backup',
@@ -335,6 +345,7 @@ export function SettingsPage(): React.JSX.Element {
       {current.id === 'fluxo' && <WorkflowSection />}
       {current.id === 'feed' && <FeedSection />}
       {current.id === 'terminal' && <TerminalSection />}
+      {current.id === 'arquivos' && <FilesSection />}
       {current.id === 'backup' && <BackupSection />}
       {current.id === 'notion' && <NotionSection config={notion} onConfigChange={setNotion} />}
       {current.id === 'google' && gcal && (
