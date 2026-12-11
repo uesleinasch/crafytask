@@ -48,6 +48,7 @@ import { FloatingActionBar } from '@renderer/components/tasks/FloatingActionBar'
 import { plural } from '@renderer/components/tasks/bulkActionText'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { FeedDetail } from '@renderer/components/feed/FeedDetail'
+import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { FeedIcon } from '@renderer/components/feed/FeedIcon'
 import { FeedListItem, MonoNumbers } from '@renderer/components/feed/FeedListItem'
 import { FeedStateChip } from '@renderer/components/feed/FeedStateChip'
@@ -114,7 +115,7 @@ export function FeedPage(): React.JSX.Element {
 
   const table = screens.md !== false
   const showOrigin = screens.lg === true
-  const fresh = useFeedItem(selId)
+  const { data: fresh, error: itemError, reload: reloadItem } = useFeedItem(selId)
   const listed = items?.find((i) => i.id === selId)
   const loaded = fresh === undefined ? listed : fresh
   const [closing, setClosing] = useState<FeedItem | null | undefined>(undefined)
@@ -153,6 +154,8 @@ export function FeedPage(): React.JSX.Element {
     mark(selectedVisible, read)
     setSelected([])
   }
+
+  if (items && !items.length && page > 0) setPaging({ key: filterKey, page: page - 1 })
 
   const groups = items ? feedGroups(items, false, new Date()) : []
 
@@ -526,7 +529,13 @@ export function FeedPage(): React.JSX.Element {
         title="Item do Feed"
       >
         <RegionBoundary region="Detalhe do item">
-          {cur === undefined ? (
+          {cur === undefined && itemError !== undefined ? (
+            <LoadErrorAlert
+              title="Não deu para carregar o item"
+              error={itemError}
+              onRetry={reloadItem}
+            />
+          ) : cur === undefined ? (
             <Flex justify="center" style={{ padding: 48 }}>
               <Spin />
             </Flex>
