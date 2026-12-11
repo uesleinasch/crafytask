@@ -153,7 +153,7 @@ Telas em [19-times.md](19-times.md).
 | `extensions.ts` | conjunto de extensões: StarterKit, Highlight, TextStyle+FontSize, TaskList/TaskItem aninhável, Placeholder, TableKit redimensionável, SlashCommand, Mention, Image com `assetId`, FileHandler |
 | `BubbleToolbar` | barra flutuante na seleção: negrito, itálico, tachado, código, marca-texto, tamanho da fonte (12–32px), link |
 | `slash/SlashCommand` + `SlashMenu` | menu do `/` com 11 comandos; navegação por ↑↓ e Enter; máximo de 12 itens visíveis |
-| `mention/mentionConfig` + `MentionList` | menções `@` a tarefas, projetos e contextos, com o tipo à direita de cada item |
+| `mention/mentionConfig` + `MentionList` | menções `@` a tarefas, páginas de caderno, projetos e contextos, agrupadas, com a origem embaixo de cada item (`searchMentions` em `main/mentionQueries.ts`) |
 | `TableContextMenu` | menu de botão direito: 10 operações de tabela dentro dela, "Inserir tabela" fora |
 | `NotesActions` | botões "Salvar local" e "Salvar e sincronizar" |
 | `FocusOverlay` | modo foco do `TaskWorkspace` (tarefa e página de caderno): camada fixa sobre o shell com barra de 48px (sair, nome, cronômetro e iniciar/pausar só na tarefa, Notas/Desenho, ações da nota); `Esc` sai |

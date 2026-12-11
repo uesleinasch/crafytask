@@ -503,7 +503,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
   vista; na horizontal encosta a 8px da borda (o menu `/` usa o mesmo posicionamento). Rodapé fixo com "↑↓ navega · Enter insere · Esc
   fecha" (teclas em mono). Sem resultado: "Nada encontrado para “texto”". Tarefas arquivadas e
-  projetos arquivados ficam de fora. A linha ativa tem fundo `primarySoft` (o mouse em cima também
+  projetos arquivados ficam de fora. A linha ativa tem fundo `colorPrimaryBg`, o mesmo do chip de menção (o mouse em cima também
   a ativa); `Enter` ou `Tab` insere, `Esc` fecha, e texto depois do `@` com mais de 60 caracteres
   fecha a lista. O contexto entra com o nome dele, que já começa com `@` ("@dev", nunca "@@dev").
   Acessibilidade: o editor é o combobox (`aria-expanded`, `aria-controls` e

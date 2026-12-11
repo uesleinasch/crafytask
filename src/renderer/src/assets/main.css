@@ -111,6 +111,128 @@
   background: var(--ant-color-border-secondary);
 }
 
+[data-suggestion-popup] > .ct-popup {
+  max-height: var(--ct-popup-max-h, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-suggestion-popup] > .ct-mention-pop {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 16px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.ct-mention-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.ct-mention-group {
+  padding: 8px 8px 4px;
+  color: var(--ant-color-text-tertiary);
+  font-size: var(--ant-font-size-sm);
+  font-weight: 500;
+}
+
+.ct-mention-list > [role='group'] + [role='group'] {
+  margin-top: 4px;
+  border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.ct-mention-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--ant-border-radius-sm);
+  background: transparent;
+  color: var(--ant-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ct-mention-row.active {
+  background: var(--ant-color-primary-bg);
+}
+
+.ct-mention-row.more {
+  color: var(--ant-color-text-secondary);
+}
+
+.ct-mention-ic {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: 20px;
+  color: var(--ant-color-text-secondary);
+  font-size: 16px;
+}
+
+.ct-mention-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ct-mention-title,
+.ct-mention-origin > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-mention-title b {
+  font-weight: 600;
+}
+
+.ct-mention-origin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ant-color-text-tertiary);
+  font-size: var(--ant-font-size-sm);
+}
+
+.ct-mention-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.ct-mention-empty {
+  padding: 12px;
+  color: var(--ant-color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.ct-mention-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ant-color-border-secondary);
+  color: var(--ant-color-text-tertiary);
+  font-size: var(--ant-font-size-sm);
+}
+
+.ct-mention-foot kbd {
+  font-family: var(--ant-font-family-code);
+}
+
 .ct-tool {
   display: inline-flex;
   align-items: center;
