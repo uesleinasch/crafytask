@@ -1159,7 +1159,8 @@ apaga normal. Não existe "apagar tudo" nem ação por linha na tabela.
   com o Apagar. Clicar abre o detalhe, em toda largura, num `Drawer` à direita "Item do Feed"
   (440px; tela cheia abaixo de `sm`), só por clique ou pelo `?id=` da rota: nada abre sozinho, nem
   a primeira pergunta esperando, e a tabela não divide a largura com o detalhe. `?id=` de item que
-  não existe mais (apagado ou podado) abre o Drawer com `Empty` "Este item não existe mais.".
+  não existe mais (apagado ou podado) abre o Drawer com `Empty` "Este item não existe mais."; falha
+  ao ler esse item mostra o `LoadErrorAlert` "Não deu para carregar o item" (§7).
   Apagar pelo detalhe fecha o Drawer. Detalhe: origem, chip de estado, título (16/600, quebra
   em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
   que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
@@ -1167,7 +1168,8 @@ apaga normal. Não existe "apagar tudo" nem ação por linha na tabela.
   e Marcar como lido/não lido, com Apagar (`Trash2`, `danger`) no fim da linha; na pergunta
   bloqueada ele fica desligado e a dica também aparece em texto secundário logo abaixo, porque botão
   desligado não recebe foco do teclado. Páginas de 100 itens (filtro e página no SQL), com Mais recentes e
-  Mais antigos e o intervalo em mono. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
+  Mais antigos e o intervalo em mono; página que fica vazia (depois de apagar tudo nela) volta
+  uma. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
   esses filtros").
 - **Configurações → Feed** (§8 Configurações): card "Notificação do sistema por origem" com
   um `Switch` por origem (todos ligados por padrão) e a regra fixa "Sempre no Feed" (desligar só

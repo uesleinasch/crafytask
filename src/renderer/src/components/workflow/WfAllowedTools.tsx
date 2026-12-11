@@ -19,7 +19,7 @@ function ToolRow({
   const navigate = useNavigate()
   const { token } = theme.useToken()
   const { origin } = tool
-  const item = useFeedItem(origin?.feed_item_id ?? null)
+  const item = useFeedItem(origin?.feed_item_id ?? null).data
   const moment = origin && feedMoment(origin.at, new Date())
   return (
     <li>

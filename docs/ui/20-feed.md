@@ -105,7 +105,8 @@ esperando resposta num `Badge` em `warning` (dica "3 precisam de você"; vem de 
   pelo detalhe ou pelo lote.
 - **Abaixo de `md`**: os grupos por dia com o mesmo `FeedListItem` do painel.
 - **Páginas de 100**: com mais itens, "Mais recentes" e "Mais antigos" e o intervalo em mono
-  ("101–200"). Trocar filtro ou busca volta à primeira página.
+  ("101–200"). Trocar filtro ou busca volta à primeira página; página que fica vazia (ex.: depois
+  de apagar todos os itens dela) volta uma página.
 - **Lote**: com linhas marcadas, a barra flutuante (`FloatingActionBar`) com "2 selecionados",
   Limpar, **Marcar como lidos** (`MailOpen`), **Marcar como não lidos** (`Mail`) e **Apagar**
   (`Trash2`, `danger`; desligado com a dica de bloqueio quando todos os marcados são perguntas de
@@ -120,7 +121,8 @@ Sempre num `Drawer` "Item do Feed" à direita, de 440px (tela cheia abaixo de `s
 largura; não há painel ao lado da tabela. Abre só pelo clique num item ou por `?id=`. O item é
 relido por `feed:get` (`useFeedItem`), então continua aberto mesmo quando sai do filtro (ex.: Não
 lido, depois de lido); enquanto carrega, `Spin`. `?id=` de item apagado ou podado abre o Drawer com
-o `Empty` "Este item não existe mais.".
+o `Empty` "Este item não existe mais.". Falha ao ler um item que não está na página:
+`LoadErrorAlert` "Não deu para carregar o item", com a mensagem do erro e **Tentar de novo**.
 
 - Ícone, origem (reticências) e o chip do estado; título 16/600 que quebra em qualquer ponto; dia e
   hora (mono); o texto inteiro.
