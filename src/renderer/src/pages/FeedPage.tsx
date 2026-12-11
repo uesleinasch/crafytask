@@ -116,7 +116,10 @@ export function FeedPage(): React.JSX.Element {
   const showOrigin = screens.lg === true
   const fresh = useFeedItem(selId)
   const listed = items?.find((i) => i.id === selId)
-  const cur = fresh === undefined ? listed : fresh
+  const loaded = fresh === undefined ? listed : fresh
+  const [closing, setClosing] = useState<FeedItem | null | undefined>(undefined)
+  if (selId !== null && loaded !== undefined && loaded !== closing) setClosing(loaded)
+  const cur = selId === null ? closing : loaded
   const visible = new Set(items?.map((i) => i.id))
   const selectedVisible = selected.filter((id) => visible.has(id))
   const selectedItems = items?.filter((i) => selectedVisible.includes(i.id)) ?? []
