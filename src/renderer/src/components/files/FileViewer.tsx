@@ -209,7 +209,9 @@ export function FileViewer({
               ? 'Este arquivo não existe mais.'
               : 'Não dá para mostrar este arquivo aqui.'
           }
-        />
+        >
+          {result.reason !== 'missing' && showButton}
+        </Empty>
       </Centered>
     )
   } else if (result && result.kind !== 'text') {
