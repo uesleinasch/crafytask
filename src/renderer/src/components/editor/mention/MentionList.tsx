@@ -79,7 +79,7 @@ export function MentionList(
   for (const g of groups) {
     const shown = expanded[g.type] ?? g.items
     for (const item of shown) rows.push({ kind: 'item', item })
-    if (g.total > shown.length)
+    if (!expanded[g.type] && g.total > shown.length)
       rows.push({ kind: 'more', type: g.type, count: g.total - shown.length })
   }
   const active = Math.min(index, rows.length - 1)
@@ -99,11 +99,17 @@ export function MentionList(
   useEffect(() => {
     const dom = editor.view.dom
     if (hidden) return
+    const role = dom.getAttribute('role')
+    dom.setAttribute('role', 'combobox')
+    dom.setAttribute('aria-autocomplete', 'list')
     dom.setAttribute('aria-expanded', 'true')
     dom.setAttribute('aria-controls', listId)
     if (rows.length) dom.setAttribute('aria-activedescendant', optionId(active))
     else dom.removeAttribute('aria-activedescendant')
     return () => {
+      if (role) dom.setAttribute('role', role)
+      else dom.removeAttribute('role')
+      dom.removeAttribute('aria-autocomplete')
       dom.removeAttribute('aria-expanded')
       dom.removeAttribute('aria-controls')
       dom.removeAttribute('aria-activedescendant')

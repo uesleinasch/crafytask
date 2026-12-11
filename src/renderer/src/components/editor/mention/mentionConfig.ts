@@ -1,4 +1,5 @@
 import Mention, { type MentionNodeAttrs } from '@tiptap/extension-mention'
+import type { Editor } from '@tiptap/core'
 import type { SuggestionOptions } from '@tiptap/suggestion'
 import {
   MENTION_MAX_QUERY,
@@ -9,8 +10,9 @@ import {
 import { createSuggestionRenderer } from '../suggestionPopup'
 import { MentionList } from './MentionList'
 
-// Depois de uma busca terminada em espaço sem resultado, nenhuma continuação dela acha nada.
-let deadQuery: string | null = null
+// Depois de uma busca terminada em espaço sem resultado, nenhuma continuação dela (no mesmo @) acha nada.
+let dead: { editor: Editor; from: number; query: string } | null = null
+let current: { editor: Editor; from: number } | null = null
 
 export const MentionExtension = Mention.extend({
   addAttributes() {
@@ -31,17 +33,20 @@ export const MentionExtension = Mention.extend({
   suggestion: {
     char: '@',
     allowSpaces: true,
-    allow: ({ state, range }) => {
+    allow: ({ editor, state, range }) => {
       const $from = state.doc.resolve(range.from)
       if (!$from.parent.type.contentMatch.matchType(state.schema.nodes.mention)) return false
       const query = state.doc.textBetween(range.from + 1, range.to)
-      return (
-        query.length <= MENTION_MAX_QUERY && !(deadQuery !== null && query.startsWith(deadQuery))
-      )
+      if (query.length > MENTION_MAX_QUERY) return false
+      if (dead?.editor === editor && dead.from === range.from && query.startsWith(dead.query))
+        return false
+      current = { editor, from: range.from }
+      return true
     },
     items: async ({ query }): Promise<MentionGroup[]> => {
+      const at = current
       const groups = await window.api.searchMentions(query)
-      if (!groups.length && /\s$/.test(query)) deadQuery = query
+      if (at && !groups.length && /\s$/.test(query)) dead = { ...at, query }
       return groups
     },
     command: ({ editor, range, props }) => {

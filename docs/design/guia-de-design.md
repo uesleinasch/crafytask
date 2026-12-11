@@ -497,7 +497,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   reticências, nunca quebram nem passam da borda. Ícone à esquerda: tarefa com o ícone do status na
   cor dele (o nome do status vai no `title`), página `FileText`, projeto `Folder` na cor do
   projeto, contexto o emoji. Cada grupo mostra 5 e, se houver mais, a linha **Mais N resultados**
-  (`Ellipsis`) abre o resto do grupo ali mesmo. A busca aceita espaço ("@refatoração visual") e
+  (`Ellipsis`) abre o resto do grupo ali mesmo, até 50. A busca aceita espaço ("@refatoração visual") e
   fecha sozinha quando o texto termina em espaço sem nenhum resultado. A lista nunca sai da
   janela: abre abaixo do cursor e vira para cima quando sobra menos de 240px embaixo e mais em
   cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
