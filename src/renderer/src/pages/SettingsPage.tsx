@@ -195,7 +195,7 @@ export function SettingsPage(): React.JSX.Element {
           label: 'Arquivos',
           icon: FolderTree,
           keywords: 'explorador pasta de trabalho arquivos aba tarefa markdown mermaid diagrama',
-          description: 'A aba Arquivos no detalhe da tarefa.'
+          description: 'O explorador da pasta de trabalho dentro da tarefa.'
         },
         {
           id: 'backup',
