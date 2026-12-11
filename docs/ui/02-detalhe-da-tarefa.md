@@ -188,6 +188,11 @@ textos nos `.tsx`.
   diagrama?" (`useLeaveGuard` com textos próprios); fechar o app não pergunta.
 - **Vazios:** sem pasta e pasta que sumiu (com **Escolher pasta**, `useTaskDirPick`) e erro ao ler
   a raiz (com **Tentar de novo**). Tarefa arquivada: a aba funciona igual.
+- **Fora do protótipo:** arquivo que não se lê por outro motivo (sem permissão, erro) mostra o
+  `Empty` "Não dá para mostrar este arquivo aqui." com **Mostrar na pasta**, sem motivo; criar ou
+  renomear um item que sumiu dá a `message` "Este item não existe mais."; erro sem texto previsto,
+  "Não deu para concluir.". Nome e caminho cortados mostram o texto todo pelo `title` nativo, como o
+  `GitPath` da aba Git, e não pelo `Tooltip` do §7.
 
 ### Aba Git — `TaskGitPanel`
 
