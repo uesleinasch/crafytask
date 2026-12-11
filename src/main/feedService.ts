@@ -68,6 +68,12 @@ export function markFeed(ids: number[] | 'all', read: boolean): number {
   return changed
 }
 
+export function deleteFeed(ids: number[]): number {
+  const deleted = fq.deleteFeedItems(feedDb(), ids)
+  if (deleted) refreshFeed()
+  return deleted
+}
+
 const answerListeners = new Set<(item: FeedItem) => void>()
 
 /** Quem perguntou (o runner de workflows) segue com a resposta. */

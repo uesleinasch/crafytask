@@ -290,6 +290,7 @@ interface API {
   getFeedItem: (id: number) => Promise<FeedItem | null>
   getFeedCounts: () => Promise<FeedCounts>
   markFeedRead: (ids: number[] | 'all', read: boolean) => Promise<number>
+  deleteFeedItems: (ids: number[]) => Promise<number>
   answerFeed: (id: number, answer: string) => Promise<FeedItem>
   onFeedRefresh: (callback: () => void) => () => void
   gitStatus: (taskId: number) => Promise<GitStatusResult>

@@ -223,6 +223,19 @@ export function markFeedRead(db: SqliteLike, ids: number[] | 'all', read: boolea
   ).changes
 }
 
+export function deleteFeedItems(db: SqliteLike, ids: number[]): number {
+  if (ids.length === 0) return 0
+  return (
+    db
+      .prepare(
+        `DELETE FROM feed_items
+         WHERE id IN (SELECT value FROM json_each(?))
+           AND NOT (COALESCE(ask_state, '') = 'aguardando' AND run_id IS NOT NULL)`
+      )
+      .run(JSON.stringify(ids)) as RunResult
+  ).changes
+}
+
 export function answerFeedItem(db: SqliteLike, id: number, answer: string): FeedItem {
   const item = getFeedItem(db, id)
   if (!item) throw new Error(`Item ${id} do Feed não existe.`)

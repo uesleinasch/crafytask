@@ -31,7 +31,8 @@ vi.mock('../../feedService', () => ({
   countFeed: vi.fn(() => ({ total: 9, unread: 7, pending: 1 })),
   getFeedItem: vi.fn(),
   markFeed: vi.fn(() => 7),
-  answerFeed: vi.fn()
+  answerFeed: vi.fn(),
+  deleteFeed: vi.fn(() => 1)
 }))
 
 type Handler = (args: Record<string, unknown>, extra?: unknown) => Promise<CallToolResult>
@@ -151,6 +152,33 @@ describe('feed answer', () => {
     expect(stepRefusal('feed', { action: 'answer', id: 8, answer: 'sim' })).not.toBeNull()
     expect(stepRefusal('feed', { action: 'publish', title: 'x' })).toBeNull()
     expect(stepRefusal('feed', { action: 'wait', id: 8 })).toBeNull()
+  })
+})
+
+describe('feed delete', () => {
+  it('sempre pede confirm_token, com quantos apagam e quantos ficam bloqueados', async () => {
+    vi.mocked(feed.getFeedItem).mockImplementation((id) =>
+      id === 8
+        ? question({ run_id: 3 })
+        : id === 9
+          ? question({ id: 9, ask_state: null, run_id: null })
+          : null
+    )
+    const tool = feedTool()
+    const first = body(await tool({ action: 'delete', ids: [9, 8, 77] }))
+    expect(first.code).toBe('needs_confirmation')
+    expect(first.preview).toEqual({ deletes: 1, blocked: [8], missing: 1 })
+    expect(feed.deleteFeed).not.toHaveBeenCalled()
+
+    const second = body(
+      await tool({ action: 'delete', ids: [8, 9, 77], confirm_token: first.confirm_token })
+    )
+    expect(feed.deleteFeed).toHaveBeenCalledWith([8, 9, 77])
+    expect(second).toEqual({ deleted: 1, kept: 2 })
+  })
+
+  it('o passo não apaga', () => {
+    expect(stepRefusal('feed', { action: 'delete', ids: [8] })).not.toBeNull()
   })
 })
 

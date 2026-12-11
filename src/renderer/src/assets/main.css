@@ -2771,6 +2771,14 @@ button.ct-teamchip:focus-visible {
   background: color-mix(in srgb, var(--ct-feed-unread) 70%, var(--ant-color-bg-layout));
 }
 
+.ct-feed-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  cursor: default;
+}
+
 .ct-feed-open {
   display: block;
   width: 100%;

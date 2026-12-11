@@ -21,6 +21,7 @@ import { feedGroups, feedRoute } from '@renderer/lib/feedView'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { FeedListItem } from './FeedListItem'
+import { useFeedDelete } from './useFeedDelete'
 
 type FeedView = 'todos' | 'nao_lidos' | 'voce'
 
@@ -44,6 +45,7 @@ interface FeedDrawerProps {
 
 export function FeedDrawer({ open, onClose, counts }: FeedDrawerProps): React.JSX.Element {
   const { message } = App.useApp()
+  const deleteItems = useFeedDelete()
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const navigate = useNavigate()
@@ -208,6 +210,7 @@ export function FeedDrawer({ open, onClose, counts }: FeedDrawerProps): React.JS
                       item={item}
                       onOpen={openItem}
                       onToggleRead={(i) => mark([i.id], !i.read_at)}
+                      onDelete={(i) => deleteItems([i])}
                     />
                   ))}
                 </div>

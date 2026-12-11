@@ -1,9 +1,15 @@
 import { Button, Tooltip, theme } from 'antd'
-import { Mail, MailOpen } from 'lucide-react'
+import { Mail, MailOpen, Trash2 } from 'lucide-react'
+import { isFeedDeletable } from '@shared/feed'
 import type { FeedItem } from '@shared/types'
 import { PALETTE } from '@renderer/theme/tokens'
 import { useThemeSettings } from '@renderer/theme/themeSettings'
-import { feedContext, feedOriginText, feedTime } from '@renderer/lib/feedView'
+import {
+  FEED_DELETE_BLOCKED_TIP,
+  feedContext,
+  feedOriginText,
+  feedTime
+} from '@renderer/lib/feedView'
 import { FeedAnswer } from './FeedAnswer'
 import { FeedIcon } from './FeedIcon'
 
@@ -11,6 +17,7 @@ interface FeedListItemProps {
   item: FeedItem
   onOpen: (item: FeedItem) => void
   onToggleRead: (item: FeedItem) => void
+  onDelete: (item: FeedItem) => void
 }
 
 export function MonoNumbers({ text }: { text: string }): React.JSX.Element {
@@ -30,12 +37,18 @@ export function MonoNumbers({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-export function FeedListItem({ item, onOpen, onToggleRead }: FeedListItemProps): React.JSX.Element {
+export function FeedListItem({
+  item,
+  onOpen,
+  onToggleRead,
+  onDelete
+}: FeedListItemProps): React.JSX.Element {
   const { token } = theme.useToken()
   const { mode } = useThemeSettings()
   const unread = !item.read_at
   const context = feedContext(item)
   const toggleLabel = unread ? 'Marcar como lido' : 'Marcar como não lido'
+  const blocked = !isFeedDeletable(item)
   const open = (): void => onOpen(item)
   return (
     <div
@@ -99,24 +112,35 @@ export function FeedListItem({ item, onOpen, onToggleRead }: FeedListItemProps):
           </div>
         )}
       </div>
-      <Tooltip title={toggleLabel}>
-        <Button
-          size="small"
-          type="text"
-          aria-label={toggleLabel}
-          icon={
-            unread ? (
-              <MailOpen size={16} strokeWidth={1.75} />
-            ) : (
-              <Mail size={16} strokeWidth={1.75} />
-            )
-          }
-          onClick={(e) => {
-            e.stopPropagation()
-            onToggleRead(item)
-          }}
-        />
-      </Tooltip>
+      <div className="ct-feed-acts" onClick={(e) => e.stopPropagation()}>
+        <Tooltip title={toggleLabel}>
+          <Button
+            size="small"
+            type="text"
+            aria-label={toggleLabel}
+            icon={
+              unread ? (
+                <MailOpen size={16} strokeWidth={1.75} />
+              ) : (
+                <Mail size={16} strokeWidth={1.75} />
+              )
+            }
+            onClick={() => onToggleRead(item)}
+          />
+        </Tooltip>
+        <Tooltip title={blocked ? FEED_DELETE_BLOCKED_TIP : 'Apagar'}>
+          <span style={{ display: 'inline-flex' }}>
+            <Button
+              size="small"
+              type="text"
+              disabled={blocked}
+              aria-label={`Apagar: ${item.title}`}
+              icon={<Trash2 size={16} strokeWidth={1.75} />}
+              onClick={() => onDelete(item)}
+            />
+          </span>
+        </Tooltip>
+      </div>
     </div>
   )
 }

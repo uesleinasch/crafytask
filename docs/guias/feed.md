@@ -19,8 +19,8 @@ Clique no sino para abrir o painel à direita. No alto, escolha o que ver:
 - **Precisam de você**: só as perguntas esperando resposta.
 
 Clique num item para marcá-lo como lido e ir ao que o gerou (a execução, a tarefa, o time). O botão
-de envelope em cada item marca como lido ou não lido, e o botão de visto duplo no alto marca todos
-como lidos. Itens lidos e respondidos somem depois de 30 dias; não lidos e perguntas esperando
+de envelope em cada item marca como lido ou não lido, a lixeira logo abaixo apaga o item, e o
+botão de visto duplo no alto marca todos como lidos. Itens lidos e respondidos somem depois de 30 dias; não lidos e perguntas esperando
 ficam. **Abrir o Feed**, no rodapé do painel, leva à tela do Feed com o filtro da aba.
 
 ## A tela do Feed
@@ -31,11 +31,20 @@ ou por **Abrir o Feed** no painel.
 - Busque no título, no texto e no contexto, e filtre por **Origem** e por **Status** (não lido,
   lido, aguardando resposta, respondida, expirada).
 - Quando há perguntas esperando, um aviso no alto oferece **Mostrar só elas**.
-- Os itens vêm agrupados por dia, 100 por página. Marque várias linhas para **Marcar como lidos**
-  ou **Marcar como não lidos** de uma vez.
+- Os itens vêm agrupados por dia, 100 por página. Marque várias linhas para **Marcar como lidos**,
+  **Marcar como não lidos** ou **Apagar** de uma vez.
 - Clique num item para ver o detalhe: o texto inteiro, a resposta (quando é pergunta) e o contexto
-  (workflow, execução, passo, time, membro e tarefa), com links para cada um. Em telas largas o
-  detalhe fica ao lado da lista; nas menores, abre num painel.
+  (workflow, execução, passo, time, membro e tarefa), com links para cada um. O detalhe abre num
+  painel à direita e só quando você clica (ou chega por um link "Abrir no Feed").
+
+## Apagar
+
+Apague um item pela lixeira no painel do sino, pelo botão **Apagar** do detalhe ou, na tela, marcando
+várias linhas. A Pamis pede confirmação, e o item some de vez: não há lixeira para desfazer.
+
+Uma pergunta que uma execução de workflow está esperando não pode ser apagada: responda ou cancele a
+execução antes. Num lote, essas perguntas ficam e a Pamis avisa quantas sobraram. Uma pergunta feita
+pelo MCP, sem execução, pode ser apagada.
 
 ## Responder
 

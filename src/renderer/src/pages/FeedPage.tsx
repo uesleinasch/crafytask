@@ -4,7 +4,6 @@ import {
   Alert,
   App,
   Button,
-  Card,
   Drawer,
   Empty,
   Flex,
@@ -13,6 +12,7 @@ import {
   Select,
   Spin,
   Table,
+  Tooltip,
   Typography,
   theme,
   type TableProps
@@ -25,20 +25,21 @@ import {
   Mail,
   MailOpen,
   MessageCircleQuestion,
-  Search
+  Search,
+  Trash2
 } from 'lucide-react'
 import type { FeedItem, FeedOrigin, FeedState } from '@shared/types'
-import { FEED_ORIGINS, FEED_STATES } from '@shared/feed'
+import { FEED_ORIGINS, FEED_STATES, isFeedDeletable } from '@shared/feed'
 import { useFeed, useFeedCounts, useFeedItem } from '@renderer/hooks/useFeed'
 import { useDebouncedValue } from '@renderer/hooks/useDebouncedValue'
 import {
+  FEED_DELETE_BLOCKED_TIP,
   FEED_ORIGIN_LABEL,
   feedContext,
   feedGroups,
   feedOriginText,
   feedStateParam,
   feedTime,
-  isFeedPending,
   type FeedGroup
 } from '@renderer/lib/feedView'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
@@ -51,6 +52,7 @@ import { FeedIcon } from '@renderer/components/feed/FeedIcon'
 import { FeedListItem, MonoNumbers } from '@renderer/components/feed/FeedListItem'
 import { FeedStateChip } from '@renderer/components/feed/FeedStateChip'
 import { FEED_ORIGIN_ICON, FEED_STATE_META } from '@renderer/components/feed/feedIcons'
+import { useFeedDelete } from '@renderer/components/feed/useFeedDelete'
 
 const PAGE = 100
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -110,14 +112,19 @@ export function FeedPage(): React.JSX.Element {
   const items = rows?.slice(0, PAGE)
   const hasMore = (rows?.length ?? 0) > PAGE
 
-  const wide = screens.xl === true
   const table = screens.md !== false
-  const showOrigin = screens.lg === true && (!wide || screens.xxl === true)
-  const curId = selId ?? (wide ? ((items?.find(isFeedPending) ?? items?.[0])?.id ?? null) : null)
-  const fresh = useFeedItem(curId)
-  const cur = fresh ?? items?.find((i) => i.id === curId) ?? null
+  const showOrigin = screens.lg === true
+  const fresh = useFeedItem(selId)
+  const listed = items?.find((i) => i.id === selId)
+  const loaded = fresh === undefined ? listed : fresh
+  const [closing, setClosing] = useState<FeedItem | null | undefined>(undefined)
+  if (selId !== null && loaded !== undefined && loaded !== closing) setClosing(loaded)
+  const cur = selId === null ? closing : loaded
   const visible = new Set(items?.map((i) => i.id))
   const selectedVisible = selected.filter((id) => visible.has(id))
+  const selectedItems = items?.filter((i) => selectedVisible.includes(i.id)) ?? []
+  const selectedBlocked = selectedItems.length > 0 && !selectedItems.some(isFeedDeletable)
+  const deleteItems = useFeedDelete()
   const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' as const }
 
   const setState = (next: FeedState | null): void =>
@@ -137,6 +144,11 @@ export function FeedPage(): React.JSX.Element {
     if (!item.read_at) mark([item.id], true)
   }
   const toggleRead = (item: FeedItem): void => mark([item.id], !item.read_at)
+  const closeDetail = (): void => setPicked({ id: null, url: urlId })
+  const deleteOne = (item: FeedItem): void =>
+    deleteItems([item], () => {
+      if (item.id === selId) closeDetail()
+    })
   const markSelected = (read: boolean): void => {
     mark(selectedVisible, read)
     setSelected([])
@@ -151,12 +163,12 @@ export function FeedPage(): React.JSX.Element {
       title: 'Item',
       render: (item) => {
         const unread = !item.read_at
-        const current = item.id === curId
+        const current = item.id === selId
         return (
           <div
             style={{
               minWidth: 0,
-              maxWidth: wide ? (screens.xxl ? 360 : 260) : 640,
+              maxWidth: 640,
               display: 'flex',
               flexDirection: 'column',
               gap: 2
@@ -353,7 +365,13 @@ export function FeedPage(): React.JSX.Element {
             </div>
             <div className="ct-feed-list" role="list" aria-label={group.label}>
               {group.items.map((item) => (
-                <FeedListItem key={item.id} item={item} onOpen={pick} onToggleRead={toggleRead} />
+                <FeedListItem
+                  key={item.id}
+                  item={item}
+                  onOpen={pick}
+                  onToggleRead={toggleRead}
+                  onDelete={deleteOne}
+                />
               ))}
             </div>
           </div>
@@ -389,11 +407,6 @@ export function FeedPage(): React.JSX.Element {
 
   const pending = counts?.pending ?? 0
   const unread = counts?.unread ?? 0
-  const detail = (
-    <RegionBoundary region="Detalhe do item">
-      <FeedDetail item={cur} onToggleRead={toggleRead} />
-    </RegionBoundary>
-  )
 
   return (
     <div className="h-full overflow-y-auto">
@@ -471,31 +484,8 @@ export function FeedPage(): React.JSX.Element {
           </Button>
         </Flex>
         <RegionBoundary region="Feed">
-          {wide ? (
-            <Flex gap={16} align="flex-start">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                {list}
-                {pager}
-              </div>
-              <Card
-                size="small"
-                aria-label="Detalhe do item"
-                style={{
-                  width: screens.xxl ? 420 : 340,
-                  flex: 'none',
-                  position: 'sticky',
-                  top: 0
-                }}
-              >
-                {detail}
-              </Card>
-            </Flex>
-          ) : (
-            <>
-              {list}
-              {pager}
-            </>
-          )}
+          {list}
+          {pager}
         </RegionBoundary>
         {table && selectedVisible.length > 0 && (
           <FloatingActionBar>
@@ -512,20 +502,39 @@ export function FeedPage(): React.JSX.Element {
             <Button size="small" icon={<Mail {...ICON} />} onClick={() => markSelected(false)}>
               Marcar como não lidos
             </Button>
+            <Tooltip title={selectedBlocked ? FEED_DELETE_BLOCKED_TIP : null}>
+              <span style={{ display: 'inline-flex' }}>
+                <Button
+                  size="small"
+                  danger
+                  icon={<Trash2 {...ICON} />}
+                  disabled={selectedBlocked}
+                  onClick={() => deleteItems(selectedItems, () => setSelected([]))}
+                >
+                  Apagar
+                </Button>
+              </span>
+            </Tooltip>
           </FloatingActionBar>
         )}
       </PageContainer>
-      {!wide && (
-        <Drawer
-          placement="right"
-          open={selId !== null}
-          onClose={() => setPicked({ id: null, url: urlId })}
-          size={screens.sm ? 440 : '100%'}
-          title="Item do Feed"
-        >
-          {detail}
-        </Drawer>
-      )}
+      <Drawer
+        placement="right"
+        open={selId !== null}
+        onClose={closeDetail}
+        size={screens.sm ? 440 : '100%'}
+        title="Item do Feed"
+      >
+        <RegionBoundary region="Detalhe do item">
+          {cur === undefined ? (
+            <Flex justify="center" style={{ padding: 48 }}>
+              <Spin />
+            </Flex>
+          ) : (
+            <FeedDetail item={cur} onToggleRead={toggleRead} onDelete={deleteOne} />
+          )}
+        </RegionBoundary>
+      </Drawer>
     </div>
   )
 }

@@ -1,10 +1,11 @@
 import { DatabaseSync } from 'node:sqlite'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { feedAnswerError } from '@shared/feed'
+import { feedAnswerError, isFeedDeletable } from '@shared/feed'
 import type { PublishFeedInput } from '@shared/types'
 import type { SqliteLike } from './tagQueries'
 import {
   answerFeedItem,
+  deleteFeedItems,
   ensureFeedSchema,
   expireDueQuestions,
   expireQuestions,
@@ -208,6 +209,34 @@ describe('answerFeedItem', () => {
   it('texto livre é aparado', () => {
     const ask = publishFeedItem(db, { origin: 'time', title: 'Qual?', kind: 'texto' })!
     expect(answerFeedItem(db, ask.id, '  etiqueta  ').answer).toBe('etiqueta')
+  })
+})
+
+describe('deleteFeedItems', () => {
+  it('apaga informativo, respondida, expirada e aguardando sem execução; guarda a da execução', () => {
+    const info = publishFeedItem(db, { origin: 'sistema', title: 'Backup' })!
+    const answered = publishFeedItem(db, { origin: 'workflow', title: 'Ok?', kind: 'confirmar' })!
+    answerFeedItem(db, answered.id, 'sim')
+    const expired = publishFeedItem(db, {
+      origin: 'workflow',
+      title: 'Prazo?',
+      kind: 'confirmar',
+      run_id: 66
+    })!
+    expireQuestions(db, 'run_id', 66, 'Execução encerrada.')
+    const loose = publishFeedItem(db, { origin: 'mcp', title: 'Qual?', kind: 'texto' })!
+    const running = publishFeedItem(db, {
+      origin: 'time',
+      title: 'Seguir?',
+      kind: 'confirmar',
+      run_id: 66
+    })!
+    expect(isFeedDeletable(running)).toBe(false)
+    expect(isFeedDeletable(loose)).toBe(true)
+    const ids = [info.id, answered.id, expired.id, loose.id, running.id, 999]
+    expect(deleteFeedItems(db, ids)).toBe(4)
+    expect(listFeedItems(db).map((i) => i.id)).toEqual([running.id])
+    expect(deleteFeedItems(db, [])).toBe(0)
   })
 })
 

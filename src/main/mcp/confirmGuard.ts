@@ -9,6 +9,7 @@ export type GuardedKind =
   | 'bulk_update_tasks'
   | 'plan_day'
   | 'mark_feed'
+  | 'delete_feed'
 
 export interface PendingOperation {
   kind: string
@@ -20,7 +21,8 @@ const ALWAYS_CONFIRM: GuardedKind[] = [
   'delete_structure',
   'merge_tags',
   'replace_notes',
-  'delete_pages'
+  'delete_pages',
+  'delete_feed'
 ]
 
 export function needsConfirmation(

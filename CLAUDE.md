@@ -685,13 +685,18 @@ painel nas fases N do plano). Queries puras e testadas em `feedQueries.ts` (sche
   publicam por `publishFeed` de `mcp/effects.ts`, que é injetado no boot.
 - `dedupe_key` (índice único) evita repetir: prazos levam a data do dia (o app reiniciado não
   avisa de novo) e erro de sync vale um por integração por hora (`syncErrorFeedInput`).
+- **Apagar** (`feed:delete`, `deleteFeed` → `deleteFeedItems`): exclusão definitiva, sem lixeira.
+  Pergunta em `aguardando` com `run_id` não apaga (responda ou cancele a execução): a guarda está
+  no `DELETE`, então vale para IPC e MCP; `isFeedDeletable` (`shared/feed.ts`) é a mesma regra
+  para a tela, que desliga o botão. Pergunta aguardando sem execução apaga.
 - **Retenção:** lidos e respondidos somem 30 dias depois de lidos/respondidos (`pruneFeed`, na
   abertura e a cada 24 h); não lidos e perguntas aguardando ficam sempre.
 - Vínculos (`task_id`, `workflow_id`, `run_id`, `step_id`, `team_id`, `member_id`) são
   `ON DELETE SET NULL`; `step_id` + `workflow_run_steps.claude_session_id` é o que a retomada por
   `--resume` usa. `route` é o destino do clique (padrão `/task/<id>` com tarefa).
 - **MCP:** a tool `feed` (`mcp/tools/feed.ts`, `feedService` por import dinâmico) publica, lista,
-  marca, espera e responde; o token de passo não responde (`stepPolicy.ts`). O `sub_origin` de
+  marca, espera, responde e apaga (`delete`, sempre com `confirm_token`); o token de passo não
+  responde nem apaga (`stepPolicy.ts`). O `sub_origin` de
   `feed` (`publish`) e `notify` é o cliente: o servidor é stateless e não guarda o `initialize`,
   então a ponte stdio repete o `clientInfo.name` no header `X-Pamis-Client` e `mcp/clientLabel.ts`
   o traduz (`claude-code` → "Claude Code") em `ToolContext.client`. Ele vence o parâmetro

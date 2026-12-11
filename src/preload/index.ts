@@ -379,6 +379,7 @@ const api = {
   getFeedCounts: (): Promise<FeedCounts> => ipcRenderer.invoke('feed:counts'),
   markFeedRead: (ids: number[] | 'all', read: boolean): Promise<number> =>
     ipcRenderer.invoke('feed:markRead', ids, read),
+  deleteFeedItems: (ids: number[]): Promise<number> => ipcRenderer.invoke('feed:delete', ids),
   answerFeed: (id: number, answer: string): Promise<FeedItem> =>
     ipcRenderer.invoke('feed:answer', id, answer),
   onFeedRefresh: (callback: () => void): (() => void) => {
