@@ -12,7 +12,8 @@ nem chave de API própria.
 
 | Tela | O que tem |
 | --- | --- |
-| **Workflows** (`/workflows`) | abas Workflows, Agentes, Skills e Execuções; estado do Claude Code |
+| **Workflows** (`/workflows`) | abas Workflows e Execuções; estado do Claude Code |
+| **Agentes e Skills** (`/catalog`) | abas Agentes e Skills, com o filtro de time |
 | Editor (`/workflows/<id>`) | canvas com paleta, propriedades, Problemas e Opções |
 | Execução (`/workflows/runs/<id>`) | o grafo com o estado de cada nó, passos, logs e custo |
 | **Times** (`/teams`) | lista de times; cada time com Organograma, Tarefas, Entrada, Fila e Configuração |

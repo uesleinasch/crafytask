@@ -99,8 +99,8 @@ Telas em [18-workflows.md](18-workflows.md). A lógica pura fica nos `.ts` ao la
 | `WorkflowList.tsx` (`WorkflowTable`, `WorkflowCards`) | aba Workflows da central | tabela ≥ `md`, cartões abaixo; dados de `workflowCentral.ts` |
 | `RunWorkflowModal` | Rodar (central, editor, tarefa) | pasta herdada, limites; acesso total confirma em toda execução |
 | `ClaudeCodeStatus.tsx` (`ClaudeStatusButton`, `ClaudeStatusAlert`) | topo da central | estado do Claude Code (versão, login, binário, porta do MCP); "Procurar o binário…" |
-| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | abas Agentes e Skills | origem Pamis, Claude Code ou "Projeto <nome>" (reticências + dica) |
-| `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/workflows/agents/:id` e `/workflows/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
+| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | página Agentes e Skills (`/catalog`) | origem Pamis, Claude Code ou "Projeto <nome>" (reticências + dica) |
+| `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/catalog/agents/:id` e `/catalog/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
 | `WfCanvas` | editor, execução (só leitura) e organograma (vertical) | `@xyflow/react`; menu de contexto de nó, ligação e fundo; Organizar (dagre, `canvasLayout.ts`); trava |
 | `WfNodeCard` (`WfNode.tsx`), `WfPalette`, `WfProps`, `WfOptions` (`ProblemsButton`) | editor | paleta com `title` = nome; propriedades do nó ou "N nós selecionados"; gaveta Opções (gatilho, agenda, pasta, limites) |
 | `RunStateChip` (`runStateMeta.ts`) | central, aba Execuções, execução, tarefa, paleta | estado da execução com ícone e texto |
