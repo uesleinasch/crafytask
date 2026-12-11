@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Expand,
   FileText,
+  FolderTree,
   GitBranch,
   History,
   Pause,
@@ -35,6 +36,7 @@ interface TaskWorkspaceProps {
   onFocusChange: (focus: boolean) => void
   notesActions: ReactNode
   history?: ReactNode
+  files?: (active: boolean) => ReactNode
   git?: {
     count: number
     render: (active: boolean) => ReactNode
@@ -68,6 +70,7 @@ export function TaskWorkspace({
   onFocusChange,
   notesActions,
   history,
+  files,
   git,
   timer,
   initialContent,
@@ -82,11 +85,13 @@ export function TaskWorkspace({
 }: TaskWorkspaceProps): React.JSX.Element {
   const { token } = theme.useToken()
   const exit = (): void => onFocusChange(false)
-  const [side, setSide] = useState<'history' | 'git' | null>(null)
+  const [side, setSide] = useState<'history' | 'files' | 'git' | null>(null)
   const [gitOpened, setGitOpened] = useState(false)
+  const [filesOpened, setFilesOpened] = useState(false)
   const showingHistory = Boolean(history) && side === 'history' && !focus
+  const showingFiles = Boolean(files) && side === 'files' && !focus
   const showingGit = Boolean(git) && side === 'git' && !focus
-  const showingNotes = !showingHistory && !showingGit
+  const showingNotes = !showingHistory && !showingFiles && !showingGit
 
   const header = (
     <Flex
@@ -96,11 +101,12 @@ export function TaskWorkspace({
     >
       <Tabs
         size="small"
-        activeKey={showingHistory ? 'history' : showingGit ? 'git' : tab}
+        activeKey={showingHistory ? 'history' : showingFiles ? 'files' : showingGit ? 'git' : tab}
         onChange={(key) => {
-          if (key === 'history' || key === 'git') {
+          if (key === 'history' || key === 'files' || key === 'git') {
             setSide(key)
             if (key === 'git') setGitOpened(true)
+            if (key === 'files') setFilesOpened(true)
           } else {
             setSide(null)
             onTabChange(key as NotesTab)
@@ -135,6 +141,19 @@ export function TaskWorkspace({
                     <Space size={4}>
                       <History size={14} strokeWidth={1.75} aria-hidden />
                       Histórico
+                    </Space>
+                  )
+                }
+              ]
+            : []),
+          ...(files
+            ? [
+                {
+                  key: 'files',
+                  label: (
+                    <Space size={4}>
+                      <FolderTree size={14} strokeWidth={1.75} aria-hidden />
+                      Arquivos
                     </Space>
                   )
                 }
@@ -281,7 +300,9 @@ export function TaskWorkspace({
           flexDirection: 'column',
           minHeight: fill || focus ? 0 : tab === 'drawing' ? 480 : 360,
           flex: fill || focus ? 1 : undefined,
-          ...(showingGit && !fill ? { height: 'clamp(440px, calc(100vh - 260px), 680px)' } : null),
+          ...((showingGit || showingFiles) && !fill
+            ? { height: 'clamp(440px, calc(100vh - 260px), 680px)' }
+            : null),
           ...(focus && tab === 'notes'
             ? {
                 paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))',
@@ -297,6 +318,13 @@ export function TaskWorkspace({
           >
             <RegionBoundary region="histórico da tarefa" resetKeys={[owner.kind, owner.id]}>
               {history}
+            </RegionBoundary>
+          </div>
+        )}
+        {files && filesOpened && (
+          <div style={{ display: showingFiles ? 'flex' : 'none', flex: 1, minHeight: 0 }}>
+            <RegionBoundary region="arquivos da tarefa" resetKeys={[owner.kind, owner.id]}>
+              {files(showingFiles)}
             </RegionBoundary>
           </div>
         )}

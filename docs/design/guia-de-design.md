@@ -466,7 +466,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   A lista ocupa a largura toda; abrir um arquivo troca a lista pelo arquivo, com o botão de texto
   "Alterações" ou "Arquivos" (`ArrowLeft`) na barra para voltar. A largura medida é a do painel, não
   a da janela: com o inspetor aberto, o painel estreita antes da tela. Nenhum texto passa da borda:
-  caminho, branch e nome de arquivo cortam com reticências (`Tooltip` do antd com o texto todo; o protótipo usa o `title` nativo), e a barra
+  caminho, branch e nome de arquivo cortam com reticências (o texto todo vai no `title` nativo, como no protótipo: são listas de até 2000 itens, e um `Tooltip` do antd por linha pesa; decisão do usuário na #1054), e a barra
   quebra os controles para a linha de baixo quando falta espaço. Com o inspetor aberto em telas de
   1280 a 1366px o painel fica abaixo de 720px, então as abas aparecem como lista → detalhe; lado a
   lado só com tela larga ou inspetor fechado. Só no protótipo (o app não tem): o seletor "Exemplo:"

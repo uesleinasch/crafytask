@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, App, Button, Empty, Flex, Spin, theme } from 'antd'
 import { ArrowLeft, FolderOpen, RotateCcw, SquareTerminal, TriangleAlert } from 'lucide-react'
 import type { GitFile, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type { LiveLoad } from '@renderer/hooks/useLiveLoad'
 import { useGitActions } from '@renderer/hooks/useGitActions'
+import { usePaneWidth } from '@renderer/hooks/usePaneWidth'
 import { useTaskDirPick } from '@renderer/components/tasks/useTaskDirConfirm'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
 import { useTerminalStore } from '@renderer/stores/terminalStore'
@@ -36,19 +37,6 @@ interface TaskGitPanelProps {
   active: boolean
   git: LiveLoad<GitStatusResult>
   onWorkingDirChange: () => Promise<void>
-}
-
-function usePaneWidth(): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(Infinity)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const obs = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [])
-  return [ref, width]
 }
 
 export function TaskGitPanel({

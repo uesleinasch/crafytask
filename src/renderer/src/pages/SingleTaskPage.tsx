@@ -20,6 +20,7 @@ import { TaskHeader, type InspectorPlacement } from '@renderer/components/tasks/
 import { TaskHistoryPanel } from '@renderer/components/tasks/TaskHistoryPanel'
 import { TaskWorkspace } from '@renderer/components/tasks/TaskWorkspace'
 import { TaskGitPanel } from '@renderer/components/git/TaskGitPanel'
+import { TaskFilesPanel } from '@renderer/components/files/TaskFilesPanel'
 import { changedCount } from '@renderer/components/git/gitView'
 import { useGitStatus } from '@renderer/hooks/useGitStatus'
 import { effectiveWorkingDir } from '@shared/workingDir'
@@ -95,7 +96,7 @@ export function SingleTaskPage(): React.JSX.Element {
   const drawingEditorRef = useRef<TaskDrawingEditorHandle>(null)
   const notesDirtyRef = useRef(false)
   const notesSyncingRef = useRef(false)
-  const { notesSyncInterval } = useWorkflowPrefs()
+  const { notesSyncInterval, showFilesTab } = useWorkflowPrefs()
   const [localExportPath, setLocalExportPath] = useState<string | null>(null)
   const [exportingLocal, setExportingLocal] = useState(false)
   const localExportRef = useRef<string | null>(null)
@@ -449,6 +450,20 @@ export function SingleTaskPage(): React.JSX.Element {
           hasSubtasks={(task.subtask_count ?? 0) > 0}
           readOnly={task.is_archived}
         />
+      }
+      files={
+        showFilesTab
+          ? (active) => (
+              <TaskFilesPanel
+                key={task.id}
+                taskId={task.id}
+                dir={effectiveWorkingDir(task).dir}
+                active={active}
+                onWorkingDirChange={refreshTask}
+                onWritten={git.reload}
+              />
+            )
+          : undefined
       }
       git={{
         count: changedCount(git.data),

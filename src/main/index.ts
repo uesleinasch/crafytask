@@ -266,6 +266,7 @@ import {
 } from './feedService'
 import { registerFeedIpc } from './feedIpc'
 import { registerGitIpc } from './gitIpc'
+import { registerFilesIpc } from './filesIpc'
 import { localDateString } from '../shared/dueState'
 import {
   ACCELERATOR_RULE,
@@ -894,7 +895,7 @@ function createWindow(route?: string): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeHttpUrl(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
@@ -1885,6 +1886,7 @@ app.whenReady().then(() => {
   setupIpcHandlers()
   registerFeedIpc()
   registerGitIpc()
+  registerFilesIpc()
   startNotificationScheduler()
   startAutoBackupScheduler()
   initWorkflowRunner(mcpSettled)

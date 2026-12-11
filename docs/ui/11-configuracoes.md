@@ -19,7 +19,8 @@ item **Configurações** no rodapé da sidebar.
 │ ⇄ Fluxo de trabalho    │ │ descrição curta                         │    │
 │ ◔ Feed                 │ │                                         │    │
 │ ▣ Terminal             │ ├─────────────────────────────────────────┤    │
-│ ▤ Backup               │ │ ...                                     │    │
+│ ▦ Arquivos             │ │ ...                                     │    │
+│ ▤ Backup               │ │                                         │    │
 │ INTEGRAÇÕES            │ │                                         │    │
 │ 📖 Notion            ● │ │                                         │    │
 │ ☁ Google             ● │ └─────────────────────────────────────────┘    │
@@ -156,6 +157,14 @@ O **Configurar o Feed** do painel do Feed abre esta seção por `/settings?secti
 Card **Terminal embutido**: shell (`Input` mono, salva ao sair do campo ou no Enter; vazio usa o
 `$SHELL`), `Switch` "Iniciar o timer no primeiro comando" e o atalho do painel (`Ctrl` + `'`).
 Valores em `localStorage` (`lib/terminalPrefs.ts`).
+
+### Arquivos
+
+Card **Explorador de arquivos** com o `Switch` "Mostrar a aba Arquivos nas tarefas" (`FolderTree`,
+`FilesSection`), ligado por padrão. Grava `showFilesTab` nas preferências de fluxo
+(`prefs:setWorkflow`); desligado, a aba Arquivos some do detalhe de todas as tarefas (a aba Git
+fica) e a descrição da linha diz isso. Ligar ou desligar dá a `message` "A aba Arquivos voltou às
+tarefas." ou "A aba Arquivos saiu das tarefas.".
 
 ### Backup
 

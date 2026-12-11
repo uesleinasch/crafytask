@@ -2,6 +2,17 @@ import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
 import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
+  FileReadResult,
+  FilesCountResult,
+  FilesCreateRequest,
+  FilesCreateResult,
+  FilesListResult,
+  FilesOpResult,
+  FilesRenameRequest,
+  FilesWriteRequest,
+  FilesWriteResult
+} from '@shared/filesTypes'
+import type {
   FeedCounts,
   FeedItem,
   FeedListFilters,
@@ -290,6 +301,14 @@ interface API {
   gitPublish: (taskId: number) => Promise<GitOpResult>
   gitFetch: (taskId: number, opts?: { auto?: boolean }) => Promise<GitOpResult>
   gitPull: (taskId: number) => Promise<GitOpResult>
+  filesList: (taskId: number, path: string) => Promise<FilesListResult>
+  filesRead: (taskId: number, path: string) => Promise<FileReadResult>
+  filesWrite: (taskId: number, request: FilesWriteRequest) => Promise<FilesWriteResult>
+  filesCreate: (taskId: number, request: FilesCreateRequest) => Promise<FilesCreateResult>
+  filesRename: (taskId: number, request: FilesRenameRequest) => Promise<FilesCreateResult>
+  filesCount: (taskId: number, path: string) => Promise<FilesCountResult>
+  filesDelete: (taskId: number, path: string) => Promise<FilesOpResult>
+  filesShow: (taskId: number, path: string) => Promise<FilesOpResult>
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]) => Promise<void>

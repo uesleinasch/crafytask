@@ -10,7 +10,12 @@ function historyIdx(state: unknown): unknown {
   return (state as { idx?: unknown } | null)?.idx
 }
 
-export function useLeaveGuard(active: boolean, subject: string): void {
+export interface LeaveTexts {
+  title: string
+  text: string
+}
+
+export function useLeaveGuard(active: boolean, subject: string | LeaveTexts): void {
   const { modal } = App.useApp()
   const { token } = theme.useToken()
   const navigate = useNavigate()
@@ -26,7 +31,7 @@ export function useLeaveGuard(active: boolean, subject: string): void {
 
     const confirm = (leave: () => void): void => {
       modal.confirm({
-        title: 'Sair sem salvar?',
+        title: typeof subject === 'string' ? 'Sair sem salvar?' : subject.title,
         focusable: { autoFocusButton: 'cancel' },
         icon: (
           <TriangleAlert
@@ -37,17 +42,20 @@ export function useLeaveGuard(active: boolean, subject: string): void {
             style={{ marginInlineEnd: 12, flexShrink: 0 }}
           />
         ),
-        content: (
-          <Flex vertical gap={8} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <span>
-              {subject} mudou fora desta tela e as suas mudanças ainda não foram salvas. Se sair
-              agora, elas se perdem e fica a versão nova.
-            </span>
-            <Typography.Text type="secondary">
-              Para guardar as suas, fique e escolha Manter as minhas no aviso.
-            </Typography.Text>
-          </Flex>
-        ),
+        content:
+          typeof subject === 'string' ? (
+            <Flex vertical gap={8} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              <span>
+                {subject} mudou fora desta tela e as suas mudanças ainda não foram salvas. Se sair
+                agora, elas se perdem e fica a versão nova.
+              </span>
+              <Typography.Text type="secondary">
+                Para guardar as suas, fique e escolha Manter as minhas no aviso.
+              </Typography.Text>
+            </Flex>
+          ) : (
+            <span style={{ overflowWrap: 'anywhere' }}>{subject.text}</span>
+          ),
         okText: 'Descartar',
         okButtonProps: { danger: true },
         cancelText: 'Ficar',

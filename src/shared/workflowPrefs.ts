@@ -19,6 +19,7 @@ export interface WorkflowPrefs {
   dueNotices: DueNotices
   notesSyncInterval: number
   feedSystemNotices: Record<FeedOrigin, boolean>
+  showFilesTab: boolean
 }
 
 export type WorkflowPrefsPatch = Partial<
@@ -40,7 +41,8 @@ export const DEFAULT_WORKFLOW_PREFS: WorkflowPrefs = {
   feedSystemNotices: Object.fromEntries(FEED_ORIGINS.map((o) => [o, true])) as Record<
     FeedOrigin,
     boolean
-  >
+  >,
+  showFilesTab: true
 }
 
 export const WORKDAY_HOURS_RANGE = { min: 1, max: 16, step: 0.5 } as const
@@ -131,7 +133,9 @@ export function sanitizeWorkflowPrefs(
       value.notesSyncInterval,
       fallback.notesSyncInterval
     ),
-    feedSystemNotices: switches(value.feedSystemNotices, fallback.feedSystemNotices)
+    feedSystemNotices: switches(value.feedSystemNotices, fallback.feedSystemNotices),
+    showFilesTab:
+      typeof value.showFilesTab === 'boolean' ? value.showFilesTab : fallback.showFilesTab
   }
 }
 
