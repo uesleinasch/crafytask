@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Ellipsis, FileText, Folder } from 'lucide-react'
 import type { MentionGroup, MentionItem, MentionType } from '@shared/mentions'
 import { STATUS_LABELS } from '@shared/types'
+import type { ThemeMode } from '@shared/themePreference'
 import { STATUS_COLORS } from '@renderer/theme/semantic'
-import { useThemeSettings } from '@renderer/theme/themeSettings'
+import { readThemeMode } from '@renderer/theme/themeSettings'
 import { STATUS_ICONS } from '@renderer/components/chips/statusMeta'
 import type { PopupComponentProps } from '../suggestionPopup'
 
@@ -29,8 +30,7 @@ function Highlight({ text, query }: { text: string; query: string }): React.JSX.
   )
 }
 
-function ItemIcon({ item }: { item: MentionItem }): React.JSX.Element {
-  const { mode } = useThemeSettings()
+function ItemIcon({ item, mode }: { item: MentionItem; mode: ThemeMode }): React.JSX.Element {
   if (item.type === 'task' && item.status) {
     const Icon = STATUS_ICONS[item.status]
     return (
@@ -68,6 +68,7 @@ export function MentionList(
   const [expanded, setExpanded] = useState<Partial<Record<MentionType, MentionItem[]>>>({})
   const queryRef = useRef(query)
   const listId = useId()
+  const mode = readThemeMode()
   queryRef.current = query
 
   useEffect(() => {
@@ -174,7 +175,7 @@ export function MentionList(
         {...common}
         className={on ? 'ct-mention-row active' : 'ct-mention-row'}
       >
-        <ItemIcon item={item} />
+        <ItemIcon item={item} mode={mode} />
         <span className="ct-mention-txt">
           <span className="ct-mention-title">
             <Highlight text={item.label} query={query} />
