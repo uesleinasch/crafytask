@@ -1,4 +1,4 @@
-import type { FeedKind, FeedOrigin, FeedState } from './types'
+import type { FeedItem, FeedKind, FeedOrigin, FeedState } from './types'
 
 export const FEED_ORIGINS: readonly FeedOrigin[] = [
   'workflow',
@@ -26,6 +26,9 @@ export const FEED_CHOICES: Partial<Record<FeedKind, readonly string[]>> = {
 }
 
 export const isFeedQuestion = (kind: FeedKind): boolean => kind !== 'informativo'
+
+export const isFeedDeletable = (item: Pick<FeedItem, 'ask_state' | 'run_id'>): boolean =>
+  !(item.ask_state === 'aguardando' && item.run_id !== null)
 
 export function feedAnswerError(kind: FeedKind, answer: string): string | null {
   if (!isFeedQuestion(kind)) return 'Este item do Feed não é uma pergunta.'

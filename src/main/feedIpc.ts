@@ -30,6 +30,9 @@ export function registerFeedIpc(): void {
   ipcMain.handle('feed:markRead', (_, ids: unknown, read: unknown) =>
     feed.markFeed(IDS.parse(ids), z.boolean().parse(read))
   )
+  ipcMain.handle('feed:delete', (_, ids: unknown) =>
+    feed.deleteFeed(z.array(ID).min(1).max(1000).parse(ids))
+  )
   ipcMain.handle('feed:answer', (_, id: unknown, answer: unknown) =>
     feed.answerFeed(ID.parse(id), z.string().parse(answer))
   )

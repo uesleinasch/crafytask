@@ -1,6 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { FEED_ANSWER_LIMIT, FEED_ORIGINS, FEED_STATES, feedAnswerError } from '@shared/feed'
+import {
+  FEED_ANSWER_LIMIT,
+  FEED_ORIGINS,
+  FEED_STATES,
+  feedAnswerError,
+  isFeedDeletable
+} from '@shared/feed'
 import type { FeedItem, FeedOrigin, FeedState, PublishFeedInput } from '@shared/types'
 import { feedDb, workflowDb } from '../../database'
 import { missingFeedLink } from '../../feedQueries'
@@ -56,9 +62,10 @@ export function registerFeedTools(server: McpServer, ctx: ToolContext): void {
 - get: um item (id), com answer quando respondido.
 - mark: ids ou all=true, read (padrão true). all acima de ${ctx.bulkThreshold} itens exige confirm_token.
 - wait: espera a resposta da pergunta id por até timeout_seconds (padrão ${WAIT_DEFAULT_SECONDS}, máximo ${WAIT_MAX_SECONDS}); devolve a resposta ou still_waiting=true.
-- answer: responde a pergunta id com answer (só quando o usuário pedir; confirmar: sim/nao, permissão: permitir/negar/sempre). Um passo de workflow não responde.`,
+- answer: responde a pergunta id com answer (só quando o usuário pedir; confirmar: sim/nao, permissão: permitir/negar/sempre). Um passo de workflow não responde.
+- delete: apaga de vez os itens ids (só quando o usuário pedir). Pergunta aguardando ligada a uma execução não apaga: responda ou cancele a execução antes. Sempre exige confirm_token: a primeira chamada devolve quantos apagam e quantos ficam bloqueados. Um passo de workflow não apaga.`,
       inputSchema: {
-        action: z.enum(['publish', 'list', 'counts', 'get', 'mark', 'wait', 'answer']),
+        action: z.enum(['publish', 'list', 'counts', 'get', 'mark', 'wait', 'answer', 'delete']),
         id: z.number().int().positive().optional(),
         kind: z.enum(['informativo', 'confirmar', 'texto']).optional(),
         title: z.string().trim().min(1).max(200).optional(),
@@ -152,6 +159,32 @@ export function registerFeedTools(server: McpServer, ctx: ToolContext): void {
           }
           if (!args.ids) return fail('validation', 'mark exige ids ou all=true.')
           return ok({ changed: feed.markFeed(args.ids, read) })
+        }
+
+        if (args.action === 'delete') {
+          if (!args.ids) return fail('validation', 'delete exige ids.')
+          const ids = [...new Set(args.ids)].sort((a, b) => a - b)
+          const operation = { kind: 'delete_feed', payload: { ids } }
+          if (needsConfirmation('delete_feed', ids.length, ctx.bulkThreshold)) {
+            if (!args.confirm_token) {
+              const found = ids.map((id) => feed.getFeedItem(id)).filter((i) => i !== null)
+              const blocked = found.filter((i) => !isFeedDeletable(i)).map((i) => i.id)
+              const preview = {
+                deletes: found.length - blocked.length,
+                blocked,
+                missing: ids.length - found.length
+              }
+              return fail(
+                'needs_confirmation',
+                `Isto apaga ${preview.deletes} itens do Feed de vez; ${blocked.length} perguntas de execução aguardando ficam. Mostre o preview ao usuário e repita a chamada com o confirm_token.`,
+                { confirm_token: ctx.confirmStore.issue(operation), preview }
+              )
+            }
+            const consumed = ctx.confirmStore.consume(args.confirm_token, operation)
+            if (!consumed.ok) return fail(consumed.code, consumed.message)
+          }
+          const deleted = feed.deleteFeed(ids)
+          return ok({ deleted, kept: ids.length - deleted })
         }
 
         if (args.id === undefined) return fail('validation', `${args.action} exige id.`)
