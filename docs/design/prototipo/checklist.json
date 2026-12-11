@@ -1808,7 +1808,7 @@
     {
       "id": "W.2",
       "fase": "W",
-      "titulo": "Central de Workflows com abas Workflows, Agentes, Skills e Execuções e seletor de time (\"Todos os times\") · W11 #1072",
+      "titulo": "Central de Workflows com abas Workflows e Execuções (Agentes e Skills viraram página própria, W.82) e seletor de time (\"Todos os times\") · W11 #1072",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
@@ -2814,6 +2814,44 @@
         "tipo": "manual"
       },
       "validado": "2026-12-08"
+    },
+    {
+      "id": "W.82",
+      "fase": "W",
+      "titulo": "Página \"Agentes e Skills\" em /catalog no grupo Automação (Bot), com as abas Agentes e Skills (?tab=skills), seletor de time no cabeçalho, busca, origem, Procurar no Claude Code, Novo agente/Nova skill e Limpar filtros · #1166",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["path=\"/catalog\"", "Agentes e Skills"]
+      }
+    },
+    {
+      "id": "W.83",
+      "fase": "W",
+      "titulo": "Agente e skill em /catalog/agents/:id e /catalog/skills/:id (as rotas antigas em /workflows redirecionam); Voltar leva à página Agentes e Skills na aba certa · #1166",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{App.tsx,components/workflow/catalog.ts}",
+        "padroes": ["path=\"/catalog/agents/:id\"", "path=\"/catalog/skills/:id\"", "`/catalog/\\$\\{kind\\}"]
+      }
+    },
+    {
+      "id": "W.84",
+      "fase": "W",
+      "titulo": "Central de Workflows só com as abas Workflows e Execuções (Agentes e Skills saem dela) · #1166",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/pages/WorkflowsPage.tsx",
+        "padrao": "key: 'agents'"
+      }
+    },
+    {
+      "id": "W.85",
+      "fase": "W",
+      "titulo": "Página Agentes e Skills conferida no app, claro e escuro, de 400px a monitor largo (abas viram Select abaixo de md); nome, descrição, time e Agentes que usam não vazam da célula · #1166",
+      "check": {
+        "tipo": "manual"
+      }
     },
     {
       "id": "N.1",

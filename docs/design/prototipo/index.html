@@ -801,7 +801,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     ] },
     { type: 'group', label: 'Automação', children: [
       { key: 'times', lu: 'UsersRound', icon: 'TeamOutlined', label: 'Times', route: '/teams', count: 2, countTitle: 'Jacto: 1 tarefa em andamento, 1 esperando' },
-      { key: 'workflows', lu: 'Waypoints', icon: 'ApartmentOutlined', label: 'Workflows', route: '/workflows', count: 3, countTitle: '1 execução pausada e 2 aguardando sua resposta' }
+      { key: 'workflows', lu: 'Waypoints', icon: 'ApartmentOutlined', label: 'Workflows', route: '/workflows', count: 3, countTitle: '1 execução pausada e 2 aguardando sua resposta' },
+      { key: 'catalogo', lu: 'Bot', icon: 'RobotOutlined', label: 'Agentes e Skills', route: '/catalog' }
     ] }
   ];
   const NAV_FOOT = [
@@ -812,8 +813,8 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   ];
   const ROUTE_DOCS = { janelas: '12-janelas-auxiliares', calendario: '04-calendario', revisao: '07-revisao-semanal', horizontes: '06-horizontes', rotulos: '09-contextos-e-tags', cadernos: '17-cadernos', dashboard: '08-dashboard', arquivo: '10-arquivadas', ajustes: '11-configuracoes' };
   const ROUTE_OF = Object.fromEntries(NAV.flatMap(g => g.children).concat(NAV_FOOT).map(i => [i.key, i]));
-  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones', feed: 'Feed' };
-  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones', 'feed'];
+  const TITLES = { tarefas: 'Tarefas', tarefa: 'Tarefa', hoje: 'Hoje', projetos: 'Projetos', projeto: 'Projeto', ajustes: 'Configurações', horizontes: 'Horizontes', rotulos: 'Contextos e tags', identidade: 'Identidade visual', janelas: 'Janelas auxiliares', dashboard: 'Dashboard', revisao: 'Revisão semanal', calendario: 'Calendário', arquivo: 'Arquivo', cadernos: 'Cadernos', times: 'Times', time: 'Time', workflows: 'Workflows', catalogo: 'Agentes e Skills', workflow: 'Workflow', execucao: 'Execução', agente: 'Agente', skill: 'Skill', 'wf-icones': 'Workflows: ícones', feed: 'Feed' };
+  const BUILT = ['tarefas', 'tarefa', 'hoje', 'projetos', 'projeto', 'ajustes', 'horizontes', 'rotulos', 'dashboard', 'revisao', 'calendario', 'arquivo', 'cadernos', 'identidade', 'janelas', 'times', 'time', 'workflows', 'catalogo', 'workflow', 'execucao', 'agente', 'skill', 'wf-icones', 'feed'];
 
   function toMenu(items, collapsed) {
     return items.map(it => it.type === 'group'
@@ -915,7 +916,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${narrow ? html`<span className="ct-logo-mini" aria-label="Pamis" title="Pamis · Personal Action & Mind Inbox System">P</span>` : html`<span className="ct-logo" title="Personal Action & Mind Inbox System">Pamis</span>`}
       </div>
       <div style=${{ flex: 1, overflowY: 'auto', paddingTop: 8 }}>
-        <${Menu} mode="inline" inlineCollapsed=${narrow} selectedKeys=${[route === 'tarefa' ? 'tarefas' : route === 'projeto' ? 'projetos' : ['workflow', 'execucao', 'agente', 'skill', 'wf-icones'].includes(route) ? 'workflows' : route === 'time' ? 'times' : route]} items=${toMenu(NAV, narrow)} onClick=${e => navigate(e.key)} style=${{ borderInlineEnd: 0 }} />
+        <${Menu} mode="inline" inlineCollapsed=${narrow} selectedKeys=${[route === 'tarefa' ? 'tarefas' : route === 'projeto' ? 'projetos' : ['workflow', 'execucao', 'wf-icones'].includes(route) ? 'workflows' : ['agente', 'skill'].includes(route) ? 'catalogo' : route === 'time' ? 'times' : route]} items=${toMenu(NAV, narrow)} onClick=${e => navigate(e.key)} style=${{ borderInlineEnd: 0 }} />
       </div>
       <div className="ct-sider-foot">
         <${Menu} mode="inline" inlineCollapsed=${narrow} selectedKeys=${[route].concat(term ? ['terminais'] : [])} items=${footItems(narrow)} onClick=${e => navigate(e.key)} style=${{ borderInlineEnd: 0, padding: '6px 0' }} />
@@ -957,6 +958,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       : route === 'workflows' ? html`<${WorkflowsPage} mode=${mode} go=${go} screens=${screens} isMobile=${isMobile} />`
       : route === 'workflow' ? html`<${WorkflowEditorPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'execucao' ? html`<${WorkflowRunPage} mode=${mode} go=${go} screens=${screens} openTerminal=${() => setTerm(true)} />`
+      : route === 'catalogo' ? html`<${CatalogPage} mode=${mode} go=${go} screens=${screens} isMobile=${isMobile} />`
       : route === 'agente' ? html`<${AgentPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'skill' ? html`<${SkillPage} mode=${mode} go=${go} screens=${screens} />`
       : route === 'wf-icones' ? html`<${WfIconsPage} mode=${mode} />`
@@ -8162,7 +8164,6 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [fTeam, setFTeam] = useState(null);
     const [fTask, setFTask] = useState(null);
     const [q, setQ] = useState('');
-    const [src, setSrc] = useState('all');
     const [fWf, setFWf] = useState(null);
     const [fSt, setFSt] = useState(null);
     const [runWf, setRunWf] = useState(null);
@@ -8177,8 +8178,6 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const needle = q.trim().toLowerCase();
     const match = (...xs) => !needle || xs.join(' ').toLowerCase().includes(needle);
     const wfs = empty ? [] : WF_LIST.filter(w => inTeam(w) && match(w.name, w.description));
-    const agents = empty ? WF_AGENTS.filter(a => a.source === 'claude' && inTeam(a)) : WF_AGENTS.filter(a => inTeam(a) && (src === 'all' || a.source === src) && match(a.name, a.description));
-    const skills = empty ? WF_SKILLS.filter(s => s.source === 'claude' && inTeam(s)) : WF_SKILLS.filter(s => inTeam(s) && (src === 'all' || s.source === src) && match(s.name, s.description));
     const runs = empty ? [] : WF_RUNS.filter(r => !r.sampleOnly && inTeam(wfOf(r.wf)) && (!fWf || r.wf === fWf) && (!fSt || r.status === fSt) && (!fTeam || r.team === fTeam) && (!fTask || r.task === fTask));
     const actives = WF_RUNS.filter(r => !r.sampleOnly && (r.status === 'rodando' || r.status === 'pausada' || r.status === 'aguardando')).length;
 
@@ -8208,22 +8207,6 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         if (key === 'del') modal.confirm({ title: 'Excluir o workflow ' + w.name + '?', content: 'O histórico de execuções dele também sai. Tasks que usam este workflow ficam sem workflow.', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Workflow excluído') });
       }
     });
-    const refuseDelete = (kind, item, users) => modal.warning({ title: 'Não dá para excluir ' + (kind === 'agente' ? 'o agente ' : 'a skill ') + item.name, content: html`<div><p style=${{ margin: '0 0 8px' }}>${kind === 'agente' ? 'Estes workflows e cargos usam o agente. Troque o agente neles antes:' : 'Estes agentes usam a skill. Tire a skill deles antes:'}</p><ul style=${{ margin: 0, paddingInlineStart: 20 }}>${users.map(u => html`<li key=${u}>${u}</li>`)}</ul></div>`, okText: 'Entendi' });
-    const agentMenu = a => ({
-      items: [{ key: 'open', icon: lu(a.source === 'claude' ? 'Eye' : 'Pencil'), label: a.source === 'claude' ? 'Ver' : 'Editar' }].concat(a.source === 'claude' ? [] : [{ type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }]),
-      onClick: ({ key }) => {
-        if (key === 'open') goWith(go, 'agente', { id: a.id });
-        if (key === 'del') { const uses = agentUses(a.id); if (a.usedIn.length || uses.length) refuseDelete('agente', a, a.usedIn.map(id => wfOf(id).name).concat(uses)); else modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Agente excluído') }); }
-      }
-    });
-    const skillUsers = s => WF_AGENTS.filter(a => a.skills.includes(s.id));
-    const skillMenu = s => ({
-      items: [{ key: 'open', icon: lu(s.source === 'claude' ? 'Eye' : 'Pencil'), label: s.source === 'claude' ? 'Ver' : 'Editar' }].concat(s.source === 'claude' ? [] : [{ type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }]),
-      onClick: ({ key }) => {
-        if (key === 'open') goWith(go, 'skill', { id: s.id });
-        if (key === 'del') { const u = skillUsers(s); if (u.length) refuseDelete('skill', s, u.map(a => a.name)); else modal.confirm({ title: 'Excluir a skill ' + s.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Skill excluída') }); }
-      }
-    });
     const more = menu => html`<${Dropdown} menu=${menu} trigger=${['click']} placement="bottomRight"><${Button} size="small" type="text" aria-label="Mais ações" icon=${lu('Ellipsis')} onClick=${e => e.stopPropagation()} /><//>`;
     const nameCell = (name, desc, onClick, icon, badge) => html`<${Flex} align="center" gap=${10} style=${{ minWidth: 0, maxWidth: screens.xl ? 340 : 240 }}>
       ${icon ? html`<span className="ct-wf-ico">${icon}</span>` : null}
@@ -8251,22 +8234,6 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Tooltip} title=${blocked || (a ? 'Já há uma execução em andamento: a nova entra na fila' : 'Rodar')}><${Button} size="small" icon=${lu('Play')} disabled=${!!blocked} onClick=${() => setRunWf(w)} aria-label="Rodar">${screens.xl ? 'Rodar' : null}<//><//>
           ${more(wfMenu(w))}
         <//>`; } }
-    ].filter(Boolean);
-    const agentCols = [
-      { title: 'Agente', key: 'name', render: (_, a) => nameCell(a.name, a.description, () => goWith(go, 'agente', { id: a.id }), lu(a.source === 'claude' ? 'Lock' : 'Bot')) },
-      { title: 'Origem', key: 'src', width: 128, render: (_, a) => html`<${OriginCell} item=${a} />` },
-      screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, a) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${a.team} /></div>` } : null,
-      { title: 'Modelo', key: 'model', width: 100, render: (_, a) => a.model ? html`<span className="ct-mono">${a.model}</span>` : html`<${Text} type="secondary">herda<//>` },
-      screens.xl ? { title: 'Skills', key: 'skills', width: 200, render: (_, a) => a.skills.length ? html`<${Flex} gap=${4} style=${{ minWidth: 0, maxWidth: 184 }}>${a.skills.slice(0, 2).map(id => html`<span key=${id} className="ct-wf-chip"><${Lu} n="Puzzle" />${skillOf(id).name}</span>`)}${a.skills.length > 2 ? html`<${Text} type="secondary">+${a.skills.length - 2}<//>` : null}<//>` : html`<${Text} type="secondary">—<//>` } : null,
-      screens.md ? { title: 'Usado em', key: 'used', width: 150, render: (_, a) => { const mbs = membersOfAgent(a.id); const sups = supportersOf(a.id); return a.usedIn.length || mbs.length || sups.length ? html`<${Tooltip} title=${a.usedIn.map(id => wfOf(id).name).concat(agentUses(a.id)).join(', ')}><span className="ct-ellipsis" style=${{ display: 'block' }}>${[a.usedIn.length ? plural(a.usedIn.length, 'workflow', 'workflows') : null, mbs.length ? plural(mbs.length, 'cargo', 'cargos') : null, sups.length ? plural(sups.length, 'apoio', 'apoios') : null].filter(Boolean).join(' · ')}</span><//>` : html`<${Text} type="secondary">—<//>`; } } : null,
-      { title: '', key: 'act', width: 48, render: (_, a) => more(agentMenu(a)) }
-    ].filter(Boolean);
-    const skillCols = [
-      { title: 'Skill', key: 'name', render: (_, s) => nameCell(s.name, s.description, () => goWith(go, 'skill', { id: s.id }), lu('Puzzle')) },
-      { title: 'Origem', key: 'src', width: 128, render: (_, s) => html`<${OriginCell} item=${s} />` },
-      screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, s) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${s.team} /></div>` } : null,
-      screens.md ? { title: 'Agentes que usam', key: 'users', width: 200, render: (_, s) => { const u = skillUsers(s); return u.length ? html`<span className="ct-ellipsis" style=${{ maxWidth: 184 }}>${u.map(a => a.name).join(', ')}</span>` : html`<${Text} type="secondary">—<//>`; } } : null,
-      { title: '', key: 'act', width: 48, render: (_, s) => more(skillMenu(s)) }
     ].filter(Boolean);
     const runCols = [
       { title: '#', key: 'id', width: 64, render: (_, r) => html`<a className="ct-mono" onClick=${() => openRun(r.id)}>#${r.id}</a>` },
@@ -8304,14 +8271,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const countTag = n => html`<span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-3)', background: 'var(--ct-bg)', borderRadius: 6, padding: '0 6px', border: '1px solid var(--ct-border)' }}>${n}</span>`;
     const tabItems = [
       { key: 'workflows', icon: 'Waypoints', label: 'Workflows', n: wfs.length },
-      { key: 'agents', icon: 'Bot', label: 'Agentes', n: agents.length },
-      { key: 'skills', icon: 'Puzzle', label: 'Skills', n: skills.length },
       { key: 'runs', icon: 'History', label: 'Execuções', n: runs.length }
     ].map(t => ({ key: t.key, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><${Lu} n=${t.icon} style=${{ color: 'var(--ct-text-2)' }} />${t.label}${t.key === 'runs' && actives && !empty ? html`<${Tooltip} title=${actives + ' em andamento'}><span className="ct-live" style=${{ width: 6, height: 6 }}></span><//>` : null}${countTag(t.n)}</span>` }));
 
     const search = ph => html`<${Input} allowClear placeholder=${ph} prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 340 }} aria-label=${ph} />`;
-    const srcSeg = html`<${Segmented} value=${src} onChange=${setSrc} options=${[{ value: 'all', label: 'Todos' }, { value: 'local', label: 'Pamis' }, { value: 'claude', icon: lu('Lock'), label: 'Claude Code' }]} />`;
-    const discover = what => html`<${Tooltip} title=${'Procura ' + what + ' em ~/.claude, nas pastas dos projetos e nos plugins'}><${Button} icon=${lu('RefreshCw')} onClick=${() => message.success(what === 'agentes' ? '2 agentes do Claude Code encontrados' : '2 skills do Claude Code encontradas')}>${screens.lg ? 'Procurar no Claude Code' : null}<//><//>`;
     let body;
     if (tab === 'workflows') body = html`<div>
       <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
@@ -8323,26 +8286,6 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${wfView === 'cards' && wfs.length ? html`<div className="ct-grid-auto wide">${wfs.map(wfCard)}</div>` : table(wfCols, wfs, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description=${html`<span>${needle ? 'Nenhum workflow com essa busca.' : 'Nenhum workflow ainda.'}<br /><${Text} type="secondary" style=${{ fontSize: 12 }}>Monte um no canvas ou peça ao Claude Code pelo MCP: “crie um workflow que revisa meus PRs”.<//></span>`}>
         ${needle ? html`<${Button} onClick=${() => setQ('')}>Limpar busca<//>` : html`<${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'workflow', { sample: 'novo' })}>Novo workflow<//>`}
       <//>`)}
-    </div>`;
-    if (tab === 'agents') body = html`<div>
-      <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
-        ${search('Buscar agentes')}${srcSeg}
-        <div style=${{ flex: 1 }}></div>
-        ${discover('agentes')}
-        <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'agente', { novo: true })}>${screens.sm ? 'Novo agente' : null}<//>
-      <//>
-      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhum agente da Pamis ainda" description="Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'agente', { novo: true })}>Novo agente<//>`} />` : null}
-      ${table(agentCols, agents, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhum agente com esses filtros."><${Button} onClick=${() => { setQ(''); setSrc('all'); }}>Limpar filtros<//><//>`)}
-    </div>`;
-    if (tab === 'skills') body = html`<div>
-      <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
-        ${search('Buscar skills')}${srcSeg}
-        <div style=${{ flex: 1 }}></div>
-        ${discover('skills')}
-        <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'skill', { novo: true })}>${screens.sm ? 'Nova skill' : null}<//>
-      <//>
-      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhuma skill da Pamis ainda" description="Skills instaladas no Claude Code aparecem aqui, só para leitura. Uma skill diz ao agente quando e como fazer algo." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'skill', { novo: true })}>Nova skill<//>`} />` : null}
-      ${table(skillCols, skills, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma skill com esses filtros."><${Button} onClick=${() => { setQ(''); setSrc('all'); }}>Limpar filtros<//><//>`)}
     </div>`;
     if (tab === 'runs') body = html`<div>
       <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
@@ -8376,6 +8319,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         <${Select} value=${team} onChange=${setTeam} style=${{ width: 200 }} aria-label="Time"
           options=${[{ value: 'all', label: 'Todos os times' }, { value: 'global', label: html`<${TeamLabel} id=${null} />` }].concat(WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` })))} />
         <${Tooltip} title="Criar e configurar times: organograma, entrada, fila e limites"><${Button} icon=${lu('UsersRound')} onClick=${() => go('times')}>${screens.sm ? 'Times' : null}<//><//>
+        <${Tooltip} title="Agentes e skills que os workflows e os cargos usam"><${Button} icon=${lu('Bot')} onClick=${() => goWith(go, 'catalogo', { team })} aria-label="Agentes e Skills">${screens.md ? 'Agentes e Skills' : null}<//><//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
         <${Select} size="small" value=${sample} onChange=${setSample} style=${{ width: 220 }} aria-label="Exemplo" options=${[{ value: 'normal', label: 'Com dados' }, { value: 'vazio', label: 'Vazio' }, { value: 'sem-claude', label: 'Claude Code não instalado' }, { value: 'login', label: 'Login acabando' }, { value: 'mcp', label: 'MCP desligado' }]} />
@@ -8387,6 +8331,111 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         : html`<${Tabs} activeKey=${tab} onChange=${setTab} items=${tabItems} style=${{ marginBottom: 4 }} />`}
       ${body}
       <${RunWorkflowModal} open=${!!runWf} wf=${runWf} onClose=${() => setRunWf(null)} onRun=${startRun} blocked=${blocked} />
+    </div>`;
+  }
+  function CatalogPage({ mode, go, screens, isMobile }) {
+    const { message, modal } = AntApp.useApp();
+    const [intent] = useState(() => takeIntent('catalogo'));
+    const [tab, setTab] = useState(intent && intent.tab || 'agents');
+    const [sample, setSample] = useState('normal');
+    const [team, setTeam] = useState(intent && intent.team || 'all');
+    const [q, setQ] = useState('');
+    const [src, setSrc] = useState('all');
+    const empty = sample === 'vazio';
+    const inTeam = x => team === 'all' || (team === 'global' ? x.team === null : x.team === team || x.team === null);
+    const needle = q.trim().toLowerCase();
+    const match = (...xs) => !needle || xs.join(' ').toLowerCase().includes(needle);
+    const agents = empty ? WF_AGENTS.filter(a => a.source === 'claude' && inTeam(a)) : WF_AGENTS.filter(a => inTeam(a) && (src === 'all' || a.source === src) && match(a.name, a.description));
+    const skills = empty ? WF_SKILLS.filter(s => s.source === 'claude' && inTeam(s)) : WF_SKILLS.filter(s => inTeam(s) && (src === 'all' || s.source === src) && match(s.name, s.description));
+    const refuseDelete = (kind, item, users) => modal.warning({ title: 'Não dá para excluir ' + (kind === 'agente' ? 'o agente ' : 'a skill ') + item.name, content: html`<div><p style=${{ margin: '0 0 8px' }}>${kind === 'agente' ? 'Estes workflows e cargos usam o agente. Troque o agente neles antes:' : 'Estes agentes usam a skill. Tire a skill deles antes:'}</p><ul style=${{ margin: 0, paddingInlineStart: 20 }}>${users.map(u => html`<li key=${u}>${u}</li>`)}</ul></div>`, okText: 'Entendi' });
+    const agentMenu = a => ({
+      items: [{ key: 'open', icon: lu(a.source === 'claude' ? 'Eye' : 'Pencil'), label: a.source === 'claude' ? 'Ver' : 'Editar' }].concat(a.source === 'claude' ? [] : [{ type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }]),
+      onClick: ({ key }) => {
+        if (key === 'open') goWith(go, 'agente', { id: a.id });
+        if (key === 'del') { const uses = agentUses(a.id); if (a.usedIn.length || uses.length) refuseDelete('agente', a, a.usedIn.map(id => wfOf(id).name).concat(uses)); else modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Agente excluído') }); }
+      }
+    });
+    const skillUsers = s => WF_AGENTS.filter(a => a.skills.includes(s.id));
+    const skillMenu = s => ({
+      items: [{ key: 'open', icon: lu(s.source === 'claude' ? 'Eye' : 'Pencil'), label: s.source === 'claude' ? 'Ver' : 'Editar' }].concat(s.source === 'claude' ? [] : [{ type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }]),
+      onClick: ({ key }) => {
+        if (key === 'open') goWith(go, 'skill', { id: s.id });
+        if (key === 'del') { const u = skillUsers(s); if (u.length) refuseDelete('skill', s, u.map(a => a.name)); else modal.confirm({ title: 'Excluir a skill ' + s.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => message.success('Skill excluída') }); }
+      }
+    });
+    const more = menu => html`<${Dropdown} menu=${menu} trigger=${['click']} placement="bottomRight"><${Button} size="small" type="text" aria-label="Mais ações" icon=${lu('Ellipsis')} onClick=${e => e.stopPropagation()} /><//>`;
+    const nameCell = (name, desc, onClick, icon, badge) => html`<${Flex} align="center" gap=${10} style=${{ minWidth: 0, maxWidth: screens.xl ? 340 : 240 }}>
+      ${icon ? html`<span className="ct-wf-ico">${icon}</span>` : null}
+      <div style=${{ minWidth: 0 }}>
+        <${Flex} align="center" gap=${6} style=${{ minWidth: 0 }}><a onClick=${onClick} style=${{ color: 'var(--ct-text)', fontWeight: 500, display: 'block' }} className="ct-ellipsis">${name}</a>${badge || null}<//>
+        ${desc && screens.md ? html`<${Text} type="secondary" style=${{ fontSize: 12, display: 'block', maxWidth: 420 }} ellipsis=${{ tooltip: desc }}>${desc}<//>` : null}
+      </div>
+    <//>`;
+
+    const agentCols = [
+      { title: 'Agente', key: 'name', render: (_, a) => nameCell(a.name, a.description, () => goWith(go, 'agente', { id: a.id }), lu(a.source === 'claude' ? 'Lock' : 'Bot')) },
+      { title: 'Origem', key: 'src', width: 128, render: (_, a) => html`<${OriginCell} item=${a} />` },
+      screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, a) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${a.team} /></div>` } : null,
+      { title: 'Modelo', key: 'model', width: 100, render: (_, a) => a.model ? html`<span className="ct-mono">${a.model}</span>` : html`<${Text} type="secondary">herda<//>` },
+      screens.xl ? { title: 'Skills', key: 'skills', width: 200, render: (_, a) => a.skills.length ? html`<${Flex} gap=${4} style=${{ minWidth: 0, maxWidth: 184 }}>${a.skills.slice(0, 2).map(id => html`<span key=${id} className="ct-wf-chip"><${Lu} n="Puzzle" />${skillOf(id).name}</span>`)}${a.skills.length > 2 ? html`<${Text} type="secondary">+${a.skills.length - 2}<//>` : null}<//>` : html`<${Text} type="secondary">—<//>` } : null,
+      screens.md ? { title: 'Usado em', key: 'used', width: 150, render: (_, a) => { const mbs = membersOfAgent(a.id); const sups = supportersOf(a.id); return a.usedIn.length || mbs.length || sups.length ? html`<${Tooltip} title=${a.usedIn.map(id => wfOf(id).name).concat(agentUses(a.id)).join(', ')}><span className="ct-ellipsis" style=${{ display: 'block' }}>${[a.usedIn.length ? plural(a.usedIn.length, 'workflow', 'workflows') : null, mbs.length ? plural(mbs.length, 'cargo', 'cargos') : null, sups.length ? plural(sups.length, 'apoio', 'apoios') : null].filter(Boolean).join(' · ')}</span><//>` : html`<${Text} type="secondary">—<//>`; } } : null,
+      { title: '', key: 'act', width: 48, render: (_, a) => more(agentMenu(a)) }
+    ].filter(Boolean);
+    const skillCols = [
+      { title: 'Skill', key: 'name', render: (_, s) => nameCell(s.name, s.description, () => goWith(go, 'skill', { id: s.id }), lu('Puzzle')) },
+      { title: 'Origem', key: 'src', width: 128, render: (_, s) => html`<${OriginCell} item=${s} />` },
+      screens.xl ? { title: 'Time', key: 'team', width: 140, render: (_, s) => html`<div style=${{ maxWidth: 124 }}><${TeamLabel} id=${s.team} /></div>` } : null,
+      screens.md ? { title: 'Agentes que usam', key: 'users', width: 200, render: (_, s) => { const u = skillUsers(s); return u.length ? html`<span className="ct-ellipsis" style=${{ maxWidth: 184 }}>${u.map(a => a.name).join(', ')}</span>` : html`<${Text} type="secondary">—<//>`; } } : null,
+      { title: '', key: 'act', width: 48, render: (_, s) => more(skillMenu(s)) }
+    ].filter(Boolean);
+    const table = (cols, data, emptyNode) => data.length
+      ? html`<${Table} rowKey="id" size=${screens.xxl ? 'middle' : 'small'} columns=${cols} dataSource=${data} pagination=${false} scroll=${{ x: 'max-content' }} />`
+      : emptyNode;
+
+    const countTag = n => html`<span className="ct-mono" style=${{ fontSize: 12, color: 'var(--ct-text-3)', background: 'var(--ct-bg)', borderRadius: 6, padding: '0 6px', border: '1px solid var(--ct-border)' }}>${n}</span>`;
+    const tabItems = [
+      { key: 'agents', icon: 'Bot', label: 'Agentes', n: agents.length },
+      { key: 'skills', icon: 'Puzzle', label: 'Skills', n: skills.length }
+    ].map(t => ({ key: t.key, label: html`<span style=${{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><${Lu} n=${t.icon} style=${{ color: 'var(--ct-text-2)' }} />${t.label}${countTag(t.n)}</span>` }));
+    const clearFilters = () => { setQ(''); setSrc('all'); setTeam('all'); };
+    const search = ph => html`<${Input} allowClear placeholder=${ph} prefix=${lu('Search')} value=${q} onChange=${e => setQ(e.target.value)} style=${{ flex: '1 1 220px', maxWidth: 340 }} aria-label=${ph} />`;
+    const srcSeg = html`<${Segmented} value=${src} onChange=${setSrc} options=${[{ value: 'all', label: 'Todos' }, { value: 'local', label: 'Pamis' }, { value: 'claude', icon: lu('Lock'), label: 'Claude Code' }]} />`;
+    const discover = what => html`<${Tooltip} title=${'Procura ' + what + ' em ~/.claude, nas pastas dos projetos e nos plugins'}><${Button} icon=${lu('RefreshCw')} onClick=${() => message.success(what === 'agentes' ? '2 agentes do Claude Code encontrados' : '2 skills do Claude Code encontradas')}>${screens.lg ? 'Procurar no Claude Code' : null}<//><//>`;
+    let body;
+    if (tab === 'agents') body = html`<div>
+      <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
+        ${search('Buscar agentes')}${srcSeg}
+        <div style=${{ flex: 1 }}></div>
+        ${discover('agentes')}
+        <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'agente', { novo: true })}>${screens.sm ? 'Novo agente' : null}<//>
+      <//>
+      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhum agente da Pamis ainda" description="Os agentes do Claude Code aparecem aqui sozinhos, só para leitura. Crie um agente para dar instruções, modelo e ferramentas próprias." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'agente', { novo: true })}>Novo agente<//>`} />` : null}
+      ${table(agentCols, agents, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhum agente com esses filtros."><${Button} onClick=${clearFilters}>Limpar filtros<//><//>`)}
+    </div>`;
+    if (tab === 'skills') body = html`<div>
+      <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 12 }}>
+        ${search('Buscar skills')}${srcSeg}
+        <div style=${{ flex: 1 }}></div>
+        ${discover('skills')}
+        <${Button} type="primary" icon=${lu('Plus')} onClick=${() => goWith(go, 'skill', { novo: true })}>${screens.sm ? 'Nova skill' : null}<//>
+      <//>
+      ${empty ? html`<${Alert} type="info" showIcon style=${{ marginBottom: 12 }} message="Nenhuma skill da Pamis ainda" description="Skills instaladas no Claude Code aparecem aqui, só para leitura. Uma skill diz ao agente quando e como fazer algo." action=${html`<${Button} size="small" type="primary" onClick=${() => goWith(go, 'skill', { novo: true })}>Nova skill<//>`} />` : null}
+      ${table(skillCols, skills, html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Nenhuma skill com esses filtros."><${Button} onClick=${clearFilters}>Limpar filtros<//><//>`)}
+    </div>`;
+
+    return html`<div className=${isMobile ? 'ct-page-narrow' : 'ct-page'}>
+      <${Flex} gap=${8} wrap="wrap" align="center" style=${{ marginBottom: 8 }}>
+        <${Lu} n="UsersRound" style=${{ color: 'var(--ct-text-3)' }} />
+        <${Select} value=${team} onChange=${setTeam} style=${{ width: 200 }} aria-label="Time"
+          options=${[{ value: 'all', label: 'Todos os times' }, { value: 'global', label: html`<${TeamLabel} id=${null} />` }].concat(WF_TEAMS.map(t => ({ value: t.id, label: html`<${TeamLabel} id=${t.id} />` })))} />
+        <span style=${{ flex: 1 }}></span>
+        <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
+        <${Select} size="small" value=${sample} onChange=${setSample} style=${{ width: 160 }} aria-label="Exemplo" options=${[{ value: 'normal', label: 'Com dados' }, { value: 'vazio', label: 'Nada da Pamis' }]} />
+      <//>
+      ${isMobile
+        ? html`<${Select} value=${tab} onChange=${setTab} options=${tabItems.map(t => ({ value: t.key, label: t.label }))} style=${{ width: '100%', marginBottom: 12 }} aria-label="Aba" />`
+        : html`<${Tabs} activeKey=${tab} onChange=${setTab} items=${tabItems} style=${{ marginBottom: 4 }} />`}
+      ${body}
     </div>`;
   }
   const TOOL_OPTS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash', 'Bash(git diff:*)', 'WebFetch', 'WebSearch', 'mcp__pamis'].map(v => ({ value: v, label: v }));
@@ -8443,11 +8492,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const sups = a.id ? supportersOf(a.id) : [];
     const del = () => a.usedIn.length || mbs.length || sups.length
       ? modal.warning({ title: 'Não dá para excluir o agente ' + a.name, content: 'Usam o agente: ' + a.usedIn.map(x => wfOf(x).name).concat(agentUses(a.id)).join(', ') + '. Troque o agente neles antes.', okText: 'Entendi' })
-      : modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { message.success('Agente excluído'); goWith(go, 'workflows', { tab: 'agents' }); } });
+      : modal.confirm({ title: 'Excluir o agente ' + a.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { message.success('Agente excluído'); goWith(go, 'catalogo', { tab: 'agents' }); } });
 
     const head = html`<div className="ct-taskhead">
       <${Flex} align="center" gap=${6} wrap="wrap">
-        <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'agents' })}>Agentes<//>
+        <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'catalogo', { tab: 'agents' })}>Agentes<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
         <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Da Pamis' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Novo' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
@@ -8464,7 +8513,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Input.TextArea} variant="borderless" readOnly=${ro} autoSize=${{ minRows: 1, maxRows: 4 }} value=${a.description} placeholder="Quando usar este agente. O Claude Code lê isto." aria-label="Descrição" onChange=${e => set({ description: e.target.value })} className="ct-inline-edit" style=${{ color: 'var(--ct-text-2)' }} />
         </div>
         <${Flex} align="center" gap=${8} style=${{ flex: 'none' }}>
-          ${isNew ? html`<${Button} type="primary" icon=${lu('Plus')} disabled=${!a.name.trim()} onClick=${() => { message.success('Agente criado: ' + a.name.trim()); goWith(go, 'workflows', { tab: 'agents' }); }}>Criar agente<//>`
+          ${isNew ? html`<${Button} type="primary" icon=${lu('Plus')} disabled=${!a.name.trim()} onClick=${() => { message.success('Agente criado: ' + a.name.trim()); goWith(go, 'catalogo', { tab: 'agents' }); }}>Criar agente<//>`
             : ro ? null : html`<${SaveIndicator} save=${save} />
               <${Dropdown} trigger=${['click']} placement="bottomRight" menu=${{ items: [{ key: 'dup', icon: lu('CopyPlus'), label: 'Duplicar' }, { type: 'divider' }, { key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }], onClick: ({ key }) => { if (key === 'dup') message.success('Cópia criada: ' + a.name + ' (cópia)'); if (key === 'del') del(); } }}>
                 <${Button} aria-label="Mais ações" icon=${lu('Ellipsis')} />
@@ -8548,10 +8597,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const narrow = !screens.lg;
     const del = () => users.length
       ? modal.warning({ title: 'Não dá para excluir a skill ' + s.name, content: 'Estes agentes usam a skill: ' + users.map(a => a.name).join(', ') + '. Desvincule antes.', okText: 'Entendi' })
-      : modal.confirm({ title: 'Excluir a skill ' + s.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { message.success('Skill excluída'); goWith(go, 'workflows', { tab: 'skills' }); } });
+      : modal.confirm({ title: 'Excluir a skill ' + s.name + '?', okText: 'Excluir', okButtonProps: { danger: true }, cancelText: 'Cancelar', onOk: () => { message.success('Skill excluída'); goWith(go, 'catalogo', { tab: 'skills' }); } });
     const head = html`<div className="ct-taskhead">
       <${Flex} align="center" gap=${6} wrap="wrap">
-        <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'workflows', { tab: 'skills' })}>Skills<//>
+        <${Button} size="small" type="text" icon=${lu('ArrowLeft')} onClick=${() => goWith(go, 'catalogo', { tab: 'skills' })}>Skills<//>
         <span style=${{ flex: 1 }}></span>
         <${Text} type="secondary" style=${{ fontSize: 12 }}>Exemplo:<//>
         <div className="ct-hscroll"><${Segmented} size="small" value=${sample} onChange=${setSample} options=${[{ value: 'local', label: 'Da Pamis' }, { value: 'claude', label: 'Do Claude Code' }, { value: 'novo', label: 'Nova' }, { value: 'mudou', label: 'Mudou fora' }, { value: 'erro', label: 'Arquivo com erro' }]} /></div>
@@ -8568,7 +8617,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${Input.TextArea} variant="borderless" readOnly=${ro} autoSize=${{ minRows: 1, maxRows: 4 }} value=${s.description} placeholder="Quando o Claude deve usar esta skill" aria-label="Quando usar" onChange=${e => set({ description: e.target.value })} className="ct-inline-edit" style=${{ color: 'var(--ct-text-2)' }} />
         </div>
         <${Flex} align="center" gap=${8} style=${{ flex: 'none' }}>
-          ${isNew ? html`<${Button} type="primary" icon=${lu('Plus')} disabled=${!s.name.trim()} onClick=${() => { message.success('Skill criada: ' + s.name.trim()); goWith(go, 'workflows', { tab: 'skills' }); }}>Criar skill<//>`
+          ${isNew ? html`<${Button} type="primary" icon=${lu('Plus')} disabled=${!s.name.trim()} onClick=${() => { message.success('Skill criada: ' + s.name.trim()); goWith(go, 'catalogo', { tab: 'skills' }); }}>Criar skill<//>`
             : ro ? null : html`<${SaveIndicator} save=${save} />
               <${Dropdown} trigger=${['click']} placement="bottomRight" menu=${{ items: [{ key: 'del', icon: lu('Trash2'), label: 'Excluir…', danger: true }], onClick: ({ key }) => { if (key === 'del') del(); } }}>
                 <${Button} aria-label="Mais ações" icon=${lu('Ellipsis')} />
@@ -9538,13 +9587,13 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   }
 
   const WF_ICON_MAP = [
-    ['Barra lateral', 'Times (grupo Automação)', 'UsersRound'], ['Barra lateral', 'Workflows (grupo Automação)', 'Waypoints'],
+    ['Barra lateral', 'Times (grupo Automação)', 'UsersRound'], ['Barra lateral', 'Workflows (grupo Automação)', 'Waypoints'], ['Barra lateral', 'Agentes e Skills (grupo Automação)', 'Bot'],
     ['Times', 'Novo time', 'Plus'], ['Times', 'Aba Organograma', 'Network'], ['Times', 'Aba Entrada', 'ArrowDownToLine'], ['Times', 'Aba Fila', 'ListOrdered'], ['Times', 'Aba Configuração', 'Settings2'],
     ['Times', 'Líder', 'Crown'], ['Times', 'Membro', 'UserRound'], ['Times', 'Novo membro', 'UserPlus'], ['Times', 'Pode delegar / delegou', 'Forward'], ['Times', 'Não delega / recusada', 'CircleSlash'],
     ['Times', 'Organizar em árvore', 'AlignVerticalDistributeCenter'], ['Times', 'Desligar “reporta a”', 'Unplug'], ['Times', 'Em cadeia', 'Link'], ['Times', 'Isolado', 'Unlink'],
     ['Times', 'Reordenar (arrastar)', 'GripVertical'], ['Times', 'Subir', 'ChevronUp'], ['Times', 'Descer', 'ChevronDown'], ['Times', 'Limites por execução', 'Gauge'], ['Times', 'Tirar da fila', 'CircleStop'],
     ['Times', 'O que o Claude Code recebe', 'FileText'], ['Times', 'Excluir time', 'Trash2'],
-    ['Central', 'Aba Workflows', 'Waypoints'], ['Central', 'Aba Agentes', 'Bot'], ['Central', 'Aba Skills', 'Puzzle'], ['Central', 'Aba Execuções', 'History'],
+    ['Central', 'Aba Workflows', 'Waypoints'], ['Central', 'Aba Execuções', 'History'], ['Central', 'Abrir Agentes e Skills', 'Bot'], ['Agentes e Skills', 'Aba Agentes', 'Bot'], ['Agentes e Skills', 'Aba Skills', 'Puzzle'],
     ['Central', 'Seletor de time', 'UsersRound'], ['Central', 'Abrir Times', 'UsersRound'], ['Central', 'Selo Entrada do time', 'ArrowDownToLine'], ['Central', 'Global', 'Globe'], ['Central', 'Buscar', 'Search'], ['Central', 'Novo', 'Plus'],
     ['Central', 'Rodar', 'Play'], ['Central', 'Mais ações', 'Ellipsis'], ['Central', 'Abrir workflow', 'Waypoints'], ['Central', 'Duplicar', 'CopyPlus'], ['Central', 'Pausar agenda', 'CirclePause'],
     ['Central', 'Retomar agenda', 'CalendarClock'], ['Central', 'Excluir', 'Trash2'], ['Central', 'Procurar no Claude Code', 'RefreshCw'], ['Central', 'Origem Claude Code, só leitura', 'Lock'],

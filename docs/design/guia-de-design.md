@@ -347,7 +347,8 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Conhecimento | Cadernos                            | `NotebookTabs`                     | `/notebooks`                                             | —                                          |
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
   | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
-  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas ou aguardando sua resposta |
+  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor e execução também)                  | execuções pausadas ou aguardando sua resposta |
+  | Automação    | Agentes e Skills                    | `Bot`                              | `/catalog` (`?tab=skills`; agente e skill também)        | —                                          |
   | Rodapé       | Feed                                | `Bell`                             | `/feed`                                                  | perguntas esperando sua resposta           |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
@@ -1184,9 +1185,9 @@ apaga normal. Não existe "apagar tudo" nem ação por linha na tabela.
 
 ### Workflows e Times
 
-Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#workflow`, `#execucao`,
-`#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e `#tarefas`). O
-grupo **Automação** da sidebar traz Times e Workflows. Os itens que cada subtarefa entrega estão na
+Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#catalogo`, `#workflow`,
+`#execucao`, `#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e
+`#tarefas`). O grupo **Automação** da sidebar traz Times, Workflows e Agentes e Skills. Os itens que cada subtarefa entrega estão na
 fase W do `checklist.json`.
 
 **Estados.** Execução e passo usam um chip de ícone + texto com as cores dos status de tarefa, sem
@@ -1198,17 +1199,31 @@ permissão, mockup #1162).
 O estado da fila do time numa tarefa segue a mesma regra: Trabalhando, Na fila, Fila parada,
 Concluída e Só marcada.
 
-- **Central `/workflows`:** abas Workflows (`Waypoints`), Agentes (`Bot`), Skills (`Puzzle`) e
-  Execuções (`History`), com o seletor de time no topo ("Todos os times", global ou um time) e o
-  atalho para Times. Workflows em Cards ou Tabela (padrão Tabela, preferência persistida): nome,
-  time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir, Rodar…, Duplicar,
-  Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
-  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`), de `~/.claude`, dos plugins e
-  da pasta dos projetos; os de projeto levam "Projeto <nome>" sob o selo, com reticências. O estado do Claude Code fica
+- **Central `/workflows`:** abas Workflows (`Waypoints`) e Execuções (`History`), com o seletor
+  de time no topo ("Todos os times", global ou um time), o atalho para Times e o atalho "Agentes e
+  Skills" (`Bot`, leva o time escolhido). Workflows em Cards ou Tabela (padrão Tabela, preferência
+  persistida): nome, time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir,
+  Rodar…, Duplicar, Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber
+  tarefa. O estado do Claude Code fica
   num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
   encontrado (comando de instalação para copiar, Como instalar, Procurar o binário…, Procurar de
   novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
-  (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
+  (Ligar o MCP).
+- **Agentes e Skills `/catalog`** (mockup #1202, task #1166): página própria no grupo Automação,
+  com as abas Agentes (`Bot`) e Skills (`Puzzle`, `?tab=skills`) no mesmo padrão das abas da
+  central (ícone, rótulo e contador em mono; abaixo de `md` viram `Select`). O cabeçalho leva só o
+  seletor de time ("Todos os times", global ou um time; um time mostra os dele e os globais), porque
+  agente e skill têm time; o estado do Claude Code fica na central, onde as execuções dependem dele
+  (a descoberta lê arquivos e não precisa do binário). Cada aba tem busca, origem (Todos, Pamis,
+  Claude Code com `Lock`), "Procurar no Claude Code" (`RefreshCw`, só ícone abaixo de `lg`) e
+  "Novo agente"/"Nova skill" (só ícone abaixo de `sm`); sem nenhum item da Pamis, o `Alert` "Nenhum
+  agente da Pamis ainda" (ou skill) com o botão de criar. Tabela de agentes: nome com descrição,
+  origem, time, modelo, skills, Usado em e `⋯` (Editar ou Ver, Excluir…); de skills: nome, origem,
+  time, Agentes que usam e `⋯`. Agentes e skills do Claude Code aparecem sozinhos, só para leitura
+  (`Lock`), de `~/.claude`, dos plugins e da pasta dos projetos; os de projeto levam "Projeto
+  <nome>" sob o selo, com reticências. Nomes e listas cortam com reticências e dica. Filtro sem
+  resultado mostra o `Empty` com "Limpar filtros" (limpa busca, origem e time). Excluir em uso é
+  recusado com a lista de onde é usado.
 - **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
   permissão e limites, `Kbd` Ctrl+Enter. Modelo e permissão são os efetivos: campo vazio no
   workflow herda do time (`effectiveRunSettings`), e o primário só libera depois que o time carrega. Com
@@ -1368,7 +1383,9 @@ Concluída e Só marcada.
   pergunta e a resposta no detalhe dela. Exemplos: "Pergunta" (#66), "Permissão" (#67) e "Time:
   delegação" (#62, o Designer pergunta). Na fila mostra por quem espera. O aviso de falha tem Ver
   nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
-- **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
+- **Agente e skill** (`/catalog/agents/:id`, `/catalog/skills/:id`; as rotas antigas em
+  `/workflows/agents/` e `/workflows/skills/` redirecionam, e Voltar, Criar e Excluir levam à
+  página Agentes e Skills na aba certa): instruções (ou corpo, que
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
   workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
   Os do Claude Code abrem só para leitura: o texto lido do arquivo, o caminho dele e Abrir pasta
