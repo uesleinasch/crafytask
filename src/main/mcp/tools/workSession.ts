@@ -26,6 +26,8 @@ import { resumeHint } from '../gitLink'
 import { GIT_BRANCH, SESSION_ID } from '../gitLinkSchema'
 import { fail, ok } from '../reply'
 import { compactTask } from '../taskView'
+import { notesToMarkdown } from './notes'
+import { taskReadingFor } from './tasks'
 import { chooseDirectoryStart, matchByDirectory } from '../workDirMatch'
 
 const RESUME_ENTRIES = 15
@@ -65,7 +67,7 @@ export function registerWorkSessionTools(server: McpServer): void {
     {
       title: 'Sessão de trabalho numa task',
       description:
-        'Mantém a Pamis igual ao que está sendo feito de verdade. action=start ao começar ou retomar: põe a task (e a task pai) em executando, liga o timer e devolve o último checkpoint, o histórico recente e as subtarefas. action=pause ao parar sem concluir: para o timer, grava um checkpoint (summary obrigatório) e move para aguardando se waiting_for for informado, senão para proximas. action=finish ao concluir: para o timer, grava o checkpoint final e move para finalizada (recusa se houver subtarefa aberta). action=status lista o que está em executando e os timers ligados. Sem saber o id, passe directory (a pasta em que você está trabalhando) no lugar de task_id: start abre a task em executando daquela pasta, ou devolve as candidatas; status lista só o que é daquela pasta. Passe session_id (o id da sua sessão) e git_branch (a branch atual) em start, pause e finish: a branch fica na task e a sessão no histórico, e start devolve previous_session com o comando para retomar a conversa anterior. Numa task com subtarefas, abra a sessão na subtarefa em andamento.',
+        'Mantém a Pamis igual ao que está sendo feito de verdade. action=start ao começar ou retomar: põe a task (e a task pai) em executando, liga o timer e devolve o último checkpoint, o histórico recente, as subtarefas, as notas da task e das subtarefas abertas, as tasks e páginas citadas, o que ainda precisa ser lido (must_read) e as regras de trabalho (rules). action=pause ao parar sem concluir: para o timer, grava um checkpoint (summary obrigatório) e move para aguardando se waiting_for for informado, senão para proximas. action=finish ao concluir: para o timer, grava o checkpoint final e move para finalizada (recusa se houver subtarefa aberta). action=status lista o que está em executando e os timers ligados. Sem saber o id, passe directory (a pasta em que você está trabalhando) no lugar de task_id: start abre a task em executando daquela pasta, ou devolve as candidatas; status lista só o que é daquela pasta. Passe session_id (o id da sua sessão) e git_branch (a branch atual) em start, pause e finish: a branch fica na task e a sessão no histórico, e start devolve previous_session com o comando para retomar a conversa anterior. Numa task com subtarefas, abra a sessão na subtarefa em andamento.',
       inputSchema: {
         action: z.enum(['start', 'pause', 'finish', 'status']),
         task_id: z.number().int().positive().optional(),
@@ -177,6 +179,7 @@ export function registerWorkSessionTools(server: McpServer): void {
           afterTaskWrite(parent.id)
         }
         afterTaskWrite(task_id)
+        const current = getTask(task_id)!
 
         return ok({
           task: brief(getTask(task_id)!),
@@ -200,6 +203,8 @@ export function registerWorkSessionTools(server: McpServer): void {
             limit: RESUME_ENTRIES
           }),
           subtasks: getSubtasks(task_id).map(brief),
+          notes_markdown: current.notes ? notesToMarkdown(current.notes) : null,
+          ...taskReadingFor(current),
           other_timers: listRunningTasks()
             .filter((running) => running.id !== task_id)
             .map(brief)

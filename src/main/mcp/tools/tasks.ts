@@ -1,6 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { normalizeWaitingFor } from '@shared/waitingFor'
-import type { CreateTaskInput, TaskDirPatch, TaskListFilters, UpdateTaskInput } from '@shared/types'
+import type {
+  CreateTaskInput,
+  Task,
+  TaskDirPatch,
+  TaskListFilters,
+  UpdateTaskInput
+} from '@shared/types'
 import { z } from 'zod'
 import {
   addTaskDependency,
@@ -59,6 +65,8 @@ import { GIT_BRANCH } from '../gitLinkSchema'
 import { MAX_SUBTASKS, planSubtasks, type SubtaskDraft } from '../subtaskPlan'
 import { compactTask, fullTask, viewTask, type CompactTask } from '../taskView'
 import type { ToolContext } from '../toolContext'
+import { taskReading, type ReadingTask, type TaskReading } from '../taskReading'
+import { describeElements } from './drawing'
 import { notesToMarkdown } from './notes'
 import { confirmRisky } from './workflows'
 
@@ -215,6 +223,21 @@ function resolveContextIds(
   return { ok: true, ids }
 }
 
+function readingTask(task: Task): ReadingTask {
+  return {
+    id: task.id,
+    name: task.name,
+    status: task.status,
+    notes_markdown: task.notes ? notesToMarkdown(task.notes) : '',
+    has_drawing: describeElements(task.drawing).count > 0
+  }
+}
+
+export function taskReadingFor(task: Task): TaskReading {
+  const subtasks = getSubtasks(task.id).map((subtask) => getTask(subtask.id) ?? subtask)
+  return taskReading(readingTask(task), subtasks.map(readingTask))
+}
+
 export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'search_tasks',
@@ -289,7 +312,7 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Detalhe de uma task',
       description:
-        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências, registros de tempo, o workflow da tarefa e o time com o estado da fila do recebimento.',
+        'Traz uma task completa: campos, notas em Markdown, subtarefas, dependências, registros de tempo, o workflow da tarefa e o time com o estado da fila do recebimento. Para trabalhar nela, reading traz as notas das subtarefas abertas, as tasks e páginas citadas, o que ainda precisa ser lido (must_read) e as regras de trabalho.',
       inputSchema: { id: z.number().int().positive() }
     },
     async ({ id }) => {
@@ -307,7 +330,8 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
         subtasks: getSubtasks(id).map(compactTask),
         depends_on: getTaskDependencies(id),
         blocked_task_ids: getTaskDependents(id),
-        time_entries: getTimeEntries(id)
+        time_entries: getTimeEntries(id),
+        reading: taskReadingFor(task)
       })
     }
   )
