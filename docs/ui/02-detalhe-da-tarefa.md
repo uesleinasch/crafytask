@@ -110,8 +110,8 @@ sistema uma única vez (até zerar o tempo ou trocar de tarefa).
 
 ## Área de trabalho — `TaskWorkspace`
 
-Cartão com as abas **Notas | Desenho | Histórico | Git**, as ações da nota (só na aba Notas) e o
-botão **Modo foco** (`Expand`, "Modo foco (Esc sai)"; some nas abas Histórico e Git).
+Cartão com as abas **Notas | Desenho | Histórico | Arquivos | Git**, as ações da nota (só na aba Notas) e o
+botão **Modo foco** (`Expand`, "Modo foco (Esc sai)"; some nas abas Histórico, Arquivos e Git).
 
 ### Aba Histórico — `TaskHistoryPanel`
 
@@ -147,6 +147,47 @@ As duas ações (`NotesActions`) são botões `text` com tooltip, também na bar
 - **Salvar e sincronizar com o Notion** (`RefreshCw`, gira enquanto sincroniza) — força o save e
   empurra a nota para o Notion. Além disso, a cada **60
   segundos** a página sincroniza sozinha se houver alteração pendente e o Notion estiver configurado.
+
+### Aba Arquivos — `TaskFilesPanel`
+
+Quarta aba, só na task (prop `files` do `TaskWorkspace`), com `FolderTree`. Some quando
+Configurações → Arquivos está desligado (`showFilesTab` das preferências; a aba Git fica). Monta na
+primeira abertura e depois fica montada (`display: none`), para não perder o rascunho de um
+diagrama ao trocar de aba. Código em `components/files/`; regras puras em `filesView.ts` (testado),
+textos nos `.tsx`.
+
+- **Mestre-detalhe:** à esquerda (280px) a barra com a pasta de trabalho efetiva em mono e os
+  botões Novo arquivo, Nova pasta e Atualizar; abaixo, o `Tree` do antd (`FileTree`, `blockNode`,
+  `showLine`, mesma árvore de Cadernos). À direita o arquivo aberto (`FileViewer`). Abaixo de 720px
+  de largura do painel (`usePaneWidth`) vira lista → arquivo, com "Arquivos" (`ArrowLeft`).
+- **Leitura por pasta:** `useTaskFiles` lê só a raiz ao abrir a aba; cada pasta lê o conteúdo
+  quando é aberta (`loadData` do `Tree`, `files:list`). Pastas antes dos arquivos, ordem
+  alfabética; só `.git` fica oculto. Pasta com mais de 2000 itens termina na linha "Mostrando os
+  primeiros 2000 itens."; pasta sem permissão de leitura abre com "Sem permissão para ler esta
+  pasta.". Link simbólico é folha com o ícone `File` e nunca expande.
+- **Sem watcher:** a árvore e o arquivo aberto relêem ao abrir a aba, no foco da janela, em
+  `tasks:refresh` (só com a aba ativa), no Atualizar e depois de cada escrita; depois de escrever,
+  o painel chama o `reload` do git, para o número da aba Git acompanhar.
+- **Criar, renomear e excluir:** menu do `⋯` e do botão direito (Novo arquivo aqui, Nova pasta
+  aqui, Renomear com F2, Mostrar na pasta, Excluir). Criar e renomear usam um `Input` no lugar do
+  nó (Enter grava, Esc cancela); erros de nome abaixo do campo; pasta sem permissão de escrita dá a
+  `message` "Sem permissão para mudar esta pasta." e o campo fica aberto. Excluir é definitivo,
+  sem lixeira: a confirmação conta os itens da pasta até 5000 (`files:count`). Link: só o link sai.
+- **Arquivo aberto:** Markdown com **Formatado** (`FileMarkdownView`: `markdownToProsemirror` +
+  Tiptap só leitura, menções viram texto, `openOnClick` desligado e clique em link só abre
+  `http(s)` por `app:openExternal`) e **Raw**, os dois só leitura. Mermaid (`.mmd`) com
+  **Diagrama** e **Código**: `useMermaid` importa o `mermaid` sob demanda, com `securityLevel:
+  'strict'`, `suppressErrorRendering`, tema `neutral`/`dark` e `parse` antes de `render`; com erro,
+  `Alert` com a linha (ou a primeira linha da mensagem) e o último SVG válido. Só o `.mmd` grava
+  (Salvar, Ctrl+S, `Tag` "Não salvo"); o rascunho vive no painel, por caminho. Outro texto: Raw em
+  mono. Binário, maior que 1 MB ou link: `Empty` com o motivo e **Mostrar na pasta**.
+- **Mudança fora da Pamis:** o save manda o `mtime` lido; arquivo mudado ou apagado no disco recusa
+  o save e mostra o `ExternalChangeAlert` (Manter as minhas faz o Salvar seguinte gravar, ou
+  recriar; Carregar a versão nova descarta o rascunho). Sem rascunho, arquivo apagado mostra "Este
+  arquivo não existe mais.". Sair da tarefa com diagrama não salvo pergunta "Sair sem salvar o
+  diagrama?" (`useLeaveGuard` com textos próprios); fechar o app não pergunta.
+- **Vazios:** sem pasta e pasta que sumiu (com **Escolher pasta**, `useTaskDirPick`) e erro ao ler
+  a raiz (com **Tentar de novo**). Tarefa arquivada: a aba funciona igual.
 
 ### Aba Git — `TaskGitPanel`
 
