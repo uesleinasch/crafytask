@@ -23,7 +23,8 @@ describe('sanitizeWorkflowPrefs', () => {
       calendarStartHour: 7,
       calendarEndHour: 22,
       dueNotices: { eve: false },
-      notesSyncInterval: 300
+      notesSyncInterval: 300,
+      showFilesTab: false
     })
     expect(prefs).toEqual({
       workdayHours: 7.5,
@@ -34,7 +35,8 @@ describe('sanitizeWorkflowPrefs', () => {
       calendarEndHour: 22,
       dueNotices: { eve: false, day: true, soon: true, atTime: true },
       notesSyncInterval: 300,
-      feedSystemNotices: DEFAULT_WORKFLOW_PREFS.feedSystemNotices
+      feedSystemNotices: DEFAULT_WORKFLOW_PREFS.feedSystemNotices,
+      showFilesTab: false
     })
   })
 
@@ -46,7 +48,8 @@ describe('sanitizeWorkflowPrefs', () => {
       timeLeakRepeatMinutes: 7,
       calendarStartHour: 22,
       calendarEndHour: 7,
-      notesSyncInterval: 1
+      notesSyncInterval: 1,
+      showFilesTab: 'não'
     })
     expect(prefs).toEqual(DEFAULT_WORKFLOW_PREFS)
     expect(sanitizeWorkflowPrefs({ workdayHours: 17 }).workdayHours).toBe(8)
