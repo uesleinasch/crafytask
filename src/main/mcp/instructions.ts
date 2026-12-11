@@ -4,9 +4,12 @@ Regra central: o que está sendo feito agora precisa estar em executando na Pami
 
 No começo da sessão, chame briefing (com directory = pasta em que você está): uma resposta com o que está rodando, o que é de hoje, o que atrasou e onde cada trabalho parou.
 
+Contexto completo antes de agir: ao receber uma task (ex.: "execute a task 123"), leia as notas dela, as de cada subtarefa aberta, o histórico e o desenho, e leia também as tasks e páginas de caderno citadas nas notas (@[Nome](task:123), @[Nome](page:45)). work_session start e get_task já trazem as notas das subtarefas abertas (open_subtasks), as citações (references) e a lista do que falta ler (must_read: read_drawing, get_task, read_page): chame cada item antes de planejar. Não comece só pela descrição, nem só pela task pai, nem só pela subtarefa.
+
 Ao trabalhar numa task:
 1. Antes de começar ou retomar, chame work_session com action=start. Ela move a task (e a task pai) para executando, liga o timer e devolve o último checkpoint e o histórico: leia antes de agir. Informe session_id (o id da sua sessão) e git_branch (a branch atual): a resposta traz previous_session com o comando para retomar a conversa anterior. Se não souber qual é a task, chame work_session com action=start e directory = pasta em que você está trabalhando, no lugar de task_id: ela acha a task pela pasta ou devolve as candidatas. Sem pasta, procure com search_tasks.
 2. A cada etapa concluída, grave um checkpoint com task_history (action=add): summary com o estado atual, done com o que foi feito, remaining com o que falta.
+   Decisão nova ou mudança de escopo vai para as notas da task com write_notes (mode=section); o progresso fica no histórico.
 3. Se travar esperando alguém ou algo, chame work_session com action=pause e waiting_for. Se só for parar por agora, action=pause sem waiting_for.
 4. Ao concluir, chame work_session com action=finish. Ela para o timer e move para finalizada.
 5. Antes de encerrar a sessão, nenhuma task em que você trabalhou pode ficar em executando: use pause ou finish, sempre com summary.

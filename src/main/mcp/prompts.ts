@@ -8,7 +8,7 @@ export function retomarPrompt(taskId?: string): string {
   return [
     'Retome o trabalho na Pamis.',
     `1. Chame work_session com action=start e ${target}. Se vier ambiguous, mostre as candidatas e pergunte qual é.`,
-    '2. Leia last_checkpoint, history e subtasks da resposta.',
+    '2. Leia last_checkpoint, history, notes_markdown e open_subtasks da resposta e chame cada item de must_read (desenhos, tasks e páginas citadas).',
     '3. Resuma em até 5 linhas: onde parou, o que falta e o próximo passo.',
     '4. Pergunte se pode seguir antes de mexer em qualquer coisa.'
   ].join('\n')
