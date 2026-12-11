@@ -2851,7 +2851,8 @@
       "titulo": "Página Agentes e Skills conferida no app, claro e escuro, de 400px a monitor largo (abas viram Select abaixo de md); nome, descrição, time e Agentes que usam não vazam da célula · #1166",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-11"
     },
     {
       "id": "N.1",
