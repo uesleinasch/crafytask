@@ -894,7 +894,7 @@ function createWindow(route?: string): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeHttpUrl(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
