@@ -2976,6 +2976,16 @@
       }
     },
     {
+      "id": "N.18",
+      "fase": "N",
+      "titulo": "Feed: sem o Card de detalhe ao lado da tabela (o texto \"Escolha um item para ver o contexto\" some; o detalhe só abre no Drawer, por clique ou ?id=) · #1195",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/{pages,components/feed}/**/*.{ts,tsx}",
+        "padrao": "Escolha um item para ver o contexto"
+      }
+    },
+    {
       "id": "N.10",
       "fase": "N",
       "titulo": "Sino do Feed, painel, tela /feed, nó Pergunta, execução aguardando, modo iterativo, Configurações → Feed e Ferramentas permitidas do workflow conferidos no app nos dois temas, com textos longos · mockup #1162",

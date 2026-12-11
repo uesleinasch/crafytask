@@ -9765,7 +9765,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             onClick=${() => notifPatch([n.id], { read: !n.read })} />
         <//>
         ${onDelete ? html`<${Tooltip} title=${blocked ? DELETE_BLOCKED_TIP : 'Apagar'}>
-          <span style=${{ display: 'inline-flex' }}><${Button} size="small" type="text" disabled=${blocked} aria-label=${blocked ? 'Apagar: ' + DELETE_BLOCKED_TIP.toLowerCase() : 'Apagar'} icon=${lu('Trash2')} onClick=${() => onDelete(n)} /></span>
+          <span style=${{ display: 'inline-flex' }}><${Button} size="small" type="text" disabled=${blocked} aria-label=${'Apagar: ' + n.title} icon=${lu('Trash2')} onClick=${() => onDelete(n)} /></span>
         <//>` : null}
       </div>
     </div>`;
