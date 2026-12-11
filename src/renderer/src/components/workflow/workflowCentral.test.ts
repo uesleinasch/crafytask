@@ -16,6 +16,8 @@ import {
   startTrigger,
   stepLimitsText,
   taskWorkflows,
+  teamFilterFromParam,
+  teamFilterQuery,
   toggleScheduleDay,
   triggerSummary,
   withScheduleKind,
@@ -187,6 +189,18 @@ describe('filtro da lista', () => {
     expect(ids({ team: 7, projectId: null, search: '' })).toEqual([1, 2])
     expect(ids({ team: 'all', projectId: 3, search: '' })).toEqual([2])
     expect(ids({ team: 'all', projectId: null, search: ' DEPLOY ' })).toEqual([3])
+  })
+
+  it('leva o time pela URL e volta', () => {
+    expect(teamFilterFromParam(null)).toBe('all')
+    expect(teamFilterFromParam('global')).toBe('global')
+    expect(teamFilterFromParam('7')).toBe(7)
+    expect(teamFilterFromParam('0')).toBe('all')
+    expect(teamFilterFromParam('1.5')).toBe('all')
+    expect(teamFilterFromParam('x')).toBe('all')
+    expect(teamFilterQuery('all')).toBe('')
+    expect(teamFilterQuery('global')).toBe('?team=global')
+    expect(teamFilterQuery(7)).toBe('?team=7')
   })
 })
 

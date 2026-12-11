@@ -18,7 +18,8 @@ Ligue também o [servidor MCP](../integracoes/mcp.md): é por ele que os passos 
 
 ## 1. Criar um agente
 
-1. Na aba **Agentes**, clique em **Novo agente**.
+1. Abra **Agentes e Skills** (grupo Automação, na barra lateral, ou o botão do mesmo nome no topo
+   de Workflows) e, na aba **Agentes**, clique em **Novo agente**.
 2. Dê um nome ("Revisor") e escreva as instruções dele em Markdown ("Você revisa textos em pt-BR.
    Termine com APROVADO ou REPROVADO.").
 3. O salvamento é automático.
@@ -28,7 +29,7 @@ seus projetos) aparecem na mesma lista com o selo **Claude Code** e podem ser us
 
 ## 2. Montar o workflow
 
-1. Na aba **Workflows**, clique em **Novo workflow**. O editor abre com o nó **Início**.
+1. Volte a **Workflows** e, na aba **Workflows**, clique em **Novo workflow**. O editor abre com o nó **Início**.
 2. Arraste da paleta um nó **Instrução** e escreva o prompt: `Escreva um parágrafo sobre {{entrada}}`.
 3. Arraste o agente **Revisor** para o canvas e escreva: `Revise: {{anterior}}`.
 4. Ligue Início → Instrução → Revisor puxando da alça de saída de cada nó.

@@ -150,6 +150,7 @@ extenso no `title`) e quatro grupos, como no guia de design §7. Itens e rotas e
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
 | Automação | Times | `UsersRound` | `/teams` (e `/teams/:id`) | — |
 | Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas ou aguardando sua resposta |
+| Automação | Agentes e Skills | `Bot` | `/catalog` (e `/catalog/...`) | — |
 | Rodapé | Feed | `Bell` | `/feed` | perguntas esperando resposta (badge em `warning`) |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
@@ -239,11 +240,12 @@ Claude Code), a linha sai sem ação. Configurações → Sobre reabre o mesmo a
 | `/today` | Plano do dia | [03](03-plano-do-dia.md) | sim |
 | `/calendar` | Calendário | [04](04-calendario.md) | sim |
 | `/notebooks` | Cadernos | [17](17-cadernos.md) | sim |
-| `/workflows` | Central de Workflows (`?tab=` workflows, agents, skills ou runs) | [18](18-workflows.md) | sim |
+| `/workflows` | Central de Workflows (`?tab=runs` para Execuções) | [18](18-workflows.md) | sim |
 | `/workflows/:id` | Editor do workflow | [18](18-workflows.md) | sim |
-| `/workflows/agents/:id` | Agente | [18](18-workflows.md) | sim |
-| `/workflows/skills/:id` | Skill | [18](18-workflows.md) | sim |
 | `/workflows/runs/:id` | Execução | [18](18-workflows.md) | sim |
+| `/catalog` | Agentes e Skills (`?tab=skills`, `?team=`) | [18](18-workflows.md) | sim |
+| `/catalog/agents/:id` | Agente (`/workflows/agents/:id` redireciona) | [18](18-workflows.md) | sim |
+| `/catalog/skills/:id` | Skill (`/workflows/skills/:id` redireciona) | [18](18-workflows.md) | sim |
 | `/teams` | Times | [19](19-times.md) | sim |
 | `/teams/:id` | Tela do time | [19](19-times.md) | sim |
 | `/projects` | Projetos | [05](05-projetos.md) | sim |

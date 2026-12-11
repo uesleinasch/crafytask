@@ -1,14 +1,17 @@
-# Workflows — rotas `/workflows`, `/workflows/:id`, `/workflows/agents/:id`, `/workflows/skills/:id` e `/workflows/runs/:id`
+# Workflows — rotas `/workflows`, `/workflows/:id`, `/workflows/runs/:id`, `/catalog`, `/catalog/agents/:id` e `/catalog/skills/:id`
 
 Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, componentes em
-`components/workflow/`). Regras de desenho no guia §8 "Workflows e Times"; protótipo `#workflows`.
+`components/workflow/`) e a página Agentes e Skills (`pages/CatalogPage.tsx`). Regras de desenho no
+guia §8 "Workflows e Times"; protótipo `#workflows` e `#catalogo`.
 
 ## Topo
 
 - **Time** (`Select`, ícone `UsersRound`): "Todos os times", "Global" (workflows sem time) e cada
   time, com o ponto de cor (`TeamLabel`). Com um time escolhido, a lista mostra os dele e os globais
   (`filterWorkflows` em `workflowCentral.ts`). `?team=<id>` na URL abre a central já filtrada ("Ver
-  workflows do time" na tela de Times). Ao lado, o botão **Times** abre `/teams`.
+  workflows do time" na tela de Times). Ao lado, o botão **Times** abre `/teams` e o botão
+  **Agentes e Skills** (`Bot`, só ícone abaixo de `md`) abre `/catalog` com o mesmo time
+  (`?team=<id>` ou `?team=global`, `teamFilterQuery`).
 - **Projeto**: aparece só quando algum workflow tem projeto (`workflows.project_id`).
 - **Claude Code** (`ClaudeStatusButton`): ponto de estado + versão e validade do login. O clique abre
   um popover com binário, versão, login e MCP (o endereço, `127.0.0.1:<porta>`, ou "desligado"), e
@@ -27,9 +30,9 @@ Central dos workflows de agentes do Claude Code (`pages/WorkflowsPage.tsx`, comp
 
 ## Abas
 
-`?tab=` na URL (`agents`, `skills`, `runs`; sem o parâmetro, Workflows). Abaixo de `md` as abas
-viram um `Select`. A aba Execuções mostra quantas execuções houve em 7 dias e o ponto ao vivo quando
-há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhido.
+Workflows e Execuções. `?tab=runs` na URL abre Execuções; sem o parâmetro, Workflows. Abaixo de
+`md` as abas viram um `Select`. A aba Execuções mostra quantas execuções houve em 7 dias e o ponto
+ao vivo quando há alguma em andamento.
 
 ## Aba Workflows
 
@@ -49,7 +52,13 @@ há alguma em andamento; Agentes e Skills mostram quantos há com o time escolhi
   tasks que usam o workflow ficam sem workflow).
 - Vazio: convite para montar um workflow ou pedir pelo MCP; com filtro, "Limpar filtros".
 
-## Abas Agentes e Skills
+## Agentes e Skills (`/catalog`, `pages/CatalogPage.tsx`)
+
+Página própria no grupo Automação da sidebar (`Bot`). Abas Agentes e Skills (`?tab=skills`; sem o
+parâmetro, Agentes), cada uma com o ícone e o contador do que a busca, a origem e o time deixam ver;
+abaixo de `md` viram um `Select`. O cabeçalho tem só o seletor de time ("Todos os times", Global ou
+um time; um time mostra os dele e os globais), lido de `?team=` ao abrir (`teamFilterFromParam`). O
+estado do Claude Code fica na central: a descoberta lê arquivos e não precisa do binário.
 
 Tabelas em `components/workflow/CatalogTables.tsx`; dados de `useAgents`, `useSkills` e
 `useClaudeDiscovery` (`claude:discover`: lê `~/.claude`, os plugins e `<pasta>/.claude` dos
@@ -63,9 +72,12 @@ do projeto").
   (`ProjectOrigin`, com reticências e dica), também no cabeçalho do item, cujo aviso de só leitura
   diz que o Claude Code só os acha quando o passo roda na pasta do projeto.
 - **Barra**: busca (nome e descrição), origem (Todos, Pamis, Claude Code), "Procurar no Claude
-  Code" (relê a descoberta e diz quantos achou) e "Novo agente" / "Nova skill". O filtro de time do
-  topo vale aqui como na aba Workflows. Sem nenhum item da Pamis, um `Alert` explica e oferece
-  criar.
+  Code" (relê a descoberta e diz quantos achou; só ícone abaixo de `lg`) e "Novo agente" / "Nova
+  skill" (só ícone abaixo de `sm`). Busca e origem valem para as duas abas. Sem nenhum item da
+  Pamis, um `Alert` explica e oferece criar.
+- **Vazio**: sem filtro, só o `Alert` acima; com filtro, "Nenhum agente com esses filtros." /
+  "Nenhuma skill com esses filtros." e "Limpar filtros", que limpa busca, origem e time. O contador
+  da aba só aparece depois que a lista carrega, e cada tabela fica num `RegionBoundary` próprio.
 - **Agentes**: Agente (nome e descrição com reticências e dica), Origem, Modelo ("herda" quando
   vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos · N apoios", com a
   lista na dica, o apoio como "apoio de <cargo> (<time>)", a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).
@@ -92,13 +104,16 @@ do projeto").
 
 ## Agente e skill (`pages/AgentPage.tsx`, `pages/SkillPage.tsx`)
 
-`:id` é o id do banco (lido com `agent:get` / `skill:get`), `novo`, ou `claude?name=<nome>` para um
-item do Claude Code que ainda não tem registro. Peças em `components/workflow/CatalogEditor.tsx`.
+Rotas `/catalog/agents/:id` e `/catalog/skills/:id` (`catalogRoute`). As antigas
+`/workflows/agents/:id` e `/workflows/skills/:id` redirecionam para elas com a mesma query
+(`CatalogRedirect` em `App.tsx`). `:id` é o id do banco (lido com `agent:get` / `skill:get`),
+`novo`, ou `claude?name=<nome>` para um item do Claude Code que ainda não tem registro. Peças em `components/workflow/CatalogEditor.tsx`.
 
-- **Cabeçalho**: voltar para a aba, ícone, origem, nome (skill em fonte mono, placeholder
+- **Cabeçalho**: voltar para a página Agentes e Skills na aba certa (`catalogTabRoute`), ícone, origem, nome (skill em fonte mono, placeholder
   `nome-da-skill`) e descrição ("Quando usar") editáveis no lugar, gravados ao sair do campo; à
   direita, "Salvo / Salvando… / Não salvo" e `⋯` (agente: Duplicar e Excluir…; skill: Excluir…). No
-  modo novo, "Criar agente" / "Criar skill" grava tudo de uma vez e volta para a aba.
+  modo novo, "Criar agente" / "Criar skill" grava tudo de uma vez e volta para a aba. Excluir
+  também volta para a aba.
 - **Instruções / Corpo**: o editor de notas (`TaskNotesEditor`) sem dono de assets (`owner={null}`):
   sem colar nem soltar imagem e sem o item Imagem no menu `/`. O texto é Markdown no banco
   (`agents.instructions`, `agent_skills.body`) e vira o documento do editor e volta por

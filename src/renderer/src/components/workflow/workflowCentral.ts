@@ -140,6 +140,14 @@ export function triggerSummary(workflow: Workflow): string {
 
 export type TeamFilter = 'all' | 'global' | number
 
+export function teamFilterFromParam(value: string | null): TeamFilter {
+  if (value === 'global') return 'global'
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : 'all'
+}
+
+export const teamFilterQuery = (team: TeamFilter): string => (team === 'all' ? '' : `?team=${team}`)
+
 export interface WorkflowListFilter {
   team: TeamFilter
   projectId: number | null
