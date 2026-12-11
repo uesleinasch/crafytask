@@ -510,6 +510,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-nt-item.unread:hover { background: color-mix(in srgb, var(--ct-primary-soft) 70%, var(--ct-bg)); }
 .ct-nt-open { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
 .ct-nt-open:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
+.ct-nt-acts { display: flex; flex-direction: column; gap: 2px; flex: none; cursor: default; }
 .ct-nt-ico { width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--ct-border); background: var(--ct-surface); font-size: 15px; }
 .ct-nt-title { font-weight: 500; color: var(--ct-text); }
 .ct-nt-item.unread .ct-nt-title { font-weight: 600; }
@@ -9643,6 +9644,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     { id: 'n3', origin: 'time', day: 0, at: '16:09', read: false, title: 'Designer pergunta: ícone com texto ou etiqueta na coluna Reenvio?', body: 'A tela de pedidos ganhou a coluna Reenvio e o protótipo não tem esse estado. As duas formas cabem em 1366px; a etiqueta destoa das outras colunas de status. Qual você prefere?', ask: { kind: 'texto', q: 'Ícone com texto ou etiqueta na coluna Reenvio?' }, state: 'pendente', ctx: { wf: 7, run: 62, step: 'Tech Lead → Engenheiro de frontend → Designer', member: 6, team: 1, task: 740 } },
     { id: 'n4', origin: 'workflow', day: 0, at: '16:02', read: false, tone: 'aviso', title: 'Corrigir bug com teste pausou no limite do laço', body: 'Os testes ainda falham depois de 3 voltas. Na execução, escolha entre mais voltas, seguir pela outra saída ou encerrar.', ctx: { wf: 5, run: 58, task: 711 } },
     { id: 'n5', origin: 'workflow', day: 0, at: '15:58', read: false, tone: 'aviso', title: 'Execução #64 passou de 80% do teto do time', body: 'US$ 4,17 de US$ 5,00 no time Jacto. O próximo passo recebe só o que sobra em --max-budget-usd.', ctx: { wf: 7, run: 64, team: 1, task: 740 } },
+    { id: 'n19', origin: 'mcp', sub: 'Claude Code', day: 0, at: '15:40', read: false, title: 'Posso abrir o PR do terminal agora ou espero a revisão do design?', body: 'A correção da rolagem está na branch fix/terminal-fit com os testes passando. Pergunta feita pela tool feed, fora de qualquer execução.', ask: { kind: 'confirmar' }, state: 'pendente', ctx: { task: 731 } },
     { id: 'n14', origin: 'time', day: 0, at: '15:22', read: true, title: 'Time Jacto recebeu a #740', body: 'Ajustar sincronização de pedidos com o ERP: 3 workflows de entrada na fila, os dois primeiros em cadeia.', ctx: { team: 1, task: 740 } },
     { id: 'n6', origin: 'prazo', day: 0, at: '13:45', read: true, title: 'Em 15 min: Planejar sprint 48 com o time', body: 'Prazo hoje às 14:00.', ctx: { task: 702 } },
     { id: 'n8', origin: 'integracao', sub: 'Jira', day: 0, at: '11:40', read: false, tone: 'erro', title: 'A importação do Jira falhou', body: 'O Jira recusou o token da API (401). Gere outro token e cole em Configurações → Jira; as tasks já importadas continuam aqui.', ctx: { settings: 'jira' } },
@@ -9667,6 +9669,38 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
   function notifPatch(ids, patch) {
     NSTORE.list = NSTORE.list.map(n => ids.includes(n.id) ? { ...n, ...patch } : n);
     NSTORE.subs.forEach(f => f());
+  }
+  function notifRemove(ids) {
+    NSTORE.list = NSTORE.list.filter(n => !ids.includes(n.id));
+    NSTORE.subs.forEach(f => f());
+  }
+  function notifReset() {
+    NSTORE.list = NOTIFS.slice().sort(nOrder);
+    NSTORE.subs.forEach(f => f());
+  }
+  const deleteBlocked = n => isPending(n) && !!(n.ctx && n.ctx.run);
+  const DELETE_BLOCKED_TIP = 'Responda ou cancele a execução antes de apagar';
+  function useFeedDelete() {
+    const { message, modal } = AntApp.useApp();
+    return (items, onDone) => {
+      const ok = items.filter(n => !deleteBlocked(n));
+      const kept = items.length - ok.length;
+      if (!ok.length) return;
+      const single = items.length === 1;
+      const keptText = plural(kept, 'pergunta esperando resposta', 'perguntas esperando resposta');
+      modal.confirm({
+        title: single ? 'Apagar este item do Feed?' : 'Apagar ' + plural(ok.length, 'item', 'itens') + ' do Feed?',
+        content: (ok.length === 1 ? 'O item some do Feed de vez.' : 'Os itens somem do Feed de vez.') + ' Não dá para desfazer.'
+          + (kept ? ' ' + keptText + (kept === 1 ? ' fica' : ' ficam') + ' no Feed: responda ou cancele a execução.' : ''),
+        okText: 'Apagar', okButtonProps: { danger: true }, cancelText: 'Cancelar',
+        onOk: () => {
+          notifRemove(ok.map(n => n.id));
+          if (kept) message.warning({ content: plural(ok.length, 'item apagado', 'itens apagados') + '. ' + keptText + (kept === 1 ? ' ficou' : ' ficaram') + ': responda ou cancele a execução.', duration: 6 });
+          else message.success(ok.length === 1 ? 'Item apagado.' : plural(ok.length, 'item apagado', 'itens apagados') + '.');
+          if (onDone) onDone();
+        }
+      });
+    };
   }
 
   function NotifAnswer({ n, size }) {
@@ -9709,8 +9743,9 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     <//></div>`;
   }
 
-  function NotifItem({ n, onOpen }) {
+  function NotifItem({ n, onOpen, onDelete }) {
     const open = () => onOpen(n);
+    const blocked = deleteBlocked(n);
     return html`<div className=${'ct-nt-item' + (n.read ? '' : ' unread')} role="listitem" onClick=${open}>
       <span className="ct-nt-ico" style=${{ color: nTone(n) }}><${Lu} n=${nIcon(n)} /></span>
       <div style=${{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -9724,10 +9759,15 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
         ${nCtx(n) ? html`<span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-3)' }}>${monoNums(nCtx(n))}</span>` : null}
         ${n.ask ? html`<div style=${{ marginTop: 6 }}><${NotifAnswer} n=${n} size="small" /></div>` : null}
       </div>
-      <${Tooltip} title=${n.read ? 'Marcar como não lido' : 'Marcar como lido'}>
-        <${Button} size="small" type="text" aria-label=${n.read ? 'Marcar como não lido' : 'Marcar como lido'} icon=${lu(n.read ? 'Mail' : 'MailOpen')}
-          onClick=${e => { e.stopPropagation(); notifPatch([n.id], { read: !n.read }); }} />
-      <//>
+      <div className="ct-nt-acts" onClick=${e => e.stopPropagation()}>
+        <${Tooltip} title=${n.read ? 'Marcar como não lido' : 'Marcar como lido'}>
+          <${Button} size="small" type="text" aria-label=${n.read ? 'Marcar como não lido' : 'Marcar como lido'} icon=${lu(n.read ? 'Mail' : 'MailOpen')}
+            onClick=${() => notifPatch([n.id], { read: !n.read })} />
+        <//>
+        ${onDelete ? html`<${Tooltip} title=${blocked ? DELETE_BLOCKED_TIP : 'Apagar'}>
+          <span style=${{ display: 'inline-flex' }}><${Button} size="small" type="text" disabled=${blocked} aria-label=${'Apagar: ' + n.title} icon=${lu('Trash2')} onClick=${() => onDelete(n)} /></span>
+        <//>` : null}
+      </div>
     </div>`;
   }
 
@@ -9756,6 +9796,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const unread = notifs.filter(n => !n.read);
     const list = view === 'nao_lidas' ? unread : view === 'voce' ? pend : notifs;
     const groups = notifGroups(list, view === 'todos');
+    const del = useFeedDelete();
     const openOne = n => {
       notifPatch([n.id], { read: true });
       const t = nTarget(n);
@@ -9780,15 +9821,16 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
             ${g.icon ? html`<span style=${{ color: 'var(--ct-warning)', display: 'inline-flex' }}><${Lu} n=${g.icon} /></span>` : null}
             <${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//>
           </div>
-          <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} />`)}</div>
+          <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${openOne} onDelete=${x => del([x])} />`)}</div>
         </div>`)
         : html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description=${view === 'voce' ? 'Nenhuma pergunta esperando você.' : view === 'nao_lidas' ? 'Tudo lido.' : 'O Feed está vazio. Avisos de workflows, prazos, integrações e MCP chegam aqui.'} />`}
       </div>
     <//>`;
   }
 
-  function NotifDetail({ n, mode, go }) {
-    if (!n) return html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} description="Escolha um item para ver o contexto e responder." />`;
+  function NotifDetail({ n, mode, go, onDelete }) {
+    if (!n) return html`<${Empty} image=${Empty.PRESENTED_IMAGE_SIMPLE} style=${{ marginTop: 48 }} description="Este item não existe mais." />`;
+    const blocked = deleteBlocked(n);
     const c = n.ctx || {}; const w = c.wf ? wfOf(c.wf) : null; const m = c.member ? memberOf(c.member) : null;
     const t = c.task ? TASKS.find(x => x.id === c.task) : null; const tg = nTarget(n);
     return html`<${Flex} vertical gap=${14} style=${{ minWidth: 0 }}>
@@ -9818,7 +9860,11 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       <${Flex} gap=${8} wrap="wrap">
         ${tg ? html`<${Button} icon=${lu(tg.icon)} onClick=${() => tg.go(go)}>${tg.label}<//>` : null}
         <${Button} icon=${lu(n.read ? 'Mail' : 'MailOpen')} onClick=${() => notifPatch([n.id], { read: !n.read })}>${n.read ? 'Marcar como não lido' : 'Marcar como lido'}<//>
+        <${Tooltip} title=${blocked ? DELETE_BLOCKED_TIP : null}>
+          <span style=${{ display: 'inline-flex', marginLeft: 'auto' }}><${Button} danger icon=${lu('Trash2')} disabled=${blocked} onClick=${() => onDelete(n)}>Apagar<//></span>
+        <//>
       <//>
+      ${blocked ? html`<${Text} type="secondary" style=${{ fontSize: 12, marginTop: -6 }}>${DELETE_BLOCKED_TIP}.<//>` : null}
     <//>`;
   }
 
@@ -9830,23 +9876,35 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [st, setSt] = useState(intent && intent.st || 'all');
     const [selId, setSelId] = useState(intent && intent.id || null);
     const [sel, setSel] = useState([]);
-    const wide = screens.xl;
-    const showOrigin = screens.lg && (!wide || screens.xxl);
+    const [ex, setEx] = useState('lista');
+    const del = useFeedDelete();
+    const showOrigin = screens.lg;
     const needle = q.trim().toLowerCase();
     const stMatch = n => st === 'all' || nState(n) === st;
     const list = notifs.filter(n => (org === 'all' || n.origin === org) && stMatch(n) && (!needle || (n.title + ' ' + n.body + ' ' + nCtx(n)).toLowerCase().includes(needle)));
     const pend = notifs.filter(isPending); const unread = notifs.filter(n => !n.read);
-    const curId = selId || (wide ? (pend[0] || list[0] || {}).id : null);
-    const cur = notifs.find(n => n.id === curId) || null;
+    const cur = selId ? notifs.find(n => n.id === selId) || null : null;
     const pick = n => { setSelId(n.id); if (!n.read) notifPatch([n.id], { read: true }); };
     const groups = notifGroups(list, false);
+    const selItems = notifs.filter(n => sel.includes(n.id));
+    const selBlocked = selItems.length > 0 && selItems.every(deleteBlocked);
+    const example = v => {
+      setEx(v); notifReset(); setSel([]); setSelId(null); setQ(''); setOrg('all'); setSt('all');
+      const of = ids => NSTORE.list.filter(n => ids.includes(n.id));
+      if (v === 'aberto') setSelId('n9');
+      if (v === 'bloqueada') setSelId('n1');
+      if (v === 'mcp') setSelId('n19');
+      if (v === 'apagar') { setSelId('n9'); del(of(['n9']), () => setSelId(null)); }
+      if (v === 'lote') { setSel(['n1', 'n9', 'n10']); del(of(['n1', 'n9', 'n10']), () => setSel([])); }
+      if (v === 'sumiu') setSelId('n0');
+    };
 
     const cols = [
       { title: '', key: 'ico', width: 44, render: (_, n) => html`<span className="ct-nt-ico" style=${{ color: nTone(n) }} aria-hidden="true"><${Lu} n=${nIcon(n)} /></span>` },
-      { title: 'Item', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: wide ? (screens.xxl ? 360 : 260) : 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      { title: 'Item', key: 'title', render: (_, n) => html`<div style=${{ minWidth: 0, maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style=${{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             ${n.read ? null : html`<span className="ct-dot" role="img" aria-label="Não lido" style=${{ background: 'var(--ct-primary)' }}></span>`}
-            <a className="ct-ellipsis" aria-current=${n.id === curId ? 'true' : undefined} style=${{ color: n.id === curId ? 'var(--ct-primary)' : 'var(--ct-text)', fontWeight: n.read ? 500 : 600 }} onClick=${() => pick(n)}>${n.title}</a>
+            <a className="ct-ellipsis" aria-current=${n.id === selId ? 'true' : undefined} style=${{ color: n.id === selId ? 'var(--ct-primary)' : 'var(--ct-text)', fontWeight: n.read ? 500 : 600 }} onClick=${() => pick(n)}>${n.title}</a>
           </span>
           <span className="ct-ellipsis" style=${{ fontSize: 12, color: 'var(--ct-text-2)' }}>${showOrigin ? n.body : nOrigin(n) + ' · ' + n.body}</span>
         </div>` },
@@ -9877,7 +9935,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           onRow=${r => r.isGroup ? {} : { onClick: e => { if (!e.target.closest('.ant-checkbox-wrapper, button, a')) pick(r); }, style: { cursor: 'pointer' } }} rowClassName=${r => r.isGroup ? 'ct-grouprow' : ''} />`
         : html`<div>${groups.map(g => html`<div key=${g.key}>
             <div className="ct-nt-group"><${Text} strong style=${{ fontSize: 13 }}>${g.name}<//><${Text} type="secondary" className="ct-mono" style=${{ fontSize: 12 }}>${g.items.length}<//></div>
-            <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${pick} />`)}</div>
+            <div className="ct-nt-list" role="list" aria-label=${g.name}>${g.items.map(n => html`<${NotifItem} key=${n.id} n=${n} onOpen=${pick} onDelete=${x => del([x], () => { if (selId === x.id) setSelId(null); })} />`)}</div>
           </div>`)}</div>`;
 
     return html`<div className=${isMobile ? 'ct-page-narrow' : 'ct-page'}>
@@ -9888,18 +9946,25 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       ${pend.length && st !== 'aguardando' ? html`<${Alert} type="warning" showIcon icon=${lu('MessageCircleQuestion')} style=${{ marginBottom: 12 }}
         message=${plural(pend.length, 'pergunta espera', 'perguntas esperam') + ' sua resposta'} description="As execuções que perguntaram ficam paradas até você responder."
         action=${html`<${Button} size="small" onClick=${() => setSt('aguardando')}>Mostrar só elas<//>`} />` : null}
+      <${Flex} align="center" gap=${8} style=${{ marginBottom: 12, minWidth: 0 }}>
+        <${Text} type="secondary" style=${{ fontSize: 12, flex: 'none' }}>Exemplo:<//>
+        <div className="ct-hscroll"><${Segmented} size="small" value=${ex} onChange=${example}
+          options=${[{ value: 'lista', label: 'Lista' }, { value: 'aberto', label: 'Item aberto' }, { value: 'bloqueada', label: 'Pergunta de execução' }, { value: 'mcp', label: 'Pergunta do MCP' }, { value: 'apagar', label: 'Apagar um' }, { value: 'lote', label: 'Apagar em lote' }, { value: 'sumiu', label: 'Item que não existe' }]} /></div>
+      <//>
       ${toolbar}
-      ${wide ? html`<div style=${{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-          <div style=${{ flex: 1, minWidth: 0 }}>${body}</div>
-          <${Card} size="small" style=${{ width: screens.xxl ? 420 : 340, flex: 'none', position: 'sticky', top: 0 }} aria-label="Detalhe do item"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>
-        </div>` : body}
-      ${!wide ? html`<${Drawer} placement="right" open=${!!cur} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Item do Feed"><${NotifDetail} n=${cur} mode=${mode} go=${go} /><//>` : null}
+      ${body}
+      <${Drawer} placement="right" open=${!!selId} onClose=${() => setSelId(null)} width=${screens.sm ? 440 : '100%'} title="Item do Feed">
+        <${NotifDetail} n=${cur} mode=${mode} go=${go} onDelete=${x => del([x], () => setSelId(null))} />
+      <//>
       ${sel.length ? html`<div className="ct-bulkbar"><div className="ct-bulkbar-inner">
         <${Text} strong>${plural(sel.length, 'selecionado', 'selecionados')}<//>
         <${Button} size="small" type="link" onClick=${() => setSel([])}>Limpar<//>
         <div style=${{ flex: 1 }}></div>
         <${Button} size="small" icon=${lu('MailOpen')} onClick=${() => { notifPatch(sel, { read: true }); setSel([]); }}>Marcar como lidos<//>
         <${Button} size="small" icon=${lu('Mail')} onClick=${() => { notifPatch(sel, { read: false }); setSel([]); }}>Marcar como não lidos<//>
+        <${Tooltip} title=${selBlocked ? DELETE_BLOCKED_TIP : null}>
+          <span style=${{ display: 'inline-flex' }}><${Button} size="small" danger icon=${lu('Trash2')} disabled=${selBlocked} onClick=${() => del(selItems, () => setSel([]))}>Apagar<//></span>
+        <//>
       </div></div>` : null}
     </div>`;
   }

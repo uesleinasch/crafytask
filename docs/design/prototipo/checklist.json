@@ -2966,6 +2966,26 @@
       }
     },
     {
+      "id": "N.17",
+      "fase": "N",
+      "titulo": "Feed: detalhe sempre num Drawer \"Item do Feed\" (sem Card lateral, só por clique ou ?id=, \"Este item não existe mais.\"), Apagar no item do painel, no detalhe e no lote, com confirmação, e a pergunta de execução aguardando bloqueada · #1195",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/{main,preload,renderer/src}/**/*.{ts,tsx}",
+        "padroes": ["feed:delete", "Apagar este item do Feed\\?", "O item some do Feed de vez", "Responda ou cancele a execução antes de apagar"]
+      }
+    },
+    {
+      "id": "N.18",
+      "fase": "N",
+      "titulo": "Feed: sem o Card de detalhe ao lado da tabela (o texto \"Escolha um item para ver o contexto\" some; o detalhe só abre no Drawer, por clique ou ?id=) · #1195",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/{pages,components/feed}/**/*.{ts,tsx}",
+        "padrao": "Escolha um item para ver o contexto"
+      }
+    },
+    {
       "id": "N.10",
       "fase": "N",
       "titulo": "Sino do Feed, painel, tela /feed, nó Pergunta, execução aguardando, modo iterativo, Configurações → Feed e Ferramentas permitidas do workflow conferidos no app nos dois temas, com textos longos · mockup #1162",

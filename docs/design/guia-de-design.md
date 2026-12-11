@@ -311,7 +311,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
 | Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Pergunta `MessageCircleQuestion` (confirmar ou negar `SquareCheck`, texto `TextCursorInput`, prazo `Bell`, aviso do painel `BellRing`) · Fim `FlagTriangleRight` · laço `Repeat`. Execução: Aguardando você `MessageCircleQuestion` · pedido de permissão `ShieldQuestion` · Abrir no Feed `Bell`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`) · Modo iterativo `MessageCircleQuestion`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
 | Arquivos e Git da task | Arquivos: novo arquivo `FilePlus` · nova pasta `FolderPlus` · atualizar `RefreshCw` · pasta `Folder`/`FolderOpen` · Markdown `FileText` · Mermaid `Workflow` · texto `FileCode` · binário `File` · mais `Ellipsis` · renomear `Pencil` · mostrar na pasta `FolderOpen` · excluir `Trash2` · salvar `Save` · voltar à lista `ArrowLeft` · diagrama `ArrowRight` entre colunas. Git: branch `GitBranch` · a enviar `ArrowUp` · a receber `ArrowDown` · Fetch `RefreshCw` · Pull `ArrowDown` · Push `ArrowUp` · Publish Branch `Upload` · Commit `Check` · Stage e Stage All `Plus` · Unstage e Unstage All `Minus` · Abrir terminal `SquareTerminal` · Escolher pasta `FolderOpen` · arquivo em conflito `TriangleAlert` (14px, `warning`) · aviso de lista cortada `TriangleAlert` · Tentar de novo `RotateCcw` |
-| Feed                  | sino `Bell` · origens: Workflow `Waypoints`, Time `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor` · pergunta `MessageCircleQuestion` · permissão `ShieldQuestion` · estados: não lido `Mail`, lido `MailOpen`, respondida `CircleCheck`, expirada `Hourglass` · marcar como lido `MailOpen` / não lido `Mail` · marcar todas `CheckCheck` · configurar `Settings2` · Abrir o Feed `ArrowRight` · Confirmar `Check` · Negar `X` · Permitir `ShieldCheck` · Responder `Send` · grupo por dia `CalendarDays` · contexto `Link` |
+| Feed                  | sino `Bell` · origens: Workflow `Waypoints`, Time `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor` · pergunta `MessageCircleQuestion` · permissão `ShieldQuestion` · estados: não lido `Mail`, lido `MailOpen`, respondida `CircleCheck`, expirada `Hourglass` · marcar como lido `MailOpen` / não lido `Mail` · marcar todas `CheckCheck` · apagar `Trash2` · configurar `Settings2` · Abrir o Feed `ArrowRight` · Confirmar `Check` · Negar `X` · Permitir `ShieldCheck` · Responder `Send` · grupo por dia `CalendarDays` · contexto `Link` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -1104,7 +1104,9 @@ de 30 dias. A pergunta pendente sobrevive ao app fechado.
 **Tudo pelo MCP.** Todo recurso do Feed é exposto pelo servidor MCP `pamis`, para o Claude Code ou
 qualquer serviço: publicar item (informativo, pergunta Confirmar ou negar, pergunta de texto),
 listar e filtrar (origem, estado, busca), marcar como lido ou não lido, ler a resposta e esperar
-por ela, e responder a uma pergunta quando o usuário pede ao cliente. A tool `notify` grava no
+por ela, responder a uma pergunta quando o usuário pede ao cliente e apagar itens (`delete`, em
+duas fases como toda operação destrutiva do MCP, com a mesma regra da pergunta bloqueada abaixo;
+o token de passo não apaga). A tool `notify` grava no
 Feed além da notificação do sistema. O passo de workflow (token de passo) nunca responde a uma
 pergunta nem aprova a própria permissão. O que o MCP faz aparece na tela igual ao que vem do app:
 mesma peça, mesmos estados.
@@ -1118,6 +1120,16 @@ mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste w
 <resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lido e avisa por
 `message` que a execução segue.
 
+**Apagar** (#1195): exclusão definitiva, sem lixeira nem desfazer. Sempre com `modal.confirm`:
+"Apagar este item do Feed?" ou "Apagar 3 itens do Feed?", texto "O item some do Feed de vez. Não dá
+para desfazer." ("Os itens somem…" no plural), Apagar (`danger`) e Cancelar; depois, `message`
+"Item apagado." ou "3 itens apagados.". Pergunta aguardando ligada a uma execução não pode ser
+apagada, porque a execução está parada esperando por ela: o botão fica desligado com a dica
+"Responda ou cancele a execução antes de apagar" e, no lote, ela é pulada (a confirmação conta só
+o que apaga e diz quantas ficam) e o aviso vira "2 itens apagados. 1 pergunta esperando resposta
+ficou: responda ou cancele a execução.". Pergunta aguardando sem execução (de um cliente MCP)
+apaga normal. Não existe "apagar tudo" nem ação por linha na tabela.
+
 - **Painel** (`Drawer` à direita, 420px; tela cheia abaixo de `sm`): título Feed e, no
   `extra`, Marcar todas como lidas (`CheckCheck`) e Configurar o Feed (`Settings2`, abre
   Configurações → Feed). `Segmented` em bloco: Todos, Não lidos e Precisam de você (contas
@@ -1125,8 +1137,10 @@ mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste w
   você" no topo, e o resto vem agrupado por dia (Hoje, Ontem, "Domingo, 15 de novembro"), do mais
   novo ao mais velho. Item: ícone em quadro de 28px, origem e hora (mono) com reticências, ponto
   primário de não lido, título (um botão, que leva o foco do teclado) e texto em até 2 linhas,
-  contexto (workflow, execução, passo, membro, tarefa; números em mono) numa linha com reticências, a resposta quando é pergunta e o botão Marcar como lido/não
-  lido (`MailOpen`/`Mail`). Cada grupo é uma lista (`role="list"`, itens `listitem`). Não lido tem
+  contexto (workflow, execução, passo, membro, tarefa; números em mono) numa linha com reticências, a resposta quando é pergunta e, empilhados numa coluna à
+  direita (o título não perde largura), os botões de ícone Marcar como lido/não lido
+  (`MailOpen`/`Mail`) e Apagar (`Trash2`; rótulo acessível "Apagar: <título>"). Na pergunta
+  bloqueada, o motivo fica só na dica: a peça de resposta está à vista no próprio item. Cada grupo é uma lista (`role="list"`, itens `listitem`). Não lido tem
   o fundo `primarySoft` (um pouco mais claro no hover) e o título em 600. Clicar no item
   marca como lido e leva ao que gerou (execução, tarefa, time, Configurações). Rodapé: "Lidos e
   respondidos somem em 30 dias" e Abrir o Feed (`ArrowRight`), que abre a tela com o filtro da aba.
@@ -1138,17 +1152,21 @@ mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste w
   contexto), Origem e Status (`Select` com ícone; o status é exclusivo: não lido, lido, aguardando
   resposta, respondida, expirada) e Marcar todas como lidas. Lista no molde do
   Arquivo: `Table` agrupada por dia, seleção com barra em lote (Marcar como lidos, Marcar como não
-  lidos), colunas ícone, Item (título com reticências até 640px, 260px em `xl` e 360px em
-  `xxl` ao lado do detalhe, em 600 quando não lido, e o texto numa linha), Origem (a partir de `lg`,
-  e em `xl` só a partir de `xxl`, quando divide a largura com o detalhe; sem ela, a origem vai na
-  segunda linha), Contexto (a partir de `xxl`), Status (chip) e Hora
-  (mono). Abaixo de `md`, os mesmos itens do painel em lista. Clicar abre o detalhe: a partir de
-  `xl` num `Card` de 340–420px à direita (fixo no topo ao rolar; sem escolha, a primeira pergunta
-  esperando), abaixo disso num `Drawer`. Detalhe: origem, chip de estado, título (16/600, quebra
+  lidos, Apagar `danger`; desligado com a dica quando só há perguntas bloqueadas), colunas ícone,
+  Item (título com reticências até 640px, em 600 quando não lido, e o texto numa linha), Origem (a
+  partir de `lg`; sem ela, a origem vai na segunda linha), Contexto (a partir de `xxl`), Status
+  (chip) e Hora (mono); sem ação por linha. Abaixo de `md`, os mesmos itens do painel em lista,
+  com o Apagar. Clicar abre o detalhe, em toda largura, num `Drawer` à direita "Item do Feed"
+  (440px; tela cheia abaixo de `sm`), só por clique ou pelo `?id=` da rota: nada abre sozinho, nem
+  a primeira pergunta esperando, e a tabela não divide a largura com o detalhe. `?id=` de item que
+  não existe mais (apagado ou podado) abre o Drawer com `Empty` "Este item não existe mais.".
+  Apagar pelo detalhe fecha o Drawer. Detalhe: origem, chip de estado, título (16/600, quebra
   em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
   que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
   iterativo", Tarefa; Passo leva à execução e Membro ao organograma do time, todos com reticências), e os botões do destino ("Abrir execução #66")
-  e Marcar como lido/não lido. Páginas de 100 itens (filtro e página no SQL), com Mais recentes e
+  e Marcar como lido/não lido, com Apagar (`Trash2`, `danger`) no fim da linha; na pergunta
+  bloqueada ele fica desligado e a dica também aparece em texto secundário logo abaixo, porque botão
+  desligado não recebe foco do teclado. Páginas de 100 itens (filtro e página no SQL), com Mais recentes e
   Mais antigos e o intervalo em mono. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
   esses filtros").
 - **Configurações → Feed** (§8 Configurações): card "Notificação do sistema por origem" com
