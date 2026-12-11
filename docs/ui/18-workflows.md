@@ -75,8 +75,9 @@ do projeto").
   Code" (relê a descoberta e diz quantos achou; só ícone abaixo de `lg`) e "Novo agente" / "Nova
   skill" (só ícone abaixo de `sm`). Busca e origem valem para as duas abas. Sem nenhum item da
   Pamis, um `Alert` explica e oferece criar.
-- **Vazio**: "Nenhum agente ainda." / "Nenhuma skill ainda."; com filtro, "… com esses filtros." e
-  "Limpar filtros", que limpa busca, origem e time.
+- **Vazio**: sem filtro, só o `Alert` acima; com filtro, "Nenhum agente com esses filtros." /
+  "Nenhuma skill com esses filtros." e "Limpar filtros", que limpa busca, origem e time. O contador
+  da aba só aparece depois que a lista carrega, e cada tabela fica num `RegionBoundary` próprio.
 - **Agentes**: Agente (nome e descrição com reticências e dica), Origem, Modelo ("herda" quando
   vazio), Skills (até duas e `+N`, a partir de `xl`), Usado em ("N workflows · N cargos · N apoios", com a
   lista na dica, o apoio como "apoio de <cargo> (<time>)", a partir de `md`; vem de `agent:usage`) e `⋯` (Editar ou Ver, Excluir…).

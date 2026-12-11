@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
+import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useTeams } from '@renderer/hooks/useTeams'
@@ -62,7 +63,15 @@ export function CatalogPage(): React.JSX.Element {
   const tabParam = params.get('tab')
   const tab: CatalogKind = isTab(tabParam) ? tabParam : 'agents'
   const setTab = (next: CatalogKind): void =>
-    setParams(next === 'agents' ? {} : { tab: next }, { replace: true })
+    setParams(
+      (prev) => {
+        const nextParams = new URLSearchParams(prev)
+        if (next === 'agents') nextParams.delete('tab')
+        else nextParams.set('tab', next)
+        return nextParams
+      },
+      { replace: true }
+    )
 
   const teams = useTeams(true) ?? []
   const [team, setTeam] = useState<TeamFilter>(() => teamFilterFromParam(params.get('team')))
@@ -79,9 +88,9 @@ export function CatalogPage(): React.JSX.Element {
   const filtered = team !== 'all' || source !== 'all' || search.trim() !== ''
   const agentRows = filterCatalog(catalogRows(agentList, discovery.found.agents), filter)
   const skillRows = filterCatalog(catalogRows(skillList, discovery.found.skills), filter)
-  const counts: Record<CatalogKind, number> = {
-    agents: agentRows.length,
-    skills: skillRows.length
+  const counts: Record<CatalogKind, number | null> = {
+    agents: agents ? agentRows.length : null,
+    skills: skills ? skillRows.length : null
   }
 
   const openNew = (kind: CatalogKind): void => void navigate(`/catalog/${kind}/${NEW_ITEM}`)
@@ -112,7 +121,7 @@ export function CatalogPage(): React.JSX.Element {
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <Icon size={16} strokeWidth={1.75} color={token.colorTextSecondary} aria-hidden />
         {label}
-        <CountTag n={counts[key]} />
+        {counts[key] !== null && <CountTag n={counts[key]} />}
       </span>
     )
   }))
@@ -166,21 +175,15 @@ export function CatalogPage(): React.JSX.Element {
     </Flex>
   )
 
-  const empty = (
+  const empty = filtered && (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       style={{ padding: '32px 0' }}
       description={
-        filtered
-          ? agentsTab
-            ? 'Nenhum agente com esses filtros.'
-            : 'Nenhuma skill com esses filtros.'
-          : agentsTab
-            ? 'Nenhum agente ainda.'
-            : 'Nenhuma skill ainda.'
+        agentsTab ? 'Nenhum agente com esses filtros.' : 'Nenhuma skill com esses filtros.'
       }
     >
-      {filtered && <Button onClick={clearFilters}>Limpar filtros</Button>}
+      <Button onClick={clearFilters}>Limpar filtros</Button>
     </Empty>
   )
 
@@ -269,7 +272,7 @@ export function CatalogPage(): React.JSX.Element {
                 }
               />
             )}
-            {table}
+            <RegionBoundary region={agentsTab ? 'Agentes' : 'Skills'}>{table}</RegionBoundary>
           </>
         ) : (
           <Flex justify="center" style={{ padding: 48 }}>
