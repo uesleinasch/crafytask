@@ -47,6 +47,7 @@ import type {
 } from '@shared/types'
 import { DEFAULT_CONTEXTS } from '@shared/types'
 import { nextRecurrence } from './recurrence'
+import { assertWorkingDir } from './protectedPaths'
 import { toStatusCounts, type TaskStatusCounts } from '@shared/taskStatusCounts'
 import type { MentionGroup, MentionType } from '@shared/mentions'
 import { searchMentions as searchMentionsIn } from './mentionQueries'
@@ -896,6 +897,7 @@ export function getTaskContexts(taskId: number): ContextRow[] {
 // ===================== PROJECTS =====================
 
 export function createProject(data: CreateProjectInput): Project {
+  assertWorkingDir(data.working_dir)
   const stmt = db.prepare(`
     INSERT INTO projects (name, description, outcome, status, color, due_date, area_id, goal_id, working_dir)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -959,6 +961,7 @@ export function updateProject(id: number, data: UpdateProjectInput): void {
     values.push(data.goal_id)
   }
   if (data.working_dir !== undefined) {
+    assertWorkingDir(data.working_dir, getProject(id)?.working_dir)
     updates.push('working_dir = ?')
     values.push(data.working_dir || null)
   }
@@ -1438,6 +1441,10 @@ export function setTaskWorkspace(
   workspace: { working_dir?: string | null; start_command?: string | null }
 ): void {
   if (workspace.working_dir !== undefined) {
+    const current = db.prepare('SELECT working_dir FROM tasks WHERE id = ?').get(id) as
+      | { working_dir: string | null }
+      | undefined
+    assertWorkingDir(workspace.working_dir, current?.working_dir)
     db.prepare('UPDATE tasks SET working_dir = ? WHERE id = ?').run(
       workspace.working_dir || null,
       id
