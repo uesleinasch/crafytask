@@ -340,6 +340,18 @@ projeto; a de projeto abre em `projects.working_dir`, pelo botão no cabeçalho 
 chamam `disposeTerminalsForProjects`. Shell e "timer no
 primeiro comando" ficam em `localStorage`. Ver `docs/ui/16-terminal.md`.
 
+**Pasta protegida.** `protectedPaths.ts` (puro no núcleo `protectedDirReason`, com `path`, home e
+`realpath` injetados; testado com `path.posix` e `path.win32`) recusa como pasta de trabalho as
+pastas do sistema (`/`, `/etc`, `/usr`, `/lib*`, `/var`, `/opt`, `/root`…; no Windows a raiz do
+disco, `Windows`, `Program Files*`, `ProgramData`), a pasta pessoal exata e `~/.ssh`, `~/.gnupg`,
+`~/.config` (Windows: `~\.ssh`, `~\AppData`), depois de normalizar `~`, `..`, barra final e
+seguir links (também de subpasta que ainda não existe, pelo ancestral). `assertWorkingDir(nova,
+atual)` só recusa valor novo: pasta protegida já gravada continua lida e salva sem mudança. Fica em
+`createProject`/`updateProject`/`setTaskWorkspace` (`database.ts`), em
+`createWorkflow`/`updateWorkflow`/`createTeam`/`updateTeam`/`taskDirChanges` (`workflowService.ts`),
+o que cobre IPC e MCP; as tools MCP recusam antes, no schema ou na validação, para não pedir
+`confirm_token` de uma gravação que falharia. A tela mostra o erro do IPC por `message.error`.
+
 ## Git da task
 
 Status, diff e escrita (stage, commit, push, pull) da pasta efetiva da task
@@ -650,7 +662,10 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   como `falhou`.
 - **Pasta real da execução.** `runWorkingDir` (task/projeto da task → workflow → projeto do
   workflow → time → home) é gravada em `workflow_runs.working_dir` quando a execução começa;
-  `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal".
+  `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal". `prepare`
+  (runner) falha a execução antes de lançar o processo por `runDirRefusal`: pasta explícita
+  protegida (ver "Pasta protegida") em qualquer permissão, e o fallback home só com permissão
+  `total` (restrito na home segue rodando, porque os workflows sem pasta dependem disso).
 - **Agentes do Claude Code no membro.** O membro aponta para `agents` com `source = 'claude'` e
   `external_name`, criado ou reaproveitado ao escolher na descoberta (`claudeDiscovery.ts`:
   `~/.claude`, plugins e `<pasta>/.claude` dos projetos ativos). O Claude Code roda sem o agente

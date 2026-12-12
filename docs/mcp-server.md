@@ -308,6 +308,16 @@ da task não muda ao trocar o projeto, então aí não pede); com `team` na mesm
 tasks nesse caso: mova-as uma a uma com `update_task`. A pasta é lida pela mesma cadeia da
 execução, com a escrita aplicada e desfeita numa transação. A execução agendada não pede: não há
 quem confirme.
+
+**Pasta protegida.** Antes de qualquer confirmação, `create_task`/`update_task` (`working_dir`),
+`manage_structure` (projeto), `write_workflow` e `manage_teams` recusam (`validation`) pasta do
+sistema como pasta de trabalho: `/`, `/etc`, `/usr`, `/bin`, `/sbin`, `/lib*`, `/boot`, `/var`,
+`/sys`, `/proc`, `/dev`, `/opt`, `/root`, `/run`, `/snap` e o que estiver dentro delas, a pasta
+pessoal exata (subpastas valem) e `~/.ssh`, `~/.gnupg` e `~/.config`. O caminho é normalizado
+(`~`, `..`, barra final) e o link é seguido: `/tmp/x` apontando para `/etc` é recusado. A mesma
+regra vale pela tela (IPC) e no runner: a execução cuja pasta efetiva é protegida falha antes de
+lançar o Claude Code, e a que cairia na pasta pessoal por falta de pasta só é recusada com
+permissão `total`. Pasta já gravada continua sendo lida; só gravar uma nova e rodar são recusados.
 Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
 comando.
 
