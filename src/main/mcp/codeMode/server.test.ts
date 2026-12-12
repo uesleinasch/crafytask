@@ -6,7 +6,7 @@ import { z } from 'zod'
 import type { McpCaller } from '../auth'
 import { createConfirmStore, type ConfirmStore } from '../confirmGuard'
 import { PROMPT_NAMES, retomarPrompt } from '../prompts'
-import { fail, ok } from '../reply'
+import { fail, ok, okImage } from '../reply'
 import { createMcpServer } from '../server'
 import { SAME_RUN_TOKEN_MESSAGE } from './confirmScope'
 import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PROMPT_SUFFIX } from './instructions'
@@ -38,6 +38,9 @@ vi.mock('../server', async (importOriginal) => {
           const consumed = store.consume(confirm_token, op)
           return consumed.ok ? ok({ apagado: true }) : fail(consumed.code, consumed.message)
         }
+      )
+      server.registerTool('imagem_teste', { inputSchema: { n: z.number() } }, async ({ n }) =>
+        okImage(`PNG${n}`, 'image/png', { n })
       )
       server.registerTool('demorar_teste', {}, async () => {
         await new Promise<void>((resolve) => (slow.release = resolve))
@@ -188,6 +191,29 @@ describe('createCodeModeServer', () => {
       }`
     )
     expect(same.body).toMatchObject({ code: 'invalid_token', message: SAME_RUN_TOKEN_MESSAGE })
+  })
+
+  it('anexa só as imagens devolvidas no result, até 3', async () => {
+    const c = await connect(user)
+    const run = async (code: string): Promise<CallToolResult> =>
+      (await c.callTool({ name: 'execute', arguments: { code } })) as CallToolResult
+    const imagesOf = (result: CallToolResult): string[] =>
+      result.content.flatMap((part) => (part.type === 'image' ? [part.data] : []))
+
+    const one = await run('return await pamis.imagem_teste({ n: 1 })')
+    expect(JSON.parse(textOf(one)).result).toEqual({ n: 1, image: 'pamis-image:1' })
+    expect(imagesOf(one)).toEqual(['PNG1'])
+    expect(one.content[1]).toMatchObject({ type: 'image', mimeType: 'image/png' })
+
+    expect(imagesOf(await run('await pamis.imagem_teste({ n: 1 }); return 1'))).toEqual([])
+
+    const many = await run(`const r = []
+      for (let n = 1; n <= 4; n++) r.push((await pamis.imagem_teste({ n })).image)
+      return { r, de_novo: r[1] }`)
+    expect(imagesOf(many)).toEqual(['PNG1', 'PNG2', 'PNG3'])
+
+    const fora = await run('await pamis.imagem_teste({ n: 1 }); return "pamis-image:9"')
+    expect(imagesOf(fora)).toEqual([])
   })
 
   it('caller de passo direto: delete_tasks recusa e manage_agents não existe', async () => {
