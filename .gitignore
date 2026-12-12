@@ -35,5 +35,6 @@ graphify-out/
 
 .env*.local
 
-# Relatórios de cobertura (npm run test:coverage)
+# Relatórios de cobertura e resultados (scripts/run-tests.mjs)
 coverage/
+.test-results/
