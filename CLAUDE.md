@@ -156,6 +156,9 @@ closes the app with `SIGTERM` (graceful `before-quit`) or `SIGKILL`, and edits t
 database with `sql()`, which runs the repo's `better-sqlite3` under `ELECTRON_RUN_AS_NODE` (it is
 built for Electron's ABI): that is how the deadline case expires `expires_at` without waiting. The CI
 runs it under `xvfb-run` (job `e2e` in `ci.yml`).
+`e2e/sandbox-electron.test.ts` is the exception that skips the harness: it runs the vitest suite of
+`src/main/mcp/codeMode/` (the QuickJS wasm sandbox of the future code mode) under the repo's
+Electron binary with `ELECTRON_RUN_AS_NODE`, so the wasm is proven on Electron's V8, not only Node's.
 
 `build` (and `dist`/`build:unpack`) runs `typecheck` first, so a type error fails it —
 but `build:linux` calls `electron-vite build` directly and skips it. After meaningful changes run `npm run typecheck && npm run lint` to validate.
