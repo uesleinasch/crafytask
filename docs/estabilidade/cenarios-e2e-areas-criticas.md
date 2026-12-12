@@ -1023,3 +1023,80 @@ são os mais caros e cobrem os cenários de tela e a restauração pelo app.
 | 5. Ciclo do app | 8 | 3 | 5 | 0 | 3 (APP-01, 05 parte 2, 06) | 4 (APP-03 parcial, 04, 07, 08 parte 1) |
 | 6. Integrações | 15 | 6 | 8 | 1 | 10 (INT-02, 03, 04, 05, 08, 11, 12 parte 2, 13, 14, 15) | 0 (INT-01 pede H7; o resto, H6) |
 | **Total** | **67** | **25** | **40** | **2** | **31** | **32** |
+
+## Implementação
+
+Rodar: `node scripts/run-tests.mjs e2e -- e2e/<arquivo>.test.ts` (com `--coverage`, a cobertura V8
+do processo main vai para `coverage/e2e/coverage-final.json`). Teste vermelho leva o achado entre
+colchetes e fica vermelho até a correção; onde o usuário decidiu a política
+(`docs/estabilidade/decisoes.md`), o teste afirma a regra escolhida.
+
+Helpers novos em `e2e/harness.ts`: `query` (H1), `e2eApp({ files, mcpConfig, env })` (H7),
+`spawnRaw` (H2), `secondInstance` (H3), `bridge` (H4, cliente em `e2e/bridge.ts`), `backupScript`
+(H10), `call` (resposta sem lançar), `timeInvariantViolations` (I1–I4) e `drawingWindowReady`.
+Servidor HTTP falso em `e2e/fakeHttp.ts` (H6); `src/main/e2eOverride.ts` lê
+`PAMIS_E2E_NOTION_URL`, `PAMIS_E2E_JIRA_URL` e `PAMIS_E2E_GOOGLE_URL` só com `app.isPackaged === false`.
+
+| Cenário | Arquivo › teste | Estado |
+| --- | --- | --- |
+| TAR-01 | `tarefas.test.ts` › E2E-TAR-01 | verde |
+| TAR-02 | `tarefas.test.ts` › E2E-TAR-02 | verde (início repetido recusado com `app_state` conta como certo; depois do restart só exige uma sessão aberta, pela decisão de CORE-02) |
+| TAR-03 | `tarefas.test.ts` › E2E-TAR-03 | verde |
+| TAR-04 | `tarefas.test.ts` › E2E-TAR-04 | verde |
+| TAR-05 | `tarefas.test.ts` › E2E-TAR-05 | verde (o trecho do timer está em TAR-12) |
+| TAR-06 | `tarefas.test.ts` › [CORE-06] E2E-TAR-06 | vermelho [CORE-06] (decisão: dependência pai↔filha recusada) |
+| TAR-07 | `tarefas.test.ts` › E2E-TAR-07 (três casos) | vermelho [CORE-04] nos três |
+| TAR-08 | `tarefas.test.ts` › E2E-TAR-08 | verde |
+| TAR-09 | `tarefas.test.ts` › E2E-TAR-09 (duas variantes) | vermelho [CORE-09] nas duas |
+| TAR-10 | `tarefas.test.ts` › E2E-TAR-10 (crash e Sair) | vermelho [CORE-02] nos dois (decisão: cortar no último sinal de vida + aviso no Feed) |
+| TAR-11 | `tarefas.test.ts` › E2E-TAR-11 | verde (não exige a sessão aberta depois do crash: a decisão de CORE-02 pode fechá-la) |
+| TAR-12 | `tarefas.test.ts` › [CORE-14] E2E-TAR-12 | vermelho [CORE-14] |
+| TAR-13 | `tarefas.test.ts` › [CORE-13] E2E-TAR-13 | vermelho [CORE-13] |
+| TAR-14 | `tarefas.test.ts` › [CORE-05] E2E-TAR-14 | vermelho [CORE-05] (decisão: subtarefa de subtarefa recusada) |
+| TAR-15 | `tarefas.test.ts` › E2E-TAR-15 (dois casos) | task bloqueada: verde (o time já recusa task bloqueada); [CORE-11] subtarefa com pai bloqueado: vermelho, o time fica gravado |
+| TAR-16 | `tarefas.test.ts` › E2E-TAR-16 | verde |
+| TAR-17 | `tarefas.test.ts` › E2E-TAR-17 | verde |
+| MCP-01 | `mcp.test.ts` › E2E-MCP-01 | verde |
+| MCP-02 | `mcp.test.ts` › E2E-MCP-02 | verde (ajustado: o token é descartado já na primeira tentativa com outra operação, como diz `docs/mcp-server.md`; o passo 4 do roteiro pede token novo) |
+| MCP-03 | `mcp.test.ts` › E2E-MCP-03 | verde |
+| MCP-04 | `mcp.test.ts` › E2E-MCP-04 | verde |
+| MCP-05 | `mcp-automatico.test.ts` (dois casos) | verde |
+| MCP-06 | — | não implementado: precisa do IPC da janela (H5) |
+| MCP-07 | `mcp.test.ts` › E2E-MCP-07 | verde |
+| MCP-08 | `mcp.test.ts` › [CORE-21] E2E-MCP-08 | parte 2 vermelha [CORE-21]; parte 1 não implementada: `launchApp` da ponte roda `process.execPath --hidden`, que fora do empacotado não acha o app (mudança em `src/mcp-bridge`) |
+| MCP-09 | `mcp.test.ts` › E2E-MCP-09 | verde |
+| MCP-10 | `mcp.test.ts` › E2E-MCP-10 (dois casos) | verde |
+| NOT-01 | `notas.test.ts` › E2E-NOT-01 | verde |
+| NOT-02, 05, 06 | — | não implementados: digitar/desenhar na tela e IPC da janela (H5) |
+| NOT-03 | `notas.test.ts` › E2E-NOT-03 | verde, depois de esperar a janela atender (ver nota abaixo) |
+| NOT-04 | `notas.test.ts` › [CORE-01] E2E-NOT-04 | vermelho [CORE-01]: um dos dois `append` some |
+| NOT-07 | `notas.test.ts` › E2E-NOT-07 | verde |
+| NOT-08 | `notas.test.ts` › E2E-NOT-08 | verde |
+| NOT-09 | `notas.test.ts` › [CORE-08] E2E-NOT-09 | vermelho [CORE-08] (só o PNG do desenho; a imagem colada nas notas precisa de H5) |
+| BKP-01 | `backup.test.ts` › E2E-BKP-01 | verde |
+| BKP-02, 06, 07 | — | não implementados: restauração pelo app (IPC + relançamento, H5 + H9) |
+| BKP-03 | `backup.test.ts` › E2E-BKP-03 | verde (primeira metade; `backup:inspect` do snapshot do script precisa de H5) |
+| BKP-04 | `backup.test.ts` › [CORE-02] E2E-BKP-04 | vermelho [CORE-02] |
+| BKP-05 | `backup.test.ts` › E2E-BKP-05 | verde |
+| BKP-08 | — | não implementado: a primeira conferência roda 2 min depois da abertura e depois de hora em hora; sem gatilho (H8, mudança em `src/`) o teste levaria minutos |
+| APP-01 | `ciclo.test.ts` › [CORE-03] [APP-06] E2E-APP-01 | vermelho [CORE-03]/[APP-06] (só vê a saída do processo; se a correção abrir janela de erro, precisa de H5) |
+| APP-02 | `ciclo.test.ts` › E2E-APP-02 | verde (sem conferir as janelas: H5) |
+| APP-03 | `ciclo.test.ts` › E2E-APP-03 | verde (passo de workflow; o PTY precisa de H5) |
+| APP-04 | `ciclo.test.ts` › E2E-APP-04 (SIGKILL e SIGTERM) | verde |
+| APP-05, 06 | — | não implementados: janela e renderer (H5) |
+| APP-07 | `ciclo.test.ts` › E2E-APP-07 | verde |
+| APP-08 | `ciclo.test.ts` › E2E-APP-08 | parte 1 verde; parte 2 não implementada (sem fixture de banco antigo) |
+| INT-01 | `notion.test.ts` › E2E-INT-01 | verde (no arquivo do Notion: lá a URL do Jira não é desviada e `127.0.0.1:9` recusa a conexão) |
+| INT-02 | `notion.test.ts` › [APP-02] E2E-INT-02 | vermelho [APP-02]: três `POST /v1/pages` |
+| INT-03 | `notion.test.ts` › E2E-INT-03 | verde: o SDK v4 põe em `message` o texto do Notion, não o código `validation_error`, então o gatilho de APP-03 não acontece com a resposta real de vírgula em opção; o achado precisa de revisão |
+| INT-04, 05, 06, 08, 13, 15 | — | não implementados nesta rodada (P1/P2; o servidor falso já cobre o que precisam) |
+| INT-07 | `google.test.ts` › E2E-INT-07 | verde |
+| INT-09 | `jira.test.ts` › E2E-INT-09 | verde |
+| INT-10 | `jira.test.ts` › E2E-INT-10 | verde |
+| INT-11 | `jira.test.ts` › [APP-04] E2E-INT-11 | vermelho [APP-04] |
+| INT-12 | `jira.test.ts` › E2E-INT-12 (dois casos) | parte 1 verde; parte 2 vermelha [APP-07] (worklog criado no Jira e `jira_worklog_id` vazio) |
+| INT-14 | `jira.test.ts` › [APP-18] E2E-INT-14 | vermelho [APP-18] (decisão: volta com aviso no Feed; hoje volta sem aviso) |
+
+Nota (possível achado novo, sem id): logo depois de abrir o app, o MCP já responde mas a janela
+principal ainda carrega, e `write_drawing` recusa com `app_state` ("janela não disponível") em vez de
+esperar. Os testes de desenho esperam a janela atender (`drawingWindowReady`) antes de começar.
