@@ -108,7 +108,7 @@ export async function seedTask(
   title = 'Tarefa E2E',
   extra: Json = {}
 ): Promise<number> {
-  const task = await app.mcp('create_task', { title, status: 'proximas', ...extra })
+  const task = await app.mcp('create_task', { name: title, status: 'proximas', ...extra })
   return (task.task?.id ?? task.id) as number
 }
 
