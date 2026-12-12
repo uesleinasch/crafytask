@@ -781,7 +781,8 @@ preâmbulo + o `MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `codeModePro
 (`registerPrompts(server, suffix)`); `instructions.test.ts` confere que os textos só citam tools,
 parâmetros e métodos `pamis.*` que existem.
 Modo de permissão: `codeModePermission` no `mcp-config.json` (`perguntar`, o padrão, ou
-`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`). Em `perguntar`,
+`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`; na tela, linha
+"Mudanças feitas pelo assistente" do `McpSection.tsx`, só com o Modo código ligado). Em `perguntar`,
 `execute` só chama tools de leitura (`readOnlyApi`: escrita lança `forbidden` mandando ao
 `execute_write`) e `execute_write` chama todas; o usuário libera `execute` no cliente e aprova cada
 `execute_write`. Em `automatico` só existe `execute`, que chama todas. A classificação fica em

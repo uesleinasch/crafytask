@@ -472,8 +472,8 @@ na [ADR 0005](adr/0005-code-mode-mcp.md). `/mcp` não muda.
 ### Ligar
 
 Padrão desligado. Liga pelo Switch **Modo código** em Configurações → Servidor MCP (IPC
-`mcp:setCodeMode`, campo `McpStatus.codeMode`). Ligado, aparece um aviso de que as permissões
-salvas por ferramenta no cliente não valem nesse modo. O Switch grava `codeMode` no
+`mcp:setCodeMode`, campo `McpStatus.codeMode`). Ligado, aparece a escolha do modo de
+[permissão](#permissao) logo abaixo. O Switch grava `codeMode` no
 `mcp-config.json` da pasta de dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou;
 `ticktask-dev` no dev), de onde a ponte stdio tira a rota:
 
@@ -517,7 +517,9 @@ dizendo que cada tool citada é um método de `pamis`.
 
 ### Permissão
 
-`codeModePermission` no `mcp-config.json` escolhe o que o `execute` pode chamar:
+`codeModePermission` no `mcp-config.json` escolhe o que o `execute` pode chamar. Escolhe-se em
+Configurações → Servidor MCP, linha **Mudanças feitas pelo assistente** (Pedir aprovação =
+`perguntar`, Automático = `automatico`; IPC `mcp:setCodeModePermission`):
 
 | Valor | Tools | Comportamento |
 | --- | --- | --- |

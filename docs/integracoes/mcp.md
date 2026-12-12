@@ -91,7 +91,8 @@ O modo código tem dois modos de permissão, em `codeModePermission` no mesmo `m
   para com um erro pedindo `execute_write`.
 - **`automatico`**: só existe `execute`, que lê e grava sem pedir aprovação a cada chamada.
 
-Acrescente `"codeModePermission": "automatico"` (ou `"perguntar"`) ao arquivo para escolher; vale
+Escolha em **Configurações → Servidor MCP**, na linha **Mudanças feitas pelo assistente** (aparece
+com o Modo código ligado): **Pedir aprovação** é `perguntar`, **Automático** é `automatico`. Vale
 na próxima sessão do cliente. A ferramenta `api_search` mostra se cada função é de leitura ou de
 escrita.
 
