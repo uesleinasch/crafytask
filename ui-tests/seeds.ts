@@ -77,7 +77,7 @@ export async function seedTeam(
       })
     ).member.id as number
   const lead = await member({ role: 'Tech Lead' })
-  const engineer = await member({ role: 'Engenheiro', reports_to: lead })
+  const engineer = await member({ role: 'Engenheiro', reports_to_member_id: lead })
   return { team, lead, engineer }
 }
 
