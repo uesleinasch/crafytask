@@ -62,3 +62,17 @@ export function jsonRpcError(id: string | number | null, message: string): strin
     error: { code: -32000, message }
   })
 }
+
+// Os 4xx do SDK trazem "id": null e o 500/404 do servidor vem sem corpo; em ambos o cliente
+// ficaria sem resposta para o pedido, então a ponte responde com o id dele.
+export function replyFrame(
+  id: string | number | null,
+  status: number,
+  contentType: string,
+  body: string
+): string | null {
+  const payload = extractPayload(contentType, body)
+  if (status >= 200 && status < 300 && payload) return payload
+  if (id === null) return null
+  return jsonRpcError(id, `A Pamis respondeu HTTP ${status} sem uma resposta válida.`)
+}

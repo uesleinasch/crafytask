@@ -74,7 +74,15 @@ async function performStart(config: McpConfig): Promise<void> {
     }
     handleMcpRequest(req, res, config, confirmStore, caller).catch((error) => {
       console.error('[mcp] falha ao tratar requisição:', error)
-      if (!res.headersSent) res.writeHead(500).end()
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json' }).end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: -32603, message: 'Erro interno da Pamis ao tratar a chamada.' }
+          })
+        )
+      }
     })
   })
 
