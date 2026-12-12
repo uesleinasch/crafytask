@@ -92,7 +92,7 @@ describe('runScript', () => {
   })
 
   // O QuickJS só confere o corte a cada ~10 000 passos: com operação nativa pesada por volta, quem
-  // corta é o main, que precisa seguir respondendo enquanto o script roda.
+  // corta é o main, depois da folga, e ele precisa seguir respondendo enquanto o script roda.
   it.each([
     ["'x'.repeat", "for (;;) 'x'.repeat(8 * 1024 * 1024)"],
     [
@@ -111,7 +111,7 @@ describe('runScript', () => {
     clearInterval(ticker)
     maxGap = Math.max(maxGap, Date.now() - lastTick)
     expect(e).toMatchObject({ code: 'timeout', message: expect.stringContaining('CPU') })
-    expect(Date.now() - started).toBeLessThan(LIMITS.sliceCpuMs + 1500)
+    expect(Date.now() - started).toBeLessThan(LIMITS.sliceCpuMs + LIMITS.cpuGraceMs + 1000)
     expect(maxGap).toBeLessThan(250)
   })
 

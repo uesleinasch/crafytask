@@ -84,7 +84,9 @@ export async function runScript(code: string, options: RunOptions): Promise<RunR
     limits: {
       memoryBytes: LIMITS.memoryBytes,
       stackBytes: LIMITS.stackBytes,
-      maxStackLines: LIMITS.maxStackLines
+      maxStackLines: LIMITS.maxStackLines,
+      sliceCpuMs: LIMITS.sliceCpuMs,
+      totalCpuMs: LIMITS.totalCpuMs
     }
   })
   running++
@@ -147,13 +149,17 @@ export async function runScript(code: string, options: RunOptions): Promise<RunR
         if (closed) return
         if (m.type === 'slice' && m.busy) {
           sliceStart = Date.now()
-          cpuTimer = setTimeout(cpuOut, Math.min(LIMITS.sliceCpuMs, LIMITS.totalCpuMs - cpuMs))
+          cpuTimer = setTimeout(
+            cpuOut,
+            Math.min(LIMITS.sliceCpuMs, LIMITS.totalCpuMs - cpuMs) + LIMITS.cpuGraceMs
+          )
         } else if (m.type === 'slice') {
           clearTimeout(cpuTimer)
           cpuMs += Date.now() - sliceStart
         } else if (m.type === 'call') call(m.id, m.tool, m.args)
         else if (m.type === 'log')
           pushLog(logs, m.level === 'log' ? m.text : `[${m.level}] ${m.text}`)
+        else if ('cpu' in m.outcome) cpuOut()
         else if (!m.outcome.ok) finish(done({ ok: false, error: m.outcome.error }))
         else {
           const { text, truncated } = truncateResult(m.outcome.json)

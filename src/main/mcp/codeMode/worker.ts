@@ -10,10 +10,19 @@ import type { ScriptError } from './sandbox'
 export interface WorkerInput {
   code: string
   names: string[]
-  limits: { memoryBytes: number; stackBytes: number; maxStackLines: number }
+  limits: {
+    memoryBytes: number
+    stackBytes: number
+    maxStackLines: number
+    sliceCpuMs: number
+    totalCpuMs: number
+  }
 }
 
-export type WorkerOutcome = { ok: true; json: string } | { ok: false; error: ScriptError }
+export type WorkerOutcome =
+  | { ok: true; json: string }
+  | { ok: false; error: ScriptError }
+  | { ok: false; cpu: true }
 
 export type WorkerMessage =
   | { type: 'slice'; busy: boolean }
@@ -105,18 +114,33 @@ async function run(input: WorkerInput, post: (m: WorkerMessage) => void): Promis
   rt.setMemoryLimit(input.limits.memoryBytes)
   rt.setMaxStackSize(input.limits.stackBytes)
 
+  const { sliceCpuMs, totalCpuMs } = input.limits
+  let cpuMs = 0
+  let sliceStart: number | undefined
+  let interrupted = false
+  rt.setInterruptHandler(() => {
+    if (sliceStart === undefined) return false
+    const used = Date.now() - sliceStart
+    interrupted = used > sliceCpuMs || cpuMs + used > totalCpuMs
+    return interrupted
+  })
+
   let fault: ScriptError | undefined
   const slice = <T>(fn: () => T): T | undefined => {
     post({ type: 'slice', busy: true })
+    const start = (sliceStart = Date.now())
     try {
       return fn()
     } catch (e) {
       fault = engineFault(e)
       return undefined
     } finally {
+      sliceStart = undefined
+      cpuMs += Date.now() - start
       post({ type: 'slice', busy: false })
     }
   }
+  const cpuOut: WorkerOutcome = { ok: false, cpu: true }
 
   const pending = new Map<number, ReturnType<QuickJSContext['newPromise']>>()
   let nextId = 0
@@ -155,12 +179,14 @@ async function run(input: WorkerInput, post: (m: WorkerMessage) => void): Promis
 
   const evaluated = slice(() => ctx.evalCode(wrap(input.code), FILENAME))
   if (fault || !evaluated) return { ok: false, error: fault ?? engineFault(undefined) }
+  if (interrupted) return cpuOut
   if (evaluated.error)
     return { ok: false, error: toScriptError(ctx, evaluated.error, input.limits.maxStackLines) }
   const promise = evaluated.value
   for (;;) {
     slice(() => rt.executePendingJobs())?.error?.dispose()
     if (fault) return { ok: false, error: fault }
+    if (interrupted) return cpuOut
     const state = ctx.getPromiseState(promise)
     if (state.type === 'fulfilled') return { ok: true, json: ctx.getString(state.value) }
     if (state.type === 'rejected')
