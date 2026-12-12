@@ -81,6 +81,7 @@ import {
   UPDATE_TEAM,
   UPDATE_WORKFLOW
 } from './workflowSchemas'
+import { assertWorkingDir } from './protectedPaths'
 
 const CLI_TIMEOUT_MS = 15_000
 const run = promisify(execFile)
@@ -212,6 +213,7 @@ export function projectDirChanges(projectId: number, write: () => void): string[
 }
 
 export function taskDirChanges(taskId: number, patch: TaskDirPatch): TaskDirChange[] {
+  assertWorkingDir(patch.working_dir)
   const db = workflowDb()
   const queued = db
     .prepare(
@@ -276,14 +278,18 @@ export const getTeam = (id: unknown): Team =>
   required(tq.getTeam(workflowDb(), parseInput(ID, id)), 'Time')
 
 export function createTeam(input: unknown): Team {
-  const team = tq.createTeam(workflowDb(), parseInput(CREATE_TEAM, input))
+  const data = parseInput(CREATE_TEAM, input)
+  assertWorkingDir(data.working_dir)
+  const team = tq.createTeam(workflowDb(), data)
   refreshWorkflows()
   return team
 }
 
 export function updateTeam(id: unknown, input: unknown): Team {
   const team = getTeam(id)
-  tq.updateTeam(workflowDb(), team.id, parseInput(UPDATE_TEAM, input))
+  const patch = parseInput(UPDATE_TEAM, input)
+  assertWorkingDir(patch.working_dir, team.working_dir)
+  tq.updateTeam(workflowDb(), team.id, patch)
   refreshWorkflows()
   return getTeam(team.id)
 }
@@ -357,6 +363,7 @@ export function workflowEditorContext(): WorkflowEditorContext {
 
 export function createWorkflow(input: unknown): Workflow {
   const data = parseInput(CREATE_WORKFLOW, input)
+  assertWorkingDir(data.working_dir)
   const workflow = wq.createWorkflow(workflowDb(), data)
   if (scheduleRestarts({ schedule: null, schedule_enabled: false }, data))
     wq.updateWorkflow(workflowDb(), workflow.id, { last_scheduled_at: new Date().toISOString() })
@@ -367,6 +374,7 @@ export function createWorkflow(input: unknown): Workflow {
 export function updateWorkflow(id: unknown, input: unknown): Workflow {
   const workflow = getWorkflow(id)
   const patch = parseInput(UPDATE_WORKFLOW, input)
+  assertWorkingDir(patch.working_dir, workflow.working_dir)
   wq.updateWorkflow(
     workflowDb(),
     workflow.id,

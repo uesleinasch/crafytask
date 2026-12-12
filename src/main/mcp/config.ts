@@ -1,3 +1,4 @@
+import type { CodeModePermission } from '@shared/types'
 import { randomBytes } from 'crypto'
 
 export interface McpConfig {
@@ -6,6 +7,7 @@ export interface McpConfig {
   token: string
   bulkThreshold: number
   codeMode: boolean
+  codeModePermission: CodeModePermission
 }
 
 export const DEFAULT_PORT = 39237
@@ -43,6 +45,7 @@ export function normalizeConfig(
     bulkThreshold: isPositiveInteger(source.bulkThreshold)
       ? source.bulkThreshold
       : DEFAULT_BULK_THRESHOLD,
-    codeMode: source.codeMode === true
+    codeMode: source.codeMode === true,
+    codeModePermission: source.codeModePermission === 'automatico' ? 'automatico' : 'perguntar'
   }
 }

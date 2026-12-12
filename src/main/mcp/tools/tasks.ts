@@ -70,6 +70,7 @@ import { taskReading, type ReadingTask, type TaskReading } from '../taskReading'
 import { describeElements } from './drawing'
 import { notesToMarkdown } from './notes'
 import { confirmRisky } from './workflows'
+import { protectedDirError } from '../../protectedPaths'
 
 const STATUS = z.enum(['inbox', 'aguardando', 'proximas', 'executando', 'finalizada', 'someday'])
 const CATEGORY = z.enum(['urgente', 'prioridade', 'normal', 'time_leak'])
@@ -97,6 +98,10 @@ const RECURRENCE = z
 const WORKING_DIR = z
   .string()
   .refine((value) => value.startsWith('/'), 'Use um caminho absoluto.')
+  .superRefine((value, ctx) => {
+    const reason = protectedDirError(value)
+    if (reason) ctx.addIssue({ code: 'custom', message: reason })
+  })
   .describe('Pasta de trabalho do terminal da task.')
 const START_COMMAND = z.string().describe('Comando que o terminal da task roda ao abrir.')
 const PR_URL = z

@@ -340,6 +340,18 @@ projeto; a de projeto abre em `projects.working_dir`, pelo botão no cabeçalho 
 chamam `disposeTerminalsForProjects`. Shell e "timer no
 primeiro comando" ficam em `localStorage`. Ver `docs/ui/16-terminal.md`.
 
+**Pasta protegida.** `protectedPaths.ts` (puro no núcleo `protectedDirReason`, com `path`, home e
+`realpath` injetados; testado com `path.posix` e `path.win32`) recusa como pasta de trabalho as
+pastas do sistema (`/`, `/etc`, `/usr`, `/lib*`, `/var`, `/opt`, `/root`…; no Windows a raiz do
+disco, `Windows`, `Program Files*`, `ProgramData`), a pasta pessoal exata e `~/.ssh`, `~/.gnupg`,
+`~/.config` (Windows: `~\.ssh`, `~\AppData`), depois de normalizar `~`, `..`, barra final e
+seguir links (também de subpasta que ainda não existe, pelo ancestral). `assertWorkingDir(nova,
+atual)` só recusa valor novo: pasta protegida já gravada continua lida e salva sem mudança. Fica em
+`createProject`/`updateProject`/`setTaskWorkspace` (`database.ts`), em
+`createWorkflow`/`updateWorkflow`/`createTeam`/`updateTeam`/`taskDirChanges` (`workflowService.ts`),
+o que cobre IPC e MCP; as tools MCP recusam antes, no schema ou na validação, para não pedir
+`confirm_token` de uma gravação que falharia. A tela mostra o erro do IPC por `message.error`.
+
 ## Git da task
 
 Status, diff e escrita (stage, commit, push, pull) da pasta efetiva da task
@@ -650,7 +662,10 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   como `falhou`.
 - **Pasta real da execução.** `runWorkingDir` (task/projeto da task → workflow → projeto do
   workflow → time → home) é gravada em `workflow_runs.working_dir` quando a execução começa;
-  `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal".
+  `runResumeDir` (renderer) usa essa pasta em "Copiar comando" e "Abrir no terminal". `prepare`
+  (runner) falha a execução antes de lançar o processo por `runDirRefusal`: pasta explícita
+  protegida (ver "Pasta protegida") em qualquer permissão, e o fallback home só com permissão
+  `total` (restrito na home segue rodando, porque os workflows sem pasta dependem disso).
 - **Agentes do Claude Code no membro.** O membro aponta para `agents` com `source = 'claude'` e
   `external_name`, criado ou reaproveitado ao escolher na descoberta (`claudeDiscovery.ts`:
   `~/.claude`, plugins e `<pasta>/.claude` dos projetos ativos). O Claude Code roda sem o agente
@@ -752,18 +767,31 @@ grafo com `validateWorkflowGraph` antes de gravar e recusa com erro; membro pass
 um passo.
 
 Modo código (épico #1221, decisões em `docs/adr/0005-code-mode-mcp.md`): a rota
-`/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe só
-`api_search` e `execute` (`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
+`/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe
+`api_search`, `execute` e, no modo de permissão `perguntar`, `execute_write`
+(`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
 (`sandbox.ts`, num `worker_threads` por execução) com `pamis.<tool>` ligado ao servidor clássico
 por `bridge.ts` (InMemoryTransport, mesmo caller), então stepPolicy, confirmação e efeitos são os
 de sempre. Imagem (`okImage`: `read_drawing`, `read_page`) não entra no sandbox: o script recebe
 `image: "pamis-image:<n>"`, e só as referências presentes no `return` são anexadas como conteúdo
 `image` da resposta do `execute` (até `LIMITS.maxImages`, 3). `confirmScope.ts` recusa (e consome) o `confirm_token` emitido na mesma execução:
 confirmar é sempre outro `execute`. Token de passo recebe 403 na rota; `/mcp` não muda.
-O `initialize` da rota é `CODE_MODE_INSTRUCTIONS` (`codeMode/instructions.ts`: preâmbulo + o
-`MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `CODE_MODE_PROMPT_SUFFIX`
+O `initialize` da rota é `codeModeInstructions(permissão)` (`codeMode/instructions.ts`:
+preâmbulo + o `MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `codeModePromptSuffix(permissão)`
 (`registerPrompts(server, suffix)`); `instructions.test.ts` confere que os textos só citam tools,
 parâmetros e métodos `pamis.*` que existem.
+Modo de permissão: `codeModePermission` no `mcp-config.json` (`perguntar`, o padrão, ou
+`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`). Em `perguntar`,
+`execute` só chama tools de leitura (`readOnlyApi`: escrita lança `forbidden` mandando ao
+`execute_write`) e `execute_write` chama todas; o usuário libera `execute` no cliente e aprova cada
+`execute_write`. Em `automatico` só existe `execute`, que chama todas. A classificação fica em
+`codeMode/toolAccess.ts` (`TOOL_ACCESS`: `read`, `write` ou `readActions` por `action`; tool
+desconhecida é escrita) e `toolAccess.test.ts` falha se uma tool registrada não estiver nela: **tool
+nova entra em `TOOL_ACCESS`**. O índice do `api_search` mostra leitura/escrita de cada uma. O
+servidor lê a permissão a cada requisição (`setCodeModePermission` em `transport.ts`, chamado pelo
+IPC; `performStart` parte da config), mas o cliente guarda o `tools/list` da sessão: a lista nova
+vale na próxima sessão. O preview + `confirm_token` das tools destrutivas continua nos dois modos
+(no `automatico`, é o modelo quem repete a chamada). As travas de pasta e de git valem nos dois.
 Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mcp:setCodeMode`,
 `McpStatus.codeMode`): a ponte stdio lê a preferência só no frame `initialize` (`routeFor` em
 `mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima
