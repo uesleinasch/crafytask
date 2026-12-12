@@ -89,12 +89,27 @@ A chave em **Configurações → Servidor MCP** ainda não existe. Por enquanto:
 Para voltar, troque para `false` (ou apague a chave) e abra outra sessão. A sessão que já está
 aberta continua no modo em que começou.
 
+### Permissões
+
+O modo código tem dois modos de permissão, em `codeModePermission` no mesmo `mcp-config.json`:
+
+- **`perguntar`** (padrão): `execute` só lê (buscar, abrir tarefa, ler notas, ver o Feed…) e uma
+  terceira ferramenta, `execute_write`, faz tudo, inclusive criar, alterar e apagar. Libere
+  `mcp__pamis__execute` uma vez no Claude Code e deixe `mcp__pamis__execute_write` pedindo
+  aprovação: toda gravação na Pamis passa por você. Se um script de `execute` tentar gravar, ele
+  para com um erro pedindo `execute_write`.
+- **`automatico`**: só existe `execute`, que lê e grava sem pedir aprovação a cada chamada.
+
+Acrescente `"codeModePermission": "automatico"` (ou `"perguntar"`) ao arquivo para escolher; vale
+na próxima sessão do cliente. A ferramenta `api_search` mostra se cada função é de leitura ou de
+escrita.
+
 !!! warning "Permissões do Claude Code"
-    No modo código o Claude Code vê `mcp__pamis__api_search` e `mcp__pamis__execute`. Permissões
-    salvas como `mcp__pamis__get_task` deixam de casar, e aprovar `execute` aprova qualquer
-    ferramenta que o script chame. As confirmações da Pamis continuam: excluir e as outras
-    operações com prévia sempre param o script, e a confirmação é outra execução, depois de você
-    ver a prévia.
+    No modo código, permissões salvas como `mcp__pamis__get_task` deixam de casar. As confirmações
+    da Pamis continuam nos dois modos: excluir e as outras operações com prévia sempre param o
+    script, e a confirmação é outra execução. No `automatico`, porém, quem repete a chamada com o
+    token é o assistente, sem passar por você: apagar não pede permissão. As travas de pasta do
+    sistema e de comandos git destrutivos valem nos dois modos.
 
 Os workflows da Pamis não usam o modo código: os passos continuam com as ferramentas de sempre.
 

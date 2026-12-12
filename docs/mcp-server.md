@@ -491,7 +491,8 @@ preferência.
 | Tool | Descrição |
 | --- | --- |
 | `api_search` | Declarações TypeScript das tools, geradas do `tools/list` do servidor clássico (`apiTypes.ts`). Sem argumentos: o índice. `names` (até 20): as declarações pedidas. `query`: busca por palavra em nome, título, descrição e parâmetros (até 8). |
-| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. |
+| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. No modo de permissão `perguntar`, só chama tools de leitura. |
+| `execute_write` | Só no modo `perguntar`: o mesmo script, chamando todas as tools, inclusive as que criam, alteram e apagam. |
 
 Dentro do script, cada tool é `pamis.<nome>` com o mesmo nome e os mesmos argumentos
 (`await pamis.get_task({ id: 12 })`), ligada ao servidor clássico em memória com o mesmo caller
@@ -512,6 +513,36 @@ bytes. Se ela aparecer no valor do `return`, o PNG vai junto como conteúdo `ima
 O `initialize` da rota manda um preâmbulo mais as instruções clássicas inteiras
 (`codeMode/instructions.ts`), e os cinco prompts existem com os mesmos nomes, com uma frase a mais
 dizendo que cada tool citada é um método de `pamis`.
+
+### Permissão
+
+`codeModePermission` no `mcp-config.json` escolhe o que o `execute` pode chamar:
+
+| Valor | Tools | Comportamento |
+| --- | --- | --- |
+| `perguntar` (padrão) | `api_search`, `execute`, `execute_write` | `execute` só chama tools de leitura; uma de escrita lança `forbidden` mandando usar `execute_write`, sem chegar à tool. `execute_write` chama todas. No Claude Code, libere `mcp__pamis__execute` uma vez e deixe `execute_write` pedindo aprovação. |
+| `automatico` | `api_search`, `execute` | `execute` chama todas, de leitura e de escrita, sem aprovação a cada chamada. |
+
+A classificação de cada tool fica em `codeMode/toolAccess.ts` (`TOOL_ACCESS`), e o índice do
+`api_search` e as declarações mostram `leitura`, `escrita` ou `leitura com action …; escrita no
+resto`. Tools mistas separadas por `action`: `task_history` (`read`), `work_session` e `timer`
+(`status`), `project_milestones` (`list`), `weekly_review` (`status`, `list`, `past_week`),
+`integrations` (`jira_transitions`), `feed` (`list`, `counts`, `get`, `wait`), `workflow_runs`
+(`list`, `get`) e `manage_agents` (`get`); a chamada sem `action` de leitura é escrita.
+`manage_teams` é toda escrita (`get` com `entity=entry` grava a lista de entrada), assim como
+`notify`, `open_in_app`, `plan_day`, `time_entries`, `task_dependencies` e as `manage_*` restantes.
+Tool sem classificação conta como escrita, e o teste `toolAccess.test.ts` falha se uma tool
+registrada ficar fora da lista.
+
+O preview + `confirm_token` das operações destrutivas vale nos dois modos, com a mesma regra de
+outra execução. No `automatico`, ninguém aprova a chamada no cliente: o modelo recebe o preview e
+ele mesmo repete com o token, então apagar não pede permissão ao usuário. As travas de pasta do
+sistema e de comandos git/`rm` destrutivos valem nos dois modos.
+
+O servidor lê a permissão a cada requisição (o IPC `mcp:setCodeModePermission` grava o arquivo e
+avisa o `transport.ts`), mas o cliente guarda a lista de tools da sessão: a troca vale na próxima
+sessão. Numa sessão aberta, passar a `perguntar` já restringe o `execute`; passar a `automatico`
+faz o `execute` chamar tudo e o `execute_write` some.
 
 ### Limites
 
