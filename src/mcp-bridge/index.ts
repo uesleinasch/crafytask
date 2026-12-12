@@ -31,9 +31,10 @@ function readConfig(): BridgeConfig | null {
   }
 }
 
+// Só porta fechada quer dizer app fechado: ECONNRESET e EPIPE vêm de um servidor que aceitou a
+// conexão, e relançar o app não muda nada.
 function isConnectionRefused(error: unknown): boolean {
-  const code = (error as NodeJS.ErrnoException)?.code
-  return code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'EPIPE'
+  return (error as NodeJS.ErrnoException)?.code === 'ECONNREFUSED'
 }
 
 function delay(ms: number): Promise<void> {
