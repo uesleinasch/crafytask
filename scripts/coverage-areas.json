@@ -1,7 +1,32 @@
 {
   "areas": [
     {
-      "name": "Workflows e Times",
+      "name": "C1 Notas e desenho",
+      "tier": "critica",
+      "target": 80,
+      "paths": [
+        "src/main/notes",
+        "src/main/drawing",
+        "src/main/mcp/tools/notes.ts",
+        "src/main/mcp/tools/drawing.ts",
+        "src/renderer/src/components/editor/",
+        "src/renderer/src/pages/SingleTaskPage.tsx"
+      ]
+    },
+    {
+      "name": "C2 Timer e tempo",
+      "tier": "critica",
+      "target": 80,
+      "paths": [
+        "src/main/timeEntryQueries.ts",
+        "src/main/mcp/tools/timer.ts",
+        "src/main/mcp/tools/workSession.ts",
+        "src/renderer/src/stores/timerStore.ts",
+        "src/renderer/src/stores/timerWindow.ts"
+      ]
+    },
+    {
+      "name": "C3/C4 Workflows e Times",
       "tier": "critica",
       "target": 80,
       "paths": [
@@ -30,13 +55,13 @@
       ]
     },
     {
-      "name": "Feed",
+      "name": "C5 Backup",
       "tier": "critica",
       "target": 80,
-      "paths": ["src/main/feed", "src/main/mcp/tools/feed.ts", "src/shared/feed.ts"]
+      "paths": ["src/main/backup"]
     },
     {
-      "name": "Tarefas, status e tempo",
+      "name": "C7 Regras de tarefa",
       "tier": "critica",
       "target": 80,
       "paths": [
@@ -45,69 +70,90 @@
         "src/main/taskStatusService.ts",
         "src/main/recurrence.ts",
         "src/main/dependencyRules.ts",
-        "src/main/timeEntryQueries.ts",
         "src/main/milestoneQueries.ts",
         "src/main/taskHistoryQueries.ts",
-        "src/main/tagQueries.ts",
-        "src/main/projectQueries.ts",
-        "src/main/contextQueries.ts",
-        "src/main/calendarQueries.ts",
-        "src/main/searchQueries.ts",
-        "src/main/mentionQueries.ts",
-        "src/main/historyNote.ts",
-        "src/renderer/src/stores/timerStore.ts"
+        "src/main/mcp/tools/tasks.ts",
+        "src/main/mcp/effects.ts"
       ]
     },
     {
-      "name": "Servidor MCP",
-      "tier": "critica",
-      "target": 80,
+      "name": "C6/A Ciclo do app (main)",
+      "tier": "alta",
+      "target": 70,
+      "paths": [
+        "src/main/index.ts",
+        "src/main/rendererGuard.ts",
+        "src/main/rendererRecovery.ts",
+        "src/main/devUserData.ts",
+        "src/main/tray.ts"
+      ]
+    },
+    {
+      "name": "A Integrações Notion/Jira",
+      "tier": "alta",
+      "target": 70,
+      "paths": ["src/main/notion", "src/main/jira"]
+    },
+    {
+      "name": "A Servidor MCP (demais)",
+      "tier": "alta",
+      "target": 70,
       "paths": ["src/main/mcp/", "src/mcp-bridge/"]
     },
     {
-      "name": "Backup e restauração",
-      "tier": "critica",
-      "target": 80,
-      "paths": ["src/main/backup"]
-    },
-    {
-      "name": "Pasta, git e arquivos",
-      "tier": "critica",
-      "target": 80,
-      "paths": ["src/main/protectedPaths.ts", "src/main/git", "src/main/files"]
-    },
-    {
-      "name": "Integrações",
-      "tier": "normal",
+      "name": "M Feed",
+      "tier": "media",
       "target": 65,
-      "paths": ["src/main/notion", "src/main/gcal", "src/main/google", "src/main/jira"]
+      "paths": ["src/main/feed", "src/main/mcp/tools/feed.ts", "src/shared/feed.ts"]
     },
     {
-      "name": "Cadernos, notas e desenho",
-      "tier": "normal",
+      "name": "M Google Calendar",
+      "tier": "media",
+      "target": 65,
+      "paths": ["src/main/gcal", "src/main/google"]
+    },
+    {
+      "name": "M Cadernos e export",
+      "tier": "media",
+      "target": 65,
+      "paths": ["src/main/notebook", "src/main/localExport.ts", "src/main/mcp/tools/notebooks.ts"]
+    },
+    {
+      "name": "M Telas de Workflows/Times",
+      "tier": "media",
       "target": 65,
       "paths": [
-        "src/main/notebook",
-        "src/main/notes",
-        "src/main/drawing",
-        "src/main/localExport.ts"
+        "src/renderer/src/components/workflow/",
+        "src/renderer/src/components/teams/",
+        "src/renderer/src/components/feed/",
+        "src/renderer/src/pages/Workflow",
+        "src/renderer/src/pages/Team",
+        "src/renderer/src/hooks/useWorkflow",
+        "src/renderer/src/hooks/useTeams",
+        "src/renderer/src/hooks/useFeed"
       ]
     },
     {
-      "name": "Ciclo do app (main)",
-      "tier": "normal",
-      "target": 65,
+      "name": "B Pasta, git e arquivos",
+      "tier": "baixa",
+      "target": 60,
+      "paths": ["src/main/protectedPaths.ts", "src/main/git", "src/main/files"]
+    },
+    {
+      "name": "B Demais do main",
+      "tier": "baixa",
+      "target": 60,
       "paths": ["src/main/"]
     },
     {
-      "name": "Shared",
-      "tier": "normal",
-      "target": 65,
+      "name": "B Shared",
+      "tier": "baixa",
+      "target": 60,
       "paths": ["src/shared/"]
     },
     {
-      "name": "Renderer",
-      "tier": "normal",
+      "name": "B Renderer e preload",
+      "tier": "baixa",
       "target": 60,
       "paths": ["src/renderer/", "src/preload/"]
     }
