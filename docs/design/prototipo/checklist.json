@@ -3274,17 +3274,35 @@
     {
       "id": "C.1",
       "fase": "C",
-      "titulo": "Configurações → Servidor MCP: Switch \"Modo código\" com a ajuda, mensagem de que vale na próxima sessão, palavras da busca e Alert das permissões por ferramenta quando ligado · S4 #1225",
+      "titulo": "Configurações → Servidor MCP: Switch \"Modo código\" com a ajuda, mensagem de que vale na próxima sessão, palavras da busca · S4 #1225",
       "check": {
         "tipo": "contem-todos",
         "arquivos": ["src/renderer/src/components/settings/*.tsx", "src/renderer/src/pages/SettingsPage.tsx"],
-        "padroes": ["Modo\\s+código", "mcpSetCodeMode", "O\\s+assistente\\s+recebe\\s+duas\\s+ferramentas\\s+e\\s+escreve\\s+scripts\\s+que\\s+chamam\\s+as\\s+demais", "Vale\\s+na\\s+próxima\\s+sessão\\s+do\\s+cliente", "Permissões\\s+salvas\\s+por\\s+ferramenta\\s+não\\s+valem\\s+neste\\s+modo", "modo\\s+código\\s+execute"]
+        "padroes": ["Modo\\s+código", "mcpSetCodeMode", "O\\s+assistente\\s+recebe\\s+duas\\s+ferramentas\\s+e\\s+escreve\\s+scripts\\s+que\\s+chamam\\s+as\\s+demais", "Vale\\s+na\\s+próxima\\s+sessão\\s+do\\s+cliente", "modo\\s+código\\s+execute"]
       }
     },
     {
       "id": "C.2",
       "fase": "C",
-      "titulo": "Switch do Modo código conferido no app nos dois temas e com a seção estreita (ajuda e Alert quebram linha, nada vaza do card) · S4 #1225",
+      "titulo": "Switch do Modo código conferido no app nos dois temas e com a seção estreita (a ajuda quebra linha, nada vaza do card) · S4 #1225",
+      "check": {
+        "tipo": "manual"
+      }
+    },
+    {
+      "id": "C.3",
+      "fase": "C",
+      "titulo": "Configurações → Servidor MCP: com o Modo código ligado, linha \"Mudanças feitas pelo assistente\" com Pedir aprovação (padrão) e Automático, aviso das travas e palavras da busca, no lugar do Alert das permissões por ferramenta · D #1233",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": ["src/renderer/src/components/settings/*.tsx", "src/renderer/src/pages/SettingsPage.tsx"],
+        "padroes": ["Mudanças\\s+feitas\\s+pelo\\s+assistente", "mcpSetCodeModePermission", "Pedir\\s+aprovação", "Automático", "O\\s+assistente\\s+consulta\\s+à\\s+vontade", "a\\s+Pamis\\s+protege\\s+as\\s+pastas\\s+do\\s+sistema", "permissão\\s+aprovação\\s+automático"]
+      }
+    },
+    {
+      "id": "C.4",
+      "fase": "C",
+      "titulo": "Seletor do modo de permissão conferido no app nos dois temas e com a seção estreita (opções e aviso das travas quebram linha, nada vaza do card) · D #1233",
       "check": {
         "tipo": "manual"
       }

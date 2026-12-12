@@ -778,9 +778,19 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
   duas, a linha **Modo código** (`Switch`, desligado por padrão) com a ajuda "O assistente recebe
   duas ferramentas e escreve scripts que chamam as demais. Vale na próxima sessão do cliente."
   Mudar mostra `message` "Modo código ligado/desligado. Vale na próxima sessão do cliente."; não
-  há botão de reconectar nem texto sobre a rota. Ligado, um `Alert` `info` numa linha própria logo abaixo diz
-  "Permissões salvas por ferramenta não valem neste modo" e que o Claude Code passa a pedir
-  aprovação para `execute`, que chama qualquer ferramenta da Pamis. Quando o
+  há botão de reconectar nem texto sobre a rota. Ligado, logo abaixo vem a linha **Mudanças feitas
+  pelo assistente** (ajuda "O que o assistente pode fazer sem perguntar. Vale na próxima sessão do
+  cliente."), com duas opções no padrão de cartão de escolha das Permissões do workflow
+  (`radiogroup`, uma por linha): **Pedir aprovação (padrão)** (ícone `ShieldCheck`, "O assistente
+  consulta à vontade e pede a sua aprovação antes de criar, mudar ou apagar algo.") e
+  **Automático** (ícone `Zap`, "O assistente consulta e muda o que precisar, sem pedir a cada
+  vez."). Embaixo, em texto secundário com o ícone `Lock`: "Nos dois modos, a Pamis protege as
+  pastas do sistema e pede a sua permissão antes de apagar arquivos ou mexer no histórico do
+  git." Trocar mostra `message` com a opção e "Vale na próxima sessão do cliente.". Grava
+  `codeModePermission` (`perguntar` | `automatico`). A tela não fala em `execute`, ferramentas nem
+  permissões salvas: diz só o efeito. Com o Modo código desligado, a linha some (a escolha só vale
+  nele; o padrão já é o seguro, e ligar o modo mostra a linha na hora). Esta linha substitui o
+  `Alert` "Permissões salvas por ferramenta não valem neste modo" do primeiro desenho. Quando o
   app encontra o registro antigo (`crafytask` ou `ticktask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
   antigo", que explica que migrar regrava o registro como `pamis` com a mesma porta e o mesmo token,
   pede para trocar o nome nos outros clientes MCP e traz o primário "Migrar para pamis". Migrado,
