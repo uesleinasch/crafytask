@@ -10,6 +10,23 @@ export function splitFrames(buffer: string): FrameSplit {
   return { frames, rest }
 }
 
+// O servidor HTTP é stateless (um McpServer por requisição) e não vê o initialize nas chamadas
+// seguintes; a ponte repete o clientInfo.name nesse header, codificado por encodeURIComponent.
+export const CLIENT_HEADER = 'x-pamis-client'
+
+export function initializeClientName(frame: string): string | null {
+  try {
+    const parsed = JSON.parse(frame) as {
+      method?: string
+      params?: { clientInfo?: { name?: unknown } }
+    }
+    const name = parsed.method === 'initialize' ? parsed.params?.clientInfo?.name : undefined
+    return typeof name === 'string' && name.trim().length > 0 ? name.trim() : null
+  } catch {
+    return null
+  }
+}
+
 export function frameId(frame: string): string | number | null {
   try {
     const parsed = JSON.parse(frame) as { id?: string | number }

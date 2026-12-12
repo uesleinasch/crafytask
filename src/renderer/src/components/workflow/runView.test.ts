@@ -19,6 +19,7 @@ import {
   queueWait,
   runCounters,
   runMembers,
+  stepBranch,
   stepTitle,
   supportAgentCall,
   takenEdges
@@ -279,6 +280,15 @@ describe('log do passo', () => {
       { kind: 'result', text: 'Resultado: ok · US$ 0,50 · 2 turnos' }
     ])
   })
+
+  it('nota da Pamis vira linha de sistema com o tipo da nota', () => {
+    const note = JSON.stringify({ type: 'pamis', note: 'denied', text: 'Você negou.' })
+    expect(parseStepLog(`${raw}\n\n${note}\n`).at(-1)).toEqual({
+      kind: 'sys',
+      text: 'Você negou.',
+      note: 'denied'
+    })
+  })
 })
 
 describe('formatação', () => {
@@ -322,6 +332,7 @@ describe('runMembers', () => {
     agent_id: null,
     reports_to_member_id: null,
     can_delegate: true,
+    iterative: false,
     pos_x: 0,
     pos_y: 0,
     workflow_ids: [],
@@ -526,5 +537,21 @@ describe('chamada de agente de apoio', () => {
       'tool'
     )
     expect(parseStepLog(callLog(false, 'ok'))[0].kind).toBe('tool')
+  })
+})
+
+describe('stepBranch', () => {
+  const at = { x: 0, y: 0 }
+  const g: WorkflowGraph = {
+    nodes: [
+      { id: 'c', type: 'pergunta', position: at, ask: 'confirmar', prompt: 'Ok?' },
+      { id: 't', type: 'pergunta', position: at, ask: 'texto', prompt: 'Qual?' }
+    ],
+    edges: []
+  }
+  it('Pergunta de confirmar segue Sim ou Não; a de texto não tem ramo', () => {
+    expect(stepBranch({ node_type: 'pergunta', node_id: 'c', output: 'Não' }, g)).toBe('nao')
+    expect(stepBranch({ node_type: 'pergunta', node_id: 't', output: 'sim, pode' }, g)).toBeNull()
+    expect(stepBranch({ node_type: 'condicao', node_id: 'x', output: 'SIM' }, g)).toBe('sim')
   })
 })

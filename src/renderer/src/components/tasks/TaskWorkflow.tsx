@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alert, App, Button, Dropdown, Flex, Select, Space, Tooltip, Typography, theme } from 'antd'
-import { ChevronDown, CirclePause, Play, Waypoints } from 'lucide-react'
+import { ChevronDown, CirclePause, MessageCircleQuestion, Play, Waypoints } from 'lucide-react'
 import type { Task, Workflow, WorkflowRunInput, WorkflowRunStatus } from '@shared/types'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { errorMessage } from '@renderer/components/settings/settingsStatus'
@@ -15,7 +15,7 @@ import {
 import { useClaudeStatus, useWorkflowRuns } from '@renderer/hooks/useWorkflows'
 
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
-const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+const ACTIVE: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 
 function useActiveRun(workflowId: number | null): ReturnType<typeof useWorkflowRuns> {
   return useWorkflowRuns(
@@ -243,12 +243,22 @@ export function TaskWorkflowSection({
           </Typography.Text>
         )
       )}
-      {last?.status === 'pausada' && (
+      {(last?.status === 'pausada' || last?.status === 'aguardando') && (
         <Alert
           type="warning"
           showIcon
-          icon={<CirclePause {...ICON} />}
-          title="O laço chegou ao limite e espera você."
+          icon={
+            last.status === 'pausada' ? (
+              <CirclePause {...ICON} />
+            ) : (
+              <MessageCircleQuestion {...ICON} />
+            )
+          }
+          title={
+            last.status === 'pausada'
+              ? 'O laço chegou ao limite e espera você.'
+              : 'A execução espera sua resposta.'
+          }
           action={
             <Button size="small" onClick={openRun}>
               Ver

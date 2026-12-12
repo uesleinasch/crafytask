@@ -241,6 +241,45 @@ com `-`, para nenhum virar flag do Claude Code.
 - `stopMcpServer` fecha as conexões abertas (`closeAllConnections`): uma delegação esperando o
   subordinado segura a requisição por horas, e `http.Server.close()` esperaria por ela.
 
+## Aguardando resposta (Feed)
+
+- **Estado novo `aguardando`**, na run e no passo. Ao contrário da pausa do laço, o estado do motor
+  (`EngineState`, JSON) vai para `workflow_runs.engine_state` e a run sobrevive ao app fechado: a
+  abertura e a saída só fecham `rodando`/`pausada`. Sair de aguardando apaga a coluna.
+- **Nó Pergunta**: não chama o Claude Code. O motor devolve `waiting` (nó, volta, pergunta com as
+  variáveis já trocadas); o runner grava o passo `pergunta` em aguardando, publica o item no Feed e
+  solta a execução sem processo vivo. A resposta (`onFeedAnswered`) ou o prazo vencido (varredura
+  de minuto) chamam `answerRun`, que segue do nó com a resposta como saída.
+- **Pergunta de um passo vivo** (permissão e modo iterativo): `askFromStep` publica, para o relógio
+  do passo e espera. Se o processo morrer com a pergunta aberta (app fechado, tool que desistiu),
+  o motor para em aguardando com a sessão do passo; a resposta relança o mesmo passo com
+  `--resume <claude_session_id>` e a resposta como prompt. Por isso o runner grava a sessão no
+  `init` do stream, não só no fim. Só o passo do grafo de uma run de topo retoma assim; delegação e
+  sub-execução não guardam estado, e a pergunta delas expira quando o processo acaba.
+- **Sub-execução na Pergunta** (#1188): a sub-execução (`run_workflow` de um membro) para em
+  aguardando como uma run de topo e guarda no estado a profundidade e o teto com que começou, para
+  seguir igual depois da resposta. O passo que a rodou fica em aguardando com o relógio parado
+  (como na pergunta de passo vivo) e o `run_workflow` espera até ela terminar, sem passar pela fila
+  nem contar delegação. Se o processo do passo pai acabar antes (tempo da tool, app fechado), vale a
+  mesma regra do `--resume`: no passo do grafo de uma run de topo, a run pai fica em aguardando
+  nesse passo e o fim da sub-execução a retoma com o resultado como prompt; em delegação ou dentro
+  de outra sub-execução não há como retomar, e a sub-execução é cancelada quando a chamada cai. Na
+  abertura e na saída, a sub-execução aguardando cuja run pai não espera no passo dela é fechada; a
+  que já tinha resposta e rodava é fechada com as outras, e na abertura (depois do MCP subir) o
+  resultado dela, falhou ou cancelada, retoma a run pai por `--resume` para o passo decidir.
+  Run encerrada (cancelada inclusive) cancela as sub-execuções ativas e expira as perguntas delas.
+- **Permissão de ferramenta**: passo restrito roda com `--permission-prompt-tool
+  mcp__pamis__ask_permission`. Conferido no Claude Code 2.1.341 com um MCP de teste: a tool recebe
+  `{ tool_name, input, tool_use_id }` só para ferramentas fora do `--allowedTools`, e a resposta é um
+  único bloco de texto com `{"behavior":"allow","updatedInput":…}` ou
+  `{"behavior":"deny","message":…}` (o deny entra em `permission_denials` do `result`). A regra
+  `Bash(pwd:*)` libera o `pwd` sem argumento. "Sempre permitir" grava a regra em
+  `workflows.allowed_tools`, não no agente: o agente é compartilhado entre workflows e a escolha é
+  "neste workflow". Vale para todos os passos restritos do workflow, delegação incluída.
+- **Vaga**: aguardando segura a vez do time ou do workflow, mas não ocupa vaga no app. A resposta
+  retoma na hora, mesmo com as vagas cheias: recusar depois de o usuário responder perderia a
+  resposta.
+
 ## Skills do passo e cópia do organograma
 
 - **Skills do passo**: o passo recebe só as skills locais do agente dele (vínculo N:N feito na

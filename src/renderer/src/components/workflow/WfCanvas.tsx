@@ -30,7 +30,8 @@ import {
   type Node,
   type NodeChangeset,
   type NodeProps,
-  type ReactFlowInstance
+  type ReactFlowInstance,
+  type XYPosition
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { Dropdown, Popover, Tooltip, type MenuProps } from 'antd'
@@ -437,6 +438,8 @@ function CanvasInner({
 }: WfCanvasProps): React.JSX.Element {
   const { mode } = useThemeSettings()
   const flow = useReactFlow()
+  const goToPoint = (_: React.MouseEvent, point: XYPosition): void =>
+    void flow.setCenter(point.x, point.y, { zoom: flow.getZoom() })
   const wrapper = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   useEffect(() => {
@@ -760,12 +763,13 @@ function CanvasInner({
                   className="ct-wf-mini"
                   tabIndex={0}
                   role="group"
-                  aria-label="Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar"
+                  aria-label="Minimapa, cada nó na cor do tipo; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto"
                 >
                   <MiniMap<FlowNode>
                     position="bottom-right"
                     pannable
                     zoomable
+                    onClick={goToPoint}
                     nodeColor={(n) => typeColor(mode, n.data.node.type)}
                     nodeStrokeColor={(n) =>
                       n.selected ? 'var(--ant-color-text)' : 'var(--ant-color-border)'
@@ -786,12 +790,13 @@ function CanvasInner({
                   className="ct-wf-mini"
                   tabIndex={0}
                   role="group"
-                  aria-label="Minimapa da execução: cheio já chegou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar"
+                  aria-label="Minimapa da execução: cheio já chegou, contorno tracejado não chegou e o anel marca o selecionado; a legenda abre ao passar o mouse ou focar. Clique para ir até o ponto"
                 >
                   <MiniMap
                     position="bottom-right"
                     pannable
                     zoomable
+                    onClick={goToPoint}
                     nodeComponent={RunMiniNode}
                     style={{ width: 168, height: 104 }}
                   />
@@ -802,6 +807,8 @@ function CanvasInner({
                 position="bottom-right"
                 pannable
                 zoomable
+                onClick={goToPoint}
+                ariaLabel="Minimapa: clique para ir até o ponto"
                 nodeColor={(n) => miniRunColor(!!n.selected, undefined)}
                 style={{ width: 168, height: 104 }}
               />

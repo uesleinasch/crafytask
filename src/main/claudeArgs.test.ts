@@ -40,6 +40,7 @@ const member = (over: Partial<TeamMember> = {}): TeamMember => ({
   agent_id: 7,
   reports_to_member_id: null,
   can_delegate: true,
+  iterative: false,
   pos_x: 0,
   pos_y: 0,
   workflow_ids: [],
@@ -219,15 +220,39 @@ describe('buildClaudeArgs', () => {
     ])
   })
 
+  it('permissão restrita soma as ferramentas do workflow e pede o resto pelo Feed', () => {
+    const args = buildClaudeArgs({
+      ...base,
+      workflow: {
+        default_model: null,
+        permission_mode: null,
+        allowed_tools: ['WebFetch(domain:electronjs.org)', '--verbose-x']
+      },
+      agent: agent({ allowed_tools: ['Read'] }),
+      permissionPrompt: true
+    })
+    const from = args.indexOf('--allowedTools') + 1
+    expect(args.slice(from, from + 3)).toEqual([
+      'mcp__pamis',
+      'Read',
+      'WebFetch(domain:electronjs.org)'
+    ])
+    expect(args).not.toContain('--verbose-x')
+    expect(flag(args, '--permission-prompt-tool')).toBe('mcp__pamis__ask_permission')
+    expect(buildClaudeArgs(base)).not.toContain('--permission-prompt-tool')
+  })
+
   it('acesso total usa --dangerously-skip-permissions; o workflow vence o time', () => {
     const args = buildClaudeArgs({
       ...base,
       workflow: { default_model: null, permission_mode: 'total' },
-      team: { default_model: null, permission_mode: 'restrita' }
+      team: { default_model: null, permission_mode: 'restrita' },
+      permissionPrompt: true
     })
     expect(args).toContain('--dangerously-skip-permissions')
     expect(args).not.toContain('--allowedTools')
     expect(args).not.toContain('--permission-mode')
+    expect(args).not.toContain('--permission-prompt-tool')
   })
 
   it('teto de gasto é o menor entre o do passo e o que sobra da run', () => {
@@ -354,7 +379,12 @@ describe('agentes de apoio', () => {
         { agent: installed, whenToUse: 'Para revisar' }
       ]
     })
-    const disallowedTools = ['Agent', DELEGATE_TOOL, 'mcp__pamis__run_workflow']
+    const disallowedTools = [
+      'Agent',
+      DELEGATE_TOOL,
+      'mcp__pamis__run_workflow',
+      'mcp__pamis__ask_user'
+    ]
     expect(JSON.parse(flag(args, '--agents')!)).toEqual({
       'crafytask-agent-7': { description: 'Escreve código', prompt: 'Você escreve código limpo.' },
       'crafytask-agent-9': {
@@ -509,6 +539,17 @@ describe('memberIdentity', () => {
         '- Engenheiro (membro 2): Implementa',
         'Para passar trabalho a um deles use `delegate_to_member`. Se não precisar, entregue a resposta.'
       ].join('\n')
+    )
+  })
+
+  it('membro em modo iterativo ganha a instrução do ask_user', () => {
+    expect(memberIdentity(ctx(), false)).not.toContain('ask_user')
+    expect(
+      memberIdentity(ctx({ member: member({ iterative: true }) }), false)
+        .split('\n')
+        .at(-1)
+    ).toBe(
+      'Se faltar uma decisão que só o usuário pode tomar, pergunte com `ask_user` e espere a resposta; no resto, decida e siga.'
     )
   })
 })

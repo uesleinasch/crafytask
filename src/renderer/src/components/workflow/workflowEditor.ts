@@ -3,6 +3,7 @@ import type {
   Team,
   TeamMember,
   Workflow,
+  WorkflowAskKind,
   WorkflowCondition,
   WorkflowEdge,
   WorkflowGraph,
@@ -58,6 +59,7 @@ export const NODE_LABELS: Record<WorkflowNodeType, string> = {
   agente: 'Agente',
   instrucao: 'Instrução',
   condicao: 'Condição',
+  pergunta: 'Pergunta',
   fim: 'Fim'
 }
 
@@ -66,7 +68,23 @@ export const NODE_HINTS: Record<AddableNodeType, string> = {
   membro: 'Chama um membro do time: o agente dele, com cargo e chefe; pode delegar',
   instrucao: 'Claude Code sem agente: use uma skill, um subagente ou uma ferramenta',
   condicao: 'Escolhe Sim ou Não pela saída anterior',
+  pergunta: 'Para e pergunta a você: confirmar ou negar, ou resposta em texto',
   fim: 'Encerra a execução como ok ou falhou'
+}
+
+export const DEADLINE_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'Sem prazo' },
+  { value: 60, label: '1 hora' },
+  { value: 240, label: '4 horas' },
+  { value: 1440, label: '1 dia' }
+]
+
+export function deadlineText(minutes: number | null | undefined): string {
+  if (!minutes) return 'Sem prazo: espera você'
+  if (minutes % 1440 === 0)
+    return `Expira em ${minutes / 1440} ${minutes === 1440 ? 'dia' : 'dias'}`
+  if (minutes % 60 === 0) return `Expira em ${minutes / 60} h`
+  return `Expira em ${minutes} min`
 }
 
 const STEPS: WorkflowNodeType[] = ['membro', 'agente', 'instrucao']
@@ -109,6 +127,8 @@ export function createNode(
       return { ...base, type: 'instrucao', prompt: '' }
     case 'condicao':
       return { ...base, type: 'condicao', condition: { type: 'regra', rule: 'deu_certo' } }
+    case 'pergunta':
+      return { ...base, type: 'pergunta', title: 'Pergunta', ask: 'confirmar', prompt: '' }
     case 'fim':
       return { ...base, type: 'fim', result: 'ok' }
   }
@@ -262,6 +282,32 @@ export function updateNode(
   patch: Partial<WorkflowNode>
 ): WorkflowGraph {
   return { ...graph, nodes: graph.nodes.map((n) => (n.id === id ? { ...n, ...patch } : n)) }
+}
+
+/** Texto tem uma saída só: a Sim vira a saída única e a Não sai; confirmar faz o caminho inverso. */
+export function setQuestionAsk(
+  graph: WorkflowGraph,
+  id: string,
+  ask: WorkflowAskKind
+): WorkflowGraph {
+  const nodes = graph.nodes.map((n) => (n.id === id ? { ...n, ask } : n))
+  if (ask !== 'texto')
+    return {
+      nodes,
+      edges: graph.edges.map((e) => (e.source === id ? { ...e, output: 'sim' as const } : e))
+    }
+  const single = (e: WorkflowEdge): WorkflowEdge => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    ...(e.max_loops !== undefined ? { max_loops: e.max_loops } : {})
+  })
+  return {
+    nodes,
+    edges: graph.edges
+      .filter((e) => !(e.source === id && e.output === 'nao'))
+      .map((e) => (e.source === id ? single(e) : e))
+  }
 }
 
 export function supportSkills(

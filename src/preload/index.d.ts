@@ -1,6 +1,22 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
+import type { MentionGroup, MentionType } from '@shared/mentions'
+import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
+  FileReadResult,
+  FilesCountResult,
+  FilesCreateRequest,
+  FilesCreateResult,
+  FilesListResult,
+  FilesOpResult,
+  FilesRenameRequest,
+  FilesWriteRequest,
+  FilesWriteResult
+} from '@shared/filesTypes'
+import type {
+  FeedCounts,
+  FeedItem,
+  FeedListFilters,
   GcalStatus,
   GoogleClientMode,
   GooglePermission,
@@ -228,9 +244,7 @@ interface API {
   ) => Promise<void>
   updateTaskNotes: (id: number, notes: string | null) => Promise<void>
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null) => Promise<void>
-  searchMentions: (
-    query: string
-  ) => Promise<Array<{ id: number; label: string; type: 'task' | 'project' | 'context' | 'page' }>>
+  searchMentions: (query: string, type?: MentionType) => Promise<MentionGroup[]>
   saveNoteImage: (
     owner: NotesOwner,
     bytes: Uint8Array,
@@ -246,7 +260,11 @@ interface API {
   deleteArchivedBefore: (cutoff: string) => Promise<number>
   countTaskActiveRuns: (target: number[] | string) => Promise<number>
   bulkUpdateStatus: (ids: number[], status: TaskStatus) => Promise<void>
-  bulkMoveToProject: (ids: number[], projectId: number | null) => Promise<void>
+  bulkMoveToProject: (
+    ids: number[],
+    projectId: number | null,
+    options?: { confirmDir?: boolean }
+  ) => Promise<void>
   archiveTask: (id: number) => Promise<void>
   unarchiveTask: (id: number) => Promise<void>
   taskTotals: (filters?: TaskListFilters) => Promise<{ count: number; seconds: number }>
@@ -266,7 +284,31 @@ interface API {
   deleteTimeEntry: (id: number) => Promise<void>
   listTimeEntriesRange: (fromIso: string, toIso: string) => Promise<TimeEntrySpan[]>
   getActiveTimeEntry: (taskId: number) => Promise<TimeEntry | undefined>
-  showNotification: (title: string, body: string) => void
+  showNotification: (title: string, body: string, taskId?: number) => void
+  listFeed: (filters?: FeedListFilters) => Promise<FeedItem[]>
+  getFeedItem: (id: number) => Promise<FeedItem | null>
+  getFeedCounts: () => Promise<FeedCounts>
+  markFeedRead: (ids: number[] | 'all', read: boolean) => Promise<number>
+  deleteFeedItems: (ids: number[]) => Promise<number>
+  answerFeed: (id: number, answer: string) => Promise<FeedItem>
+  onFeedRefresh: (callback: () => void) => () => void
+  gitStatus: (taskId: number) => Promise<GitStatusResult>
+  gitDiff: (taskId: number, request: GitDiffRequest) => Promise<GitDiffResult>
+  gitStage: (taskId: number, paths: string[] | null) => Promise<GitOpResult>
+  gitUnstage: (taskId: number, paths: string[] | null) => Promise<GitOpResult>
+  gitCommit: (taskId: number, message: string) => Promise<GitOpResult>
+  gitPush: (taskId: number) => Promise<GitOpResult>
+  gitPublish: (taskId: number) => Promise<GitOpResult>
+  gitFetch: (taskId: number, opts?: { auto?: boolean }) => Promise<GitOpResult>
+  gitPull: (taskId: number) => Promise<GitOpResult>
+  filesList: (taskId: number, path: string) => Promise<FilesListResult>
+  filesRead: (taskId: number, path: string) => Promise<FileReadResult>
+  filesWrite: (taskId: number, request: FilesWriteRequest) => Promise<FilesWriteResult>
+  filesCreate: (taskId: number, request: FilesCreateRequest) => Promise<FilesCreateResult>
+  filesRename: (taskId: number, request: FilesRenameRequest) => Promise<FilesCreateResult>
+  filesCount: (taskId: number, path: string) => Promise<FilesCountResult>
+  filesDelete: (taskId: number, path: string) => Promise<FilesOpResult>
+  filesShow: (taskId: number, path: string) => Promise<FilesOpResult>
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]) => Promise<void>

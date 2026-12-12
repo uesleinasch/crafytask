@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { BrowserWindow } from 'electron'
+import { tellFeed } from './feedService'
 import type {
   Agent,
   AgentUsage,
@@ -43,6 +44,7 @@ import {
   resumeLoop,
   runsDir,
   stopRuns,
+  sweepQuestionDeadlines,
   workflowGraphError
 } from './workflowRunner'
 import { scheduleRestarts, scheduleTick } from './workflowSchedule'
@@ -232,7 +234,7 @@ export function taskDirChanges(taskId: number, patch: TaskDirPatch): TaskDirChan
 }
 
 export const TASK_DIR_UNCONFIRMED =
-  'A pasta desta tarefa mudaria para uma execução com acesso total na fila. Confirme a troca no detalhe da tarefa.'
+  'A pasta desta tarefa mudaria para uma execução com acesso total na fila. Faça a troca de novo para confirmar.'
 
 export function assertTaskDirConfirmed(
   taskId: number,
@@ -400,7 +402,8 @@ export function duplicateWorkflow(id: unknown): Workflow {
     step_budget_usd: source.step_budget_usd,
     schedule: source.schedule,
     schedule_enabled: false,
-    by_task: source.by_task
+    by_task: source.by_task,
+    allowed_tools: source.allowed_tools
   })
   refreshWorkflows()
   return copy
@@ -439,7 +442,17 @@ let scheduleTimer: NodeJS.Timeout | null = null
 
 const pauseNotified = new Set<string>()
 
-function checkSchedules(notify: (title: string, body: string) => void): void {
+function skippedOnSchedule(workflow: Workflow, body: string): void {
+  tellFeed({
+    origin: 'workflow',
+    tone: 'aviso',
+    title: `Workflow "${workflow.name}" não rodou na agenda`,
+    body,
+    workflow_id: workflow.id
+  })
+}
+
+function checkSchedules(): void {
   const db = workflowDb()
   const now = new Date()
   const workflows = wq.listWorkflows(db)
@@ -452,16 +465,16 @@ function checkSchedules(notify: (title: string, body: string) => void): void {
     const paused = pausedInLane({ workflow_id: id, team_id: workflow.team_id }, active)
     if (!paused || pauseNotified.has(`${id}:${paused.id}`)) continue
     pauseNotified.add(`${id}:${paused.id}`)
-    notify(
-      `Workflow "${workflow.name}" não rodou na agenda`,
-      `Vez pulada: a execução #${paused.id} está pausada esperando você. As próximas vezes também são puladas até ela seguir.`
+    skippedOnSchedule(
+      workflow,
+      `Vez pulada: a execução #${paused.id} está ${paused.status === 'aguardando' ? 'aguardando sua resposta' : 'pausada esperando você'}. As próximas vezes também são puladas até ela seguir.`
     )
   }
   for (const id of tick.run) {
     const workflow = workflows.find((w) => w.id === id) as Workflow
     const error = workflowGraphError(workflow.graph, workflow.team_id)
     if (error) {
-      notify(`Workflow "${workflow.name}" não rodou na agenda`, `Vez pulada: ${error}`)
+      skippedOnSchedule(workflow, `Vez pulada: ${error}`)
       continue
     }
     enqueueRun({ workflow_id: id, origin: 'agenda' })
@@ -470,12 +483,17 @@ function checkSchedules(notify: (title: string, body: string) => void): void {
 }
 
 /** Só roda com o app aberto; a regra de quando vencer está em workflowSchedule.ts. */
-export function startWorkflowScheduler(notify: (title: string, body: string) => void): void {
+export function startWorkflowScheduler(): void {
   const check = (): void => {
     try {
-      checkSchedules(notify)
+      checkSchedules()
     } catch (err) {
       console.error('[workflows] falha na agenda:', err)
+    }
+    try {
+      sweepQuestionDeadlines()
+    } catch (err) {
+      console.error('[workflows] falha ao expirar as perguntas:', err)
     }
   }
   check()

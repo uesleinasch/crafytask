@@ -7,6 +7,7 @@ export interface StepIdentity {
   memberId: number | null
   teamId: number | null
   depth: number
+  iterative?: boolean
 }
 
 export type McpCaller = { kind: 'user' } | ({ kind: 'step' } & StepIdentity)

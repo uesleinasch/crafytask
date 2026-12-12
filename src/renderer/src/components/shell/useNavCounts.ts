@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { localDateString } from '@shared/dueState'
 import { teamQueueIndicator } from '@renderer/components/teams/teamWork'
 import { subscribeLive } from '@renderer/hooks/useLiveLoad'
+import { useFeedCounts } from '@renderer/hooks/useFeed'
 import { isWeeklyReviewOverdue } from './navigation'
 
 export interface NavCounts {
@@ -10,7 +11,9 @@ export interface NavCounts {
   activeProjects: number
   reviewOverdue: boolean
   pausedRuns: number
+  waitingRuns: number
   teamQueue: ReturnType<typeof teamQueueIndicator>
+  feedPending: number
 }
 
 const EMPTY: NavCounts = {
@@ -19,13 +22,17 @@ const EMPTY: NavCounts = {
   activeProjects: 0,
   reviewOverdue: false,
   pausedRuns: 0,
-  teamQueue: null
+  waitingRuns: 0,
+  teamQueue: null,
+  feedPending: 0
 }
 
 export function useNavCounts(pathname: string): NavCounts {
-  const [counts, setCounts] = useState<Omit<NavCounts, 'pausedRuns' | 'teamQueue'>>(EMPTY)
-  const [pausedRuns, setPausedRuns] = useState(0)
+  const [counts, setCounts] =
+    useState<Omit<NavCounts, 'pausedRuns' | 'waitingRuns' | 'teamQueue' | 'feedPending'>>(EMPTY)
+  const [stopped, setStopped] = useState({ pausedRuns: 0, waitingRuns: 0 })
   const [teamQueue, setTeamQueue] = useState<NavCounts['teamQueue']>(null)
+  const feed = useFeedCounts()
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -56,8 +63,13 @@ export function useNavCounts(pathname: string): NavCounts {
   useEffect(() => {
     const loadPaused = (): void =>
       void window.api
-        .listWorkflowRuns({ status: ['pausada'] })
-        .then((runs) => setPausedRuns(runs.length))
+        .listWorkflowRuns({ status: ['pausada', 'aguardando'] })
+        .then((runs) =>
+          setStopped({
+            pausedRuns: runs.filter((r) => r.status === 'pausada').length,
+            waitingRuns: runs.filter((r) => r.status === 'aguardando').length
+          })
+        )
         .catch((error) => console.error('Falha ao contar as execuções pausadas:', error))
     const loadTeams = (): void =>
       void window.api
@@ -72,5 +84,5 @@ export function useNavCounts(pathname: string): NavCounts {
     return subscribeLive({ workflows: true, runs: true }, loadRuns)
   }, [])
 
-  return { ...counts, pausedRuns, teamQueue }
+  return { ...counts, ...stopped, teamQueue, feedPending: feed?.pending ?? 0 }
 }

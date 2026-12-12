@@ -16,6 +16,8 @@ import {
   startTrigger,
   stepLimitsText,
   taskWorkflows,
+  teamFilterFromParam,
+  teamFilterQuery,
   toggleScheduleDay,
   triggerSummary,
   withScheduleKind,
@@ -39,6 +41,7 @@ const workflow = (over: Partial<Workflow> = {}): Workflow => ({
   schedule_enabled: false,
   last_scheduled_at: null,
   by_task: false,
+  allowed_tools: [],
   created_at: '2026-12-01 10:00:00',
   updated_at: '2026-12-01 10:00:00',
   ...over
@@ -187,6 +190,18 @@ describe('filtro da lista', () => {
     expect(ids({ team: 'all', projectId: 3, search: '' })).toEqual([2])
     expect(ids({ team: 'all', projectId: null, search: ' DEPLOY ' })).toEqual([3])
   })
+
+  it('leva o time pela URL e volta', () => {
+    expect(teamFilterFromParam(null)).toBe('all')
+    expect(teamFilterFromParam('global')).toBe('global')
+    expect(teamFilterFromParam('7')).toBe(7)
+    expect(teamFilterFromParam('0')).toBe('all')
+    expect(teamFilterFromParam('1.5')).toBe('all')
+    expect(teamFilterFromParam('x')).toBe('all')
+    expect(teamFilterQuery('all')).toBe('')
+    expect(teamFilterQuery('global')).toBe('?team=global')
+    expect(teamFilterQuery(7)).toBe('?team=7')
+  })
 })
 
 describe('estado do Claude Code', () => {
@@ -253,7 +268,7 @@ describe('execuções ativas e origem', () => {
     const runs = (['rodando', 'rodando', 'pausada', 'fila', 'ok', 'falhou'] as const).map(
       (status, i) => run({ id: i + 1, status })
     )
-    expect(activeRunCounts(runs)).toEqual({ rodando: 2, pausada: 1, fila: 1 })
+    expect(activeRunCounts(runs)).toEqual({ rodando: 2, pausada: 1, aguardando: 0, fila: 1 })
   })
 
   it('descreve a origem com o time e a task quando houver', () => {

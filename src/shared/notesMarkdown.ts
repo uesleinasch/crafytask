@@ -1,3 +1,5 @@
+import { mentionText } from './mentions'
+
 // Conversor puro: documento ProseMirror (Tiptap) -> Markdown (GitHub-flavored).
 // Sem I/O; testável isoladamente. Imagens são resolvidas para um caminho relativo.
 
@@ -27,7 +29,7 @@ function mentionToMarkdown(node: PMNode, options: MarkdownRenderOptions): string
   const entityType = String(node.attrs?.entityType ?? '')
   const id = Number(node.attrs?.id)
   if (!options.mentionLinks || !MENTION_TYPES.has(entityType) || !Number.isInteger(id) || id <= 0) {
-    return '@' + label
+    return mentionText(label)
   }
   return `@[${label.replace(/[[\]]/g, '')}](${entityType}:${id})`
 }

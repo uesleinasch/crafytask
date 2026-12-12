@@ -8,11 +8,13 @@ import { guardStepTools } from './stepPolicy'
 import { registerAppTools } from './tools/app'
 import { registerBriefingTools } from './tools/briefing'
 import { registerDrawingTools } from './tools/drawing'
+import { registerFeedTools } from './tools/feed'
 import { registerHistoryTools } from './tools/history'
 import { registerIntegrationTools } from './tools/integrations'
 import { registerMilestoneTools } from './tools/milestones'
 import { registerNotebookTools } from './tools/notebooks'
 import { registerNotesTools } from './tools/notes'
+import { registerPermissionTools } from './tools/permission'
 import { registerPlanningTools } from './tools/planning'
 import { registerSearchTools } from './tools/search'
 import { registerStructureTools } from './tools/structure'
@@ -26,13 +28,14 @@ import { registerWorkflowTools } from './tools/workflows'
 export function createMcpServer(
   bulkThreshold: number,
   confirmStore: ConfirmStore,
-  caller: McpCaller
+  caller: McpCaller,
+  client?: string
 ): McpServer {
   const server = new McpServer(
     { name: 'pamis', version: '1.0.0' },
     { instructions: MCP_INSTRUCTIONS }
   )
-  const ctx = { confirmStore, bulkThreshold, caller }
+  const ctx = { confirmStore, bulkThreshold, caller, client }
   if (caller.kind === 'step') guardStepTools(server)
 
   server.registerTool(
@@ -55,12 +58,14 @@ export function createMcpServer(
   registerNotebookTools(server, ctx)
   registerPlanningTools(server, ctx)
   registerIntegrationTools(server, ctx)
-  registerAppTools(server)
+  registerAppTools(server, ctx)
+  registerFeedTools(server, ctx)
   registerBriefingTools(server)
   registerSearchTools(server)
   registerWorkflowTools(server, ctx)
   registerWorkflowCatalogTools(server, ctx)
   registerTeamTools(server, ctx)
+  registerPermissionTools(server, ctx)
   registerPrompts(server)
 
   return server

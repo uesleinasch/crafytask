@@ -105,6 +105,7 @@ npm run format       # prettier --write
 npm run start        # preview a built app
 npm run test         # vitest run (config em vitest.config.ts, environment node)
 npm run test:watch   # vitest in watch mode
+npm run test:e2e     # build + e2e da Pergunta no app Electron real (vitest.e2e.config.ts, e2e/)
 npm run build:linux  # package AppImage + .deb (Linux é o único alvo)
 npm run build:unpack # build + electron-builder --dir (no installer)
 ```
@@ -134,6 +135,26 @@ modules, backup planning, due-date notices and most of `src/main/mcp/`. Anything
 it (as `src/main/taskQuery.ts` does for `database.ts`, or `tagQueries.ts` does by taking an
 injected `SqliteLike`) and test that.
 
+The runner wiring that only exists inside Electron is covered by **`npm run test:e2e`**
+(`e2e/*.test.ts` on the shared `e2e/harness.ts`, its own `vitest.e2e.config.ts`, files in sequence,
+outside `npm run test`). It builds `out/`, starts the real app with `--hidden` in a temporary `HOME`
+and `TICKTASK_USER_DATA` (a pre-written `mcp-config.json` turns the MCP on at a free port), without
+the session D-Bus and with `XDG_SESSION_TYPE`/`XDG_CURRENT_DESKTOP` removed, so it never touches the
+installed app, GNOME shortcuts or notifications. Claude Code is `e2e/fake-claude.mjs`, found as
+`~/.local/bin/claude` of that `HOME`. It reads the prompt from stdin, emits `init`/`result` in
+`stream-json` and logs each launch (run, step, pid, argv, prompt) to `calls.jsonl` in the temporary
+folder (`PAMIS_E2E_DIR`). It fails a `--resume` whose session is neither the step's own (relaunch,
+answered with `RETOMADA:` + prompt) nor one emitted before (the next step of a single session).
+Prompt commands: `RODAR_WORKFLOW <id> <input>` (`run_workflow`), `PERGUNTAR confirmar|texto <q>`
+(`ask_user`; with ` DESISTIR` it drops the call once the test creates the `desistir` file),
+`PERMISSAO` (`ask_permission` for `Bash` `npm test`), `LISTAR_TOOLS` (`tools/list` with the step
+token), `DORMIR` (sleeps 60 s); otherwise it echoes `ECO: <prompt>`. Everything is driven through
+the MCP (`write_workflow`, `manage_*`, `run_workflow`, `workflow_runs`, `feed answer`). The harness
+closes the app with `SIGTERM` (graceful `before-quit`) or `SIGKILL`, and edits the stopped app's
+database with `sql()`, which runs the repo's `better-sqlite3` under `ELECTRON_RUN_AS_NODE` (it is
+built for Electron's ABI): that is how the deadline case expires `expires_at` without waiting. The CI
+runs it under `xvfb-run` (job `e2e` in `ci.yml`).
+
 `build` (and `dist`/`build:unpack`) runs `typecheck` first, so a type error fails it —
 but `build:linux` calls `electron-vite build` directly and skips it. After meaningful changes run `npm run typecheck && npm run lint` to validate.
 
@@ -152,7 +173,7 @@ renderer (React)  →  preload (window.api)  →  main (ipcMain.handle)  →  da
 
 - **src/main/** — Node side. `index.ts` (windows, lifecycle, ~130 `ipcMain.handle` registrations in `setupIpcHandlers()`, global shortcut, PDF export via `webContents.printToPDF`). `database.ts` owns the schema + every query as an exported function. `notion.ts` is the Notion client/sync. Around it sit the pure/leaf modules: `taskQuery.ts` (WHERE/ORDER builder), `tagQueries.ts` (tag CRUD/merge over an injected `SqliteLike`), `shared/notesMarkdown.ts` and `shared/markdownToProsemirror.ts` (ProseMirror JSON ↔ Markdown, also used by the renderer for agent and skill text), `notionBlocks.ts` (ProseMirror → Notion blocks), `notionFileUpload.ts` (image upload to Notion), `notesAssets.ts` (local image store + `ticktask-asset://` protocol), `localExport.ts` (task → Markdown file with YAML frontmatter + copied assets).
 - **src/preload/index.ts** — exposes a single `api` object on `window.api` via `contextBridge` (and `@electron-toolkit/preload`'s `electron`). Every method is a thin `ipcRenderer.invoke('domain:action', …)` wrapper. `index.d.ts` types `window.api` for the renderer.
-- **src/renderer/src/** — React 19 app. `main.tsx` → `App.tsx` (uses **`HashRouter`** — required because Electron loads the renderer over `file://`). Pages in `pages/`, reusable components in `components/` (antd is the component base; own pieces such as `chips/` and `shell/` sit on its tokens), data-fetching logic in `hooks/` (one hook per domain: `useTasks`, `useProjects`, `useLabels`, `useCalendar`, `useWeeklyReview`, `useTaskDetail`, `useTimer`, `useNotification`, plus the UI-only `useIncrementalList` — IntersectionObserver paging of an already-loaded array — and `usePersistedState` for view preferences), Zustand `stores/timerStore.ts` for the live timer.
+- **src/renderer/src/** — React 19 app. `main.tsx` → `App.tsx` (uses **`HashRouter`** — required because Electron loads the renderer over `file://`). Pages in `pages/`, reusable components in `components/` (antd is the component base; own pieces such as `chips/` and `shell/` sit on its tokens), data-fetching logic in `hooks/` (one hook per domain: `useTasks`, `useProjects`, `useLabels`, `useCalendar`, `useWeeklyReview`, `useTaskDetail`, `useTimer`, `useNotification`, plus the UI-only `useLoadMoreSentinel` — IntersectionObserver that asks `useTasks` for the next SQL page — and `usePersistedState` for view preferences), Zustand `stores/timerStore.ts` for the live timer.
 - **src/shared/types.ts** — the single source of truth for domain types (`Task`, `Project`, `Context`, `Area`, `Goal`, `TimeBlock`, `WeeklyReview`, the `Create*/Update*Input` variants, and the status/category/energy unions). Imported by all three contexts.
 
 ### IPC conventions
@@ -177,7 +198,7 @@ header, and the extra height can be scrolled by a programmatic `scrollIntoView` 
 ## Database
 
 - File: `app.getPath('userData')/ticktask.db` (em dev, `ticktask-dev/` — ver **Commands**). Opened with `journal_mode = WAL` and `foreign_keys = ON`. `initDatabase()` runs at startup.
-- 31 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_member_agents`, `team_entry_workflows`.
+- 32 tables: `tasks`, `time_entries`, `tags`, `task_tags`, `projects`, `contexts`, `task_contexts`, `weekly_reviews`, `task_dependencies`, `areas`, `goals`, `time_blocks`, `note_assets`, `notebooks`, `notebook_sections`, `notebook_pages`, `task_status_events`, `task_history`, `app_prefs`, `project_milestones`, plus Workflows e Times (`workflowQueries.ts`, `teamQueries.ts`): `agents`, `agent_skills`, `agent_skill_links`, `workflows`, `workflow_runs`, `workflow_run_steps`, `agent_teams`, `team_members`, `team_member_workflows`, `team_member_agents`, `team_entry_workflows`, e o Feed (`feedQueries.ts`): `feed_items`.
 - **Migrations are imperative, inline in `initDatabase()`** — `CREATE TABLE IF NOT EXISTS` plus guarded `ALTER TABLE`s. Changing a `CHECK` constraint requires the create-new-table-and-copy dance (see the `tasks_new` rebuild around `src/main/database.ts:375`, used to widen the task `status` CHECK). There is no migration framework — follow the existing pattern.
 - All queries use better-sqlite3 prepared statements; multi-step writes use `db.transaction(...)`.
 - `tasks.status_changed_at` (when the status last changed, used by the health indicators in
@@ -305,6 +326,92 @@ projeto; a de projeto abre em `projects.working_dir`, pelo botão no cabeçalho 
 `disposeTerminalsForTasks`; `project:delete` e o `manage_structure` do MCP (`afterProjectDeleted`)
 chamam `disposeTerminalsForProjects`. Shell e "timer no
 primeiro comando" ficam em `localStorage`. Ver `docs/ui/16-terminal.md`.
+
+## Git da task
+
+Status, diff e escrita (stage, commit, push, pull) da pasta efetiva da task
+(`effectiveWorkingDir`). Pasta dentro de um repo mostra o repo inteiro, com caminhos relativos à
+raiz. Chama o git do sistema por `execFile` (sem shell, sem biblioteca): `runGit` em `git.ts` (sem
+electron, nunca rejeita; `timeoutMs` e `env` por chamada, `undefined` apaga a variável) passa
+`--no-optional-locks -c core.fsmonitor=false -c core.quotepath=false -C <dir>`, com
+`GIT_TERMINAL_PROMPT=0`, `LC_ALL=C`, `GIT_LITERAL_PATHSPECS=1` e sem `GIT_DIR`/`GIT_WORK_TREE`/
+`GIT_INDEX_FILE`; timeout de 10 s. `readStatus`/`readDiff` recebem o executor (testados com um
+falso e com repo real em `mkdtempSync`). Parsers puros em `gitParse.ts` (porcelain v2, numstat,
+diff unificado, `safeRepoPath`, `countText`), testados com saídas reais em
+`src/main/__fixtures__/git/`. Tipos em `shared/gitTypes.ts`.
+
+- IPC `git:status`/`git:diff` em `gitIpc.ts`: o renderer manda só o `taskId`, nunca caminho
+  (`resolveRepo`). Caminho de arquivo do diff passa por `safeRepoPath` e vai sempre depois de `--`.
+- Cada lado do XY vira uma entrada (`staged` + `path` é a chave). Conflito entra em Changes como
+  `M` com `conflicted: true`; o diff de Changes usa `--ours`, porque o combinado (`@@@`) não é lido.
+- Diff de untracked: `realpath` da pasta confere que não sai do repo, `lstat` antes; link mostra o
+  alvo sem segui-lo, arquivo não regular vem sem hunks, o resto vai por `diff --no-index`.
+- Limites: 2000 arquivos no status; diff de 2 MB, 5000 linhas e 2000 caracteres por linha
+  (`truncated`). Linhas de untracked contadas pelo `fs` até 200 arquivos de 1 MB.
+- Renderer: `useGitStatus(taskId)` (recarrega em `tasks:refresh` e no foco da janela).
+
+Escrita em `gitWrite.ts` (testado com remoto bare e dois clones), IPC `git:stage`/`git:unstage`
+(caminhos ou `null` = todos), `git:commit`, `git:push`, `git:publish`, `git:pull`, `git:fetch`
+(`{ auto }`), hook `useGitActions(taskId, mutate)`. Toda resposta é `GitOpResult` com o status
+relido, para o `mutate`; a falha tem `kind` (`offline`, `auth`, `diverged`, `rejected`,
+`local-changes` com `files`, `hook-failed`, `locked`, `nothing`, `no-upstream`, `no-remote`…) e
+`output` cortado em 20 000 caracteres. A classificação é pura (`gitParse.ts`, fixtures `err-*.txt`
+tiradas do git real).
+
+- Nunca pergunta nada: `GIT_EDITOR=:`, `GCM_INTERACTIVE=never`, `SSH_ASKPASS_REQUIRE=never`, sem
+  `GIT_ASKPASS`, `-c core.askPass=`; o ssh roda com `-o BatchMode=yes -o ConnectTimeout=15`
+  somado ao `GIT_SSH_COMMAND`/`core.sshCommand` do usuário. Chave com senha fora do agent, host
+  desconhecido ou credencial ausente viram `auth` (resolver no terminal). Os credential helpers
+  do usuário continuam valendo.
+- Commit roda com `-c commit.gpgsign=false` (decisão do usuário: o pinentry nunca abre), sem
+  `--amend` e sem `--no-verify`; hooks rodam, sem `GIT_LITERAL_PATHSPECS` (stage/unstage usam).
+- Unstage é sempre `reset -q -- <caminhos>` (todos = `-- .`): sem pathspec apagaria o
+  `MERGE_HEAD`. Pull é `fetch` + `merge --ff-only --no-autostash @{u}`; divergiu, recusa. Push
+  rejeitado por divergência busca na mesma vez, para o status mostrar o atraso. Publish é
+  `push -u -- <remoto> refs/heads/<b>:refs/heads/<b>`, remoto = `remote.pushDefault` → `origin` →
+  o único; com vários e nenhum `origin`, recusa (`no-remote`) e manda ao terminal.
+- Duas filas por repo (local e rede), por ordem de chamada; `index.lock` ocupado tenta 3 vezes a
+  cada 250 ms e vira `locked` (o lock nunca é apagado). `git:fetch({ auto: true })` pula se o
+  `FETCH_HEAD` tem menos de 5 min ou se o último automático deu `offline` há menos de 5 min.
+  Timeouts: 10 s local, 60 s rede, 120 s commit e merge (hooks).
+
+Tela: aba **Git** do detalhe da task (`components/git/`, `TaskGitPanel`; doc em
+`docs/ui/02-detalhe-da-tarefa.md`). A `SingleTaskPage` chama `useGitStatus` (o número de alterados
+vai no rótulo da aba) e o `TaskWorkspace` monta o painel na primeira abertura. Textos dos avisos e
+regras puras (seleção por `staged + path` com `nextSelection`, avisos por `kind`) ficam em
+`gitView.ts`, testado. O fetch automático ao abrir a aba chama `gitFetch(id, { auto: true })`
+direto, mudo, sem passar pelo `busy` do `useGitActions`; a barra usa um estado `op` próprio.
+"Abrir terminal" usa `showFor` do `terminalStore` (abre, nunca fecha) e "Escolher pasta",
+`useTaskDirPick`. Fundo do diff: `diffLineBg` em `theme/semantic.ts`.
+
+## Arquivos da task
+
+Aba Arquivos do detalhe da tarefa: explorador da pasta efetiva da task (`effectiveWorkingDir`),
+ligado por `WorkflowPrefs.showFilesTab` (padrão `true`, Configurações → Arquivos). Tela em
+`docs/ui/02-detalhe-da-tarefa.md`.
+
+- `files.ts` (sem electron, testado com pasta real em `mkdtempSync`) e IPC em `filesIpc.ts`:
+  `files:list`, `files:read`, `files:write`, `files:create`, `files:rename`, `files:count`,
+  `files:delete` e `files:show` (`shell.showItemInFolder`). O renderer manda só o `taskId` e o
+  caminho relativo; o main resolve a pasta com `resolveRepo` (`gitIpc.ts`) e valida com zod
+  `.strict()`. Erro esperado volta `{ ok: false, reason }` (`shared/filesTypes.ts`).
+- `resolveInside`: caminho passa por `safeRepoPath` e o `realpath` da pasta pai tem de ser igual ao
+  caminho pedido, então todo symlink no meio do caminho é recusado. O alvo é lido por `lstat` e
+  nunca seguido: link é folha, ler devolve o destino, excluir apaga só o link, e ler/gravar abrem
+  com `O_NOFOLLOW` (`O_NONBLOCK` na leitura, para um FIFO não travar).
+- Limites: 2000 itens por pasta (`truncated`), 1 MB para ler e gravar, contagem da exclusão até
+  5000. Só `.git` fica oculto. Texto é UTF-8 sem NUL; o resto é binário.
+- Só `.mmd` é gravável, conferido no main (`writeMermaid`); Markdown e outros textos são só
+  leitura. O save manda o `mtimeMs` lido (`base`): arquivo mudado ou apagado no disco recusa
+  (`changed`/`missing`); `base: null` (depois de Manter as minhas) grava ou recria.
+- Exclusão é definitiva, sem lixeira (`rm` recursivo, que não segue links).
+- Sem watcher: o renderer (`useTaskFiles`) relê as pastas abertas e o arquivo aberto ao abrir a
+  aba, no foco, em `tasks:refresh` com a aba ativa, no Atualizar e depois de cada escrita.
+- Mermaid é dependência declarada (a mesma versão que o `@excalidraw/mermaid-to-excalidraw` já
+  trazia), importada sob demanda com `securityLevel: 'strict'` e `parse` antes de `render`.
+- `setWindowOpenHandler` da janela principal só repassa ao `shell.openExternal` URL `http(s)`
+  (`isSafeHttpUrl`); o resto é negado sem abrir nada. O visualizador de Markdown desliga o
+  `openOnClick` do Tiptap e abre só `http(s)` por `app:openExternal`.
 
 ## Notion sync (src/main/notion.ts)
 
@@ -448,16 +555,60 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   de `tasks.team_id`; tarefa bloqueada é recusada com `BLOCKED_FOR_TEAM`) põe os workflows de entrada
   na fila, em cadeia (`{{entrada}}` = saída da anterior) ou cada um sozinho, e move a tarefa por
   `changeTaskStatus`. Ao abrir o app, execuções `rodando`/`pausada` viram `falhou` (o estado da
-  pausa vive só na memória); `before-quit` e a restauração de backup as cancelam. Nos dois casos
+  pausa vive só na memória; o de `aguardando` fica no banco e ela sobrevive); `before-quit` e a restauração de backup as cancelam. Nos dois casos
   `closeInterruptedRuns` (`teamIntake.ts`) segue o recebimento (status da tarefa, cadeia
   interrompida, histórico) e a `fila` sobrevive. O PID de cada passo fica em
   `workflow_run_steps.pid`; ao abrir, os órfãos de um crash são mortos (`orphanStepGroups` confere
   o `--mcp-config` do passo em `/proc/<pid>/cmdline`).
+- **Aguardando resposta.** Run e passo têm o estado `aguardando` (Feed). O nó `pergunta`
+  (`ask` `confirmar`/`texto`, `deadline_minutes` opcional) para o motor sem processo:
+  `recordWaiting` (runner) grava o passo `pergunta` em aguardando e publica no Feed (kind
+  `confirmar`/`texto`, `run_id`/`step_id`/`node_id`, rota da execução); o `EngineState` vai para
+  `workflow_runs.engine_state` (`saveEngineState`, apagado ao sair de aguardando). Por isso a run
+  aguardando sobrevive ao app fechado (`closeInterruptedRuns` só fecha rodando/pausada). Responder
+  (`answerFeed` → `onFeedAnswered` → `resumeWaiting`) relê o estado e chama `answerRun`
+  (`workflowEngine.ts`): confirmar sai por Sim/Não (saída "Sim"/"Não", `{{anterior}}` fica o do
+  passo antes), texto vira saída e `{{anterior}}`. Prazo: `sweepQuestionDeadlines` na varredura de
+  minuto da agenda, só depois de o MCP subir (roda também nessa hora: o caminho pelo Não pode ter
+  nó Membro); confirmar vencido segue por Não, texto vencido falha. Run encerrada expira as
+  perguntas dela (`settleQuestions`, `expired_reason`) e cancela as sub-runs ativas dela
+  (`cancelSubRuns`). **Sub-run na Pergunta** (#1188): a sub-run (run_workflow de membro) também
+  para em aguardando, com `sub` (profundidade e teto) no estado guardado; o passo pai fica em
+  aguardando com o relógio parado (`holdStepWaiting`, o mesmo da pergunta de passo vivo) e o
+  `run_workflow` espera o fim dela (`subCalls`). Se o processo do pai acabar antes, só o passo do
+  grafo de uma run raiz recebe: a run pai fica em aguardando no passo e o fim da sub-run a retoma
+  por `--resume` com `subRunReplyPrompt` (`deliverToParent`); os outros pais (delegação, sub-run)
+  cancelam a sub-run ao perder a chamada, e a abertura/saída fecha a sub-run aguardando que ninguém
+  vai receber (`orphanWaitingSubRuns` em `closeInterruptedRuns`). Sub-run fechada pela saída/crash
+  depois da resposta (estava rodando) é entregue à run pai na abertura, depois do MCP subir
+  (`undeliveredSubRuns` → `deliverToParent`). Aguardando segura a vez do time/workflow (`runsToStart`,
+  `pausedInLane`) mas não ocupa vaga; a resposta retoma na hora, mesmo com as vagas cheias.
+  **Pergunta de passo vivo** (N6/N7): `askFromStep(caller, question, opts)` no runner publica,
+  põe passo (e run, se for o passo do grafo de uma run raiz) em aguardando com o `EngineState` do
+  começo do nó, para o relógio e espera. Se o processo acabar com a pergunta aberta, o motor para
+  em aguardando (`waitingStepId`) e a resposta relança o mesmo passo (`resumeStepId`) com
+  `--resume <claude_session_id>` (gravado no `init` do stream) e `stepReplyPrompt` como prompt.
+  Na tela, a execução lista as perguntas abertas dela (`useFeed` com `run_id`) com `FeedAnswer`
+  e "Abrir no Feed" (`/feed?id=`); o contador de Workflows da sidebar soma pausadas e aguardando.
 - **Token do passo.** Cada passo recebe um token MCP próprio (`stepTokens` em `mcp/auth.ts`), só
   em memória, gravado no `--mcp-config` do passo e revogado (arquivo apagado) quando ele termina.
   Com ele o MCP vê `caller.kind === 'step'`: libera `my_team`/`delegate_to_member`, limita
   `run_workflow` aos workflows do membro, esconde as tools de escrita do catálogo e recusa as
   destrutivas, a troca de time e qualquer `confirm_token` (`mcp/stepPolicy.ts`).
+- **Permissão de ferramenta.** Passo restrito (e com o MCP ligado) roda com
+  `--permission-prompt-tool mcp__pamis__ask_permission` (`mcp/tools/permission.ts`, só com token
+  de passo): ferramenta fora do `--allowedTools` vira item `permissao` no Feed por `askPermission`
+  → `askFromStep` (runner), e a resposta volta como `{"behavior":"allow"|"deny",…}`. "Sempre
+  permitir" grava a regra em `workflows.allowed_tools` (soma às do agente em `buildClaudeArgs` em
+  todo passo restrito do workflow; a execução em curso também passa a enxergar). Cada entrada é
+  `{ rule, origin? }`, com `origin` = `{ run_id, feed_item_id, at }` do "Sempre permitir" (regra
+  posta à mão não tem); a origem fica no workflow, não vem do `feed_items`, então não some na
+  retenção. `normalizeAllowedTools` (`shared/allowedTools.ts`, puro e testado) lê também o
+  `string[]` antigo; `buildClaudeArgs` recebe só as regras (`toolRules`). O zod
+  (`workflowSchemas.ts`) recusa regra com `-` e repetida. Tela: Opções do workflow → Permissões,
+  campo Ferramentas permitidas (`WfAllowedTools.tsx`).
+  Processo morto com o pedido aberto: o `--resume` usa `permissionReplyPrompt` e, se permitido,
+  leva a regra só naquele relançamento (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
   há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`),
   com o plugin de skills de cada execução (`<run>/plugin`, `skillPluginDir`). Nada disso entra no
@@ -498,14 +649,58 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   repetido, sem o principal, só agente visível ao time, no máximo `MAX_SUPPORT_AGENTS`). No passo,
   os apoios viram subagentes nativos: os locais entram no mesmo JSON de `--agents` do principal,
   como `agentHandle` (`shared/claudeAgents.ts`: `crafytask-agent-<id>`, ou o `external_name` do
-  Claude Code), com `disallowedTools` que tira `Agent`, `delegate_to_member` e `run_workflow`; os do
-  Claude Code não entram no JSON. `memberIdentity` ganha o bloco "Seus agentes de apoio" e manda
+  Claude Code), com `disallowedTools` que tira `Agent`, `delegate_to_member`, `run_workflow` e
+  `ask_user` (só o principal pergunta ao usuário); os do Claude Code não entram no JSON e não há
+  como tirar uma tool só deles (`--disallowedTools` vale para o principal também). `memberIdentity` ganha o bloco "Seus agentes de apoio" e manda
   chamar pela tool `Agent` com `run_in_background false`. **Lista fechada** (`closedAgentList`,
   `deniedAgents` em `claudeArgs.ts`): membro com apoio roda com
   `CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1` no `env` do passo (tira os embutidos) mais
   `--disallowedTools "Agent(<nome>)"` para cada instalado fora da lista (`discoverInstalledClaude`);
   membro sem apoio fica como antes. Subagente em background gera vários `result` no `stream-json`:
   o runner fica com o último, que traz o texto final e o custo total.
+- **Modo iterativo do membro.** `team_members.iterative` (padrão 0, coluna guardada em
+  `ensureTeamSchema`), `TeamMember.iterative`, Switch no painel do membro e a linha "Modo
+  iterativo: pergunta a você" no cartão. O token do passo leva `StepIdentity.iterative`: só com
+  ele o MCP registra `ask_user` (`mcp/tools/teams.ts`), que chama `askUser` do runner (recusa com
+  `askUserRefusal` se o membro da execução não está no modo) → `askFromStep` (confirmar ou
+  texto) e devolve a resposta (`askUserReply`, `askUser.ts`, puro). `memberIdentity` ganha
+  `ITERATIVE_INSTRUCTION`: perguntar só quando não der para decidir sozinho.
+
+## Feed
+
+Tudo o que a Pamis conta ou pergunta ao usuário vira um item em `feed_items` (épico #1172; tela e
+painel nas fases N do plano). Queries puras e testadas em `feedQueries.ts` (schema em
+`ensureFeedSchema`, no fim de `initDatabase()`); regras compartilhadas em `shared/feed.ts`
+(origens, estados, respostas válidas, 30 dias). Lado Electron em `feedService.ts`, IPC `feed:*` em
+`feedIpc.ts`, evento `feed:refresh` para todas as janelas.
+
+- **Origens** `workflow`, `time`, `prazo`, `integracao`, `mcp`, `sistema`; **tipos** `informativo`,
+  `confirmar`, `texto`, `permissao`. Lido/não lido é `read_at`; pergunta tem `ask_state`
+  (`aguardando`, `respondida`, `expirada`). O estado exibido (`state`) é derivado em SQL.
+- **Todo aviso passa por `publishFeed`/`tellFeed`** (o `tell*` engole a falha, para quem só avisa
+  de passagem): ele grava, emite `feed:refresh` e mostra a notificação do sistema se a origem
+  estiver ligada em `workflowPrefs.feedSystemNotices` (padrão: todas). Não crie `new Notification`
+  fora de `feedService.ts`; a única notificação sem item é a dica do ditado
+  (`showSystemNotification`). Módulos que o MCP carrega sob Node puro (tools, `notebookService`)
+  publicam por `publishFeed` de `mcp/effects.ts`, que é injetado no boot.
+- `dedupe_key` (índice único) evita repetir: prazos levam a data do dia (o app reiniciado não
+  avisa de novo) e erro de sync vale um por integração por hora (`syncErrorFeedInput`).
+- **Apagar** (`feed:delete`, `deleteFeed` → `deleteFeedItems`): exclusão definitiva, sem lixeira.
+  Pergunta em `aguardando` com `run_id` não apaga (responda ou cancele a execução): a guarda está
+  no `DELETE`, então vale para IPC e MCP; `isFeedDeletable` (`shared/feed.ts`) é a mesma regra
+  para a tela, que desliga o botão. Pergunta aguardando sem execução apaga.
+- **Retenção:** lidos e respondidos somem 30 dias depois de lidos/respondidos (`pruneFeed`, na
+  abertura e a cada 24 h); não lidos e perguntas aguardando ficam sempre.
+- Vínculos (`task_id`, `workflow_id`, `run_id`, `step_id`, `team_id`, `member_id`) são
+  `ON DELETE SET NULL`; `step_id` + `workflow_run_steps.claude_session_id` é o que a retomada por
+  `--resume` usa. `route` é o destino do clique (padrão `/task/<id>` com tarefa).
+- **MCP:** a tool `feed` (`mcp/tools/feed.ts`, `feedService` por import dinâmico) publica, lista,
+  marca, espera, responde e apaga (`delete`, sempre com `confirm_token`); o token de passo não
+  responde nem apaga (`stepPolicy.ts`). O `sub_origin` de
+  `feed` (`publish`) e `notify` é o cliente: o servidor é stateless e não guarda o `initialize`,
+  então a ponte stdio repete o `clientInfo.name` no header `X-Pamis-Client` e `mcp/clientLabel.ts`
+  o traduz (`claude-code` → "Claude Code") em `ToolContext.client`. Ele vence o parâmetro
+  `sub_origin`, que só vale sem a ponte (HTTP direto).
 
 ## MCP server
 
@@ -550,7 +745,7 @@ count (`FLOAT_WIDTH = 300`, 44px per row, max 5 rows) and only re-set when that 
 A due-date notification sweep (`startNotificationScheduler`) runs every minute from the main process; which notices fire (day-of, eve, 15 min before and at `due_time`) is decided by the pure `dueNotifications.ts`, each one switchable in Settings → Fluxo de trabalho.
 
 Workflow preferences (workday, week start, time-leak levels and repeat, calendar hour range, due
-notices, notes sync interval) are one JSON row in the `app_prefs` table: rules and defaults in
+notices, notes sync interval, `showFilesTab` for the task's Arquivos tab) are one JSON row in the `app_prefs` table: rules and defaults in
 `src/shared/workflowPrefs.ts` (pure, tested), storage in `src/main/workflowPrefsStore.ts`, IPC
 `prefs:getWorkflow`/`prefs:setWorkflow` plus the `prefs:workflowChanged` event to every window. The
 renderer reads them through `lib/workflowPrefs.ts` (`useWorkflowPrefs`, `useCalendarPrefs`,

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { MAX_LOOPS_LIMIT } from '@shared/workflowGraph'
+import { MAX_LOOPS_LIMIT, MAX_QUESTION_DEADLINE_MINUTES } from '@shared/workflowGraph'
 import { MAX_SUPPORT_AGENTS, MAX_WHEN_TO_USE } from '@shared/teamTree'
 
 const id = z.number().int().positive()
@@ -15,11 +15,45 @@ const workingDir = z
   .nullable()
 
 export const PERMISSION_MODE = z.enum(['restrito', 'total']).nullable()
-export const RUN_STATUS = z.enum(['fila', 'rodando', 'pausada', 'ok', 'falhou', 'cancelada'])
+export const RUN_STATUS = z.enum([
+  'fila',
+  'rodando',
+  'pausada',
+  'aguardando',
+  'ok',
+  'falhou',
+  'cancelada'
+])
+
+const toolRule = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
+const allowedTools = z.array(toolRule)
+
+const workflowAllowedTools = z
+  .array(
+    z.union([
+      toolRule,
+      z.object({
+        rule: toolRule,
+        origin: z
+          .object({ run_id: id, feed_item_id: id, at: z.string().trim().min(1).max(40) })
+          .optional()
+      })
+    ])
+  )
+  .transform((tools) => tools.map((t) => (typeof t === 'string' ? { rule: t } : t)))
+  .refine(
+    (tools) => new Set(tools.map((t) => t.rule)).size === tools.length,
+    'Ferramenta permitida repetida.'
+  )
 
 const node = z.object({
   id: z.string().min(1).max(100),
-  type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'fim']),
+  type: z.enum(['inicio', 'membro', 'agente', 'instrucao', 'condicao', 'pergunta', 'fim']),
   position: z.object({ x: z.number().finite(), y: z.number().finite() }),
   title: z.string().max(200).optional(),
   prompt: text.optional(),
@@ -39,7 +73,9 @@ const node = z.object({
       z.object({ type: z.literal('ia'), criterion: z.string().max(4000) })
     ])
     .optional(),
-  result: z.enum(['ok', 'falhou']).optional()
+  result: z.enum(['ok', 'falhou']).optional(),
+  ask: z.enum(['confirmar', 'texto']).optional(),
+  deadline_minutes: z.number().int().min(1).max(MAX_QUESTION_DEADLINE_MINUTES).nullable().optional()
 })
 
 const edge = z.object({
@@ -97,7 +133,8 @@ export const CREATE_WORKFLOW = z.object({
   step_budget_usd: z.number().positive().max(1000).nullable().optional(),
   schedule: schedule.optional(),
   schedule_enabled: z.boolean().optional(),
-  by_task: z.boolean().optional()
+  by_task: z.boolean().optional(),
+  allowed_tools: workflowAllowedTools.optional()
 })
 
 export const UPDATE_WORKFLOW = CREATE_WORKFLOW.partial()
@@ -111,16 +148,7 @@ export const CREATE_AGENT = z.object({
   description: text.optional(),
   instructions: text.optional(),
   model: model.optional(),
-  allowed_tools: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(200)
-        .refine((v) => !v.startsWith('-'), 'Ferramenta permitida não pode começar com "-".')
-    )
-    .optional(),
+  allowed_tools: allowedTools.optional(),
   source: source.optional(),
   external_name: externalName.optional(),
   skill_ids: z.array(id).optional()
@@ -172,6 +200,7 @@ export const TEAM_ORG = z
       agent_id: id.nullable(),
       reports_to_member_id: z.number().int().nullable(),
       can_delegate: z.boolean(),
+      iterative: z.boolean(),
       pos_x: z.number().finite(),
       pos_y: z.number().finite(),
       workflow_ids: z.array(id).max(200),
@@ -187,6 +216,7 @@ export const CREATE_MEMBER = z.object({
   agent_id: id.nullable().optional(),
   reports_to_member_id: id.nullable().optional(),
   can_delegate: z.boolean().optional(),
+  iterative: z.boolean().optional(),
   pos_x: z.number().finite().optional(),
   pos_y: z.number().finite().optional(),
   workflow_ids: z.array(id).max(200).optional(),

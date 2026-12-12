@@ -18,6 +18,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Ban,
+  Bell,
   CalendarClock,
   CircleSlash,
   CircleStop,
@@ -28,6 +29,7 @@ import {
   Forward,
   Gauge,
   ListOrdered,
+  MessageCircleQuestion,
   MessagesSquare,
   Network,
   Repeat,
@@ -53,6 +55,8 @@ import { LoadErrorAlert } from '@renderer/components/shell/LoadErrorAlert'
 import { useAgents } from '@renderer/hooks/useAgents'
 import { useSkills } from '@renderer/hooks/useSkills'
 import { useWorkflowRun } from '@renderer/hooks/useWorkflowRun'
+import { useFeed } from '@renderer/hooks/useFeed'
+import { FeedAnswer } from '@renderer/components/feed/FeedAnswer'
 import { useTeams } from '@renderer/hooks/useTeams'
 import { entryOf } from '@renderer/components/teams/teamMeta'
 import { useTerminalStore } from '@renderer/stores/terminalStore'
@@ -64,6 +68,7 @@ import { RUN_ORIGINS } from '@renderer/components/workflow/runStateMeta'
 import { RunStepDetail, RunStepList, type RunPick } from '@renderer/components/workflow/RunSteps'
 import {
   ACTIVE_RUN,
+  clockOf,
   elapsedSeconds,
   failureCommand,
   flattenSteps,
@@ -207,6 +212,9 @@ function RunScreen({
   const paused = useMemo(() => pausedLoop(graph, run), [graph, run])
   const taken = useMemo(() => takenEdges(graph, runs, run.steps), [graph, runs, run.steps])
   const counters = runCounters(run.steps)
+  const { items: asks } = useFeed(
+    ACTIVE_RUN.includes(run.status) ? { run_id: run.id, state: 'aguardando' } : null
+  )
   const sessions = useMemo(
     () => stepSessions(graph, workflow.session_mode),
     [graph, workflow.session_mode]
@@ -343,6 +351,44 @@ function RunScreen({
   }
 
   const alerts: React.JSX.Element[] = []
+  for (const ask of asks ?? []) {
+    const fromNode = graph.nodes.find((n) => n.id === ask.node_id)?.type === 'pergunta'
+    alerts.push(
+      <Alert
+        key={`ask${ask.id}`}
+        type="warning"
+        showIcon
+        icon={<MessageCircleQuestion {...ICON} />}
+        title={
+          <span style={{ overflowWrap: 'anywhere' }}>
+            Aguardando sua resposta desde{' '}
+            <span className="ct-wf-mono">{clockOf(ask.created_at)}</span>: {ask.title}
+          </span>
+        }
+        description={
+          <Flex vertical gap={10}>
+            {ask.body && <span style={{ overflowWrap: 'anywhere' }}>{ask.body}</span>}
+            <FeedAnswer item={ask} size="small" />
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {fromNode
+                ? 'Pode fechar o app: a pergunta fica no Feed e a execução segue quando você responder.'
+                : `O tempo esperando não conta no limite de ${Math.round(workflow.step_timeout_seconds / 60)} min do passo. Pode fechar o app: a pergunta fica no Feed e, quando você responder, o passo retoma pela sessão do Claude Code (--resume).`}
+              {team ? ` A fila do time ${team.name} espera junto.` : ''}
+            </Typography.Text>
+          </Flex>
+        }
+        action={
+          <Button
+            size="small"
+            icon={<Bell {...ICON} />}
+            onClick={() => void navigate(`/feed?state=aguardando&id=${ask.id}`)}
+          >
+            Abrir no Feed
+          </Button>
+        }
+      />
+    )
+  }
   if (run.status === 'pausada')
     alerts.push(
       <Alert

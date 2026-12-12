@@ -31,7 +31,7 @@ async function loadRun(id: number): Promise<RunData | null> {
       ? window.api.listWorkflowRuns({ intake_id: detail.intake_id })
       : Promise.resolve([]),
     detail.status === 'fila'
-      ? window.api.listWorkflowRuns({ status: ['rodando', 'pausada'] })
+      ? window.api.listWorkflowRuns({ status: ['rodando', 'pausada', 'aguardando'] })
       : Promise.resolve([])
   ])
   return workflow && { detail, workflow, intake, active }

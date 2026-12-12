@@ -17,7 +17,9 @@ import {
   removeSelection,
   selectNodes,
   splitExtras,
-  stepSessions
+  stepSessions,
+  setQuestionAsk,
+  deadlineText
 } from './workflowEditor'
 
 const at = { x: 0, y: 0 }
@@ -283,5 +285,39 @@ describe('effectiveModel e conditionText', () => {
   it('descreve a regra', () => {
     expect(conditionText({ type: 'regra', rule: 'contem', value: 'OK' })).toBe('Saída contém “OK”')
     expect(conditionText({ type: 'ia', criterion: '' })).toBe('Por IA: sem critério')
+  })
+})
+
+describe('setQuestionAsk', () => {
+  const at = { x: 0, y: 0 }
+  const graph: WorkflowGraph = {
+    nodes: [
+      { id: 'q', type: 'pergunta', position: at, ask: 'confirmar', prompt: 'Ok?' },
+      { id: 's', type: 'fim', position: at },
+      { id: 'n', type: 'fim', position: at }
+    ],
+    edges: [
+      { id: 'e1', source: 'q', target: 's', output: 'sim' },
+      { id: 'e2', source: 'q', target: 'n', output: 'nao' }
+    ]
+  }
+
+  it('texto fica com a saída Sim como saída única; confirmar volta com ela em Sim', () => {
+    const texto = setQuestionAsk(graph, 'q', 'texto')
+    expect(texto.nodes[0].ask).toBe('texto')
+    expect(texto.edges).toEqual([{ id: 'e1', source: 'q', target: 's' }])
+    expect(setQuestionAsk(texto, 'q', 'confirmar').edges).toEqual([
+      { id: 'e1', source: 'q', target: 's', output: 'sim' }
+    ])
+  })
+})
+
+describe('deadlineText', () => {
+  it('diz o prazo da Pergunta', () => {
+    expect(deadlineText(null)).toBe('Sem prazo: espera você')
+    expect(deadlineText(240)).toBe('Expira em 4 h')
+    expect(deadlineText(1440)).toBe('Expira em 1 dia')
+    expect(deadlineText(2880)).toBe('Expira em 2 dias')
+    expect(deadlineText(90)).toBe('Expira em 90 min')
   })
 })

@@ -21,9 +21,9 @@ const ImageWithAsset = Image.extend({
   }
 })
 
-export function buildViewExtensions(): Extensions {
+export function buildViewExtensions(openLinks = true): Extensions {
   return [
-    StarterKit,
+    StarterKit.configure({ link: { openOnClick: openLinks } }),
     Highlight,
     TextStyle,
     FontSize,

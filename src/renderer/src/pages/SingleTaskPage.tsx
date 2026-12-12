@@ -19,6 +19,11 @@ import { NotesActions } from '@renderer/components/editor/NotesActions'
 import { TaskHeader, type InspectorPlacement } from '@renderer/components/tasks/TaskHeader'
 import { TaskHistoryPanel } from '@renderer/components/tasks/TaskHistoryPanel'
 import { TaskWorkspace } from '@renderer/components/tasks/TaskWorkspace'
+import { TaskGitPanel } from '@renderer/components/git/TaskGitPanel'
+import { TaskFilesPanel } from '@renderer/components/files/TaskFilesPanel'
+import { changedCount } from '@renderer/components/git/gitView'
+import { useGitStatus } from '@renderer/hooks/useGitStatus'
+import { effectiveWorkingDir } from '@shared/workingDir'
 import {
   TaskDetailTabs,
   TaskInspector,
@@ -64,6 +69,7 @@ export function SingleTaskPage(): React.JSX.Element {
     deleteTask
   } = useTaskDetail(taskId)
   const parent = useParentTask(task?.id === taskId ? task.parent_task_id : null)
+  const git = useGitStatus(taskId)
 
   const { timers, startTimer, stopTimer, resetTimer, syncWithDatabase } = useTimerStore()
   const { notify } = useNotification()
@@ -90,7 +96,7 @@ export function SingleTaskPage(): React.JSX.Element {
   const drawingEditorRef = useRef<TaskDrawingEditorHandle>(null)
   const notesDirtyRef = useRef(false)
   const notesSyncingRef = useRef(false)
-  const { notesSyncInterval } = useWorkflowPrefs()
+  const { notesSyncInterval, showFilesTab } = useWorkflowPrefs()
   const [localExportPath, setLocalExportPath] = useState<string | null>(null)
   const [exportingLocal, setExportingLocal] = useState(false)
   const localExportRef = useRef<string | null>(null)
@@ -130,9 +136,9 @@ export function SingleTaskPage(): React.JSX.Element {
   useEffect(() => {
     if (timeLimit && displaySeconds >= timeLimit && !notifiedRef.current) {
       notifiedRef.current = true
-      notify('Tempo Limite!', `A tarefa "${task?.name}" atingiu o limite de tempo`)
+      notify('Tempo Limite!', `A tarefa "${task?.name}" atingiu o limite de tempo`, task?.id)
     }
-  }, [displaySeconds, timeLimit, task?.name, notify])
+  }, [displaySeconds, timeLimit, task?.name, task?.id, notify])
 
   const run = useCallback(
     async (action: () => Promise<unknown>, success?: string): Promise<void> => {
@@ -445,6 +451,33 @@ export function SingleTaskPage(): React.JSX.Element {
           readOnly={task.is_archived}
         />
       }
+      files={
+        showFilesTab
+          ? (active) => (
+              <TaskFilesPanel
+                key={task.id}
+                taskId={task.id}
+                dir={effectiveWorkingDir(task).dir}
+                active={active}
+                onWorkingDirChange={refreshTask}
+                onWritten={git.reload}
+              />
+            )
+          : undefined
+      }
+      git={{
+        count: changedCount(git.data),
+        render: (active) => (
+          <TaskGitPanel
+            key={task.id}
+            taskId={task.id}
+            dir={effectiveWorkingDir(task).dir}
+            active={active}
+            git={git}
+            onWorkingDirChange={refreshTask}
+          />
+        )
+      }}
       timer={{
         displaySeconds,
         isRunning,

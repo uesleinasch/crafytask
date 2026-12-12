@@ -12,7 +12,9 @@
     "F8": "Janelas auxiliares",
     "F9": "Limpeza do legado",
     "W": "Workflows e Times",
-    "R": "Marca Pamis"
+    "R": "Marca Pamis",
+    "N": "Feed",
+    "G": "Git e arquivos da tarefa"
   },
   "itens": [
     {
@@ -867,6 +869,54 @@
         "tipo": "manual"
       },
       "validado": "2026-11-18"
+    },
+    {
+      "id": "F3.21",
+      "fase": "F3",
+      "titulo": "Menção @: lista agrupada em Tarefas, Páginas de caderno, Projetos e Contextos, com a origem embaixo do nome, \"Mais N resultados\" por grupo e rodapé de teclas · mockup #1164",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/{main/mentionQueries.ts,renderer/src/components/editor/mention/MentionList.tsx}",
+        "padroes": [
+          "Páginas de caderno",
+          "Nada encontrado para",
+          "Sem projeto",
+          "resultados?",
+          "aria-activedescendant"
+        ]
+      }
+    },
+    {
+      "id": "F3.22",
+      "fase": "F3",
+      "titulo": "Popups do editor (menção e /) nunca saem da janela: viram para cima sem espaço embaixo, encostam a 8px da borda e rolam por dentro · mockup #1164",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/editor/suggestionPopup.ts",
+        "padroes": [
+          "innerHeight",
+          "innerWidth"
+        ]
+      }
+    },
+    {
+      "id": "F3.23",
+      "fase": "F3",
+      "titulo": "Menção @ aceita espaço na busca (\"@refatoração visual\") · mockup #1164",
+      "check": {
+        "tipo": "contem",
+        "arquivos": "src/renderer/src/components/editor/mention/mentionConfig.ts",
+        "padrao": "allowSpaces:\\s*true"
+      }
+    },
+    {
+      "id": "F3.24",
+      "fase": "F3",
+      "titulo": "Menção @ conferida no app, claro e escuro, nas notas da task, na página de caderno e no Anotar do Histórico, com o cursor perto do fim da janela e em janela estreita; nome e origem não vazam da linha · #1164",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-11"
     },
     {
       "id": "F4.1",
@@ -1806,7 +1856,7 @@
     {
       "id": "W.2",
       "fase": "W",
-      "titulo": "Central de Workflows com abas Workflows, Agentes, Skills e Execuções e seletor de time (\"Todos os times\") · W11 #1072",
+      "titulo": "Central de Workflows com abas Workflows e Execuções (Agentes e Skills viraram página própria, W.82) e seletor de time (\"Todos os times\") · W11 #1072",
       "check": {
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.{ts,tsx}",
@@ -2537,6 +2587,17 @@
       }
     },
     {
+      "id": "W.80",
+      "fase": "W",
+      "titulo": "Execução: Rodar de novo com acesso total confirma antes com \"Rodar de novo com acesso total?\" (Voltar, Rodar com acesso total) e fica desligado na sub-execução de um membro · Q02 #1142",
+      "guarda": true,
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/pages/WorkflowRunPage.tsx",
+        "padroes": ["Rodar de novo com acesso total\\?", "Rodar com acesso total", "Sub-execução de um membro: rode de novo a execução que a disparou"]
+      }
+    },
+    {
       "id": "W.64",
       "fase": "W",
       "titulo": "Campo Destino do painel da ligação trava junto com o canvas (Travar ou só leitura), com a dica \"Edição travada: destrave o canvas para mudar o destino.\" · C22 #1118",
@@ -2561,6 +2622,16 @@
       }
     },
     {
+      "id": "W.79",
+      "fase": "W",
+      "titulo": "Minimapa do editor, da execução e do organograma: clicar leva o canvas até o ponto, no mesmo zoom, e o rótulo acessível diz \"Clique para ir até o ponto\" · Q03 #1143",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/WfCanvas.tsx",
+        "padroes": ["onClick=\\{goToPoint\\}", "setCenter\\(point\\.x, point\\.y", "[Cc]lique para ir até o ponto"]
+      }
+    },
+    {
       "id": "W.66",
       "fase": "W",
       "titulo": "Detalhe da tarefa: trocar a pasta ou o projeto com execução de acesso total na fila abre \"Rodar com acesso total em outra pasta?\" antes de gravar, com a pasta de → para e as execuções afetadas; Manter a pasta (foco inicial) deixa o valor antigo e Rodar na pasta nova grava · P01 #1121",
@@ -2568,6 +2639,16 @@
         "tipo": "contem-todos",
         "arquivos": "src/renderer/src/**/*.tsx",
         "padroes": ["Rodar com acesso total em outra pasta\\?", "Manter a pasta", "Rodar na pasta nova"]
+      }
+    },
+    {
+      "id": "W.78",
+      "fase": "W",
+      "titulo": "Mover para projeto (menu de contexto e barra de seleção) com execução de acesso total na fila abre o mesmo \"Rodar com acesso total em outra pasta?\", com o nome da tarefa em cada execução quando há várias; Manter a pasta não move nenhuma e Rodar na pasta nova move todas · Q01 #1141",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/tasks/*.{ts,tsx}",
+        "padroes": ["Manter a pasta não move nenhuma", "bulkMoveToProject\\([^)]*confirmDir"]
       }
     },
     {
@@ -2620,6 +2701,15 @@
         "tipo": "manual"
       },
       "validado": "2026-12-08"
+    },
+    {
+      "id": "W.81",
+      "fase": "W",
+      "titulo": "Modal em lote do Mover para projeto e clique no minimapa conferidos no app nos dois temas · Q01 #1141, Q03 #1143",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-09"
     },
     {
       "id": "R.1",
@@ -2772,6 +2862,413 @@
         "tipo": "manual"
       },
       "validado": "2026-12-08"
+    },
+    {
+      "id": "W.82",
+      "fase": "W",
+      "titulo": "Página \"Agentes e Skills\" em /catalog no grupo Automação (Bot), com as abas Agentes e Skills (?tab=skills), seletor de time no cabeçalho, busca, origem, Procurar no Claude Code, Novo agente/Nova skill e Limpar filtros · #1166",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["path=\"/catalog\"", "Agentes e Skills"]
+      }
+    },
+    {
+      "id": "W.83",
+      "fase": "W",
+      "titulo": "Agente e skill em /catalog/agents/:id e /catalog/skills/:id (as rotas antigas em /workflows redirecionam); Voltar leva à página Agentes e Skills na aba certa · #1166",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{App.tsx,components/workflow/catalog.ts}",
+        "padroes": ["path=\"/catalog/agents/:id\"", "path=\"/catalog/skills/:id\"", "`/catalog/\\$\\{kind\\}"]
+      }
+    },
+    {
+      "id": "W.84",
+      "fase": "W",
+      "titulo": "Central de Workflows só com as abas Workflows e Execuções (Agentes e Skills saem dela) · #1166",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/pages/WorkflowsPage.tsx",
+        "padrao": "key: 'agents'"
+      }
+    },
+    {
+      "id": "W.85",
+      "fase": "W",
+      "titulo": "Página Agentes e Skills conferida no app, claro e escuro, de 400px a monitor largo (abas viram Select abaixo de md); nome, descrição, time e Agentes que usam não vazam da célula · #1166",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-11"
+    },
+    {
+      "id": "N.1",
+      "fase": "N",
+      "titulo": "Header: sino do Feed (Bell) com Badge de não lidos, na cor de Aguardando quando há pergunta, abrindo o painel do Feed · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/**/*.{ts,tsx}",
+        "padroes": ["\\bBell\\b", "Feed: "]
+      }
+    },
+    {
+      "id": "N.2",
+      "fase": "N",
+      "titulo": "Painel do Feed (Drawer à direita): Todos, Não lidos e Precisam de você, grupo das perguntas no topo e dias, Marcar todas como lidas e Abrir o Feed · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Precisam de você", "Marcar todas como lidas", "Abrir o Feed", "somem em 30 dias"]
+      }
+    },
+    {
+      "id": "N.3",
+      "fase": "N",
+      "titulo": "Tela /feed com item Feed no rodapé da sidebar (contador das perguntas), filtros de origem e status, busca, tabela agrupada por dia, lote e detalhe com contexto · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["/feed", "Mostrar só elas", "Marcar como não lidos", "Nenhum item com esses filtros"]
+      }
+    },
+    {
+      "id": "N.4",
+      "fase": "N",
+      "titulo": "Resposta das perguntas: Confirmar/Negar, texto com Ctrl+Enter, permissão de ferramenta com \"Sempre permitir … neste workflow\", e a linha de respondida · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Sempre permitir", "Ctrl\\+Enter envia", "Você respondeu"]
+      }
+    },
+    {
+      "id": "N.5",
+      "fase": "N",
+      "titulo": "Editor de workflow: nó Pergunta na paleta e no canvas (confirmar ou negar com saídas Sim e Não, ou texto), prazo opcional e saída {{no.<id>.saida}} · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Tipo de resposta", "Sem prazo: espera você", "A execução para e pergunta a você"]
+      }
+    },
+    {
+      "id": "N.6",
+      "fase": "N",
+      "titulo": "Execução: estado Aguardando você no passo e o alerta \"Aguardando sua resposta\" com a resposta no lugar e Abrir no Feed · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Aguardando você", "Aguardando sua resposta", "Abrir no Feed"]
+      }
+    },
+    {
+      "id": "N.7",
+      "fase": "N",
+      "titulo": "Membro do time: Switch Modo iterativo (desligado por padrão) e a linha no cartão do organograma · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Modo iterativo: pergunta a você"]
+      }
+    },
+    {
+      "id": "N.8",
+      "fase": "N",
+      "titulo": "Configurações → Feed: notificação do sistema por origem e retenção de 30 dias · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.{ts,tsx}",
+        "padroes": ["Notificação do sistema por origem", "Sempre no Feed"]
+      }
+    },
+    {
+      "id": "N.9",
+      "fase": "N",
+      "titulo": "Backend: tabela feed_items e pedido de permissão do passo pelo --permission-prompt-tool · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["CREATE TABLE IF NOT EXISTS feed_items", "permission-prompt-tool"]
+      }
+    },
+    {
+      "id": "N.11",
+      "fase": "N",
+      "titulo": "Sidebar: Feed no rodapé da navegação (navigation.ts) com a rota /feed · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/shell/navigation.ts",
+        "padroes": ["/feed", "'Feed'"]
+      }
+    },
+    {
+      "id": "N.12",
+      "fase": "N",
+      "titulo": "Tipos compartilhados: nó 'pergunta' no grafo do workflow (src/shared) · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/shared/**/*.ts",
+        "padroes": ["'pergunta'"]
+      }
+    },
+    {
+      "id": "N.13",
+      "fase": "N",
+      "titulo": "MCP pamis: tool feed (publicar informativo ou pergunta Confirmar/negar ou texto, listar e filtrar, marcar como lido, ler e esperar resposta, responder; recusa ao token de passo) e notify gravando em feed_items · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/mcp/**/*.ts",
+        "padroes": ["registerTool\\(\\s*'feed'", "feed_items"]
+      }
+    },
+    {
+      "id": "N.14",
+      "fase": "N",
+      "titulo": "docs/mcp-server.md: tool feed documentada e notify gravando no Feed · mockup #1162",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "docs/mcp-server.md",
+        "padroes": ["`feed`", "Feed"]
+      }
+    },
+    {
+      "id": "N.15",
+      "fase": "N",
+      "titulo": "Opções do workflow → Permissões: Ferramentas permitidas (regras de allowed_tools com a origem do Sempre permitir guardada no workflow, Ver no Feed enquanto o item existe, remover, adicionar à mão, vazio e a linha com acesso total) · #1182",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/workflow/**/*.tsx",
+        "padroes": ["Ferramentas permitidas", "Ver no Feed", "Nenhuma ainda", "consulta as ferramentas permitidas"]
+      }
+    },
+    {
+      "id": "N.16",
+      "fase": "N",
+      "titulo": "Log do passo: notas de sistema da pergunta (ask_user), do pedido de permissão e da resposta (O passo seguiu, retomou por --resume, prazo vencido) com ícone lucide · #1183",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/stepNotes.ts",
+        "padroes": ["perguntou às", "pediu sua permissão às", "O passo seguiu", "O passo retomou pela sessão", "expired"]
+      }
+    },
+    {
+      "id": "N.17",
+      "fase": "N",
+      "titulo": "Feed: detalhe sempre num Drawer \"Item do Feed\" (sem Card lateral, só por clique ou ?id=, \"Este item não existe mais.\"), Apagar no item do painel, no detalhe e no lote, com confirmação, e a pergunta de execução aguardando bloqueada · #1195",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/{main,preload,renderer/src}/**/*.{ts,tsx}",
+        "padroes": ["feed:delete", "Apagar este item do Feed\\?", "O item some do Feed de vez", "Responda ou cancele a execução antes de apagar"]
+      }
+    },
+    {
+      "id": "N.18",
+      "fase": "N",
+      "titulo": "Feed: sem o Card de detalhe ao lado da tabela (o texto \"Escolha um item para ver o contexto\" some; o detalhe só abre no Drawer, por clique ou ?id=) · #1195",
+      "check": {
+        "tipo": "ausente",
+        "arquivos": "src/renderer/src/{pages,components/feed}/**/*.{ts,tsx}",
+        "padrao": "Escolha um item para ver o contexto"
+      }
+    },
+    {
+      "id": "N.10",
+      "fase": "N",
+      "titulo": "Sino do Feed, painel, tela /feed, nó Pergunta, execução aguardando, modo iterativo, Configurações → Feed e Ferramentas permitidas do workflow conferidos no app nos dois temas, com textos longos · mockup #1162",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-10"
+    },
+    {
+      "id": "G.1",
+      "fase": "G",
+      "titulo": "Detalhe da tarefa: aba Git (GitBranch, com o número de alterados) depois de Histórico, sem ações de nota nem modo foco, mestre-detalhe que vira lista → detalhe abaixo de 720px do painel · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages,components/tasks,components/git}/**/*.tsx",
+        "padroes": ["TaskGitPanel", "GitBranch", "720"]
+      }
+    },
+    {
+      "id": "G.2",
+      "fase": "G",
+      "titulo": "Aba Git: barra com a branch, commits a enviar e a receber, Fetch (RefreshCw, sem Atualizar à parte), Pull e Push (desligado com \"Nada para enviar\") ou Publish Branch na branch sem remoto (sem Pull) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["GitBranch", "RefreshCw", ">\\s*Fetch\\s*<|['\"]Fetch['\"]", ">\\s*Pull\\s*<|['\"]Pull['\"]", ">\\s*Push\\s*<|['\"]Push['\"]", ">\\s*Publish Branch\\s*<|['\"]Publish Branch['\"]", "Nada para enviar", "para receber"]
+      }
+    },
+    {
+      "id": "G.3",
+      "fase": "G",
+      "titulo": "Aba Git: caixa de commit com Ctrl+Enter, Commit desligado com tooltip sem Staged Changes ou sem mensagem, aviso do commit criado e o commit recusado (Alert com Abrir terminal e Detalhes) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["Mensagem do commit \\(Ctrl\\+Enter confirma\\)", ">\\s*Commit\\s*<|['\"]Commit['\"]", "Escreva a mensagem do commit", "criado\\.", "O commit foi recusado"]
+      }
+    },
+    {
+      "id": "G.4",
+      "fase": "G",
+      "titulo": "Aba Git: grupos Staged Changes e Changes com Stage, Unstage, Stage All e Unstage All, contagem +N/−N e letras M, A, D, U e R com tooltip Modified, Added, Deleted, Untracked e Renamed · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.tsx",
+        "padroes": [">\\s*Staged Changes\\s*<|['\"]Staged Changes['\"]", ">\\s*Changes\\s*<|['\"]Changes['\"]", ">\\s*Stage All\\s*<|['\"]Stage All['\"]", ">\\s*Unstage All\\s*<|['\"]Unstage All['\"]", ">\\s*Stage\\s*<|['\"]Stage['\"]", ">\\s*Unstage\\s*<|['\"]Unstage['\"]", "Modified", "Added", "Deleted", "Untracked", "Renamed"]
+      }
+    },
+    {
+      "id": "G.5",
+      "fase": "G",
+      "titulo": "Aba Git: diff unificado em mono com números, cabeçalho @@, linha adicionada e removida com fundo suave (color-mix de success e error, exceção do guia §14), rolagem horizontal, Stage/Unstage no cabeçalho e arquivo binário · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{components/git/**/*.{tsx,ts,css},theme/**/*.ts}",
+        "padroes": ["color-mix", "colorSuccess|--ant-color-success", "colorError|--ant-color-error", "@@|hunk", "Arquivo binário"]
+      }
+    },
+    {
+      "id": "G.6",
+      "fase": "G",
+      "titulo": "Aba Git: estados Nenhuma alteração, push recusado na branch divergida (Alert fechável com Abrir terminal e Detalhes com a saída do git, sem botão Pull), pasta que não é repositório e tarefa sem pasta (Escolher pasta) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/{git,files,tasks}/**/*.{tsx,ts}",
+        "padroes": ["Nenhuma alteração\\.", "O push foi recusado", "Abrir terminal", "Detalhes", "não é um repositório git", "não tem pasta de trabalho"]
+      }
+    },
+    {
+      "id": "G.7",
+      "fase": "G",
+      "titulo": "Aba Arquivos: árvore (Tree) com pastas antes dos arquivos e a barra com a pasta de trabalho, Novo arquivo, Nova pasta e Atualizar · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["<Tree", "Novo arquivo", "Nova pasta", "Atualizar"]
+      }
+    },
+    {
+      "id": "G.8",
+      "fase": "G",
+      "titulo": "Aba Arquivos: Markdown Formatado e Raw só leitura, Mermaid Diagrama e Código com Salvar, Não salvo e o erro de linha mantendo o último diagrama válido, texto só leitura e binário com Mostrar na pasta · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["Formatado", "Raw", "Diagrama", "Código", "Não salvo", "O diagrama tem um erro na linha", "Não dá para mostrar este arquivo aqui", "Mostrar na pasta"]
+      }
+    },
+    {
+      "id": "G.9",
+      "fase": "G",
+      "titulo": "Aba Arquivos: criar e renomear no lugar (Enter grava, Esc cancela, F2), erros de nome e exclusão confirmada que diz quantos itens vão junto · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["F2", "O nome não pode ter /", "Já existe um item com esse nome", "Não dá para desfazer"]
+      }
+    },
+    {
+      "id": "G.10",
+      "fase": "G",
+      "titulo": "Configurações → Arquivos: card Explorador de arquivos com o Switch \"Mostrar a aba Arquivos nas tarefas\" · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/**/*.tsx",
+        "padroes": ["Explorador de arquivos", "Mostrar a aba Arquivos nas tarefas"]
+      }
+    },
+    {
+      "id": "G.11",
+      "fase": "G",
+      "titulo": "Backend: canais IPC git:* e files:* presos à pasta de trabalho da tarefa · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["'git:[a-zA-Z]+'", "'files:[a-zA-Z]+'"]
+      }
+    },
+    {
+      "id": "G.13",
+      "fase": "G",
+      "titulo": "Detalhe da tarefa: aba Arquivos (FolderTree) depois de Histórico, sem ações de nota nem modo foco, que some com Configurações → Arquivos desligado, mestre-detalhe que vira lista → detalhe abaixo de 720px do painel · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/{pages,components/tasks,components/files}/**/*.tsx",
+        "padroes": ["TaskFilesPanel", "FolderTree", "720"]
+      }
+    },
+    {
+      "id": "G.14",
+      "fase": "G",
+      "titulo": "Aba Git: avisos de pull e fetch (Pull feito, Nada para receber, Fetch feito, branch divergida que vai para o terminal, alterações locais com até 3 caminhos e \"e mais N\", sem conexão, login) e \"Último fetch\" no tooltip · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["Pull feito", "Nada para receber: a branch já está em dia", "Fetch feito", "nada de novo no remoto", "O pull não foi feito", "seguiram caminhos diferentes", "e mais", "Não deu para falar com o remoto", "precisa de login", "Último fetch"]
+      }
+    },
+    {
+      "id": "G.15",
+      "fase": "G",
+      "titulo": "Backend: git:fetch e git:pull só fast-forward (--ff-only), sem pergunta interativa (GIT_TERMINAL_PROMPT=0) · mockup #1050",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/main/**/*.ts",
+        "padroes": ["['\"]git:fetch['\"]", "['\"]git:pull['\"]", "--ff-only", "GIT_TERMINAL_PROMPT"]
+      }
+    },
+    {
+      "id": "G.16",
+      "fase": "G",
+      "titulo": "Aba Git: arquivo em conflito (TriangleAlert em warning, \"Em conflito: resolva pelo terminal\", Stage que marca o conflito como resolvido e a nota na barra do diff), lista cortada em 2000 arquivos, diff cortado e linha sem quebra no fim do arquivo · mockup #1053",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["TriangleAlert", "Em\\s+conflito:\\s+resolva\\s+pelo\\s+terminal", "marca\\s+o\\s+conflito\\s+como\\s+resolvido", "O\\s+diff\\s+mostra\\s+o\\s+arquivo\\s+com\\s+as\\s+duas\\s+versões", "A\\s+lista\\s+mostra\\s+só\\s+os\\s+primeiros", "Diff\\s+cortado", "Sem\\s+quebra\\s+de\\s+linha\\s+no\\s+fim\\s+do\\s+arquivo"]
+      }
+    },
+    {
+      "id": "G.17",
+      "fase": "G",
+      "titulo": "Aba Git: push barrado pelo remoto, repositório ocupado, erro do git (operação e commit), publish com vários remotos sem origin, barra com HEAD solto e sem remoto (Pasta relida), pasta que não existe mais, git ausente, erro de leitura com Tentar de novo e Stage/Unstage que falha · mockup #1053",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/git/**/*.{tsx,ts}",
+        "padroes": ["O\\s+remoto\\s+não\\s+aceitou\\s+o\\s+push", "Outro\\s+processo\\s+do\\s+git\\s+está\\s+usando", "nenhum\\s+se\\s+chama\\s+origin", "O\\s+git\\s+devolveu\\s+um\\s+erro", "O\\s+commit\\s+falhou", "HEAD\\s+solto", "Este\\s+repositório\\s+não\\s+tem\\s+remoto", "Pasta\\s+relida", "A\\s+pasta\\s+de\\s+trabalho\\s+não\\s+existe\\s+mais", "O\\s+git\\s+não\\s+foi\\s+encontrado", "Não\\s+deu\\s+para\\s+ler\\s+o\\s+git", "Tentar\\s+de\\s+novo", "Não\\s+deu\\s+para\\s+mudar\\s+Staged\\s+Changes"]
+      }
+    },
+    {
+      "id": "G.18",
+      "fase": "G",
+      "titulo": "Aba Arquivos: árvore lida por pasta aberta (loadData), pasta sem permissão de leitura e de escrita, pasta cortada em 2000 itens, exclusão de pasta com mais de 5000 itens, nome inválido (., .., .git, mais de 255 bytes), link simbólico e erro ao ler a pasta de trabalho com Tentar de novo · mockup #1054",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["loadData", "Sem\\s+permissão\\s+para\\s+ler\\s+esta\\s+pasta", "Sem\\s+permissão\\s+para\\s+mudar\\s+esta\\s+pasta", "Mostrando\\s+os\\s+primeiros\\s+2000\\s+itens", "mais\\s+de\\s+5000\\s+itens", "Esse\\s+nome\\s+não\\s+pode\\s+ser\\s+usado", "Link\\s+simbólico", "Não\\s+deu\\s+para\\s+ler\\s+a\\s+pasta\\s+de\\s+trabalho", "Tentar\\s+de\\s+novo"]
+      }
+    },
+    {
+      "id": "G.19",
+      "fase": "G",
+      "titulo": "Aba Arquivos: arquivo aberto apagado por fora (Empty sem rascunho, aviso de mudança externa com rascunho), save recusado com o arquivo mudado no disco, erro do Mermaid sem linha, .mmd vazio que abre em Código, limite de 1 MB e motivo do binário · mockup #1054",
+      "check": {
+        "tipo": "contem-todos",
+        "arquivos": "src/renderer/src/components/files/**/*.tsx",
+        "padroes": ["Este\\s+arquivo\\s+não\\s+existe\\s+mais", "ExternalChangeAlert", "O\\s+diagrama\\s+tem\\s+um\\s+erro\\.", "Diagrama\\s+vazio\\.\\s+Escreva\\s+em\\s+Código", "Arquivo\\s+maior\\s+que\\s+1\\s+MB", "Arquivo\\s+binário\\."]
+      }
+    },
+    {
+      "id": "G.12",
+      "fase": "G",
+      "titulo": "Abas Git e Arquivos e Configurações → Arquivos conferidas no app nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px, também com HEAD solto e sem remoto), os avisos de pull e fetch, o arquivo em conflito na lista e no diff abaixo de 720px e o rodapé do diff cortado · mockup #1050",
+      "check": {
+        "tipo": "manual"
+      },
+      "validado": "2026-12-10"
     }
   ]
 }

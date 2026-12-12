@@ -1,7 +1,23 @@
 import type { DrawingRenderPayload, DrawingRenderResult } from '@shared/drawingRender'
+import type { MentionGroup, MentionType } from '@shared/mentions'
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { GitDiffRequest, GitDiffResult, GitOpResult, GitStatusResult } from '@shared/gitTypes'
 import type {
+  FileReadResult,
+  FilesCountResult,
+  FilesCreateRequest,
+  FilesCreateResult,
+  FilesListResult,
+  FilesOpResult,
+  FilesRenameRequest,
+  FilesWriteRequest,
+  FilesWriteResult
+} from '@shared/filesTypes'
+import type {
+  FeedCounts,
+  FeedItem,
+  FeedListFilters,
   GcalStatus,
   GoogleClientMode,
   GooglePermission,
@@ -282,10 +298,8 @@ const api = {
     ipcRenderer.invoke('task:updateNotes', id, notes),
   saveDrawing: (id: number, drawing: string | null, preview: Uint8Array | null): Promise<void> =>
     ipcRenderer.invoke('drawing:save', id, drawing, preview),
-  searchMentions: (
-    query: string
-  ): Promise<Array<{ id: number; label: string; type: 'task' | 'project' | 'context' | 'page' }>> =>
-    ipcRenderer.invoke('notes:searchMentions', query),
+  searchMentions: (query: string, type?: MentionType): Promise<MentionGroup[]> =>
+    ipcRenderer.invoke('notes:searchMentions', query, type),
   saveNoteImage: (
     owner: NotesOwner,
     bytes: Uint8Array,
@@ -308,8 +322,11 @@ const api = {
     ipcRenderer.invoke('task:countActiveRuns', target),
   bulkUpdateStatus: (ids: number[], status: TaskStatus): Promise<void> =>
     ipcRenderer.invoke('task:bulkUpdateStatus', ids, status),
-  bulkMoveToProject: (ids: number[], projectId: number | null): Promise<void> =>
-    ipcRenderer.invoke('task:bulkMoveToProject', ids, projectId),
+  bulkMoveToProject: (
+    ids: number[],
+    projectId: number | null,
+    options?: { confirmDir?: boolean }
+  ): Promise<void> => ipcRenderer.invoke('task:bulkMoveToProject', ids, projectId, options),
 
   // Archive
   archiveTask: (id: number): Promise<void> => ipcRenderer.invoke('task:archive', id),
@@ -351,10 +368,56 @@ const api = {
   getActiveTimeEntry: (taskId: number): Promise<TimeEntry | undefined> =>
     ipcRenderer.invoke('task:getActiveTimeEntry', taskId),
 
-  // Notifications
-  showNotification: (title: string, body: string): void => {
-    ipcRenderer.invoke('notification:show', title, body)
+  showNotification: (title: string, body: string, taskId?: number): void => {
+    ipcRenderer.invoke('notification:show', title, body, taskId)
   },
+
+  listFeed: (filters?: FeedListFilters): Promise<FeedItem[]> =>
+    ipcRenderer.invoke('feed:list', filters),
+  getFeedItem: (id: number): Promise<FeedItem | null> => ipcRenderer.invoke('feed:get', id),
+  getFeedCounts: (): Promise<FeedCounts> => ipcRenderer.invoke('feed:counts'),
+  markFeedRead: (ids: number[] | 'all', read: boolean): Promise<number> =>
+    ipcRenderer.invoke('feed:markRead', ids, read),
+  deleteFeedItems: (ids: number[]): Promise<number> => ipcRenderer.invoke('feed:delete', ids),
+  answerFeed: (id: number, answer: string): Promise<FeedItem> =>
+    ipcRenderer.invoke('feed:answer', id, answer),
+  onFeedRefresh: (callback: () => void): (() => void) => {
+    const handler = (): void => callback()
+    ipcRenderer.on('feed:refresh', handler)
+    return () => ipcRenderer.removeListener('feed:refresh', handler)
+  },
+
+  gitStatus: (taskId: number): Promise<GitStatusResult> => ipcRenderer.invoke('git:status', taskId),
+  gitDiff: (taskId: number, request: GitDiffRequest): Promise<GitDiffResult> =>
+    ipcRenderer.invoke('git:diff', taskId, request),
+  gitStage: (taskId: number, paths: string[] | null): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:stage', taskId, paths),
+  gitUnstage: (taskId: number, paths: string[] | null): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:unstage', taskId, paths),
+  gitCommit: (taskId: number, message: string): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:commit', taskId, message),
+  gitPush: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:push', taskId),
+  gitPublish: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:publish', taskId),
+  gitFetch: (taskId: number, opts?: { auto?: boolean }): Promise<GitOpResult> =>
+    ipcRenderer.invoke('git:fetch', taskId, opts),
+  gitPull: (taskId: number): Promise<GitOpResult> => ipcRenderer.invoke('git:pull', taskId),
+
+  filesList: (taskId: number, path: string): Promise<FilesListResult> =>
+    ipcRenderer.invoke('files:list', taskId, path),
+  filesRead: (taskId: number, path: string): Promise<FileReadResult> =>
+    ipcRenderer.invoke('files:read', taskId, path),
+  filesWrite: (taskId: number, request: FilesWriteRequest): Promise<FilesWriteResult> =>
+    ipcRenderer.invoke('files:write', taskId, request),
+  filesCreate: (taskId: number, request: FilesCreateRequest): Promise<FilesCreateResult> =>
+    ipcRenderer.invoke('files:create', taskId, request),
+  filesRename: (taskId: number, request: FilesRenameRequest): Promise<FilesCreateResult> =>
+    ipcRenderer.invoke('files:rename', taskId, request),
+  filesCount: (taskId: number, path: string): Promise<FilesCountResult> =>
+    ipcRenderer.invoke('files:count', taskId, path),
+  filesDelete: (taskId: number, path: string): Promise<FilesOpResult> =>
+    ipcRenderer.invoke('files:delete', taskId, path),
+  filesShow: (taskId: number, path: string): Promise<FilesOpResult> =>
+    ipcRenderer.invoke('files:show', taskId, path),
 
   // Float window controls
   updateFloatTimer: (timers: FloatTimerData[]): Promise<void> =>

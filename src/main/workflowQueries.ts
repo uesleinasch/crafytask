@@ -29,6 +29,7 @@ import type {
   WorkflowUsage
 } from '@shared/types'
 import { RUN_RETENTION_DAYS } from '@shared/workflowGraph'
+import { keepOrigins, normalizeAllowedTools } from '@shared/allowedTools'
 import type { SqliteLike, SqliteParam } from './tagQueries'
 import { insertId, setFields } from './notebookQueries'
 
@@ -85,6 +86,7 @@ const SCHEMA = [
     schedule_enabled INTEGER NOT NULL DEFAULT 0,
     last_scheduled_at DATETIME,
     by_task INTEGER NOT NULL DEFAULT 0,
+    allowed_tools TEXT NOT NULL DEFAULT '[]',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
@@ -163,9 +165,15 @@ export function ensureWorkflowSchema(db: SqliteLike): void {
     const setByTask = db.prepare('UPDATE workflows SET by_task = 1 WHERE id = ?')
     for (const row of rows) if (/\{\{\s*task\./.test(row.graph)) setByTask.run(row.id)
   }
+  if (!wfColumns.some((c) => c.name === 'allowed_tools')) {
+    db.prepare("ALTER TABLE workflows ADD COLUMN allowed_tools TEXT NOT NULL DEFAULT '[]'").run()
+  }
   const runColumns = db.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
   if (!runColumns.some((c) => c.name === 'working_dir')) {
     db.prepare('ALTER TABLE workflow_runs ADD COLUMN working_dir TEXT').run()
+  }
+  if (!runColumns.some((c) => c.name === 'engine_state')) {
+    db.prepare('ALTER TABLE workflow_runs ADD COLUMN engine_state TEXT').run()
   }
   const stepColumns = db.prepare("PRAGMA table_info('workflow_run_steps')").all() as {
     name: string
@@ -463,8 +471,12 @@ export function emptyWorkflowGraph(): WorkflowGraph {
   return { nodes: [{ id: 'inicio', type: 'inicio', position: { x: 0, y: 0 } }], edges: [] }
 }
 
-type WorkflowRow = Omit<Workflow, 'graph' | 'schedule' | 'schedule_enabled' | 'by_task'> & {
+type WorkflowRow = Omit<
+  Workflow,
+  'graph' | 'schedule' | 'schedule_enabled' | 'by_task' | 'allowed_tools'
+> & {
   graph: string
+  allowed_tools: string
   schedule: string | null
   schedule_enabled: number
   by_task: number
@@ -476,7 +488,8 @@ function toWorkflow(row: WorkflowRow): Workflow {
     graph: JSON.parse(row.graph),
     schedule: row.schedule ? JSON.parse(row.schedule) : null,
     schedule_enabled: row.schedule_enabled === 1,
-    by_task: row.by_task === 1
+    by_task: row.by_task === 1,
+    allowed_tools: normalizeAllowedTools(JSON.parse(row.allowed_tools))
   }
 }
 
@@ -497,7 +510,8 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
       .prepare(
         `INSERT INTO workflows (team_id, project_id, name, description, graph, default_model,
            session_mode, working_dir, permission_mode, step_timeout_seconds, step_budget_usd,
-           schedule, schedule_enabled, by_task) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           schedule, schedule_enabled, by_task, allowed_tools)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.team_id ?? null,
@@ -513,13 +527,17 @@ export function createWorkflow(db: SqliteLike, input: CreateWorkflowInput): Work
         input.step_budget_usd ?? null,
         json(input.schedule ?? null) as string | null,
         input.schedule_enabled ? 1 : 0,
-        input.by_task ? 1 : 0
+        input.by_task ? 1 : 0,
+        JSON.stringify(input.allowed_tools ?? [])
       )
   )
   return getWorkflow(db, id) as Workflow
 }
 
 export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflowInput): void {
+  const allowedTools =
+    input.allowed_tools &&
+    keepOrigins(getWorkflow(db, id)?.allowed_tools ?? [], input.allowed_tools)
   setFields(db, 'workflows', id, {
     team_id: input.team_id,
     project_id: input.project_id,
@@ -536,11 +554,12 @@ export function updateWorkflow(db: SqliteLike, id: number, input: UpdateWorkflow
     schedule_enabled:
       input.schedule_enabled === undefined ? undefined : input.schedule_enabled ? 1 : 0,
     by_task: input.by_task === undefined ? undefined : input.by_task ? 1 : 0,
+    allowed_tools: json(allowedTools),
     last_scheduled_at: input.last_scheduled_at
   })
 }
 
-export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada']
+export const ACTIVE_RUN_STATUSES: WorkflowRunStatus[] = ['fila', 'rodando', 'pausada', 'aguardando']
 export const ENDED_RUN_STATUSES: WorkflowRunStatus[] = ['ok', 'falhou', 'cancelada']
 
 export function placeholders(values: unknown[]): string {
@@ -555,7 +574,7 @@ export function deleteWorkflow(db: SqliteLike, id: number): number[] {
        WHERE workflow_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
     )
     .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
-  if (active.n > 0) throw new Error('O workflow tem execução na fila, rodando ou pausada.')
+  if (active.n > 0) throw new Error('O workflow tem execução na fila, rodando ou parada.')
   const runIds = (
     db.prepare('SELECT id FROM workflow_runs WHERE workflow_id = ?').all(id) as { id: number }[]
   ).map((r) => r.id)
@@ -567,8 +586,9 @@ export function deleteWorkflow(db: SqliteLike, id: number): number[] {
 
 const RUN_TRANSITIONS: Record<WorkflowRunStatus, WorkflowRunStatus[]> = {
   fila: ['rodando', 'falhou', 'cancelada'],
-  rodando: ['pausada', 'ok', 'falhou', 'cancelada'],
+  rodando: ['pausada', 'aguardando', 'ok', 'falhou', 'cancelada'],
   pausada: ['rodando', 'falhou', 'cancelada'],
+  aguardando: ['rodando', 'falhou', 'cancelada'],
   ok: [],
   falhou: [],
   cancelada: []
@@ -584,8 +604,12 @@ type RunRow = Omit<WorkflowRun, 'graph_snapshot' | 'team_snapshot'> & {
   team_snapshot: string | null
 }
 
-export type MemberRow = Omit<TeamMember, 'can_delegate' | 'workflow_ids' | 'support_agents'> & {
+export type MemberRow = Omit<
+  TeamMember,
+  'can_delegate' | 'iterative' | 'workflow_ids' | 'support_agents'
+> & {
   can_delegate: number
+  iterative: number
   workflow_ids: string | null
   support_agents: string | null
 }
@@ -602,6 +626,7 @@ export function toMember(row: MemberRow): TeamMember {
   return {
     ...row,
     can_delegate: row.can_delegate === 1,
+    iterative: row.iterative === 1,
     workflow_ids: row.workflow_ids
       ? row.workflow_ids
           .split(',')
@@ -722,7 +747,8 @@ export function listRuns(db: SqliteLike, filters: WorkflowRunFilters = {}): Work
 
 /**
  * Muda o estado conforme RUN_TRANSITIONS: entrar em `rodando` marca o início (só na primeira vez),
- * um estado final marca o fim, e sair de `pausada` limpa o motivo da pausa.
+ * um estado final marca o fim, sair de `pausada` limpa o motivo da pausa e sair de `aguardando`
+ * apaga o estado do motor guardado.
  */
 export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunInput): void {
   const current = db.prepare('SELECT status FROM workflow_runs WHERE id = ?').get(id) as
@@ -748,11 +774,26 @@ export function updateRun(db: SqliteLike, id: number, input: UpdateWorkflowRunIn
     sets.push(`${key} = ?`)
     params.push(value)
   }
+  if (status !== 'aguardando') sets.push('engine_state = NULL')
   if (status === 'rodando') sets.push('started_at = COALESCE(started_at, CURRENT_TIMESTAMP)')
   if (status !== current.status && ENDED_RUN_STATUSES.includes(status)) {
     sets.push('ended_at = CURRENT_TIMESTAMP')
   }
   db.prepare(`UPDATE workflow_runs SET ${sets.join(', ')} WHERE id = ?`).run(...params, id)
+}
+
+/** O estado do motor de uma run em aguardando, guardado para responder depois de reiniciar o app. */
+export function saveEngineState(db: SqliteLike, id: number, state: string): void {
+  db.prepare(
+    "UPDATE workflow_runs SET engine_state = ? WHERE id = ? AND status = 'aguardando'"
+  ).run(state, id)
+}
+
+export function readEngineState(db: SqliteLike, id: number): string | null {
+  const row = db.prepare('SELECT engine_state FROM workflow_runs WHERE id = ?').get(id) as
+    | { engine_state: string | null }
+    | undefined
+  return row?.engine_state ?? null
 }
 
 /** Encerra de uma vez as runs nesses estados e os passos ainda rodando delas. Devolve os ids. */
@@ -767,16 +808,81 @@ export function closeRuns(
       .prepare(`SELECT id FROM workflow_runs WHERE status IN (${placeholders(from)}) ORDER BY id`)
       .all(...from) as { id: number }[]
   ).map((r) => r.id)
+  return closeRunIds(db, ids, status, error)
+}
+
+/**
+ * Sub-execuções em aguardando que ninguém vai receber: só a run pai em aguardando no passo que
+ * rodou o run_workflow é retomada (--resume) com o resultado delas.
+ */
+export function orphanWaitingSubRuns(db: SqliteLike): number[] {
+  return (
+    db
+      .prepare(
+        `SELECT r.id FROM workflow_runs r
+         JOIN workflow_run_steps s ON s.id = r.parent_step_id
+         JOIN workflow_runs p ON p.id = s.run_id
+         WHERE r.status = 'aguardando'
+           AND NOT (p.status = 'aguardando'
+             AND json_extract(p.engine_state, '$.waiting.step_id') IS s.id)
+         ORDER BY r.id`
+      )
+      .all() as { id: number }[]
+  ).map((r) => r.id)
+}
+
+/**
+ * Sub-execuções já encerradas cuja run de topo ainda espera no passo que as rodou: o app fechou
+ * com a sub-execução rodando depois da resposta e ninguém entregou o resultado. Fica de fora o
+ * passo que espera uma pergunta própria aberta no Feed.
+ */
+export function undeliveredSubRuns(db: SqliteLike): number[] {
+  return (
+    db
+      .prepare(
+        `SELECT r.id FROM workflow_runs p
+         JOIN workflow_runs r ON r.id = (
+           SELECT MAX(id) FROM workflow_runs
+           WHERE parent_step_id = json_extract(p.engine_state, '$.waiting.step_id'))
+         WHERE p.status = 'aguardando' AND p.parent_step_id IS NULL
+           AND json_extract(p.engine_state, '$.waiting.kind') = 'passo'
+           AND r.status IN ('ok', 'falhou', 'cancelada')
+           AND NOT EXISTS (SELECT 1 FROM feed_items f
+             WHERE f.step_id = r.parent_step_id AND f.ask_state = 'aguardando')
+         ORDER BY r.id`
+      )
+      .all() as { id: number }[]
+  ).map((r) => r.id)
+}
+
+export function closeRunIds(
+  db: SqliteLike,
+  ids: number[],
+  status: 'falhou' | 'cancelada',
+  error: string | null
+): number[] {
   if (ids.length === 0) return []
   db.prepare(
     `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
-     WHERE status = 'rodando' AND run_id IN (${placeholders(ids)})`
+     WHERE status IN ('rodando', 'aguardando') AND run_id IN (${placeholders(ids)})`
   ).run(status, ...ids)
   db.prepare(
     `UPDATE workflow_runs SET status = ?, error = COALESCE(?, error), pause_reason = NULL,
        ended_at = CURRENT_TIMESTAMP WHERE id IN (${placeholders(ids)})`
   ).run(status, error, ...ids)
   return ids
+}
+
+/** Run encerrada: os passos dela que esperavam resposta encerram junto. */
+export function closeWaitingSteps(
+  db: SqliteLike,
+  runId: number,
+  status: 'falhou' | 'cancelada'
+): void {
+  db.prepare(
+    `UPDATE workflow_run_steps SET status = ?, ended_at = CURRENT_TIMESTAMP
+     WHERE run_id = ? AND status = 'aguardando'`
+  ).run(status, runId)
 }
 
 export function activeTaskRuns(
@@ -794,8 +900,8 @@ export function activeTaskRuns(
 }
 
 /**
- * Antes de apagar tarefas: cancela no banco as runs delas na fila ou pausadas e devolve as que
- * estão rodando, que param pelo sinal do runner.
+ * Antes de apagar tarefas: cancela no banco as runs delas na fila, pausadas ou aguardando e devolve
+ * as que estão rodando, que param pelo sinal do runner.
  */
 export function cancelTaskRuns(
   db: SqliteLike,
@@ -926,7 +1032,7 @@ export function liveStepProcesses(db: SqliteLike): LiveStepProcess[] {
   return db
     .prepare(
       `SELECT id, run_id, pid FROM workflow_run_steps
-       WHERE status = 'rodando' AND pid IS NOT NULL ORDER BY id`
+       WHERE status IN ('rodando', 'aguardando') AND pid IS NOT NULL ORDER BY id`
     )
     .all() as LiveStepProcess[]
 }
@@ -935,7 +1041,7 @@ export function updateRunStep(db: SqliteLike, id: number, input: UpdateWorkflowR
   const current = getRunStep(db, id)
   if (!current) throw new Error('Passo não encontrado.')
   const status = input.status ?? current.status
-  if (status !== current.status && current.status !== 'rodando') {
+  if (status !== current.status && ENDED_STEP_STATUSES.includes(current.status)) {
     throw new Error(`O passo não pode ir de ${current.status} para ${status}.`)
   }
   const sets: string[] = ['status = ?']

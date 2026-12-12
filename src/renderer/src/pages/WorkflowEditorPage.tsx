@@ -142,6 +142,7 @@ const toInput = (w: Workflow): WorkflowPatch & { graph: WorkflowGraph } => ({
   schedule: w.schedule,
   schedule_enabled: w.schedule_enabled,
   by_task: w.by_task,
+  allowed_tools: w.allowed_tools,
   graph: w.graph
 })
 
@@ -311,7 +312,7 @@ function WorkflowEditor({
       void window.api
         .listWorkflowRuns({
           workflow_id: initial.id,
-          status: ['fila', 'rodando', 'pausada'],
+          status: ['fila', 'rodando', 'pausada', 'aguardando'],
           limit: 1
         })
         .then((runs) => setActive(runs[0] ?? null))

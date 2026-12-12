@@ -76,7 +76,7 @@ Cada princípio vem de uma conclusão da pesquisa ([lista completa](pesquisa/REA
 | O app é memória externa               | Inbox, executando e aguardando sempre visíveis (contadores na navegação e nas abas)                                  | Heylighen e Vidal 2008            |
 | Retomar precisa de pista              | Timers rodando no header em toda tela; a task mostra a última nota, a sessão e o terminal                            | Iqbal e Horvitz 2007              |
 | Notificação custa atenção             | `message` só como retorno da ação de quem clicou; sync e integrações ficam na barra de status, sem interromper     | Stothart 2015; Mark 2008          |
-| Cor guia, cor sozinha exclui          | Status sempre com ícone e texto; vermelho só para erro, prazo vencido e urgente                                      | Wolfe e Horowitz 2004; WCAG 1.4.1 |
+| Cor guia, cor sozinha exclui          | Status sempre com ícone e texto; vermelho só para erro, prazo vencido e urgente (exceção: diff da aba Git, §3.3)       | Wolfe e Horowitz 2004; WCAG 1.4.1 |
 | Teclado primeiro                      | `Ctrl+K` em todo lugar, captura global, atalhos visíveis nos tooltips                                                | Linear, Things, Akiflow           |
 
 ## 3. Cor
@@ -221,6 +221,14 @@ propósito), usada só no chip `H0`…`H5` (fundo / texto): claro `#F1EFFF/#4B3B
   solto e classe de cor do Tailwind são proibidos (`F9.1`, `F9.5` do checklist).
 - Paleta nova se monta em OKLCH e passa 4,5:1 (texto) e 3:1 (ícone, borda de controle) nos dois
   temas antes de entrar.
+- **Diff da aba Git** (exceção ao vermelho só para erro, prazo vencido e urgente, §14): linha adicionada com fundo
+  `color-mix(in srgb, success 10%, surface)` e removida com `color-mix(in srgb, error 10%,
+  surface)`; o sinal (`+`/`−`) e a contagem da linha do arquivo (`+N`/`−N`) usam `success` e
+  `error`. Conferido: texto `text` passa de 12:1, número da linha em `text2` passa de 5,7:1 e o
+  sinal passa de 4,6:1 sobre esses fundos nos dois temas; `+N`/`−N` passam de 4,6:1 sobre `surface`,
+  `bg` e `primarySoft`. O número da linha usa `text2`, não `text3` (que cai para 4,3:1 no fundo do
+  diff escuro). A cor sempre vem com o sinal, nunca sozinha. As duas cores de fundo moram em
+  `semantic.ts` e entram no teste de contraste (`theme/contrast.test.ts`) com esses pares.
 
 ## 4. Tipografia
 
@@ -285,11 +293,11 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 
 | Lugar                 | Item → ícone (lucide)                                                                                                                                                                                                                          |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Detalhe da task       | Finalizar `Check` · terminal `SquareTerminal` · campos do Jira `SlidersHorizontal` · painel `PanelRightOpen`/`PanelRightClose` · mais `Ellipsis` · zerar tempo `RotateCcw` · desarquivar `ArchiveRestore` · modo foco `Expand`/`Shrink` · Notas `FileText` · Desenho `PenTool` · bloqueada `Lock` · pílulas: aguardando `Hourglass`, projeto vazio `Folder`, contextos vazios `MapPin`, prazo `Flag`, programado `CalendarClock`, recorrência `Repeat`, tags `Tags`, link `Link` (abrir no navegador `ExternalLink`), + Propriedade `Plus` · editar sessão `Pencil`, excluir sessão `Trash2` · seções do inspetor: sessões `History`, ajustes `PencilLine`, Jira `Plug`, Google Calendar `Calendar`, Ambiente `SquareTerminal`, Subtarefas `ListChecks`, Tarefa pai `CornerLeftUp`, Depende de `Lock`, Issues filhas `ListTree` |
+| Detalhe da task       | Finalizar `Check` · terminal `SquareTerminal` · campos do Jira `SlidersHorizontal` · painel `PanelRightOpen`/`PanelRightClose` · mais `Ellipsis` · zerar tempo `RotateCcw` · desarquivar `ArchiveRestore` · modo foco `Expand`/`Shrink` · Notas `FileText` · Desenho `PenTool` · Histórico `History` · Arquivos `FolderTree` · Git `GitBranch` · bloqueada `Lock` · pílulas: aguardando `Hourglass`, projeto vazio `Folder`, contextos vazios `MapPin`, prazo `Flag`, programado `CalendarClock`, recorrência `Repeat`, tags `Tags`, link `Link` (abrir no navegador `ExternalLink`), + Propriedade `Plus` · editar sessão `Pencil`, excluir sessão `Trash2` · seções do inspetor: sessões `History`, ajustes `PencilLine`, Jira `Plug`, Google Calendar `Calendar`, Ambiente `SquareTerminal`, Subtarefas `ListChecks`, Tarefa pai `CornerLeftUp`, Depende de `Lock`, Issues filhas `ListTree` |
 | Abas do inspetor      | Tempo `Timer` · Detalhes `FileText` · Relações `Network`                                                                                                                                                                                       |
 | `HealthCard`          | em dia `CircleCheck` · Inbox `Inbox` · sem próxima ação `CircleArrowRight` · projetos parados `CirclePause` · aguardando `Hourglass` · próximas paradas `Clock` · prazos vencidos `CalendarX` · revisão `ClipboardCheck` · someday `Lightbulb` |
 | Janelas auxiliares    | Captura `Inbox` · Fechar `X` · Capturado `CircleCheck` · Pausar `Pause` · Abrir Pamis `Maximize2` |
-| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Terminal `SquareTerminal` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
+| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Feed `Bell` · Terminal `SquareTerminal` · Arquivos `FolderTree` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
 | Passos da revisão     | `collect` `Download` · `inbox` `Inbox` · `mind` `Brain` · `next` `CircleArrowRight` · `past` `History` · `upcoming` `CalendarDays` · `waiting` `Hourglass` · `projects` `FolderKanban` · `someday` `Lightbulb` · `creative` `Rocket`           |
 | Menu da tarefa e ações em massa | Abrir `FileText` · timer `Play`/`Pause` · hoje `CalendarDays` · marcar como `CircleCheck` · categoria `Flag` · projeto `Folder` · marco `Milestone` (só na lista do projeto) · contextos `MapPin` · copiar `Copy` · Jira `Plug` · abrir no Jira `ExternalLink` · campos do Jira `SlidersHorizontal` · arquivar `Archive` · excluir `Trash2` |
 | Projetos              | abas pelo status (`LayoutGrid` em Todos, `FolderOpen` ativo, `Lightbulb` someday, `CircleCheck` concluído, `Archive` arquivado) · busca `Search` · Cards `LayoutGrid` · Tabela `Table2` · novo `Plus` · mais `Ellipsis` · resultado desejado `Target` · próxima ação `CircleArrowRight` · sem próxima ação `TriangleAlert` · área `TrendingUp` · meta `Trophy` · prazo `CalendarDays` · marcos `Milestone` (Início `Rocket`, Desenvolvimento `Milestone`, Fim `FlagTriangleRight`, concluir `Check`, concluído `CircleCheck`, reabrir `Undo2`) · abrir `FolderOpen` · marcar como `CircleCheck` · excluir `Trash2` · terminal `SquareTerminal` |
@@ -301,7 +309,10 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Dashboard             | Agora `Gauge` · tarefas abertas `ListTodo` · No período `CalendarRange` · Exportar PDF `FileDown` · alternar gráfico e tabela `ChartColumn`/`Table2` · Tempo focado `Timer` · concluídas `CircleCheck` · sessões `Zap` · média por sessão `History` · para onde foi o tempo `FolderOpen` (área `TrendingUp`) · tarefas com mais tempo `ListOrdered` · categoria `Flag` · energia `Zap` · quando você foca `Clock` · constância `CalendarDays` · diferença `ArrowUp`/`ArrowDown`/`Minus` |
 | Aparência             | Seguir o sistema `Monitor` · Claro `Sun` · Escuro `Moon` · densidade `Rows4` (ir para compacta) / `Rows3` (ir para confortável) |
 | Nova tarefa           | Inbox `Inbox` · Limite de tempo `Timer` · Propriedade `Plus` · Link externo `Link` · as demais pílulas usam os ícones do detalhe |
-| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Fim `FlagTriangleRight` · laço `Repeat`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`). Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
+| Workflows e Times     | o mapa completo (lugar, item, ícone) está no protótipo `#wf-icones`. Nós: Início `Rocket` · Agente `Bot` · Membro `UserRound` · Instrução `MessageSquareText` · Condição `Split` (Sim `Check`, Não `X`, por IA `Sparkles`, regra `ListFilter`) · Pergunta `MessageCircleQuestion` (confirmar ou negar `SquareCheck`, texto `TextCursorInput`, prazo `Bell`, aviso do painel `BellRing`) · Fim `FlagTriangleRight` · laço `Repeat`. Execução: Aguardando você `MessageCircleQuestion` · pedido de permissão `ShieldQuestion` · Abrir no Feed `Bell`. Central: Workflows `Waypoints` · Agentes `Bot` · Skills `Puzzle` · Execuções `History` · Claude Code só leitura `Lock`. Times: líder `Crown` · Organograma `Network` · Entrada `ArrowDownToLine` · Fila `ListOrdered` · Configuração `Settings2` · Tarefas `ListTodo` · delega `Forward` · não delega `CircleSlash` · agente de apoio `BotMessageSquare` (recusado `BotOff`) · Modo iterativo `MessageCircleQuestion`. Tarefa: Rodar workflow `Play` · Enviar ao time `SendHorizontal` · selo do time `UsersRound` |
+| Arquivos e Git da task | Arquivos: novo arquivo `FilePlus` · nova pasta `FolderPlus` · atualizar `RefreshCw` · pasta `Folder`/`FolderOpen` · Markdown `FileText` · Mermaid `Workflow` · texto `FileCode` · binário `File` · mais `Ellipsis` · renomear `Pencil` · mostrar na pasta `FolderOpen` · excluir `Trash2` · salvar `Save` · voltar à lista `ArrowLeft` · diagrama `ArrowRight` entre colunas. Git: branch `GitBranch` · a enviar `ArrowUp` · a receber `ArrowDown` · Fetch `RefreshCw` · Pull `ArrowDown` · Push `ArrowUp` · Publish Branch `Upload` · Commit `Check` · Stage e Stage All `Plus` · Unstage e Unstage All `Minus` · Abrir terminal `SquareTerminal` · Escolher pasta `FolderOpen` · arquivo em conflito `TriangleAlert` (14px, `warning`) · aviso de lista cortada `TriangleAlert` · Tentar de novo `RotateCcw` |
+| Feed                  | sino `Bell` · origens: Workflow `Waypoints`, Time `UsersRound`, Prazo `CalendarClock`, Integrações `RefreshCw`, MCP `Cable`, Sistema `Monitor` · pergunta `MessageCircleQuestion` · permissão `ShieldQuestion` · estados: não lido `Mail`, lido `MailOpen`, respondida `CircleCheck`, expirada `Hourglass` · marcar como lido `MailOpen` / não lido `Mail` · marcar todas `CheckCheck` · apagar `Trash2` · configurar `Settings2` · Abrir o Feed `ArrowRight` · Confirmar `Check` · Negar `X` · Permitir `ShieldCheck` · Responder `Send` · grupo por dia `CalendarDays` · contexto `Link` |
+| Menção `@`            | tarefa: ícone do status (`Inbox`, `Hourglass`, `CircleArrowRight`, `CirclePlay`, `CircleCheck`, `Lightbulb`) na cor dele · página de caderno `FileText` · projeto `Folder` na cor do projeto · contexto: o emoji · Mais N resultados `Ellipsis` |
 | Calendário            | painel A agendar `PanelLeftOpen`/`PanelLeftClose` · gaveta `ListTodo` · alça `GripVertical` · reservar `Plus` · repetir `Copy` · abrir `FileText` · timer `Play` · excluir `Trash2` · tarefa com horário `Calendar` |
 
 ## 7. AppShell
@@ -310,10 +321,10 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionBoundary raiz
 └─ Layout
    ├─ Sider ............ RegionBoundary "navegação"
-   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Terminais, Arquivo, Configurações, Recolher
+   │   logo · Fluxo · Organizar · Conhecimento · Automação · (rodapé) Feed, Terminais, Arquivo, Configurações, Recolher
    └─ Layout
       ├─ Header ........ RegionBoundary "barra superior"
-      │   menu · título · captura · timers · Ctrl+K · aparência · Nova tarefa
+      │   menu · título · captura · timers · Ctrl+K · aparência · sino do Feed · Nova tarefa
       ├─ Content ....... RegionBoundary por rota (reset ao trocar de rota ou de id)
       │   └─ ilhas com boundary próprio: Tiptap, Excalidraw, terminal, gráficos, canvas de workflow,
       │      execução e organograma
@@ -337,7 +348,9 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Conhecimento | Cadernos                            | `NotebookTabs`                     | `/notebooks`                                             | —                                          |
   | Conhecimento | Dashboard                           | `BarChart3`                        | `/dashboard`                                             | —                                          |
   | Automação    | Times                               | `UsersRound`                       | `/teams` (e a tela do time)                              | tarefas do time andando ou esperando       |
-  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor, execução, agente e skill também)   | execuções pausadas esperando você          |
+  | Automação    | Workflows                           | `Waypoints`                        | `/workflows` (editor e execução também)                  | execuções pausadas ou aguardando sua resposta |
+  | Automação    | Agentes e Skills                    | `Bot`                              | `/catalog` (`?tab=skills`; agente e skill também)        | —                                          |
+  | Rodapé       | Feed                                | `Bell`                             | `/feed`                                                  | perguntas esperando sua resposta           |
   | Rodapé       | Terminais                           | `SquareTerminal`                   | abre/fecha o painel de terminal (`Ctrl+'`), não navega   | número de sessões abertas, neutro          |
   | Rodapé       | Arquivo                             | `Archive`                          | `/archived` (tabela de arquivadas no molde da de tarefas) | —                                          |
   | Rodapé       | Configurações                       | `Settings`                         | `/settings`                                              | —                                          |
@@ -349,10 +362,11 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   botão laranja de hoje) e passa a viver só aqui e no atalho.
 
 - **Header (52px)** em três zonas de grid
-  (`minmax(max-content, 1fr) · 200–520px · minmax(max-content, 1fr)`: os lados nunca ficam
-  menores que o conteúdo, e com folga ficam iguais, o que centraliza a captura): à esquerda, botão de menu (só abaixo de `md`) e título da tela; **no
+  (`minmax(0, 1fr) · 200–520px · minmax(max-content, 1fr)`: a direita nunca fica menor que os
+  botões, a esquerda encolhe e o título corta com reticências numa janela estreita, e com folga
+  os lados ficam iguais, o que centraliza a captura): à esquerda, botão de menu (só abaixo de `md`) e título da tela; **no
   centro, o campo "Capturar para o Inbox…"** (Enter grava, mesmo IPC da captura rápida); à direita,
-  pílula com os timers rodando, busca `Ctrl+K`, menu de aparência e "Nova tarefa". "Nova tarefa"
+  pílula com os timers rodando, busca `Ctrl+K`, menu de aparência, o sino do Feed e "Nova tarefa". "Nova tarefa"
   fica só com o ícone abaixo de `lg`; o texto "Ctrl K" dentro do botão Buscar aparece a partir de
   `xxl`. O centro dá à captura uma posição fixa, que não anda com o tamanho do título nem com
   quantos botões há à direita; posição estável vira memória espacial e a captura, que é a ação de
@@ -377,6 +391,11 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   pílulas opcionais de novo e volta o foco ao nome. Um formulário rotulado campo a campo repetiria a
   tela de detalhe com outra cara; as pílulas são a mesma peça, então o que se aprende num lugar
   vale no outro.
+- **Sino do Feed** (`Bell`, botão padrão do header, mockup #1162): `Badge` pequeno com o número
+  de não lidos, na cor primária; com pergunta esperando resposta, na cor de Aguardando
+  (`warning`). Dica e rótulo acessível dizem as duas contas ("Feed: 6 não lidos, 3 precisam de
+  você"). Abre e fecha o painel do Feed (§8 Feed). O ícone fica `Bell`: é o sinal de "algo pede
+  você" no header; `Inbox` brigaria com o Inbox do GTD e `Rss` sugere assinatura externa.
 - **Pílula de timers:** ponto ao vivo, tempo do timer mais recente e o contador de timers; clicar
   abre o `Popover` com a lista. Abaixo de `md` ela continua no header, compacta: só o ponto e o
   tempo, sem contador, com o mesmo popover.
@@ -424,7 +443,7 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   │ (Normal) (● Pamis)     (💻 @dev) (⚑ Prazo 21/11) (▮▮▮ Energia) (+ Prop.) │
   │ ⚠ Bloqueada por dependências: …                     [Ver dependências]   │
   ├ Área de trabalho ─────────────────────────────┬ Inspetor (380–420px) ────┤
-  │ [Notas | Desenho]                   [Foco]    │ [Tempo|Detalhes|Relações]│
+  │ [Notas|Desenho|Histórico|Arquivos|Git] [Foco] │ [Tempo|Detalhes|Relações]│
   │                                               │                          │
   │ editor                                        │ conteúdo da aba          │
   └───────────────────────────────────────────────┴──────────────────────────┘
@@ -437,11 +456,60 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   | Cabeçalho, linhas 3–4 | Nome e descrição editáveis no lugar                                                                                                                                                                                                                                                                                                                                  |
   | Barra de propriedades | Pílulas que abrem um `Popover` de edição: Aguardando (primeira, só com status Aguardando ou com texto salvo: "Aguardando: Revisor externo" na cor de Aguardando, vazia "Aguardando quem?"), Categoria, Projeto (+ "Abrir projeto →"), Contextos, Prazo (data + hora, cor de vencido/hoje), Energia (clicar no ativo limpa). Programado (data + início/fim), Recorrência, Tags e Link externo aparecem quando têm valor; vazias, entram por "+ Propriedade"                                                             |
   | Aviso                 | `Alert` de bloqueio com "Ver dependências", que abre o inspetor em Relações                                                                                                                                                                                                                                                                                          |
-  | Área de trabalho      | Abas Notas e Desenho, botão de modo foco e, só na aba Notas, as ações da nota: Salvar em arquivo local (`Save`; depois da primeira exportação o nome do arquivo aparece em mono a partir de `lg` e o tooltip diz que ele é reexportado a cada salvamento) e Salvar e sincronizar com o Notion (`RefreshCw`, gira enquanto sincroniza) |
+  | Área de trabalho      | Abas Notas, Desenho, Histórico, Arquivos e Git, botão de modo foco (só em Notas e Desenho) e, só na aba Notas, as ações da nota: Salvar em arquivo local (`Save`; depois da primeira exportação o nome do arquivo aparece em mono a partir de `lg` e o tooltip diz que ele é reexportado a cada salvamento) e Salvar e sincronizar com o Notion (`RefreshCw`, gira enquanto sincroniza) |
   | Histórico (só task)   | Terceira aba da área de trabalho (`History`), sem ações de nota e sem modo foco. No topo, o cartão **Onde parei** (`Flag`): o último checkpoint da task, com resumo, Feito e Falta. Depois os filtros (`Segmented` Tudo · Checkpoints · Movimentações), o `Switch` Subtarefas (só em task com subtarefa) e o botão **Anotar** (`Pencil`), que abre o editor da anotação no molde do comentário do Jira: caixa com borda e, no topo, uma barra fixa (`role="toolbar"`, fundo `colorBgLayout`) com o estilo do bloco num `Select` sem borda (Texto normal, Título 1–3, Citação, Bloco de código), negrito `Bold`, itálico `Italic`, tachado `Strikethrough`, código `Code`, lista `List`, lista numerada `ListOrdered`, lista de tarefas `ListChecks`, link `Link`, imagem `Image` e menção `AtSign`, separados em grupos; abaixo, o texto (Tiptap, mesmo `/` e `@` das notas, 96–320px com rolagem; imagem também entra colando ou arrastando, guardada como as imagens das notas da task). Embaixo, a dica "Ctrl+Enter grava · / blocos · @ menciona · cole imagens" e Cancelar e Gravar; `Esc` cancela. A lista é um `Timeline` do antd, do mais novo para o mais antigo: movimentação mostra os chips de status de origem e destino com `ArrowRight` (ou "Criada em"), no ponto o ícone do status de destino; checkpoint (`Flag`), operação (`Zap`) e anotação (`MessageSquare`) mostram rótulo, origem (`Bot` Claude ou `User` Você), texto (a anotação escrita no app aparece formatada, em 14px; o texto gravado pelo MCP segue simples) e, no checkpoint, Feito e Falta. Hora e nome da subtarefa em `colorTextSecondary`, hora em Geist Mono. Largura de leitura de 76ch. Em task arquivada o botão Anotar some. Sem nenhuma entrada, `Empty` simples com "Ainda não há histórico"; com filtro sem resultado, "Nada no histórico com este filtro". Página de caderno não tem esta aba. |
+  | Arquivos (só task)    | Quarta aba (`FolderTree`, mockup #1050, protótipo `#arquivos`), sem ações de nota e sem modo foco; some quando Configurações → Arquivos está desligado. Mestre-detalhe: à esquerda (280px, borda à direita) a barra com a pasta de trabalho efetiva em mono com reticências e os botões de ícone Novo arquivo `FilePlus`, Nova pasta `FolderPlus` e Atualizar `RefreshCw`; abaixo, o `Tree` do antd (mesma árvore de Cadernos: `blockNode`, `showLine`) com pastas antes dos arquivos, em ordem alfabética, ícone `Folder`/`FolderOpen`, `FileText` (Markdown), `Workflow` (Mermaid), `FileCode` (texto) ou `File` (binário), nome com reticências e tooltip, e o `⋯` (`Ellipsis`) que aparece no hover/foco. A árvore é lida por pasta: ao abrir a aba vem só a raiz, e cada pasta lê o conteúdo quando é aberta, com o ícone de carregando do `Tree` no nó enquanto lê (`loadData`). Só `.git` fica oculto; dotfiles (`.env`, `.github`) e `node_modules` aparecem como qualquer item. Pasta com mais de 2000 itens mostra os 2000 primeiros e, no fim, a linha "Mostrando os primeiros 2000 itens." (12px, `colorTextSecondary`, não se seleciona). Pasta sem permissão de leitura abre com um único filho nesse estilo: "Sem permissão para ler esta pasta.". Link simbólico é folha com o ícone `File` e nunca expande, mesmo apontando para pasta; renomear e excluir agem só no link (Excluir link…, 'Excluir o link "<nome>"?', "Só o link sai da pasta de trabalho; o destino continua onde está. Não dá para desfazer." e depois "Link excluído."). O mesmo menu abre com o botão direito: Novo arquivo aqui e Nova pasta aqui (só pasta), Renomear (`Pencil`, atalho F2 no arquivo selecionado), Mostrar na pasta (`FolderOpen`, só arquivo) e Excluir arquivo… ou Excluir pasta… (`Trash2`, perigo). Criar e renomear usam um `Input` pequeno no lugar do nó: Enter grava, Esc cancela e o campo fica aberto até um dos dois (clicar fora não grava nem cancela); nome com `/` mostra "O nome não pode ter /.", nome `.`, `..`, `.git` ou com mais de 255 bytes "Esse nome não pode ser usado." e nome repetido na mesma pasta "Já existe um item com esse nome.", em `error` abaixo do campo, sem fechar. Criar, renomear ou excluir numa pasta sem permissão de escrita dá a `message` de erro "Sem permissão para mudar esta pasta." e nada muda (o campo fica aberto). Excluir abre a confirmação do §11 ('Excluir o arquivo "<nome>"?' ou 'Excluir a pasta "<nome>"?', Excluir em perigo e Cancelar; pasta diz quantos itens vão junto, contando até 5000: acima disso, "A pasta e mais de 5000 itens dentro dela saem da pasta de trabalho."; sempre "Não dá para desfazer.", porque a exclusão é definitiva, sem lixeira; arquivo com rascunho não salvo pede só essa confirmação), e depois a `message` "Arquivo excluído." ou "Pasta excluída.". À direita, o arquivo aberto: barra com nome (peso 500) e pasta em `colorTextSecondary`, as duas com reticências, e os controles do tipo. Markdown: `Segmented` **Formatado** (largura de leitura das notas; link abre no navegador por `app:openExternal`, só `http(s)`; imagem (`![texto](caminho)`) e frontmatter YAML saem como texto, sem carregar nada) e **Raw**, só leitura. Mermaid (`.mmd`): **Diagrama** e **Código**; o diagrama é desenhado pelo Mermaid real, com o tema `neutral` no claro e `dark` no escuro e a fonte do app (o protótipo só aproxima, com caixas); `.mmd` vazio, como o recém-criado, abre em Código, sem `Alert`, e a vista Diagrama mostra o `Empty` "Diagrama vazio. Escreva em Código.". Só ele edita, com `Tag` "Não salvo" e **Salvar** (`Save`, Ctrl+S; tooltip "Salvar (Ctrl+S)", ou "Nada para salvar" desligado sem mudança; depois a `message` "Arquivo salvo."). Sair da tarefa com o diagrama não salvo pergunta "Sair sem salvar o diagrama?" (Descartar em perigo, Ficar com o foco); trocar de aba dentro da tarefa não perde o rascunho; fechar o app com o diagrama não salvo não pergunta nem bloqueia. Se o arquivo mudar no disco enquanto há mudança não salva, o mesmo `Alert` `warning` do editor de agente e de skill avisa que ele mudou fora desta tela, com "Manter as minhas" (primário) e "Carregar a versão nova" (texto). Salvar com o arquivo mudado no disco não sobrescreve: o save é recusado e aparece esse mesmo aviso. Manter as minhas fecha o aviso e o Salvar seguinte grava a sua versão; Carregar a versão nova descarta o rascunho. Arquivo aberto apagado ou renomeado fora da Pamis: sem rascunho, a árvore relê e o lado direito mostra o caminho na barra e o `Empty` "Este arquivo não existe mais."; com rascunho do `.mmd`, o mesmo aviso de mudança, e Manter as minhas faz o Salvar recriar o arquivo (Carregar a versão nova cai no `Empty`). Com erro de sintaxe, `Alert` `error` "O diagrama tem um erro na linha N." e o diagrama continua mostrando a última versão sem erro; erro sem número de linha (tipo de diagrama desconhecido, por exemplo) diz "O diagrama tem um erro." com a primeira linha da mensagem do Mermaid em mono na descrição. Outro texto: Raw em mono, só leitura, com rolagem horizontal. Binário, grande demais ou link simbólico: `Empty` "Não dá para mostrar este arquivo aqui.", o motivo em 12px `colorTextSecondary` ("Arquivo binário.", "Arquivo maior que 1 MB." ou "Link simbólico para" e o alvo em mono) e **Mostrar na pasta**. O limite de 1 MB vale para ler e para gravar. Ligar ou desligar a aba em Configurações dá a `message` "A aba Arquivos voltou às tarefas." ou "A aba Arquivos saiu das tarefas.". Sem arquivo aberto: "Escolha um arquivo para abrir."; pasta vazia: "Nenhum arquivo nesta pasta."; tarefa sem pasta: "Esta tarefa não tem pasta de trabalho." com **Escolher pasta** (`FolderOpen`); pasta que não existe mais: "A pasta de trabalho não existe mais." com o caminho em mono e **Escolher pasta**, como no Git; erro ao ler a raiz: "Não deu para ler a pasta de trabalho." com **Tentar de novo** (`RotateCcw`). Tarefa arquivada: a aba funciona igual, sem trava, como o Git. |
+  | Git (só task)         | Última aba (`GitBranch`, mockup #1050, protótipo `#git`), sem ações de nota e sem modo foco; o rótulo leva o número de arquivos alterados em mono `colorTextSecondary`. Segue o Source Control do VS Code, com os termos git em inglês e as frases em português. Mestre-detalhe: à esquerda (280px) a barra com `GitBranch`, a branch em mono com reticências, `ArrowUp`/`ArrowDown` com os commits a enviar e a receber (tooltip "2 commits para enviar, 0 para receber") e os botões pequenos de sincronizar, nenhum primário (o primário é o Commit). A barra se ajusta à própria largura (container query, não à janela): estreita (menos de 480px, o caso da coluna de 280px), a branch e os contadores ficam na primeira linha, alinhados ao centro, e os botões na segunda, em colunas de largura igual que ocupam a linha inteira (um botão só, como Publish Branch, ocupa tudo); larga, tudo numa linha, a branch cresce e os botões ficam à direita no tamanho natural. Rótulo de botão que não cabe trunca com reticências. Os botões: **Fetch** (`RefreshCw`, que gira enquanto busca; relê as alterações da pasta e busca no remoto, sem botão Atualizar à parte; tooltip "Último fetch há 3 min", ou "Nenhum fetch ainda"; feito, `message` "Fetch feito: 3 commits para receber." ou "Fetch feito: nada de novo no remoto."), **Pull** (`ArrowDown`; tooltip "Receber 3 commits", ou "Buscar e receber o que houver no remoto" com ↓0; sempre ligado com remoto; busca antes e só avança a branch, sem merge nem rebase; `loading` enquanto recebe, depois `message` "Pull feito: 3 commits recebidos." ou "Nada para receber: a branch já está em dia.") e **Push** (`ArrowUp`; tooltip "Enviar 2 commits"; `loading` enquanto envia, depois `message` "Push feito: 2 commits enviados."; desligado com tooltip "Nada para enviar" sem commit a enviar). As alterações da pasta são relidas sozinhas ao abrir a aba, ao focar a janela e depois de cada operação; ao abrir a aba, se o último fetch tem mais de 5 minutos, o app faz um fetch sem aviso (o ícone não gira e a falha fica quieta). Enquanto uma operação roda, os outros botões da barra ficam desligados. A barra fica parada; abaixo dela, o aviso, a caixa de commit e os grupos rolam juntos, para o aviso comprido nunca passar da altura do painel. Branch ainda não publicada (o repositório tem remoto, a branch não) troca o Push por **Publish Branch** (`Upload`; feito, `message` "Branch publicada.") e esconde o Pull e o ↑/↓; o Fetch fica. Abaixo, a caixa de commit: `TextArea` de 1 a 4 linhas "Mensagem do commit (Ctrl+Enter confirma)" e **Commit** primário na largura toda (`Check`), desligado com tooltip ("Nada em Staged Changes para o commit." ou "Escreva a mensagem do commit."); feito, `message` "Commit a1b2c3d criado." (hash em mono) e o ↑ sobe. Commit recusado pela verificação do repositório: `Alert` `error` fechável "O commit foi recusado." abaixo da caixa, com o que fazer em uma frase (a mensagem e as alterações ficam), **Abrir terminal** e o `Collapse` "Detalhes" com a saída do git. Outro erro do git no commit: o mesmo `Alert`, "O commit falhou." e "O git devolveu um erro. Veja os Detalhes; a mensagem e as alterações continuam aqui.". Commit com o repositório ocupado por outro processo do git: só a `message` de erro "O commit não foi feito. Outro processo do git está usando este repositório. Espere terminar e tente de novo.". Depois os grupos **Staged Changes** (com **Unstage All**, `Minus`; some vazio) e **Changes** (com **Stage All**, `Plus`), cada um com o total em mono. Linha do arquivo (28px): nome e pasta (a pasta encolhe primeiro e corta com reticências; o nome corta por último), **Stage**/**Unstage** (`Plus`/`Minus`, só no hover ou foco, sempre visível em tela de toque), `+N` em `success` e `−N` em `error` em mono e a letra **M**, **A**, **D**, **U** ou **R** em mono com tooltip "Modified", "Added", "Deleted", "Untracked" ou "Renamed" (no renomeado, "Renamed de <caminho antigo>"); arquivo não rastreado vira **A** ao entrar em Staged Changes e volta a **U** ao sair; arquivo apagado tem o nome riscado; arquivo com parte preparada aparece nos dois grupos, e cada linha abre o diff do seu grupo; a linha aberta usa `primarySoft`. Arquivo em conflito (fica em Changes): `TriangleAlert` de 14px em `warning` antes da letra, com tooltip "Em conflito: resolva pelo terminal"; a letra diz "Modified, em conflito" e o Stage "Stage (marca o conflito como resolvido)"; depois do Stage o arquivo sai do conflito. Com mais de 2000 arquivos alterados, um `Alert` `warning` não fechável no topo da área que rola: "A lista mostra só os primeiros 2000 arquivos alterados. Veja o resto pelo terminal.". Stage ou Unstage que falha: `message` de erro "Não deu para mudar Staged Changes." e nada muda na lista. À direita, o diff do arquivo escolhido: barra com nome e pasta, a letra e **Stage**/**Unstage**; corpo unificado em Geist Mono 12px, com as duas colunas de número (`colorTextSecondary`), a coluna do sinal e o cabeçalho `@@` em `colorBgLayout`; linha adicionada com fundo `success` a 10% sobre `surface` e `+` em `success`, removida com fundo `error` a 10% e `−` em `error` (exceção do §14); rola na horizontal dentro do painel, sem quebrar linha. Arquivo em conflito: a barra do diff ganha uma linha própria, abaixo, com `TriangleAlert` em `warning` e "Em conflito. O diff mostra o arquivo com as duas versões marcadas.", e o Stage com o mesmo tooltip da lista. Arquivo sem quebra de linha no fim (na versão nova ou na antiga): logo depois da linha sem quebra, uma linha sem número nem sinal, em `colorTextSecondary`, "Sem quebra de linha no fim do arquivo". Diff grande demais: o corpo mostra o começo e um rodapé fixo, fora da rolagem, com borda em cima e 12px em `colorTextSecondary`, "Diff cortado: o arquivo é grande demais para mostrar inteiro."; arquivo novo grande demais vem sem nenhuma linha, e no lugar do corpo fica o `Empty` "Arquivo grande demais: não dá para mostrar o diff aqui." (o protótipo não mostra). Sem arquivo escolhido: "Escolha um arquivo para ver o diff." ("Sem diff para mostrar." sem alterações). Arquivo binário: "Arquivo binário: não dá para mostrar o diff aqui." Sem alterações: "Nenhuma alteração." e o Commit desligado. Push, pull ou fetch que não deu certo: um só `Alert` `error` fechável entre a barra e a caixa de commit (sem `message` repetindo; uma falha nova troca o aviso, Pull ou Push feito o fecha e Fetch feito fecha o do fetch), com o título, o que fazer em uma frase, **Abrir terminal** (`SquareTerminal`) e o `Collapse` "Detalhes" com a saída do git em mono. Branch divergida (commits a enviar e a receber ao mesmo tempo): "O push foi recusado." no push e "O pull não foi feito." no pull (o app nem tenta), os dois com "Esta branch e o remoto seguiram caminhos diferentes: 3 commits para receber e 1 para enviar. Junte os dois pelo terminal e tente de novo." e sem botão Pull; depois do push recusado o app faz um fetch, e o ↓ mostra o que chegou. Alterações locais que o pull mudaria: "O pull não foi feito.", "Estes arquivos têm alterações aqui e também mudaram no remoto. Faça o commit delas ou resolva pelo terminal e tente de novo." e até 3 caminhos (nome e pasta, com reticências) mais "e mais N". Sem conexão: "O pull falhou.", "O fetch falhou." ou "O push falhou." com "Não deu para falar com o remoto. Confira a conexão e tente de novo." e só os Detalhes. Login: "O push precisa de login. Faça o primeiro push pelo terminal." e "O pull precisa de login. Faça o primeiro acesso pelo terminal." (o mesmo no fetch): o app roda o git sem pergunta interativa. Push recusado pelo remoto por outro motivo (branch protegida, regra do servidor): "O push foi recusado." e "O remoto não aceitou o push. Veja os Detalhes e resolva pelo terminal.", com **Abrir terminal**. Repositório ocupado por outro processo do git: "O pull não foi feito." (o mesmo com fetch, push e publish) e "Outro processo do git está usando este repositório. Espere terminar e tente de novo.", só com os Detalhes. Outro erro do git: "O fetch falhou." (pull, push, publish) e "O git devolveu um erro. Veja os Detalhes.", com **Abrir terminal**. Publish Branch sem remoto para onde publicar: "O publish não foi feito." e, com mais de um remoto e nenhum chamado origin, "Há mais de um remoto e nenhum se chama origin. Publique a branch pelo terminal." (com **Abrir terminal**); sem nenhum remoto, "Este repositório não tem remoto." (o protótipo não mostra: lá o Push fica desligado antes). Pull que falha não muda nada na pasta. Sem branch (HEAD solto): a barra mostra o hash curto em mono e "HEAD solto" em `colorTextSecondary`; ↑/↓ viram "–" em `colorTextTertiary` e Pull e Push ficam desligados, todos com o tooltip "Sem branch (HEAD solto): use o terminal.". Repositório sem nenhum remoto: o mesmo, com "Este repositório não tem remoto."; o Fetch continua ligado, com tooltip "Reler a pasta", só relê a pasta e avisa com a `message` "Pasta relida. Este repositório não tem remoto.". Fetch sem upstream com mais de um remoto e nenhum origin não busca nada: só relê a pasta e avisa com a `message` "Pasta relida. Há mais de um remoto e nenhum se chama origin: faça o fetch pelo terminal.". Git ausente no computador: `Empty` "O git não foi encontrado neste computador." no lugar da aba, sem botão. Pasta de trabalho apagada ou movida: `Empty` "A pasta de trabalho não existe mais.", o caminho em mono e **Escolher pasta** (`FolderOpen`). Erro ao ler o git da pasta: `Empty` "Não deu para ler o git desta pasta." com **Tentar de novo** (`RotateCcw`). Pasta que não é repositório: `Empty` com "Esta pasta não é um repositório git.", o caminho em mono e **Abrir terminal** (a tela não cria repositório). Tarefa sem pasta: o mesmo `Empty` da aba Arquivos. Fora do escopo: descartar alteração, pull com merge ou rebase, git init e estado git na árvore de Arquivos. |
   | Inspetor · Tempo      | Barra do limite (`success` → `warning` 80% → `error` 100%), Total e Sessões, lista de sessões (em andamento no topo; encerradas com editar início/fim e excluir), Ajustes de tempo (adicionar, ajustar total, limite, remover limite)                                                                                                                                |
   | Inspetor · Detalhes   | Jira (issue, status com transição, pai, Campos do Jira) · Google Calendar (switch, ressincronizar) · Ambiente (diretório herdado/alterar/voltar a herdar, comando, abrir terminal)                                                                                                                                                                                   |
   | Inspetor · Relações   | Subtarefas (aviso de pai bloqueado, progresso, checkbox + nome que navega, nova inline); numa subtarefa, no lugar dela, **Tarefa pai** (`CornerLeftUp`: `#id`, nome que navega com reticências e o mesmo tooltip do cabeçalho, chip de status) · Depende de (verde/laranja, remover, adicionar com busca) · Issues filhas no Jira. A aba mostra cadeado se bloqueada e `feitas/total`                                                                                                                                       |
+
+  **Arquivos e Git abaixo de 720px de largura do painel:** o mestre-detalhe vira lista → detalhe.
+  A lista ocupa a largura toda; abrir um arquivo troca a lista pelo arquivo, com o botão de texto
+  "Alterações" ou "Arquivos" (`ArrowLeft`) na barra para voltar. A largura medida é a do painel, não
+  a da janela: com o inspetor aberto, o painel estreita antes da tela. Nenhum texto passa da borda:
+  caminho, branch e nome de arquivo cortam com reticências (o texto todo vai no `title` nativo, como no protótipo: são listas de até 2000 itens, e um `Tooltip` do antd por linha pesa; decisão do usuário na #1054), e a barra
+  quebra os controles para a linha de baixo quando falta espaço. Com o inspetor aberto em telas de
+  1280 a 1366px o painel fica abaixo de 720px, então as abas aparecem como lista → detalhe; lado a
+  lado só com tela larga ou inspetor fechado. Só no protótipo (o app não tem): o seletor "Exemplo:"
+  em cada aba (no Git, um `Select` pequeno em grupos: Alterações com Com alterações, Limpo, Em
+  conflito, Lista cortada, Diff cortado e Sem quebra no fim; Sincronizar com A receber, Branch nova,
+  Push recusado, Push barrado, Pull bloqueado, Sem conexão, Pedindo login, Repositório ocupado, Erro
+  do git, Vários remotos, Sem remoto e HEAD solto; Commit com Commit recusado e Commit falhou; Vazios
+  com Sem repositório, Sem pasta, Pasta sumiu, Git ausente e Erro de leitura; nos Arquivos,
+  também um `Select` em grupos: Árvore com Explorador, Pasta vazia, Abrindo pasta, Dotfiles e
+  node_modules, Mais de 2000 itens, Sem permissão de leitura e Link simbólico; Criar e excluir com Nome
+  inválido, Sem permissão de escrita e Excluir pasta grande; Arquivo aberto com Diagrama com erro, Erro
+  sem linha, Diagrama vazio, Mudou no disco, Apagado por fora, Apagado com rascunho, Maior que 1 MB,
+  Binário e Markdown com frontmatter; Vazios com Sem pasta, Pasta sumiu e Erro de leitura; a task do Jira não tem
+  `.mmd`, então Diagrama com erro, Erro sem linha, Mudou no disco e Apagado com rascunho somem dela;
+  Mudou no disco mostra o Salvar recusado, sem o aviso antes do clique); "Task do Jira" abre o Git em Push
+  recusado.
+
+  **Menção `@`** (mockup #1164, protótipo: linha de teste em Notas → Relacionado): o mesmo popup nas
+  notas da task, na página de caderno e no Anotar do Histórico. Digitar `@` abre uma lista de
+  360px (no máximo a janela menos 16px) agrupada em **Tarefas**, **Páginas de caderno**,
+  **Projetos** e **Contextos**, nessa ordem, com o nome do grupo em 12px `colorTextTertiary` e
+  borda entre grupos; grupo sem resultado some. Cada linha tem duas linhas de texto: o nome
+  (trecho buscado em negrito) e, embaixo, em 12px `colorTextTertiary`, de onde ele vem: tarefa
+  mostra o quadrado da cor do projeto + "Projeto / Tarefa pai" ("Sem projeto" sem projeto), página
+  "Caderno / Seção", projeto a área; contexto não tem segunda linha. As duas cortam com
+  reticências, nunca quebram nem passam da borda. Ícone à esquerda: tarefa com o ícone do status na
+  cor dele (o nome do status vai no `title`), página `FileText`, projeto `Folder` na cor do
+  projeto, contexto o emoji. Cada grupo mostra 5 e, se houver mais, a linha **Mais N resultados**
+  (`Ellipsis`) abre o resto do grupo ali mesmo, até 50. A busca aceita espaço ("@refatoração visual") e
+  fecha sozinha quando o texto termina em espaço sem nenhum resultado. A lista nunca sai da
+  janela: abre abaixo do cursor e vira para cima quando sobra menos de 240px embaixo e mais em
+  cima; a altura é a do espaço que sobra (até 360px) e rola por dentro, com o item ativo sempre à
+  vista; na horizontal encosta a 8px da borda (o menu `/` usa o mesmo posicionamento). Rodapé fixo com "↑↓ navega · Enter insere · Esc
+  fecha" (teclas em mono). Sem resultado: "Nada encontrado para “texto”". Tarefas arquivadas e
+  projetos arquivados ficam de fora. A linha ativa tem fundo `colorPrimaryBg`, o mesmo do chip de menção (o mouse em cima também
+  a ativa); `Enter` ou `Tab` insere, `Esc` fecha, e texto depois do `@` com mais de 60 caracteres
+  fecha a lista. O contexto entra com o nome dele, que já começa com `@` ("@dev", nunca "@@dev").
+  Acessibilidade: o editor é o combobox (`aria-expanded`, `aria-controls` e
+  `aria-activedescendant` apontando para a opção ativa); só a lista é `listbox`, cada grupo é
+  `group` com `aria-labelledby` no nome do grupo e cada linha é `option` com `id`, fora do Tab
+  (`tabIndex -1`); o rodapé fica fora do `listbox`.
 
   O cronômetro grande da coluna central sai: o tempo fica no bloco do cabeçalho (sempre visível),
   na pílula do header do shell e no modo foco. O cronômetro fica em `text3` parado, `text` rodando
@@ -459,6 +527,14 @@ ConfigProvider (tema, cssVar) → App (message, modal, notification) → RegionB
   pasta nova** grava. Trocar o projeto
   de uma tarefa com pasta própria não muda a pasta e não pergunta. No protótipo, "Task do Jira"
   tem a execução #63 (Triagem de issues do Jira, acesso total) na fila.
+
+  "Mover para projeto" da lista (menu de contexto e barra de seleção, mockup Q01 #1141) abre o
+  mesmo modal antes de mover. Com mais de uma tarefa, o texto diz quantas das selecionadas têm
+  execuções ("Uma das 2 tarefas selecionadas tem uma execução na fila…") e cada execução leva
+  também o nome da tarefa, depois do workflow e do time, na mesma linha com reticências. A escolha
+  vale para o lote inteiro: **Manter a pasta** não move nenhuma tarefa e **Rodar na pasta nova**
+  move todas. No protótipo, a #702 (Planejar sprint 48) tem a execução #65 na fila, com pasta
+  herdada de Squad Connect; a #740 tem pasta própria e não pergunta.
 
 ## 8. Responsividade e telas
 
@@ -508,6 +584,9 @@ mais um badge (pesquisa: poucos elementos por linha; Hick e carga cognitiva).
   projeto ou emoji do contexto, nome, quantidade, "Selecionar grupo" e tempo somado), recolhível.
   Agrupar por contexto repete a tarefa em cada contexto dela, com um ícone discreto "Também em …" e
   um aviso acima da tabela de que a soma dos grupos passa do total.
+- **Carregamento:** a lista vem do banco 30 por vez; a sentinela "Carregando mais N tarefas…" no
+  fim traz as próximas ao se aproximar. Quantidade e tempo somado do grupo e "Selecionar todas (N)"
+  contam só as tarefas já carregadas. O Kanban carrega tudo de uma vez.
 - **Ações da linha:** Hoje, timer e `⋯`. O `⋯` abre o mesmo menu do botão direito.
 - **Barra de ações em massa:** flutua no fundo, só com seleção: contagem, "Selecionar todas (N)"
   quando faltam visíveis, Limpar, Marcar como…, Mover para projeto… (com "Sem projeto"), Hoje,
@@ -669,7 +748,7 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
 
 - **Navegação interna** (232px, fixa ao rolar): busca de configuração no topo (filtra por nome e
   palavras-chave, como "tema", "worklog", "porta"); grupos **Aplicativo** (Geral, Aparência, Fluxo de
-  trabalho, Terminal, Backup) e **Integrações** (Notion, Google, Jira, Servidor MCP, Ditado (Handy)),
+  trabalho, Feed, Terminal, Arquivos, Backup) e **Integrações** (Notion, Google, Jira, Servidor MCP, Ditado (Handy)),
   e Sobre no fim. Integração mostra um `Badge` de estado (conectado, desligado, erro) com o texto no
   tooltip. A seção aberta fica salva. Abaixo de `md` a navegação vira um `Select` agrupado. O
   conteúdo da seção tem largura máxima de 780px.
@@ -716,6 +795,9 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
   recusados, e a descrição fica `error` com a regra). `Esc`, `Tab` ou tirar o foco cancela. Definir
   já deixa o atalho valendo, seja qual for o sistema; a tela não explica o mecanismo. Se o atalho
   salvo não está valendo, uma `Tag` `warning` "Inativo" fica ao lado das teclas.
+- **Arquivos** (mockup #1050): card **Explorador de arquivos** com a linha "Mostrar a aba Arquivos
+  nas tarefas" (`Switch`, ligado por padrão). Desligado, a aba some do detalhe de todas as tarefas
+  (a aba Git fica) e a descrição da linha diz isso; ligar ou desligar dá uma `message` curta.
 - **Ditado (Handy)** também é uma ação por vez: card **Handy** com "Instalar" (primário) sem
   instalação, o `Progress` do download ao instalar, a versão em mono e "Procurar atualização" (vira
   "Atualizar", primário, com versão nova) depois, e o `Switch` "Ditado por voz"; card **Atalho** com
@@ -1031,31 +1113,143 @@ janela não tem sobra em volta do cartão para desenhá-la; a borda separa do qu
   "Carregando os timers…". Arrasta pelo rodapé e pelos espaços das linhas; o nome e os botões são
   `no-drag` (no Electron, clique em região de arraste não chega ao elemento).
 
+### Feed
+
+Um lugar para tudo o que a Pamis quer contar ou perguntar ao usuário (mockup #1162, épico #1160;
+protótipo: o sino no header e `#feed`). Cada entrada é um **item do Feed** (lido ou não lido).
+"Notificação do sistema" é outra coisa: o aviso nativo do sistema operacional, ligado ou desligado
+por origem em Configurações → Feed. Origens, com ícone lucide: Workflow (`Waypoints`), Time
+(`UsersRound`), Prazo (`CalendarClock`), Integrações (`RefreshCw`, com Notion, Jira ou Google
+depois do rótulo), MCP (`Cable`: a tool `notify` e as tools do Feed) e Sistema (`Monitor`: desbloqueio, captura rápida,
+backup). Pergunta usa `MessageCircleQuestion` e pedido de permissão `ShieldQuestion`, no lugar do
+ícone da origem. Cor do ícone: `warning` para pergunta esperando e aviso, `error` só para falha,
+`textSecondary` no resto.
+
+**Estados** (chip de ícone + texto, cores dos status de tarefa): Não lido `Mail` (Próximas), Lido
+`MailOpen` (Inbox), Aguardando resposta `MessageCircleQuestion` (Aguardando), Respondida
+`CircleCheck` (Finalizada) e Expirada `Hourglass` (Inbox; prazo vencido ou execução cancelada antes
+da resposta). Itens não lidos e perguntas esperando ficam sempre; lidos e respondidos somem depois
+de 30 dias. A pergunta pendente sobrevive ao app fechado.
+
+**Tudo pelo MCP.** Todo recurso do Feed é exposto pelo servidor MCP `pamis`, para o Claude Code ou
+qualquer serviço: publicar item (informativo, pergunta Confirmar ou negar, pergunta de texto),
+listar e filtrar (origem, estado, busca), marcar como lido ou não lido, ler a resposta e esperar
+por ela, responder a uma pergunta quando o usuário pede ao cliente e apagar itens (`delete`, em
+duas fases como toda operação destrutiva do MCP, com a mesma regra da pergunta bloqueada abaixo;
+o token de passo não apaga). A tool `notify` grava no
+Feed além da notificação do sistema. O passo de workflow (token de passo) nunca responde a uma
+pergunta nem aprova a própria permissão. O que o MCP faz aparece na tela igual ao que vem do app:
+mesma peça, mesmos estados.
+
+**Resposta** (a mesma peça no painel, na tela, na execução e na delegação; só o usuário responde,
+no app ou pedindo a um cliente MCP): Confirmar ou negar com Confirmar (primário, `Check`) e Negar (`X`, padrão, não
+vermelho); Texto com `TextArea` (2 a 6 linhas, até 2.000 caracteres), "Ctrl+Enter envia" e
+Responder (`Send`, desligado vazio); Permissão de ferramenta com a ferramenta e a entrada num bloco
+mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" e Permitir
+(primário, `ShieldCheck`) e Negar. Respondida, vira a linha `CircleCheck` "Você respondeu
+<resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lido e avisa por
+`message` que a execução segue.
+
+**Apagar** (#1195): exclusão definitiva, sem lixeira nem desfazer. Sempre com `modal.confirm`:
+"Apagar este item do Feed?" ou "Apagar 3 itens do Feed?", texto "O item some do Feed de vez. Não dá
+para desfazer." ("Os itens somem…" no plural), Apagar (`danger`) e Cancelar; depois, `message`
+"Item apagado." ou "3 itens apagados.". Pergunta aguardando ligada a uma execução não pode ser
+apagada, porque a execução está parada esperando por ela: o botão fica desligado com a dica
+"Responda ou cancele a execução antes de apagar" e, no lote, ela é pulada (a confirmação conta só
+o que apaga e diz quantas ficam) e o aviso vira "2 itens apagados. 1 pergunta esperando resposta
+ficou: responda ou cancele a execução.". Pergunta aguardando sem execução (de um cliente MCP)
+apaga normal. Não existe "apagar tudo" nem ação por linha na tabela.
+
+- **Painel** (`Drawer` à direita, 420px; tela cheia abaixo de `sm`): título Feed e, no
+  `extra`, Marcar todas como lidas (`CheckCheck`) e Configurar o Feed (`Settings2`, abre
+  Configurações → Feed). `Segmented` em bloco: Todos, Não lidos e Precisam de você (contas
+  em mono; "Para você" abaixo de `sm`). Em Todos, as perguntas esperando ficam no grupo "Precisam de
+  você" no topo, e o resto vem agrupado por dia (Hoje, Ontem, "Domingo, 15 de novembro"), do mais
+  novo ao mais velho. Item: ícone em quadro de 28px, origem e hora (mono) com reticências, ponto
+  primário de não lido, título (um botão, que leva o foco do teclado) e texto em até 2 linhas,
+  contexto (workflow, execução, passo, membro, tarefa; números em mono) numa linha com reticências, a resposta quando é pergunta e, empilhados numa coluna à
+  direita (o título não perde largura), os botões de ícone Marcar como lido/não lido
+  (`MailOpen`/`Mail`) e Apagar (`Trash2`; rótulo acessível "Apagar: <título>"). Na pergunta
+  bloqueada, o motivo fica só na dica: a peça de resposta está à vista no próprio item. Cada grupo é uma lista (`role="list"`, itens `listitem`). Não lido tem
+  o fundo `primarySoft` (um pouco mais claro no hover) e o título em 600. Clicar no item
+  marca como lido e leva ao que gerou (execução, tarefa, time, Configurações). Rodapé: "Lidos e
+  respondidos somem em 30 dias" e Abrir o Feed (`ArrowRight`), que abre a tela com o filtro da aba.
+  Vazio: `Empty` com o texto da aba ("Nenhuma pergunta esperando você.", "Tudo lido.", "O Feed está
+  vazio.").
+- **Tela `/feed`** (item Feed no rodapé da sidebar, `Bell`, contador das perguntas
+  esperando em `warning`): texto da tela e contas em mono; `Alert` de aviso "3 perguntas esperam sua resposta"
+  com Mostrar só elas, quando há pergunta e o filtro não é esse; barra com busca (título, texto e
+  contexto), Origem e Status (`Select` com ícone; o status é exclusivo: não lido, lido, aguardando
+  resposta, respondida, expirada) e Marcar todas como lidas. Lista no molde do
+  Arquivo: `Table` agrupada por dia, seleção com barra em lote (Marcar como lidos, Marcar como não
+  lidos, Apagar `danger`; desligado com a dica quando só há perguntas bloqueadas), colunas ícone,
+  Item (título com reticências até 640px, em 600 quando não lido, e o texto numa linha), Origem (a
+  partir de `lg`; sem ela, a origem vai na segunda linha), Contexto (a partir de `xxl`), Status
+  (chip) e Hora (mono); sem ação por linha. Abaixo de `md`, os mesmos itens do painel em lista,
+  com o Apagar. Clicar abre o detalhe, em toda largura, num `Drawer` à direita "Item do Feed"
+  (440px; tela cheia abaixo de `sm`), só por clique ou pelo `?id=` da rota: nada abre sozinho, nem
+  a primeira pergunta esperando, e a tabela não divide a largura com o detalhe. `?id=` de item que
+  não existe mais (apagado ou podado) abre o Drawer com `Empty` "Este item não existe mais."; falha
+  ao ler esse item mostra o `LoadErrorAlert` "Não deu para carregar o item" (§7).
+  Apagar pelo detalhe fecha o Drawer. Detalhe: origem, chip de estado, título (16/600, quebra
+  em qualquer ponto), dia e hora, texto, seção Sua resposta (a peça de resposta e uma nota sobre o
+  que acontece depois) e seção Contexto (`Field`: Workflow, Execução, Passo, Time, Membro com "modo
+  iterativo", Tarefa; Passo leva à execução e Membro ao organograma do time, todos com reticências), e os botões do destino ("Abrir execução #66")
+  e Marcar como lido/não lido, com Apagar (`Trash2`, `danger`) no fim da linha; na pergunta
+  bloqueada ele fica desligado e a dica também aparece em texto secundário logo abaixo, porque botão
+  desligado não recebe foco do teclado. Páginas de 100 itens (filtro e página no SQL), com Mais recentes e
+  Mais antigos e o intervalo em mono; página que fica vazia (depois de apagar tudo nela) volta
+  uma. Filtro sem resultado: `Empty` com Limpar filtros ("Nenhum item com
+  esses filtros").
+- **Configurações → Feed** (§8 Configurações): card "Notificação do sistema por origem" com
+  um `Switch` por origem (todos ligados por padrão) e a regra fixa "Sempre no Feed" (desligar só
+  cala o aviso do sistema); card "Guardar no Feed" com a retenção de 30 dias (informativa) e o
+  atalho para os avisos de prazo em Fluxo de trabalho.
+- **Texto nunca vaza:** título e texto do item cortam em 2 linhas, origem e contexto com
+  reticências e `title`, a entrada da ferramenta quebra em qualquer ponto, e o detalhe quebra o
+  título.
+
 ### Workflows e Times
 
-Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#workflow`, `#execucao`,
-`#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e `#tarefas`). O
-grupo **Automação** da sidebar traz Times e Workflows. Os itens que cada subtarefa entrega estão na
+Orquestração de agentes do Claude Code (protótipo: `#workflows`, `#catalogo`, `#workflow`,
+`#execucao`, `#agente`, `#skill`, `#times`, `#time`, `#wf-icones` e, na tarefa, `#tarefa` e
+`#tarefas`). O grupo **Automação** da sidebar traz Times, Workflows e Agentes e Skills. Os itens que cada subtarefa entrega estão na
 fase W do `checklist.json`.
 
 **Estados.** Execução e passo usam um chip de ícone + texto com as cores dos status de tarefa, sem
 cor nova: Na fila `Clock` e Cancelada `Ban` (cor do Inbox), Rodando `CirclePlay` (Executando, com o
 ponto ao vivo), Pausada `CirclePause` (Aguardando), Concluída `CircleCheck` (Finalizada), Falhou
-`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox).
+`CircleX` (o par de cores da categoria urgente, o vermelho de erro), Não chegou `CircleDashed` e Recusada `CircleSlash` (cor do Inbox),
+Aguardando você `MessageCircleQuestion` (Aguardando; passo parado numa pergunta ou num pedido de
+permissão, mockup #1162).
 O estado da fila do time numa tarefa segue a mesma regra: Trabalhando, Na fila, Fila parada,
 Concluída e Só marcada.
 
-- **Central `/workflows`:** abas Workflows (`Waypoints`), Agentes (`Bot`), Skills (`Puzzle`) e
-  Execuções (`History`), com o seletor de time no topo ("Todos os times", global ou um time) e o
-  atalho para Times. Workflows em Cards ou Tabela (padrão Tabela, preferência persistida): nome,
-  time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir, Rodar…, Duplicar,
-  Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber tarefa. Agentes e
-  skills do Claude Code aparecem sozinhos, só para leitura (`Lock`), de `~/.claude`, dos plugins e
-  da pasta dos projetos; os de projeto levam "Projeto <nome>" sob o selo, com reticências. O estado do Claude Code fica
+- **Central `/workflows`:** abas Workflows (`Waypoints`) e Execuções (`History`), com o seletor
+  de time no topo ("Todos os times", global ou um time), o atalho para Times e o atalho "Agentes e
+  Skills" (`Bot`, leva o time escolhido). Workflows em Cards ou Tabela (padrão Tabela, preferência
+  persistida): nome, time, gatilho, última execução, execuções em 7 dias, "Rodar" e `⋯` (Abrir,
+  Rodar…, Duplicar, Excluir…); o selo "Entrada do time" marca os workflows que rodam ao receber
+  tarefa. O estado do Claude Code fica
   num popover (binário, versão, login, MCP) e vira `Alert` só quando impede ou vai impedir: não
   encontrado (comando de instalação para copiar, Como instalar, Procurar o binário…, Procurar de
   novo; a tela não explica onde o app procura), login acabando (Copiar comando) e MCP desligado
-  (Ligar o MCP). Excluir em uso é recusado com a lista de onde é usado.
+  (Ligar o MCP).
+- **Agentes e Skills `/catalog`** (mockup #1202, task #1166): página própria no grupo Automação,
+  com as abas Agentes (`Bot`) e Skills (`Puzzle`, `?tab=skills`) no mesmo padrão das abas da
+  central (ícone, rótulo e contador em mono; abaixo de `md` viram `Select`). O cabeçalho leva só o
+  seletor de time ("Todos os times", global ou um time; um time mostra os dele e os globais), porque
+  agente e skill têm time; o estado do Claude Code fica na central, onde as execuções dependem dele
+  (a descoberta lê arquivos e não precisa do binário). Cada aba tem busca, origem (Todos, Pamis,
+  Claude Code com `Lock`), "Procurar no Claude Code" (`RefreshCw`, só ícone abaixo de `lg`) e
+  "Novo agente"/"Nova skill" (só ícone abaixo de `sm`); sem nenhum item da Pamis, o `Alert` "Nenhum
+  agente da Pamis ainda" (ou skill) com o botão de criar. Tabela de agentes: nome com descrição,
+  origem, time, modelo, skills, Usado em e `⋯` (Editar ou Ver, Excluir…); de skills: nome, origem,
+  time, Agentes que usam e `⋯`. Agentes e skills do Claude Code aparecem sozinhos, só para leitura
+  (`Lock`), de `~/.claude`, dos plugins e da pasta dos projetos; os de projeto levam "Projeto
+  <nome>" sob o selo, com reticências. Nomes e listas cortam com reticências e dica. Filtro sem
+  resultado mostra o `Empty` com "Limpar filtros" (limpa busca, origem e time). Excluir em uso é
+  recusado com a lista de onde é usado.
 - **Modal Rodar:** entrada livre, task (opcional, só quando o workflow aceita task), pasta, modelo,
   permissão e limites, `Kbd` Ctrl+Enter. Modelo e permissão são os efetivos: campo vazio no
   workflow herda do time (`effectiveRunSettings`), e o primário só libera depois que o time carrega. Com
@@ -1070,7 +1264,8 @@ Concluída e Só marcada.
   `AlignVerticalDistributeCenter` em árvore) e travar (`LockOpen`/`Lock`) no canto inferior esquerdo
   e minimapa (168×104) no inferior direito, ambos em `elevated`. No editor, o minimapa pinta cada nó
   com a cor do tipo, tirada da paleta categórica do §3.2 na ordem fixa: Início, Agente, Membro,
-  Instrução, Condição e Fim nos seis primeiros slots (o vermelho do oitavo fica de fora). No claro,
+  Instrução, Condição e Fim nos seis primeiros slots e Pergunta no sétimo (o vermelho do oitavo fica
+  de fora). No claro,
   três dessas cores ficam abaixo de 3:1 sobre `elevated`, então cada nó leva contorno de 1px em
   `borderStrong` (1px na tela; 3,5:1 no claro, 3,2:1 no escuro), e a cor nunca é a única pista: o minimapa é
   focável e abre ao passar o mouse ou focar um `Popover` "Tipos de nó" com amostra, ícone e nome de
@@ -1086,7 +1281,9 @@ Concluída e Só marcada.
   canvas. Selecionado: mantém a forma do estado na cor primária e ganha um anel de 1,25px em `text`,
   2,5px para fora do nó. O minimapa da execução é focável e, ao passar o mouse ou focar, abre o
   `Popover` "Passos no minimapa" com as três amostras (Chegou, Não chegou, Selecionado); a dica
-  "Tipo · título · estado" continua em cada nó, inclusive nos que não chegaram.
+  "Tipo · título · estado" continua em cada nó, inclusive nos que não chegaram. Nos três (editor,
+  execução e organograma), clicar no minimapa leva o canvas até o ponto, no mesmo zoom; o cursor
+  vira a mãozinha de clique.
   Travar impede arrastar, ligar e soltar; Organizar continua valendo. Botão direito abre um
   `Dropdown` com o atalho de cada item: no nó Duplicar, Copiar, Abrir agente e Apagar; na ligação
   Apagar; no fundo Colar, Selecionar tudo, Organizar e
@@ -1120,7 +1317,11 @@ Concluída e Só marcada.
   linha com reticências; corpo em 12px `textSecondary` com uma linha por fato (agente, modelo e de
   onde vem, sessão, delega ou não), cada uma com ícone e reticências; chips de skill de 20px
   (tracejado quando a skill vale só naquele passo); prompt da Instrução em até 2 linhas. A Condição
-  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. Selecionado:
+  tem as saídas Sim (`Check`) e Não (`X`) em linhas próprias, cada uma com a sua alça. A
+  **Pergunta** (`MessageCircleQuestion`, sétima cor da paleta categórica no minimapa) mostra o tipo
+  de resposta (`SquareCheck` Confirmar ou negar, `TextCursorInput` Texto), a pergunta em até 2
+  linhas e o prazo (`Bell`, "Sem prazo: espera você" ou "Expira em 4 h"); em Confirmar ou negar tem
+  as saídas Sim e Não como a Condição, em Texto uma saída só. Selecionado:
   borda e anel de 1px na cor primária. Erro: borda `error` e `CircleX` com a lista na dica; aviso:
   `TriangleAlert` em `warning`. Na execução o chip de estado fica sobre a borda superior direita, o
   nó que não chegou fica tracejado e esmaecido, a borda dos demais ganha a cor do estado, e o corpo
@@ -1158,16 +1359,59 @@ Concluída e Só marcada.
   descrição, time, projeto, pasta com o botão "Escolher pasta" `FolderOpen`), Execução (sessão única
   ou nova por passo, modelo, tempo limite e teto de gasto por passo em US$; vazio, sem teto por
   passo), Permissões (Restrita, padrão; Acesso total com confirmação) e Gatilho (pela task, agenda).
+  **Ferramentas permitidas** (#1182, protótipo `#ferramentas-permitidas`): na seção
+  Permissões, abaixo dos dois cartões, as regras de `workflows.allowed_tools`, que valem em todo
+  passo restrito do workflow somadas às do agente. Lista com borda, uma linha por regra: a regra em
+  mono com quebra em qualquer ponto e, quando veio do "Sempre permitir", a origem em `--ct-text-3`
+  ("Sempre permitir" na execução #57, hoje às 11:10; dia como hoje, ontem ou dd/mm). A origem fica
+  guardada na própria regra do workflow, então não some quando o item sai do Feed pela retenção de
+  30 dias: só o "· Ver no Feed", que abre o item, aparece enquanto ele existe. Regra adicionada à
+  mão não tem origem e mostra só a regra.
+  Remover é o botão de texto `X` com `aria-label` "Remover <regra>", sem confirmação (o passo pede
+  de novo no Feed), com `message` curta. Adicionar à mão: `AutoComplete` com as ferramentas comuns +
+  "Adicionar" (`Plus`, desligado vazio), Enter adiciona; regra começando com `-` ou repetida mostra
+  o erro abaixo e não entra. Vazio: caixa tracejada "Nenhuma ainda…" explicando o "Sempre permitir
+  neste workflow". Com acesso total (próprio ou herdado do time) a lista some e fica uma linha
+  secundária dizendo que o passo não consulta a lista e que as regras ficam guardadas para a
+  Restrita.
   A Condição por IA tem o campo Modelo (vazio usa haiku). Abaixo de 768px o canvas só mostra: dá para
   ver, rodar e mudar as opções.
+  **Nó Pergunta** (mockup #1162): para a execução e pergunta ao usuário. Propriedades: `Alert`
+  informativo (`BellRing`) "A execução para e pergunta a você" (a pergunta chega no Feed, só
+  você responde, no app ou por um cliente MCP, o tempo esperando não conta no limite do passo e a
+  pergunta sobrevive ao app fechado); Tipo de resposta em `Segmented` (Confirmar ou negar, Texto;
+  trocar para Texto junta as saídas numa, trocar de volta leva a saída para Sim); Pergunta em
+  `TextArea` com as mesmas variáveis do prompt; Prazo (`Select` Sem prazo, padrão, 1 h, 4 h, 1 dia;
+  ao expirar, Confirmar ou negar segue por Não e Texto termina como falhou); Saída
+  `{{no.<id>.saida}}` (Sim ou Não, ou o texto) e, em Confirmar ou negar, Saídas como na Condição.
+  Problemas: "Escreva a pergunta." e saída Sim ou Não solta são erro. A Pergunta aparece em
+  `{{no.<id>.saida}}` nos prompts dos passos seguintes. Exemplo no editor: "Com pergunta"
+  (workflow Publicar release).
 - **Execução `/workflows/runs/:id`:** o canvas só leitura com o estado em cada nó e, ao lado, os
   passos (lista com estado, duração e custo; delegações em árvore sob o nó Membro, com "Delegado
   por" e a recusa com o motivo) e o passo aberto: log ao vivo em mono, prompt com as variáveis
   trocadas, saída, sessão (com "Abrir no terminal" e Copiar comando). Cabeçalho com estado, início,
-  duração, custo, sessões, Cancelar e Rodar de novo. Pausada no limite do laço oferece Voltas a
-  mais, Seguir pela outra saída e Encerrar. Na fila mostra por quem espera. O aviso de falha tem Ver
+  duração, custo, sessões, Cancelar e Rodar de novo; com acesso total (do workflow ou herdado do
+  time), Rodar de novo confirma antes com "Rodar de novo com acesso total?" (Voltar e Rodar com
+  acesso total, mockup Q02 #1142). Pausada no limite do laço oferece Voltas a
+  mais, Seguir pela outra saída e Encerrar. **Aguardando você** (mockup #1162): um nó Pergunta, um
+  pedido de permissão de ferramenta (só em workflow sem acesso total, pelo
+  `--permission-prompt-tool` do Pamis no comando do passo) ou a pergunta de um membro em modo
+  iterativo (na delegação) põem no topo um `Alert` de aviso (`MessageCircleQuestion`) "Aguardando
+  sua resposta desde 16:18: <pergunta>", com o texto, a resposta no próprio alerta (a mesma peça do
+  painel do Feed), a nota "O tempo esperando não conta no limite de N min do passo. Pode
+  fechar o app: a pergunta fica no Feed e, quando você responder, o passo retoma pela sessão do
+  Claude Code (--resume)" (no nó Pergunta, que não abre sessão nem tem limite, a nota fica só com
+  "Pode fechar o app…" e a fila do time) e o botão Abrir no Feed. O passo fica com o chip Aguardando você e o log
+  mostra o pedido (`⏸`) e, depois, a resposta (`✓` permitiu, `⊘` negou). Respondida, a execução
+  volta a Rodando (Negar no nó Pergunta segue por Não). Aguardando segura a vez do time, como a
+  pausa, mas não ocupa uma das duas vagas. A delegação de um membro em modo iterativo mostra a
+  pergunta e a resposta no detalhe dela. Exemplos: "Pergunta" (#66), "Permissão" (#67) e "Time:
+  delegação" (#62, o Designer pergunta). Na fila mostra por quem espera. O aviso de falha tem Ver
   nó e Copiar comando (`claude /login` no erro de login; nas outras falhas, retomar a sessão do passo).
-- **Agente e skill** (`/workflows/agents/:id`, `/workflows/skills/:id`): instruções (ou corpo, que
+- **Agente e skill** (`/catalog/agents/:id`, `/catalog/skills/:id`; as rotas antigas em
+  `/workflows/agents/` e `/workflows/skills/` redirecionam, e Voltar, Criar e Excluir levam à
+  página Agentes e Skills na aba certa): instruções (ou corpo, que
   vira o `SKILL.md`) no editor de notas, e ao lado Configuração (time, modelo com "Herdar do
   workflow", ferramentas), Skills vinculadas, Usado em e Usado pelos membros (ou Agentes que usam).
   Os do Claude Code abrem só para leitura: o texto lido do arquivo, o caminho dele e Abrir pasta
@@ -1191,8 +1435,15 @@ Concluída e Só marcada.
   ramos sob o escolhido. A paleta tem a busca no tamanho padrão (a mesma regra da paleta do
   editor), Novo membro solto logo abaixo dela, fora dos grupos, e os agentes (arrastar um agente
   cria o membro); o painel do membro tem cargo, responsabilidade, agente principal, agentes de
-  apoio, reporta a, pode delegar, workflows que dispara, Tornar líder, Desligar do chefe e Apagar
-  (recusado com a lista quando o membro é usado).
+  apoio, reporta a, pode delegar, modo iterativo, workflows que dispara, Tornar líder, Desligar do
+  chefe e Apagar (recusado com a lista quando o membro é usado).
+- **Modo iterativo** (mockup #1162): `Switch` no painel do membro, desligado por padrão (o membro
+  trabalha sozinho até o fim). A ajuda muda com o estado: desligado, "o membro trabalha sozinho até
+  o fim. Ligue para ele poder parar e perguntar a você quando faltar uma decisão"; ligado, "quando
+  faltar uma decisão sua, ele pergunta pela tool ask_user. A pergunta chega no Feed e o passo espera
+  a resposta, sem contar no limite de tempo". Ligado, o cartão ganha a linha
+  `MessageCircleQuestion` "Modo iterativo: pergunta a você" e "O que o Claude Code recebe" ganha a
+  instrução de perguntar só o que só o usuário decide. No protótipo, o Designer do time Jacto.
 - **Agentes de apoio** (ADR 0004): o agente do membro se chama **agente principal** e conduz o
   passo; abaixo dele, a seção "Agentes de apoio" com a contagem em mono ("2 de 8") e a ajuda "O
   membro decide sozinho quando chamar cada um". Cada apoio é uma linha separada por borda, sem
@@ -1212,6 +1463,19 @@ Concluída e Só marcada.
   resposta do apoio na linha seguinte, e o recusado pela lista fechada com `BotOff`, no tom das
   tools; falha do apoio que não é recusa sai como erro. No limite de
   8, o motivo também aparece em texto secundário abaixo do botão, não só na dica.
+- **Notas de sistema no log do passo** (#1183): quando um passo do Claude Code pergunta
+  (`ask_user`, membro em modo iterativo) ou pede uma ferramenta (`ask_permission`), a Pamis escreve
+  linhas próprias no log do passo (`{"type":"pamis","note"}`), no tom `sys` e com ícone lucide antes
+  do texto, nunca glifo: a pergunta (`MessageCircleQuestion`, "<cargo> perguntou às HH:MM:
+  “<pergunta>”. O tempo esperando não conta no limite de N min do passo.") e o pedido
+  (`ShieldQuestion`, "<ferramenta> está fora da lista do workflow: pediu sua permissão às HH:MM…").
+  A resposta vem numa linha abaixo, sem apagar a do pedido: `CircleCheck` "Você permitiu." (com
+  "(sempre neste workflow)") ou "Você respondeu Sim/Não/: “<texto>”.", `CircleSlash` "Você negou."
+  com "sem a ferramenta" no fim e `Hourglass` com o motivo quando o prazo venceu. O fim diz o que o
+  passo fez: "O passo seguiu." (o processo esperava a resposta), "O passo retomou pela sessão <id>
+  (--resume)." (a resposta o relançou) ou "O passo não retomou.". Os textos saem de
+  `src/main/stepNotes.ts`. No protótipo: a delegação do Designer na execução #62 (pergunta, e a
+  resposta ao responder no Feed), a dele na #64 (prazo vencido) e o Revisor da #67 (permissão).
 - **Entrada, Fila e Tarefas do time:** Entrada é uma lista ordenável (arrastar, Subir, Descer) com
   Em cadeia (`Link`) ou Isolado (`Unlink`) em cada workflow. Fila mostra o que roda agora, o membro
   atual ("delegado pelo X · nível N" numa delegação), quem espera a vez (Tirar da fila), "Fila
@@ -1232,8 +1496,8 @@ Concluída e Só marcada.
   menu da linha, com uma confirmação só. Na Nova tarefa, a propriedade Time diz que a tarefa vai
   para a fila do time e quais workflows de entrada rodam. O status da tarefa segue a fila sozinho:
   fila andando = Executando, execução pausada = Aguardando, tudo concluído = Próximas, para revisar.
-- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N na fila") levam à
-  aba Execuções; o item Workflows da sidebar conta as pausadas que esperam você.
+- **StatusBar:** as execuções ativas (`Waypoints`, "N rodando · N pausada · N aguardando você · N na fila") levam à
+  aba Execuções; o item Workflows da sidebar conta as pausadas e as que aguardam sua resposta.
 - **Texto nunca vaza:** nome de workflow, agente, skill, time, membro, cargo e título de nó cortam
   com reticências e mostram o texto inteiro no tooltip, em card, chip, célula, nó e item de paleta
   (onde o `title` do protótipo é a dica de arrastar, o código mostra o nome inteiro). O protótipo
@@ -1344,6 +1608,8 @@ Erros dizem o que houve e o que fazer, sem pedir desculpa.
   `classNames` e `styles`.
 - `message`, `Modal.confirm` e `notification` estáticos.
 - `h-screen` em página; fonte ou imagem remota; status só com cor.
+- Vermelho fora de erro, prazo vencido e urgente. Única exceção: o diff da aba Git (fundo da linha
+  removida, sinal `−` e contagem `−N`), com as regras e o contraste do §3.3.
 
 ## 15. Stack e verificação
 

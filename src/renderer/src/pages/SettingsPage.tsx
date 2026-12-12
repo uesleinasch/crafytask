@@ -14,10 +14,12 @@ import {
   Typography
 } from 'antd'
 import {
+  Bell,
   BookOpen,
   Cable,
   Cloud,
   DatabaseBackup,
+  FolderTree,
   Info,
   Mic,
   Palette,
@@ -35,6 +37,7 @@ import { RegionBoundary } from '@renderer/components/shell/RegionBoundary'
 import { AboutSection } from '@renderer/components/settings/AboutSection'
 import { AppearanceSection } from '@renderer/components/settings/AppearanceSection'
 import { BackupSection } from '@renderer/components/settings/BackupSection'
+import { FeedSection } from '@renderer/components/settings/FeedSection'
 import { GeneralSection } from '@renderer/components/settings/GeneralSection'
 import { HandySection } from '@renderer/components/settings/HandySection'
 import { GoogleCalendarSection } from '@renderer/components/settings/GoogleCalendarSection'
@@ -42,6 +45,7 @@ import { JiraSection } from '@renderer/components/settings/JiraSection'
 import { McpSection } from '@renderer/components/settings/McpSection'
 import { NotionSection } from '@renderer/components/settings/NotionSection'
 import { TerminalSection } from '@renderer/components/settings/TerminalSection'
+import { FilesSection } from '@renderer/components/settings/FilesSection'
 import { WorkflowSection } from '@renderer/components/settings/WorkflowSection'
 import { SettingsHeader } from '@renderer/components/settings/SettingsLayout'
 import {
@@ -59,7 +63,9 @@ const SECTION_IDS = [
   'geral',
   'aparencia',
   'fluxo',
+  'feed',
   'terminal',
+  'arquivos',
   'backup',
   'notion',
   'google',
@@ -169,11 +175,27 @@ export function SettingsPage(): React.JSX.Element {
           description: 'Jornada, semana, time leak, calendário, avisos de prazo e envio das notas.'
         },
         {
+          id: 'feed',
+          label: 'Feed',
+          icon: Bell,
+          keywords:
+            'feed notificações sino painel aviso sistema origem pergunta permissão retenção 30 dias mcp',
+          description:
+            'O que também aparece como notificação do sistema e quanto tempo o Feed guarda.'
+        },
+        {
           id: 'terminal',
           label: 'Terminal',
           icon: SquareTerminal,
           keywords: 'shell timer comando atalho',
           description: 'Shell e comportamento do terminal embutido.'
+        },
+        {
+          id: 'arquivos',
+          label: 'Arquivos',
+          icon: FolderTree,
+          keywords: 'explorador pasta de trabalho arquivos aba tarefa markdown mermaid diagrama',
+          description: 'O explorador da pasta de trabalho dentro da tarefa.'
         },
         {
           id: 'backup',
@@ -321,7 +343,9 @@ export function SettingsPage(): React.JSX.Element {
       )}
       {current.id === 'aparencia' && <AppearanceSection />}
       {current.id === 'fluxo' && <WorkflowSection />}
+      {current.id === 'feed' && <FeedSection />}
       {current.id === 'terminal' && <TerminalSection />}
+      {current.id === 'arquivos' && <FilesSection />}
       {current.id === 'backup' && <BackupSection />}
       {current.id === 'notion' && <NotionSection config={notion} onConfigChange={setNotion} />}
       {current.id === 'google' && gcal && (

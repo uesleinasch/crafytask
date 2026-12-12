@@ -119,6 +119,10 @@ export function ensureTeamSchema(db: SqliteLike): void {
     db.prepare('ALTER TABLE tasks ADD COLUMN team_id INTEGER REFERENCES agent_teams(id)').run()
   }
   db.prepare('CREATE INDEX IF NOT EXISTS idx_tasks_team ON tasks(team_id)').run()
+  const memberColumns = db.prepare("PRAGMA table_info('team_members')").all() as { name: string }[]
+  if (!memberColumns.some((c) => c.name === 'iterative')) {
+    db.prepare('ALTER TABLE team_members ADD COLUMN iterative INTEGER NOT NULL DEFAULT 0').run()
+  }
 }
 
 function requireText(value: string, message: string): string {
@@ -208,7 +212,7 @@ export function listTeamSummaries(db: SqliteLike): TeamSummary[] {
          (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
             AND r.parent_step_id IS NULL AND r.status IN ('fila', 'rodando')) AS running_runs,
          (SELECT COUNT(*) FROM workflow_runs r WHERE r.team_id = t.id
-            AND r.parent_step_id IS NULL AND r.status = 'pausada') AS paused_runs,
+            AND r.parent_step_id IS NULL AND r.status IN ('pausada', 'aguardando')) AS paused_runs,
          (SELECT r.task_id FROM workflow_runs r WHERE r.team_id = t.id
             AND r.parent_step_id IS NULL AND r.status = 'rodando' AND r.task_id IS NOT NULL
             ORDER BY r.id LIMIT 1) AS running_task_id,
@@ -263,7 +267,7 @@ export function deleteTeam(db: SqliteLike, id: number): void {
        WHERE team_id = ? AND status IN (${placeholders(ACTIVE_RUN_STATUSES)})`
     )
     .get(id, ...ACTIVE_RUN_STATUSES) as { n: number }
-  if (runs.n > 0) throw new Error('O time tem execução na fila, rodando ou pausada.')
+  if (runs.n > 0) throw new Error('O time tem execução na fila, rodando ou parada.')
   db.prepare('DELETE FROM agent_teams WHERE id = ?').run(id)
 }
 
@@ -340,7 +344,8 @@ export function createMember(db: SqliteLike, input: CreateTeamMemberInput): Team
       db
         .prepare(
           `INSERT INTO team_members (team_id, role, responsibility, agent_id,
-             reports_to_member_id, can_delegate, pos_x, pos_y) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+             reports_to_member_id, can_delegate, iterative, pos_x, pos_y)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
         .run(
           input.team_id,
@@ -349,6 +354,7 @@ export function createMember(db: SqliteLike, input: CreateTeamMemberInput): Team
           input.agent_id ?? null,
           reportsTo,
           input.can_delegate === false ? 0 : 1,
+          input.iterative ? 1 : 0,
           input.pos_x ?? 0,
           input.pos_y ?? 0
         )
@@ -383,6 +389,7 @@ export function updateMember(db: SqliteLike, id: number, input: UpdateTeamMember
       agent_id: input.agent_id,
       reports_to_member_id: input.reports_to_member_id,
       can_delegate: input.can_delegate === undefined ? undefined : input.can_delegate ? 1 : 0,
+      iterative: input.iterative === undefined ? undefined : input.iterative ? 1 : 0,
       pos_x: input.pos_x,
       pos_y: input.pos_y
     })
@@ -495,6 +502,7 @@ export function saveOrg(db: SqliteLike, teamId: number, input: TeamOrgMemberInpu
         reports_to_member_id:
           m.reports_to_member_id === null ? null : (ids.get(m.reports_to_member_id) ?? null),
         can_delegate: m.can_delegate ? 1 : 0,
+        iterative: m.iterative ? 1 : 0,
         pos_x: m.pos_x,
         pos_y: m.pos_y
       })

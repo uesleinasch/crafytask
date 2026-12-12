@@ -9,6 +9,8 @@ import type {
 import { effectiveRunSettings, FULL_ACCESS, resolveModel } from '@shared/workflowGraph'
 import { memberIdentity } from '@shared/teamTree'
 import { agentHandle } from '@shared/claudeAgents'
+import { PERMISSION_TOOL } from './permissionPrompt'
+import { ASK_USER_TOOL } from './askUser'
 
 export { agentHandle, FULL_ACCESS, memberIdentity }
 
@@ -19,6 +21,7 @@ const LEGACY_TOOL_PREFIX = /^mcp__(crafytask|ticktask)(?=__|$)/
 export const currentMcpTool = (tool: string): string =>
   tool.replace(LEGACY_TOOL_PREFIX, MCP_SERVER_TOOLS)
 export const DELEGATE_TOOL = `${MCP_SERVER_TOOLS}__delegate_to_member`
+export const PERMISSION_PROMPT_TOOL = `${MCP_SERVER_TOOLS}__${PERMISSION_TOOL}`
 
 export interface MemberContext {
   member: TeamMember
@@ -46,9 +49,13 @@ export interface ClaudeStepInput {
   supportAgents?: { agent: Agent; whenToUse: string }[]
   installedAgents?: string[]
   member?: MemberContext | null
-  workflow?: Pick<Workflow, 'default_model' | 'permission_mode'> | null
+  workflow?:
+    | (Pick<Workflow, 'default_model' | 'permission_mode'> & { allowed_tools?: string[] })
+    | null
   team?: Pick<Team, 'default_model' | 'permission_mode'> | null
   pluginDir?: string | null
+  // Só com o MCP no ar: sem a tool, o Claude Code sai com erro.
+  permissionPrompt?: boolean
   session?: StepSession | null
   budget?: { stepUsd?: number | null; runRemainingUsd?: number | null }
 }
@@ -82,7 +89,12 @@ export function deniedAgents(input: ClaudeStepInput, installed: string[]): strin
   return installed.filter((name) => !allowed.has(name))
 }
 
-const SUPPORT_DISALLOWED_TOOLS = ['Agent', DELEGATE_TOOL, `${MCP_SERVER_TOOLS}__run_workflow`]
+const SUPPORT_DISALLOWED_TOOLS = [
+  'Agent',
+  DELEGATE_TOOL,
+  `${MCP_SERVER_TOOLS}__run_workflow`,
+  `${MCP_SERVER_TOOLS}__${ASK_USER_TOOL}`
+]
 
 function agentFlags(input: ClaudeStepInput): { name: string | null; json: string | null } {
   const definitions: Record<string, object> = {}
@@ -163,10 +175,12 @@ export function buildClaudeArgs(input: ClaudeStepInput): string[] {
       MCP_SERVER_TOOLS,
       ...[input.agent, ...(input.supportAgents ?? []).map((s) => s.agent)]
         .flatMap((a) => a?.allowed_tools ?? [])
+        .concat(input.workflow?.allowed_tools ?? [])
         .filter((tool) => !tool.trim().startsWith('-'))
         .map(currentMcpTool)
     ])
     args.push('--permission-mode', 'default', '--allowedTools', ...allowed)
+    if (input.permissionPrompt) args.push('--permission-prompt-tool', PERMISSION_PROMPT_TOOL)
   }
 
   const disallowed = [

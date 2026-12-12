@@ -6,19 +6,24 @@ import {
   BotOff,
   ChevronDown,
   ChevronUp,
+  CircleCheck,
   CircleSlash,
   Copy,
   CornerDownRight,
   Forward,
+  Hourglass,
   Info,
+  MessageCircleQuestion,
   MessageSquareText,
   ScrollText,
+  ShieldQuestion,
   SquareTerminal,
   TriangleAlert,
   UserRound,
   Waypoints,
   Wrench
 } from 'lucide-react'
+import type { StepNoteKind } from '@shared/claudeStream'
 import type {
   Agent,
   Team,
@@ -39,7 +44,9 @@ import {
   elapsedSeconds,
   formatSeconds,
   parseStepLog,
+  clockOf,
   resumeCommand,
+  stepBranch,
   stepTitle,
   type LogKind,
   type LogLine
@@ -124,7 +131,7 @@ export function RunStepList({
     const title = stepTitle(step, graph, members)
     const delegated = step.node_type === 'delegacao'
     const refused = step.status === 'recusada'
-    const branch = step.node_type === 'condicao' ? conditionBranch(step.output) : null
+    const branch = stepBranch(step, graph)
     const by = delegated
       ? members.find((m) => m.id === step.delegated_by_member_id)?.role
       : undefined
@@ -252,6 +259,14 @@ const LOG_ICONS: Partial<Record<LogKind, typeof Wrench>> = {
   refused: BotOff
 }
 
+const NOTE_ICONS: Record<StepNoteKind, typeof Wrench> = {
+  asked: MessageCircleQuestion,
+  permission: ShieldQuestion,
+  answered: CircleCheck,
+  denied: CircleSlash,
+  expired: Hourglass
+}
+
 function SupportCallLine({ line }: { line: LogLine }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const detailId = useId()
@@ -338,7 +353,8 @@ export function RunStepDetail({
 }: DetailProps): React.JSX.Element {
   const { message } = App.useApp()
   const refused = step.status === 'recusada'
-  const raw = useStepLog(run.id, refused ? null : step.id)
+  const question = step.node_type === 'pergunta'
+  const raw = useStepLog(run.id, refused || question ? null : step.id)
   const node = graph.nodes.find((n) => n.id === step.node_id)
   const delegated = step.node_type === 'delegacao'
   const member = members.find((m) => m.id === step.member_id)
@@ -348,7 +364,8 @@ export function RunStepDetail({
   const agent = agents.find((a) => a.id === agentId)
   const Icon = step.node_type === 'delegacao' ? UserRound : NODE_ICONS[step.node_type]
   const byRule = step.node_type === 'condicao' && node?.condition?.type !== 'ia'
-  const noClaude = byRule || step.node_type === 'inicio' || step.node_type === 'fim'
+  const waiting = step.status === 'aguardando'
+  const noClaude = byRule || question || step.node_type === 'inicio' || step.node_type === 'fim'
   const running = step.status === 'rodando'
   const title = stepTitle(step, graph, members)
   const caps = [
@@ -381,13 +398,35 @@ export function RunStepDetail({
     : (step.output ??
       (running
         ? 'Ainda sem saída.'
-        : refused
-          ? 'Não rodou: a delegação foi recusada.'
-          : 'Sem saída.'))
+        : question && waiting
+          ? 'Ainda sem resposta.'
+          : refused
+            ? 'Não rodou: a delegação foi recusada.'
+            : 'Sem saída.'))
+
+  const questionLog = (
+    <div className="ct-wf-log" role="log" aria-live={waiting ? 'polite' : 'off'}>
+      <div className="sys">
+        <Info size={12} strokeWidth={2} aria-hidden />
+        <span>
+          Pergunta enviada ao Feed às {clockOf(step.started_at)}, sem chamar o Claude Code.
+        </span>
+      </div>
+      <div className="text">
+        <span>
+          {waiting
+            ? 'Esperando sua resposta. O app pode fechar: a pergunta fica guardada e a execução segue quando você responder.'
+            : output}
+        </span>
+      </div>
+    </div>
+  )
 
   const log =
     raw === undefined ? (
       <Spin size="small" />
+    ) : question ? (
+      questionLog
     ) : noClaude ? (
       <Typography.Text type="secondary">Este nó não chama o Claude Code.</Typography.Text>
     ) : refused ? (
@@ -402,7 +441,7 @@ export function RunStepDetail({
       <div className="ct-wf-log" role="log" aria-live={running ? 'polite' : 'off'}>
         {lines.map((l, i) => {
           if (l.kind === 'agent') return <SupportCallLine key={i} line={l} />
-          const LineIcon = LOG_ICONS[l.kind]
+          const LineIcon = l.note ? NOTE_ICONS[l.note] : LOG_ICONS[l.kind]
           return (
             <div key={i} className={l.kind}>
               {LineIcon && <LineIcon size={12} strokeWidth={2} aria-hidden />}
@@ -552,9 +591,11 @@ export function RunStepDetail({
             ),
             children: byRule
               ? prose(`Regra: ${conditionText(node?.condition)}`)
-              : noClaude
-                ? prose('Este nó não chama o Claude Code.')
-                : prose(step.instruction ?? 'O prompt deste passo não foi guardado.')
+              : question
+                ? prose(step.instruction ?? 'A pergunta não foi guardada.')
+                : noClaude
+                  ? prose('Este nó não chama o Claude Code.')
+                  : prose(step.instruction ?? 'O prompt deste passo não foi guardado.')
           },
           {
             key: 'saida',

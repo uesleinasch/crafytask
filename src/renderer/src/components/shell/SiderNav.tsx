@@ -1,7 +1,9 @@
 import { Badge, Flex, Menu, theme, type MenuProps } from 'antd'
 import {
   Archive,
+  Bell,
   BarChart3,
+  Bot,
   Calendar,
   CalendarDays,
   ClipboardCheck,
@@ -37,6 +39,8 @@ const ICONS: Record<NavKey, LucideIcon> = {
   dashboard: BarChart3,
   teams: UsersRound,
   workflows: Waypoints,
+  catalog: Bot,
+  feed: Bell,
   archived: Archive,
   settings: Settings
 }
@@ -53,6 +57,16 @@ interface Indicator {
   dot?: boolean
   hint: string
   neutral?: boolean
+  warning?: boolean
+}
+
+function workflowsHint(paused: number, waiting: number): string {
+  const p = paused === 1 ? '1 execução pausada' : `${paused} execuções pausadas`
+  const w = `${waiting} aguardando sua resposta`
+  if (!waiting) return `${p} esperando você`
+  if (!paused)
+    return `${waiting === 1 ? '1 execução' : `${waiting} execuções`} aguardando sua resposta`
+  return `${p} e ${w}`
 }
 
 function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
@@ -64,13 +78,16 @@ function indicatorFor(key: NavKey, counts: NavCounts): Indicator | null {
     return { count: counts.activeProjects, hint: `${counts.activeProjects} projetos ativos` }
   if (key === 'review' && counts.reviewOverdue) return { dot: true, hint: 'Revisão atrasada' }
   if (key === 'teams' && counts.teamQueue) return counts.teamQueue
-  if (key === 'workflows' && counts.pausedRuns > 0)
+  if (key === 'workflows' && counts.pausedRuns + counts.waitingRuns > 0)
     return {
-      count: counts.pausedRuns,
-      hint:
-        counts.pausedRuns === 1
-          ? '1 execução pausada esperando você'
-          : `${counts.pausedRuns} execuções pausadas esperando você`
+      count: counts.pausedRuns + counts.waitingRuns,
+      hint: workflowsHint(counts.pausedRuns, counts.waitingRuns)
+    }
+  if (key === 'feed' && counts.feedPending > 0)
+    return {
+      count: counts.feedPending,
+      hint: `${counts.feedPending} ${counts.feedPending === 1 ? 'precisa' : 'precisam'} de você`,
+      warning: true
     }
   return null
 }
@@ -93,7 +110,13 @@ function NavLabel({
         <Badge
           count={indicator.count}
           size="small"
-          color={indicator.neutral ? token.colorTextTertiary : token.colorPrimary}
+          color={
+            indicator.neutral
+              ? token.colorTextTertiary
+              : indicator.warning
+                ? token.colorWarning
+                : token.colorPrimary
+          }
           aria-label={indicator.hint}
         />
       )}
@@ -157,22 +180,25 @@ export function SiderNav({
       ? `${terminalCount} ${terminalCount === 1 ? 'terminal aberto' : 'terminais abertos'} · ${TERMINAL_SHORTCUT_LABEL}`
       : 'Nenhum terminal aberto: abra pela tarefa'
 
+  const terminalsItem: NonNullable<MenuProps['items']>[number] = {
+    key: TERMINALS_KEY,
+    icon: icon(SquareTerminal),
+    disabled: terminalCount === 0,
+    title: `Terminais · ${terminalsHint}`,
+    label: (
+      <NavLabel
+        label="Terminais"
+        indicator={
+          terminalCount > 0 ? { count: terminalCount, hint: terminalsHint, neutral: true } : null
+        }
+      />
+    )
+  }
+
   const footerItems: MenuProps['items'] = [
-    {
-      key: TERMINALS_KEY,
-      icon: icon(SquareTerminal),
-      disabled: terminalCount === 0,
-      title: `Terminais · ${terminalsHint}`,
-      label: (
-        <NavLabel
-          label="Terminais"
-          indicator={
-            terminalCount > 0 ? { count: terminalCount, hint: terminalsHint, neutral: true } : null
-          }
-        />
-      )
-    },
-    ...NAV_FOOTER.map((item) => routeItem(item, counts)),
+    ...NAV_FOOTER.flatMap((item) =>
+      item.key === 'archived' ? [terminalsItem, routeItem(item, counts)] : [routeItem(item, counts)]
+    ),
     ...(onToggleCollapsed
       ? [
           {

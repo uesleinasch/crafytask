@@ -12,10 +12,12 @@ import { getTeam, listEntryWorkflows } from './teamQueries'
 import {
   ACTIVE_RUN_STATUSES,
   RUN_SUMMARY_COLUMNS,
+  closeRunIds,
   closeRuns,
   createRun,
   getRun,
   listRuns,
+  orphanWaitingSubRuns,
   placeholders,
   updateRun
 } from './workflowQueries'
@@ -26,6 +28,7 @@ export const LEFT_TEAM = 'A tarefa saiu do time.'
 export const QUEUE_CANCELLED = 'Fila cancelada.'
 export const NO_ENTRY_WORKFLOWS = 'O time não tem workflow de entrada ligado.'
 export const APP_CLOSED = 'O app fechou com a execução em andamento.'
+export const PARENT_GONE = 'O passo que rodou a sub-execução parou e não vai receber o resultado.'
 
 export const runRoute = (runId: number): string => `/workflows/runs/${runId}`
 
@@ -68,7 +71,7 @@ export function chainBroken(runs: IntakeRun[], run: IntakeRun): number[] {
 export function intakeTaskStatus(runs: IntakeRun[]): TaskStatus | null {
   if (runs.length === 0) return null
   if (runs.some((r) => r.status === 'rodando')) return 'executando'
-  if (runs.some((r) => r.status === 'pausada')) return 'aguardando'
+  if (runs.some((r) => r.status === 'pausada' || r.status === 'aguardando')) return 'aguardando'
   if (runs.some((r) => r.status === 'fila')) return null
   return runs.some((r) => r.status === 'falhou') ? 'aguardando' : 'proximas'
 }
@@ -120,6 +123,7 @@ const RESULT: Record<WorkflowRunStatus, string> = {
   fila: 'na fila',
   rodando: 'rodando',
   pausada: 'pausada',
+  aguardando: 'aguardando você',
   ok: 'concluída',
   falhou: 'falhou',
   cancelada: 'cancelada'
@@ -270,14 +274,18 @@ export function followQueueCancel(db: SqliteLike, runIds: number[], fx: IntakeEf
 
 /**
  * Ao abrir (falhou) e ao sair (cancelada): fecha as runs rodando e pausadas e segue o recebimento de
- * cada uma. A fila sobrevive e volta a andar na próxima abertura. Devolve as runs fechadas.
+ * cada uma, e as sub-execuções aguardando que ninguém vai receber. A fila e as runs aguardando
+ * resposta (estado do motor no banco) sobrevivem. Devolve as runs fechadas.
  */
 export function closeInterruptedRuns(
   db: SqliteLike,
   status: 'falhou' | 'cancelada',
   fx: IntakeEffects
 ): number[] {
-  const closed = closeRuns(db, ['rodando', 'pausada'], status, APP_CLOSED)
+  const closed = [
+    ...closeRuns(db, ['rodando', 'pausada'], status, APP_CLOSED),
+    ...closeRunIds(db, orphanWaitingSubRuns(db), status, PARENT_GONE)
+  ]
   for (const id of closed) {
     try {
       followIntake(db, id, fx)
@@ -332,14 +340,14 @@ export function teamQueue(db: SqliteLike, teamId: number): TeamQueueRun[] {
     .all(teamId, ...ACTIVE_RUN_STATUSES) as TeamQueueRun[]
 }
 
-/** Por time: tarefas com execução rodando ou pausada, e as que só esperam a vez. */
+/** Por time: tarefas com execução rodando, pausada ou aguardando, e as que só esperam a vez. */
 export function teamQueueCounts(db: SqliteLike): TeamQueueCount[] {
   return db
     .prepare(
       `SELECT team_id, team_name, SUM(working) AS working_tasks, SUM(1 - working) AS waiting_tasks
        FROM (
          SELECT a.id AS team_id, a.name AS team_name, r.task_id,
-           MAX(r.status IN ('rodando', 'pausada')) AS working
+           MAX(r.status IN ('rodando', 'pausada', 'aguardando')) AS working
          FROM workflow_runs r JOIN agent_teams a ON a.id = r.team_id
          WHERE r.intake_id IS NOT NULL AND r.task_id IS NOT NULL AND r.parent_step_id IS NULL
            AND r.status IN (${placeholders(ACTIVE_RUN_STATUSES)})

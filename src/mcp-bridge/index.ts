@@ -3,7 +3,14 @@ import fs from 'fs'
 import http from 'http'
 import { connect } from 'net'
 import { join } from 'path'
-import { extractPayload, frameId, jsonRpcError, splitFrames } from './protocol'
+import {
+  CLIENT_HEADER,
+  extractPayload,
+  frameId,
+  initializeClientName,
+  jsonRpcError,
+  splitFrames
+} from './protocol'
 
 interface BridgeConfig {
   enabled: boolean
@@ -24,6 +31,7 @@ const LAUNCH_TIMEOUT_MS = 20_000
 const POLL_INTERVAL_MS = 250
 
 let launching: Promise<void> | null = null
+let clientName: string | null = null
 
 // Lida a cada frame de propósito: regenerar o token em Settings passa a valer na chamada
 // seguinte, sem reiniciar o cliente MCP. O app copia a ponte para a pasta de dados
@@ -51,7 +59,8 @@ function post(config: BridgeConfig, payload: string): Promise<HttpReply> {
           'Content-Type': 'application/json',
           Accept: 'application/json, text/event-stream',
           Authorization: `Bearer ${config.token}`,
-          'Content-Length': Buffer.byteLength(payload)
+          'Content-Length': Buffer.byteLength(payload),
+          ...(clientName ? { [CLIENT_HEADER]: encodeURIComponent(clientName.slice(0, 200)) } : {})
         }
       },
       (response) => {
@@ -150,6 +159,7 @@ function write(payload: string): void {
 
 async function handleFrame(frame: string): Promise<void> {
   const id = frameId(frame)
+  clientName = initializeClientName(frame) ?? clientName
   const config = readConfig()
 
   if (!config) {

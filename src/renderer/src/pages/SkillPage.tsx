@@ -16,6 +16,7 @@ import { useWindowFocus } from '@renderer/hooks/useWindowFocus'
 import {
   CLAUDE_ITEM,
   NEW_ITEM,
+  catalogRoute,
   catalogTabRoute,
   skillUsers
 } from '@renderer/components/workflow/catalog'
@@ -254,7 +255,7 @@ function SkillEditor({
       <Section icon={Bot} title="Agentes que usam" extra={users.length}>
         {users.length ? (
           users.map((a) => (
-            <UsageLink key={a.id} icon={Bot} label={a.name} href={`/workflows/agents/${a.id}`} />
+            <UsageLink key={a.id} icon={Bot} label={a.name} href={catalogRoute('agents', a)} />
           ))
         ) : (
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>

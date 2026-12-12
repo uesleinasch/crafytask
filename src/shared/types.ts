@@ -969,7 +969,14 @@ export interface MovePageInput {
 
 // ===================== WORKFLOW (grafo) =====================
 
-export type WorkflowNodeType = 'inicio' | 'membro' | 'agente' | 'instrucao' | 'condicao' | 'fim'
+export type WorkflowNodeType =
+  | 'inicio'
+  | 'membro'
+  | 'agente'
+  | 'instrucao'
+  | 'condicao'
+  | 'pergunta'
+  | 'fim'
 
 export type WorkflowSessionChoice = 'padrao' | 'continuar' | 'nova' | 'bifurcar'
 
@@ -985,6 +992,8 @@ export type WorkflowEndResult = 'ok' | 'falhou'
 
 export type WorkflowBranch = 'sim' | 'nao'
 
+export type WorkflowAskKind = 'confirmar' | 'texto'
+
 export interface WorkflowNode {
   id: string
   type: WorkflowNodeType
@@ -999,6 +1008,8 @@ export interface WorkflowNode {
   can_delegate?: boolean
   condition?: WorkflowCondition
   result?: WorkflowEndResult
+  ask?: WorkflowAskKind
+  deadline_minutes?: number | null
 }
 
 export interface WorkflowEdge {
@@ -1075,6 +1086,17 @@ export type WorkflowSchedule =
   | { type: 'semanal'; days: number[]; time: string }
   | { type: 'intervalo'; minutes: number }
 
+export interface WorkflowToolOrigin {
+  run_id: number
+  feed_item_id: number
+  at: string
+}
+
+export interface WorkflowAllowedTool {
+  rule: string
+  origin?: WorkflowToolOrigin
+}
+
 export interface Workflow {
   id: number
   team_id: number | null
@@ -1092,6 +1114,7 @@ export interface Workflow {
   schedule_enabled: boolean
   last_scheduled_at: string | null
   by_task: boolean
+  allowed_tools: WorkflowAllowedTool[]
   created_at: string
   updated_at: string
 }
@@ -1111,13 +1134,21 @@ export interface CreateWorkflowInput {
   schedule?: WorkflowSchedule | null
   schedule_enabled?: boolean
   by_task?: boolean
+  allowed_tools?: WorkflowAllowedTool[]
 }
 
 export type UpdateWorkflowInput = Partial<CreateWorkflowInput> & {
   last_scheduled_at?: string | null
 }
 
-export type WorkflowRunStatus = 'fila' | 'rodando' | 'pausada' | 'ok' | 'falhou' | 'cancelada'
+export type WorkflowRunStatus =
+  | 'fila'
+  | 'rodando'
+  | 'pausada'
+  | 'aguardando'
+  | 'ok'
+  | 'falhou'
+  | 'cancelada'
 
 export type WorkflowRunOrigin = 'manual' | 'agenda' | 'task' | 'time' | 'mcp' | 'membro'
 
@@ -1207,7 +1238,13 @@ export interface WorkflowRunFilters {
   offset?: number
 }
 
-export type WorkflowStepStatus = 'rodando' | 'ok' | 'falhou' | 'cancelada' | 'recusada'
+export type WorkflowStepStatus =
+  | 'rodando'
+  | 'aguardando'
+  | 'ok'
+  | 'falhou'
+  | 'cancelada'
+  | 'recusada'
 
 export type WorkflowStepNodeType = WorkflowNodeType | 'delegacao'
 
@@ -1355,6 +1392,7 @@ export interface TeamMember {
   agent_id: number | null
   reports_to_member_id: number | null
   can_delegate: boolean
+  iterative: boolean
   pos_x: number
   pos_y: number
   workflow_ids: number[]
@@ -1393,6 +1431,7 @@ export interface CreateTeamMemberInput {
   agent_id?: number | null
   reports_to_member_id?: number | null
   can_delegate?: boolean
+  iterative?: boolean
   pos_x?: number
   pos_y?: number
   workflow_ids?: number[]
@@ -1467,4 +1506,87 @@ export interface AgentUsage {
   agent_id: number
   workflows: { workflow_id: number; workflow_name: string }[]
   members: AgentMemberUsage[]
+}
+
+export type FeedOrigin = 'workflow' | 'time' | 'prazo' | 'integracao' | 'mcp' | 'sistema'
+export type FeedKind = 'informativo' | 'confirmar' | 'texto' | 'permissao'
+export type FeedTone = 'aviso' | 'erro'
+export type FeedAskState = 'aguardando' | 'respondida' | 'expirada'
+export type FeedState = 'nao_lido' | 'lido' | FeedAskState
+
+export interface FeedItem {
+  id: number
+  origin: FeedOrigin
+  sub_origin: string | null
+  kind: FeedKind
+  tone: FeedTone | null
+  title: string
+  body: string
+  state: FeedState
+  ask_state: FeedAskState | null
+  answer: string | null
+  expires_at: string | null
+  expired_reason: string | null
+  permission_tool: string | null
+  permission_input: string | null
+  permission_rule: string | null
+  task_id: number | null
+  task_name: string | null
+  workflow_id: number | null
+  workflow_name: string | null
+  run_id: number | null
+  step_id: number | null
+  node_id: string | null
+  step_label: string | null
+  team_id: number | null
+  team_name: string | null
+  team_color: string | null
+  member_id: number | null
+  member_role: string | null
+  member_iterative: boolean
+  route: string | null
+  created_at: string
+  read_at: string | null
+  answered_at: string | null
+}
+
+export interface PublishFeedInput {
+  origin: FeedOrigin
+  title: string
+  body?: string | null
+  sub_origin?: string | null
+  kind?: FeedKind
+  tone?: FeedTone | null
+  expires_at?: string | null
+  permission_tool?: string | null
+  permission_input?: string | null
+  permission_rule?: string | null
+  task_id?: number | null
+  workflow_id?: number | null
+  run_id?: number | null
+  step_id?: number | null
+  node_id?: string | null
+  step_label?: string | null
+  team_id?: number | null
+  member_id?: number | null
+  route?: string | null
+  dedupe_key?: string | null
+}
+
+export interface FeedListFilters {
+  origin?: FeedOrigin
+  state?: FeedState
+  unread?: boolean
+  run_id?: number
+  search?: string
+  from?: string
+  to?: string
+  limit?: number
+  offset?: number
+}
+
+export interface FeedCounts {
+  total: number
+  unread: number
+  pending: number
 }

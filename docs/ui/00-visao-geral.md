@@ -149,18 +149,23 @@ extenso no `title`) e quatro grupos, como no guia de design §7. Itens e rotas e
 | Conhecimento | Cadernos | `NotebookTabs` | `/notebooks` | — |
 | Conhecimento | Dashboard | `BarChart3` | `/dashboard` | — |
 | Automação | Times | `UsersRound` | `/teams` (e `/teams/:id`) | — |
-| Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas esperando você |
+| Automação | Workflows | `Waypoints` | `/workflows` (e `/workflows/...`) | execuções pausadas ou aguardando sua resposta |
+| Automação | Agentes e Skills | `Bot` | `/catalog` (e `/catalog/...`) | — |
+| Rodapé | Feed | `Bell` | `/feed` | perguntas esperando resposta (badge em `warning`) |
 | Rodapé | Terminais | `SquareTerminal` | alterna o painel (`Ctrl + '`); desabilitado sem sessão | sessões abertas |
 | Rodapé | Arquivo | `Archive` | `/archived` | — |
 | Rodapé | Configurações | `Settings` | `/settings` | — |
 | Rodapé | Recolher menu | `PanelLeftClose` | alterna 232px ⇄ 64px (`ticktask:siderCollapsed`) | — |
 
 Os contadores (`useNavCounts`) são relidos a cada troca de rota e a cada `tasks:refresh`; o de
-Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execução.
+Workflows, a cada `workflows:refresh` e a cada mudança de estado de uma execução; o do Feed, a cada
+`feed:refresh`.
 
 ### Header (`components/shell/ShellHeader.tsx`)
 
-Grid de três zonas (`minmax(max-content, 1fr) · 200–520px · minmax(max-content, 1fr)`):
+Grid de três zonas (`minmax(0, 1fr) · 200–520px · minmax(max-content, 1fr)`): a zona da esquerda
+pode encolher, então numa janela estreita o título da tela corta com reticências antes de os botões
+da direita apertarem.
 
 - **Esquerda:** botão de menu (só abaixo de `md`, abre o `Drawer`) e o título da tela (`screenTitle`).
 - **Centro:** `HeaderCapture`, o campo "Capturar para o Inbox…": Enter grava pelo mesmo
@@ -171,7 +176,8 @@ Grid de três zonas (`minmax(max-content, 1fr) · 200–520px · minmax(max-cont
   o antigo `FloatingTimer`. Depois, **Buscar** (abre a paleta; mostra "Ctrl K" a partir de `xxl`),
   **Aparência** (`Dropdown` com o grupo Tema — Seguir o sistema, Claro, Escuro, com o atual
   marcado — e a troca de densidade; o ícone do botão segue o tema escolhido: `Monitor`, `Sun` ou
-  `Moon`) e **Nova tarefa** (só ícone com tooltip abaixo de `lg`), que abre o
+  `Moon`), o **sino do Feed** (`FeedBell`: badge de não lidos, na cor de aviso quando há pergunta
+  esperando; abre o painel do Feed, ver [20-feed.md](20-feed.md)) e **Nova tarefa** (só ícone com tooltip abaixo de `lg`), que abre o
   `NewTaskModal` montado no shell, por cima da tela atual (`lib/newTaskRequest.ts`).
 
 As telas não têm mais botão "Voltar"; só os detalhes (tarefa e projeto) mantêm o seu.
@@ -182,7 +188,7 @@ Faixa de 28px no pé da coluna de conteúdo, com indicadores passivos: Notion, G
 (ponto + texto: sincronizando, sincronizado há X, não conectado, com erro) e o MCP (porta, parado
 ou desligado). Erro vira ponto vermelho com tooltip; clicar abre Configurações. À direita, a dica
 de que fechar a janela mantém o app na bandeja. Com execução de workflow ativa, aparece também
-"N rodando · N pausada · N na fila" (`Waypoints`), que abre a aba Execuções (ver
+"N rodando · N pausada · N aguardando você · N na fila" (`Waypoints`), que abre a aba Execuções (ver
 `18-workflows.md`). Abaixo de `md` ficam só o Notion e as execuções. O estado inicial
 vem das configs (`notionGetConfig`, `gcalGetStatus`, `jiraGetStatus`, `mcpGetStatus`, relidas a
 cada troca de rota) e muda com os eventos de sync; as regras ficam em `integrationStatus.ts`
@@ -234,11 +240,12 @@ Claude Code), a linha sai sem ação. Configurações → Sobre reabre o mesmo a
 | `/today` | Plano do dia | [03](03-plano-do-dia.md) | sim |
 | `/calendar` | Calendário | [04](04-calendario.md) | sim |
 | `/notebooks` | Cadernos | [17](17-cadernos.md) | sim |
-| `/workflows` | Central de Workflows (`?tab=` workflows, agents, skills ou runs) | [18](18-workflows.md) | sim |
+| `/workflows` | Central de Workflows (`?tab=runs` para Execuções) | [18](18-workflows.md) | sim |
 | `/workflows/:id` | Editor do workflow | [18](18-workflows.md) | sim |
-| `/workflows/agents/:id` | Agente | [18](18-workflows.md) | sim |
-| `/workflows/skills/:id` | Skill | [18](18-workflows.md) | sim |
 | `/workflows/runs/:id` | Execução | [18](18-workflows.md) | sim |
+| `/catalog` | Agentes e Skills (`?tab=skills`, `?team=`) | [18](18-workflows.md) | sim |
+| `/catalog/agents/:id` | Agente (`/workflows/agents/:id` redireciona) | [18](18-workflows.md) | sim |
+| `/catalog/skills/:id` | Skill (`/workflows/skills/:id` redireciona) | [18](18-workflows.md) | sim |
 | `/teams` | Times | [19](19-times.md) | sim |
 | `/teams/:id` | Tela do time | [19](19-times.md) | sim |
 | `/projects` | Projetos | [05](05-projetos.md) | sim |
@@ -248,6 +255,7 @@ Claude Code), a linha sai sem ação. Configurações → Sobre reabre o mesmo a
 | `/dashboard` | Dashboard | [08](08-dashboard.md) | sim |
 | `/contexts` | Contextos e tags (aba Contextos) | [09](09-contextos-e-tags.md) | sim |
 | `/tags` | Contextos e tags (aba Tags) | [09](09-contextos-e-tags.md) | sim |
+| `/feed` | Feed (`?state=` filtra o status) | [20](20-feed.md) | sim |
 | `/archived` | Arquivo | [10](10-arquivadas.md) | sim |
 | `/settings` | Configurações | [11](11-configuracoes.md) | sim |
 | `/float` | Timer flutuante | [12](12-janelas-auxiliares.md) | janela própria |
@@ -363,7 +371,7 @@ busca o que precisa através de hooks que chamam `window.api.*` (IPC para o proc
 
 | Hook | Fornece |
 | --- | --- |
-| `useTasks(filters)` | Lista de tarefas filtrada + `createTask` / `refreshTasks` |
+| `useTasks(filters)` | Lista de tarefas filtrada, 30 por vez (`loadMore`/`hasMore`) + `createTask` / `refreshTasks` |
 | `useTaskDetail(id)` | Tarefa, sessões de tempo, update/status/arquivar/deletar |
 | `useParentTask(parentId)` | Tarefa pai de uma subtarefa (cabeçalho e Relações), relida a cada `tasks:refresh` |
 | `useProjects()` | Projetos |
@@ -373,7 +381,7 @@ busca o que precisa através de hooks que chamam `window.api.*` (IPC para o proc
 | `useTimer()` / `timerStore` | Cronômetros ativos |
 | `useNotification()` | Notificações do SO |
 | `usePersistedState(chave, inicial)` | Preferência de visualização em `localStorage` |
-| `useIncrementalList(itens, chave)` | Renderização em lotes de 60 via `IntersectionObserver` |
+| `useLoadMoreSentinel(hasMore, loadMore)` | Chama `loadMore` quando a sentinela chega perto da tela (`IntersectionObserver`) |
 
 **Atualização entre telas** acontece por evento, não por estado compartilhado: o processo principal
 emite `tasks:refresh` e as telas interessadas recarregam. Outros eventos push: `float:update`,

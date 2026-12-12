@@ -28,8 +28,9 @@ qual uma refatoração de interface pode ser desenhada sem perder funcionalidade
 | [15-inconsistencias.md](15-inconsistencias.md) | Divergências do legado e onde cada uma foi resolvida; o que ainda está aberto |
 | [16-terminal.md](16-terminal.md) | Terminal embutido por task: painel no rodapé, grupos e divisão, atalho e ciclo de vida das sessões |
 | [17-cadernos.md](17-cadernos.md) | Rota `/notebooks` — Caderno → Seção → Página, com as abas Notas e Desenho da task |
-| [18-workflows.md](18-workflows.md) | Rotas `/workflows`, `/workflows/:id`, `/workflows/agents/:id`, `/workflows/skills/:id` e `/workflows/runs/:id` — central (workflows, agentes, skills, execuções), editor em canvas, agenda, execução ao vivo e estado do Claude Code |
+| [18-workflows.md](18-workflows.md) | Rotas `/workflows`, `/workflows/:id`, `/workflows/runs/:id`, `/catalog`, `/catalog/agents/:id` e `/catalog/skills/:id` — central (workflows, execuções), página Agentes e Skills, editor em canvas, agenda, execução ao vivo e estado do Claude Code |
 | [19-times.md](19-times.md) | Rotas `/teams` e `/teams/:id` — lista de times e tela do time: organograma, tarefas, entrada, fila e configuração |
+| [20-feed.md](20-feed.md) | Sino do Feed no header, o painel e a tela `/feed`: filtros, tabela por dia, lote, detalhe e a peça de resposta |
 
 ## Convenções destes documentos
 

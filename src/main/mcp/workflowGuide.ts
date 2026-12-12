@@ -22,19 +22,28 @@ Cada passo do workflow roda o Claude Code (claude -p) na máquina do usuário. O
 | instrucao | Roda o Claude Code sem agente: uma instrução solta ("use a skill X"). | prompt, model, session |
 | membro | Chama um membro do time (o agente dele, com cargo e responsabilidade). Só em workflow de time. | member_id, prompt, can_delegate (false impede este passo de delegar aos subordinados), model, session |
 | condicao | Escolhe a saída sim ou nao olhando o passo anterior. | condition, model (só na condição por IA; vazio usa haiku) |
+| pergunta | Para a execução e pergunta ao usuário pelo Feed, sem chamar o Claude Code. | prompt (a pergunta; aceita variáveis), ask ("confirmar", padrão, ou "texto"), deadline_minutes (opcional, 1 a 43200) |
 | fim | Encerra a execução. | result: "ok" (padrão) ou "falhou" |
 
 ## Membro: agente principal e agentes de apoio
 O membro tem um agente principal, que conduz o passo, e pode ter agentes de apoio, cada um com um "quando usar" (support_agents em manage_teams). O membro decide sozinho quando chamar cada apoio, no mesmo passo; isso não conta no limite de delegações. Para trabalho que precisa de outro cargo, use um subordinado e delegate_to_member.
+Modo iterativo (iterative em manage_teams, desligado por padrão): o membro ganha a tool ask_user e pergunta ao usuário pelo Feed (confirmar ou texto) quando faltar uma decisão que só ele pode tomar; o passo espera a resposta sem contar no limite de tempo. Desligado, o membro trabalha sozinho até o fim.
 
 ## Condição
 - Por regra: { "type": "regra", "rule": "deu_certo" | "falhou" | "contem" | "regex", "value": "texto ou expressão" } (value em contem e regex).
 - Por IA: { "type": "ia", "criterion": "A revisão aprovou o código?" }.
 - As duas saídas (sim e nao) precisam estar ligadas.
 
+## Pergunta
+- ask "confirmar": botões Confirmar e Negar; sai por "output": "sim" ou "nao" (as duas ligadas). A saída do nó é "Sim" ou "Não" e {{anterior}} continua sendo a do passo antes da Pergunta.
+- ask "texto": o usuário escreve a resposta; uma saída só, sem output. A saída do nó e {{anterior}} viram o texto.
+- Use {{no.<id>.saida}} para levar a resposta adiante. A execução fica "aguardando" (sem processo) até a resposta, mesmo com o app fechado; o tempo esperando não conta no limite do passo.
+- Sem deadline_minutes, espera para sempre. Com prazo vencido, confirmar segue por "nao" e texto faz a execução falhar.
+- Quem responde é o usuário, no Feed (ou feed action=answer quando ele pedir). Num workflow rodado por run_workflow de um membro, a sub-execução também espera a resposta e o run_workflow só devolve quando ela termina; o passo que a rodou fica aguardando, sem contar o tempo.
+
 ## Ligação (edge)
 { "id": "e1", "source": "revisar", "target": "ok" }
-- A Condição liga com "output": "sim" ou "nao"; os outros nós não têm output.
+- A Condição e a Pergunta de confirmar ligam com "output": "sim" ou "nao"; os outros nós não têm output.
 - Cada saída leva a um só destino. Nada liga no Início; o Fim não tem saída.
 - Laço: uma ligação que volta a um nó anterior precisa passar por uma Condição e ter "max_loops" (1 a 10). No limite, a execução pausa e pergunta (workflow_runs action=resume).
 
@@ -48,6 +57,7 @@ O membro tem um agente principal, que conduz o passo, e pode ter agentes de apoi
 ## Workflow
 - team_id: o time dono (null = global, sem nó Membro). project_id e working_dir são opcionais; a pasta da execução é a da task, depois a do workflow, a do projeto, a do time e a pessoal.
 - default_model, permission_mode ("restrito" ou "total"), step_timeout_seconds (30 a 86400), step_budget_usd.
+- Permissão restrita: o passo usa o MCP da Pamis, as ferramentas do agente e as do workflow (allowed_tools do workflow, regras do --allowedTools como "Bash(npm test:*)", somadas em todos os passos). Uma ferramenta fora da lista vira pedido de permissão no Feed (ask_permission); "Sempre permitir … neste workflow" grava a regra em allowed_tools do workflow. Cada item de allowed_tools é { rule, origin? } (origin = run_id, feed_item_id e at do pedido); em write_workflow a regra pode ir como string, e regra repetida ou começando com "-" é recusada.
 - by_task: true faz o workflow aparecer no campo Workflow das tarefas e no Rodar pela task.
 - Agenda: schedule = { "type": "diario", "time": "08:00" } | { "type": "semanal", "days": [1, 3, 5], "time": "08:00" } (0 = domingo) | { "type": "intervalo", "minutes": 120 }, com schedule_enabled: true. Só roda com o app aberto; horários perdidos rodam uma vez ao abrir.
 - Agente do Claude Code de um projeto só existe na pasta daquele projeto: fora dela o passo falha.

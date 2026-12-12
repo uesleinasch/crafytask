@@ -76,11 +76,13 @@ function RunsStatus(): React.JSX.Element | null {
     return subscribeLive({ workflows: true, runs: true }, load)
   }, [])
 
-  if (!counts || counts.rodando + counts.pausada + counts.fila === 0) return null
+  if (!counts || counts.rodando + counts.pausada + counts.aguardando + counts.fila === 0)
+    return null
   const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' } as const
   const parts = [
     { n: counts.rodando, label: 'rodando' },
     { n: counts.pausada, label: counts.pausada === 1 ? 'pausada' : 'pausadas' },
+    { n: counts.aguardando, label: 'aguardando você' },
     { n: counts.fila, label: 'na fila' }
   ].filter((p) => p.n > 0)
   const open = (): void => void navigate('/workflows?tab=runs')

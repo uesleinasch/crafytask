@@ -3,18 +3,19 @@ import { z } from 'zod'
 import { getTask, listProjects, notebookDb } from '../../database'
 import { getPage } from '../../notebookQueries'
 import { APP_SCREEN_KEYS, appRoute, notifyWaitMs } from '../appRoute'
-import { navigateApp, notifyUser } from '../effects'
+import { navigateApp, publishFeed } from '../effects'
 import { fail, ok } from '../reply'
+import type { ToolContext } from '../toolContext'
 
 let lastNotifyAt: number | null = null
 
-export function registerAppTools(server: McpServer): void {
+export function registerAppTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
     'notify',
     {
       title: 'Notificar o usuário',
       description:
-        'Mostra uma notificação do sistema, mesmo com o app na bandeja. Use ao terminar um trabalho longo ou quando precisar de uma decisão do usuário; não use para progresso. Com task_id, clicar na notificação abre a task. No máximo uma a cada 10 segundos.',
+        'Grava um aviso no Feed da Pamis (origem MCP) e mostra uma notificação do sistema, mesmo com o app na bandeja, se a origem MCP estiver ligada. Use ao terminar um trabalho longo ou quando precisar de uma decisão do usuário; não use para progresso. Com task_id, o aviso abre a task. No máximo uma a cada 10 segundos. Para perguntar (Confirmar/Negar ou texto), esperar a resposta, listar ou marcar como lido, use a tool feed.',
       inputSchema: {
         title: z.string().trim().min(1).max(80),
         body: z.string().trim().max(300).optional(),
@@ -34,13 +35,14 @@ export function registerAppTools(server: McpServer): void {
           { retry_after_seconds: Math.ceil(wait / 1000) }
         )
       }
+      let item
       try {
-        notifyUser(title, body ?? '', task_id)
+        item = publishFeed({ origin: 'mcp', sub_origin: ctx.client, title, body, task_id })
       } catch (error) {
         return fail('app_state', error instanceof Error ? error.message : String(error))
       }
       lastNotifyAt = now
-      return ok({ notified: true, task_id: task_id ?? null })
+      return ok({ notified: true, task_id: task_id ?? null, feed_item_id: item?.id ?? null })
     }
   )
 

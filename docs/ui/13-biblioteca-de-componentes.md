@@ -83,7 +83,8 @@ o antd está no guia de design, §10.
 | `NewTaskModal` | "Nova tarefa" do header, por cima de qualquer tela | `Modal` com as pílulas do detalhe |
 | `propertyPills` (`PropPill` e as pílulas de Categoria, Projeto, Contextos, Prazo, Energia, Programado, Recorrência, Tags e Link) | detalhe (`TaskPropertyBar`), `NewTaskModal`, cabeçalho do projeto | cada pílula com `value`/`onChange` |
 | `TaskHeader`, `TaskInspector`, `TaskDetailsPanel`, `TaskTimePanel`, `TaskRelationsPanel` | detalhe da tarefa | ver [02](02-detalhe-da-tarefa.md) |
-| `TaskWorkspace` | detalhe da tarefa e página de caderno | abas Notas/Desenho, ações da nota e modo foco |
+| `TaskWorkspace` | detalhe da tarefa e página de caderno | abas Notas/Desenho (e Histórico e Git só na tarefa), ações da nota e modo foco |
+| `TaskGitPanel` (`components/git/`) | aba Git do detalhe da tarefa | Source Control da pasta da task: `GitBar`, `GitOpAlert`, `GitCommitBox`, `GitFileList`, `GitDiffView`; textos em `gitView.ts` |
 | `ArchivedTaskBanner` | tarefa arquivada aberta | faixa "Arquivada em … · só leitura" com Desarquivar |
 | `TaskTeamSection` (`EntryList`, `NewTaskTeamPreview`) | bloco Time do detalhe; campo Time do `NewTaskModal` | membro atual, "2 de 3 · workflow", Enviar de novo, Cancelar fila; confirmação na 1ª vez por time |
 | `TaskWorkflow.tsx` (`TaskWorkflowSection`, `TaskRunWorkflowButton`, `TaskRunWorkflowModal`) | bloco Workflow e botão "Rodar workflow" do detalhe | seletor, última execução, aviso de pausa; modal Rodar com a tarefa já escolhida |
@@ -98,8 +99,8 @@ Telas em [18-workflows.md](18-workflows.md). A lógica pura fica nos `.ts` ao la
 | `WorkflowList.tsx` (`WorkflowTable`, `WorkflowCards`) | aba Workflows da central | tabela ≥ `md`, cartões abaixo; dados de `workflowCentral.ts` |
 | `RunWorkflowModal` | Rodar (central, editor, tarefa) | pasta herdada, limites; acesso total confirma em toda execução |
 | `ClaudeCodeStatus.tsx` (`ClaudeStatusButton`, `ClaudeStatusAlert`) | topo da central | estado do Claude Code (versão, login, binário, porta do MCP); "Procurar o binário…" |
-| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | abas Agentes e Skills | origem Pamis, Claude Code ou "Projeto <nome>" (reticências + dica) |
-| `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/workflows/agents/:id` e `/workflows/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
+| `CatalogTables.tsx` (`AgentTable`, `SkillTable`, `SourceTag`, `ProjectOrigin`, `ItemIcon`) | página Agentes e Skills (`/catalog`) | origem Pamis, Claude Code ou "Projeto <nome>" (reticências + dica) |
+| `CatalogEditor` (`CatalogLayout`, `MarkdownEditor`, `SaveIndicator`, `UsageLink`, `ClaudeFileBody`) e `useCatalogDelete` (`catalogDelete.tsx`) | `/catalog/agents/:id` e `/catalog/skills/:id` | item do Claude Code só leitura, com o texto e "Abrir pasta" |
 | `WfCanvas` | editor, execução (só leitura) e organograma (vertical) | `@xyflow/react`; menu de contexto de nó, ligação e fundo; Organizar (dagre, `canvasLayout.ts`); trava |
 | `WfNodeCard` (`WfNode.tsx`), `WfPalette`, `WfProps`, `WfOptions` (`ProblemsButton`) | editor | paleta com `title` = nome; propriedades do nó ou "N nós selecionados"; gaveta Opções (gatilho, agenda, pasta, limites) |
 | `RunStateChip` (`runStateMeta.ts`) | central, aba Execuções, execução, tarefa, paleta | estado da execução com ícone e texto |
@@ -152,7 +153,7 @@ Telas em [19-times.md](19-times.md).
 | `extensions.ts` | conjunto de extensões: StarterKit, Highlight, TextStyle+FontSize, TaskList/TaskItem aninhável, Placeholder, TableKit redimensionável, SlashCommand, Mention, Image com `assetId`, FileHandler |
 | `BubbleToolbar` | barra flutuante na seleção: negrito, itálico, tachado, código, marca-texto, tamanho da fonte (12–32px), link |
 | `slash/SlashCommand` + `SlashMenu` | menu do `/` com 11 comandos; navegação por ↑↓ e Enter; máximo de 12 itens visíveis |
-| `mention/mentionConfig` + `MentionList` | menções `@` a tarefas, projetos e contextos, com o tipo à direita de cada item |
+| `mention/mentionConfig` + `MentionList` | menções `@` a tarefas, páginas de caderno, projetos e contextos, agrupadas, com a origem embaixo de cada item (`searchMentions` em `main/mentionQueries.ts`) |
 | `TableContextMenu` | menu de botão direito: 10 operações de tabela dentro dela, "Inserir tabela" fora |
 | `NotesActions` | botões "Salvar local" e "Salvar e sincronizar" |
 | `FocusOverlay` | modo foco do `TaskWorkspace` (tarefa e página de caderno): camada fixa sobre o shell com barra de 48px (sair, nome, cronômetro e iniciar/pausar só na tarefa, Notas/Desenho, ações da nota); `Esc` sai |
@@ -171,7 +172,7 @@ O terminal (`components/terminal/`) tem documento próprio: [16](16-terminal.md)
 | Hook | Função |
 | --- | --- |
 | `usePersistedState(chave, inicial)` | `useState` espelhado em `localStorage`; tolerante a falha de acesso |
-| `useIncrementalList(itens, chaveDeReset, tamanho=60)` | renderização em lotes via `IntersectionObserver` com `rootMargin: 400px` |
+| `useLoadMoreSentinel(hasMore, loadMore)` | chama `loadMore` quando a sentinela se aproxima da tela (`IntersectionObserver` com `rootMargin: 400px`) |
 | `useDebouncedValue(valor, ms)` | valor atrasado; a busca da lista espera 250 ms |
 | `useLiveSeconds(tarefa)` | segundos da tarefa: os do timer rodando (`timerStore`) ou o `total_seconds` gravado |
 | `useAuxWindow()` | marca o `body` das janelas auxiliares (`aux-window`, fundo transparente) |

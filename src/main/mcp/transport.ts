@@ -1,6 +1,8 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import http from 'http'
+import { CLIENT_HEADER } from '../../mcp-bridge/protocol'
 import { resolveCaller, type McpCaller } from './auth'
+import { clientFromHeader } from './clientLabel'
 import type { McpConfig } from './config'
 import { createConfirmStore, type ConfirmStore } from './confirmGuard'
 import { createMcpServer } from './server'
@@ -45,7 +47,8 @@ async function handleMcpRequest(
   confirmStore: ConfirmStore,
   caller: McpCaller
 ): Promise<void> {
-  const server = createMcpServer(config.bulkThreshold, confirmStore, caller)
+  const client = clientFromHeader(req.headers[CLIENT_HEADER])
+  const server = createMcpServer(config.bulkThreshold, confirmStore, caller, client)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
 
   res.on('close', () => {

@@ -8,6 +8,7 @@ import {
   agentUsage,
   cancelTaskRuns,
   closeRuns,
+  closeWaitingSteps,
   countDelegations,
   recordRefusedDelegation,
   createAgent,
@@ -29,6 +30,8 @@ import {
   listAgents,
   listClaudeProjectDirs,
   listRuns,
+  readEngineState,
+  saveEngineState,
   listRunSteps,
   liveStepProcesses,
   prunableRuns,
@@ -37,11 +40,13 @@ import {
   updateAgent,
   updateRun,
   updateRunStep,
+  undeliveredSubRuns,
   updateWorkflow
 } from './workflowQueries'
 import type { SqliteLike } from './tagQueries'
 import { createMember, createTeam, ensureTeamSchema } from './teamQueries'
 import { runsToStart } from './workflowRunPlan'
+import { ensureFeedSchema } from './feedQueries'
 
 function adapt(raw: DatabaseSync): SqliteLike {
   return {
@@ -100,6 +105,14 @@ describe('ensureWorkflowSchema', () => {
     ensureWorkflowSchema(db)
     const columns = raw.prepare("PRAGMA table_info('workflow_runs')").all() as { name: string }[]
     expect(columns.filter((c) => c.name === 'working_dir')).toHaveLength(1)
+  })
+
+  it('banco antigo ganha workflows.allowed_tools vazio', () => {
+    const wf = createWorkflow(db, { name: 'Antigo' })
+    raw.prepare('ALTER TABLE workflows DROP COLUMN allowed_tools').run()
+    ensureWorkflowSchema(db)
+    ensureWorkflowSchema(db)
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([])
   })
 
   it('banco antigo ganha workflows.by_task ligado em quem usa {{task.*}}', () => {
@@ -281,18 +294,44 @@ describe('workflows', () => {
     })
     expect(wf.step_budget_usd).toBeNull()
     expect(wf.by_task).toBe(false)
+    expect(wf.allowed_tools).toEqual([])
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
     updateWorkflow(db, wf.id, {
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
-      by_task: true
+      by_task: true,
+      allowed_tools: [{ rule: 'WebSearch', origin }]
     })
     expect(getWorkflow(db, wf.id)).toMatchObject({
       schedule: null,
       schedule_enabled: false,
       step_budget_usd: 1.5,
-      by_task: true
+      by_task: true,
+      allowed_tools: [{ rule: 'WebSearch', origin }]
     })
+  })
+
+  it('update sem origem mantém a origem gravada da regra', () => {
+    const origin = { run_id: 57, feed_item_id: 18, at: '2026-12-10 14:10:00' }
+    const wf = createWorkflow(db, { name: 'W', allowed_tools: [{ rule: 'WebSearch', origin }] })
+    updateWorkflow(db, wf.id, { allowed_tools: [{ rule: 'WebSearch' }, { rule: 'Read' }] })
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([
+      { rule: 'WebSearch', origin },
+      { rule: 'Read' }
+    ])
+  })
+
+  it('lê allowed_tools gravado no formato antigo (string[])', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    db.prepare('UPDATE workflows SET allowed_tools = ? WHERE id = ?').run(
+      JSON.stringify(['WebSearch', 'Bash(npm test:*)']),
+      wf.id
+    )
+    expect(getWorkflow(db, wf.id)?.allowed_tools).toEqual([
+      { rule: 'WebSearch' },
+      { rule: 'Bash(npm test:*)' }
+    ])
   })
 
   it('recusa apagar com run ativa e devolve as runs apagadas', () => {
@@ -403,6 +442,32 @@ describe('runs', () => {
     })
     expect(getRun(db, run.id)?.ended_at).not.toBeNull()
     expect(() => updateRun(db, run.id, { status: 'rodando' })).toThrow(/ok para rodando/)
+  })
+
+  it('aguardando guarda o estado do motor até sair dele; o passo volta a rodar', () => {
+    const wf = createWorkflow(db, { name: 'W' })
+    const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    const step = createRunStep(db, { run_id: run.id, node_type: 'pergunta' })
+    updateRun(db, run.id, { status: 'rodando' })
+    saveEngineState(db, run.id, '{"x":1}')
+    expect(readEngineState(db, run.id)).toBeNull()
+    updateRun(db, run.id, { status: 'aguardando' })
+    saveEngineState(db, run.id, '{"x":1}')
+    updateRunStep(db, step.id, { status: 'aguardando' })
+    expect(readEngineState(db, run.id)).toBe('{"x":1}')
+    expect(listRuns(db, { status: ACTIVE_RUN_STATUSES }).map((r) => r.id)).toEqual([run.id])
+
+    updateRunStep(db, step.id, { status: 'rodando' })
+    updateRunStep(db, step.id, { status: 'aguardando' })
+    updateRun(db, run.id, { status: 'rodando' })
+    expect(readEngineState(db, run.id)).toBeNull()
+    updateRun(db, run.id, { status: 'aguardando' })
+    updateRun(db, run.id, { status: 'cancelada' })
+    closeWaitingSteps(db, run.id, 'cancelada')
+    expect(getRunStep(db, step.id)?.status).toBe('cancelada')
+    expect(() => updateRunStep(db, step.id, { status: 'rodando' })).toThrow(
+      /cancelada para rodando/
+    )
   })
 
   it('lista com filtros por workflow, time, task e estado', () => {
@@ -536,6 +601,41 @@ describe('runs', () => {
     expect(getRunStep(db, live.id)).toMatchObject({ status: 'falhou' })
     expect(getRunStep(db, live.id)?.ended_at).not.toBeNull()
     expect(closeRuns(db, ['rodando'], 'cancelada', null)).toEqual([])
+  })
+
+  it('acha a sub-execução encerrada cuja run de topo ainda espera no passo que a rodou', () => {
+    ensureFeedSchema(db)
+    const wf = createWorkflow(db, { name: 'W' })
+    const parent = (): { run: number; step: number } => {
+      const run = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+      updateRun(db, run.id, { status: 'rodando' })
+      const step = createRunStep(db, { run_id: run.id, node_id: 'n1', node_type: 'membro' })
+      updateRun(db, run.id, { status: 'aguardando' })
+      saveEngineState(db, run.id, JSON.stringify({ waiting: { kind: 'passo', step_id: step.id } }))
+      return { run: run.id, step: step.id }
+    }
+    const sub = (step: number, status: 'ok' | 'cancelada' | 'aguardando'): number => {
+      const run = createRun(db, { workflow_id: wf.id, origin: 'membro', parent_step_id: step })
+      updateRun(db, run.id, { status: 'rodando' })
+      updateRun(db, run.id, { status })
+      return run.id
+    }
+    const closedByExit = parent()
+    const delivered = sub(closedByExit.step, 'cancelada')
+    const stillWaiting = parent()
+    sub(stillWaiting.step, 'cancelada')
+    sub(stillWaiting.step, 'aguardando')
+    const asking = parent()
+    sub(asking.step, 'ok')
+    raw
+      .prepare(
+        "INSERT INTO feed_items (origin, kind, title, ask_state, step_id) VALUES ('time', 'texto', 'Nome?', 'aguardando', ?)"
+      )
+      .run(asking.step)
+    const running = createRun(db, { workflow_id: wf.id, origin: 'manual' })
+    updateRun(db, running.id, { status: 'rodando' })
+
+    expect(undeliveredSubRuns(db)).toEqual([delivered])
   })
 
   it('tarefas apagadas: cancela as runs ativas delas, nenhuma inicia e o histórico fica', () => {

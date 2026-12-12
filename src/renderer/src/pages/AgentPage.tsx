@@ -19,6 +19,7 @@ import {
 import { TeamSelect } from '@renderer/components/teams/TeamSelect'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Agent, AgentSkill, AgentUsage, ClaudeItem } from '@shared/types'
+import { COMMON_TOOLS } from '@shared/allowedTools'
 import { PageContainer } from '@renderer/components/shell/PageContainer'
 import { Field, Section } from '@renderer/components/shell/SectionHeader'
 import { useAgents } from '@renderer/hooks/useAgents'
@@ -57,18 +58,7 @@ const getAgent = (id: number): Promise<Agent> => window.api.getAgent(id)
 const ICON = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
 
 const MODEL_OPTIONS = [{ value: 'opus' }, { value: 'sonnet' }, { value: 'haiku' }]
-const TOOL_OPTIONS = [
-  'Read',
-  'Grep',
-  'Glob',
-  'Edit',
-  'Write',
-  'Bash',
-  'Bash(git diff:*)',
-  'WebFetch',
-  'WebSearch',
-  'mcp__pamis'
-].map((value) => ({ value, label: value }))
+const TOOL_OPTIONS = COMMON_TOOLS.map((value) => ({ value, label: value }))
 const NEW_AGENT_TOOLS = ['Read', 'Grep', 'mcp__pamis']
 const CLAUDE_SKILL = 'claude:'
 

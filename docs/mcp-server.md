@@ -75,6 +75,16 @@ chamada seguinte, sem reiniciar o cliente. Todo caminho de falha — MCP desliga
 token recusado, app que não abriu no tempo — responde um erro JSON-RPC legível em vez de encerrar
 o processo, para o cliente seguir conectado.
 
+Stateless também quer dizer que o servidor só vê o `clientInfo` do `initialize` naquela requisição.
+Por isso a ponte guarda o `clientInfo.name` do `initialize` e o repete no header `X-Pamis-Client`
+(codificado com `encodeURIComponent`) em todo POST. O servidor traduz o nome num rótulo
+(`mcp/clientLabel.ts`: `claude-code` → "Claude Code", `claude-ai` → "Claude Desktop", `cursor-vscode`
+→ "Cursor", `codex-mcp-client` → "Codex"; desconhecido passa aparado, até 80 caracteres) e o leva às
+tools em `ToolContext.client`. Ele vira o `sub_origin` do item que `notify` e `feed` (`publish`)
+gravam no Feed e vence o parâmetro `sub_origin`, que o cliente declara como quiser: o parâmetro só
+vale para cliente que fala HTTP direto, sem a ponte. O passo de workflow fala HTTP direto e segue
+com a origem `workflow`.
+
 Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do ambiente antes do
 `spawn` do app: herdada, faria o Electron subir como Node puro, sem janela e sem servidor.
 
@@ -85,7 +95,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `server_info` | Confirma que a Pamis está aberta e respondendo (`app: 'Pamis'`). |
 | `search_tasks` | Lista tasks com filtros (status, categoria, energia, projeto, contexto, busca, datas), no [formato compacto](#formato-compacto); `detail=full` devolve a task inteira. Não inclui subtarefas. |
 | `search` | Busca geral por texto (`query`, mínimo 2 caracteres): tasks (nome, descrição e corpo das notas), páginas de caderno, histórico das tasks e projetos. Cada resultado traz `kind`, `id`, `title`, `snippet`, `updated_at` e, no histórico, `task_id`; título que casa vem antes (`title_match`), depois o mais recente. `kinds` limita as fontes, `limit` vai até 50 (padrão 20), `include_archived` inclui tasks arquivadas. |
-| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`) e o time com as execuções do recebimento mais recente (`team`). |
+| `get_task` | Detalhe completo de uma task: campos, notas em Markdown, subtarefas (compactas), dependências, registros de tempo, o workflow da tarefa (`workflow`), o time com as execuções do recebimento mais recente (`team`) e `reading` (ver "Contexto para trabalhar na task"). |
 | `create_task` | Cria uma task; projeto/contexto por nome ou id, tags criadas se não existirem. Aceita `scheduled_time`/`scheduled_end_time` (exigem `scheduled_date`) e `due_time` (exige `due_date`), em `HH:MM`, `external_url` (`http(s)`), `waiting_for` (quem ou o quê a task aguarda, até 120 caracteres), `time_limit_minutes`, `recurrence` (`daily`/`weekly`/`monthly`), `working_dir` (caminho absoluto) e `start_command` (terminal da task), `git_branch` (sem espaço, até 200 caracteres) e `pr_url` (`http(s)`). Com `subtasks` (até 30; `name`, `description`, `status`, `category`, `energy`, `due_date`, `project`, `tags`) cria a task e as subtarefas numa transação só: falhou uma, nada é criado. Subtarefa herda projeto e tags da task; não combina com `parent_task_id` nem pede `confirm_token`. A resposta traz a task compacta (`detail=full` para inteira) e, com `subtasks`, a lista `{id, name, status}`. `milestone` (nome ou id de um marco do projeto da task) põe a task no marco. |
 | `update_task` | Altera campos de uma task; passar `tags`/`contexts` substitui a lista inteira. Horários em `HH:MM`, `null` remove; limpar a data remove a hora dela, limpar o início remove o fim. `external_url` aceita `http(s)` ou `null` (remove); `waiting_for` aceita texto ou `null`. Fim ≤ início ou hora sem data → erro `validation`. Também aceita `time_limit_minutes`, `recurrence` (`null` remove), `working_dir`, `start_command`, `git_branch` e `pr_url` (`null` remove). A resposta traz a task compacta (`detail=full` para inteira). `milestone` (nome ou id de um marco do projeto da task) põe a task no marco; `null` tira, e trocar de projeto tira do marco antigo. |
 | `bulk_update_tasks` | Altera status/projeto/arquivamento de várias tasks; acima do `bulkThreshold` exige `confirm_token`. O status segue as regras de status abaixo; as tasks recusadas voltam em `status_refused`, e as demais mudam. Trocar o projeto de task com execução de acesso total na fila que mudaria de pasta é recusado (ver [Token do passo e limites da delegação](#token-do-passo-e-limites-da-delegacao)). |
@@ -103,7 +113,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `drawing_guide` | Guia de como montar os elementos de `write_drawing`: formas, texto, setas ligadas por `id`, molduras, cores e um exemplo. |
 | `write_drawing` | Cria ou altera o desenho de uma task (`task_id`) ou página (`page_id`) a partir de elementos simplificados do Excalidraw. `mode=append` (padrão) acrescenta; `mode=replace` sobre desenho existente exige `confirm_token`. O JSON e o PNG são gerados pela janela principal e gravados juntos. |
 | `write_notes` | Grava Markdown nas notas (ver [Markdown das notas](#markdown-das-notas)); `mode=append` (recomendado), `mode=section` (com `heading`: troca só o que está sob aquele título, ver [Edição por seção](#edicao-por-secao)) ou `mode=replace` sobre nota não vazia, que exige `confirm_token`. |
-| `work_session` | Sessão de trabalho numa task. `start` põe a task (e a pai) em `executando`, liga o timer e devolve o último checkpoint, o histórico recente e as subtarefas; `pause` para o timer, grava um checkpoint e move para `aguardando` (com `waiting_for`) ou `proximas`; `finish` para o timer, grava o checkpoint final e move para `finalizada` (recusa com subtarefa aberta); `status` lista o que está em `executando` (subtarefas também) e os timers ligados. Com `directory` no lugar de `task_id`, `start` acha a task pela pasta (`working_dir` da task ou do projeto; a pasta mais específica vence): abre a que está em `executando` (a subtarefa, não a pai), devolve `ambiguous` com as candidatas ou `not_found`; `status` lista só o que é daquela pasta. `start`, `pause` e `finish` aceitam `session_id` (gravado no histórico) e `git_branch` (gravada na task); `start` devolve `git_branch`, `pr_url` e `previous_session` (`session_id`, `at` e `resume`: `claude --resume <id>`), a última sessão que escreveu no histórico da task ou de uma subtarefa. |
+| `work_session` | Sessão de trabalho numa task. `start` põe a task (e a pai) em `executando`, liga o timer e devolve o último checkpoint, o histórico recente, as subtarefas, `notes_markdown` e os campos de `reading` (ver "Contexto para trabalhar na task"); `pause` para o timer, grava um checkpoint e move para `aguardando` (com `waiting_for`) ou `proximas`; `finish` para o timer, grava o checkpoint final e move para `finalizada` (recusa com subtarefa aberta); `status` lista o que está em `executando` (subtarefas também) e os timers ligados. Com `directory` no lugar de `task_id`, `start` acha a task pela pasta (`working_dir` da task ou do projeto; a pasta mais específica vence): abre a que está em `executando` (a subtarefa, não a pai), devolve `ambiguous` com as candidatas ou `not_found`; `status` lista só o que é daquela pasta. `start`, `pause` e `finish` aceitam `session_id` (gravado no histórico) e `git_branch` (gravada na task); `start` devolve `git_branch`, `pr_url` e `previous_session` (`session_id`, `at` e `resume`: `claude --resume <id>`), a última sessão que escreveu no histórico da task ou de uma subtarefa. |
 | `task_history` | Histórico e memória da task. `read` devolve mudanças de status e entradas escritas (mais recentes primeiro, `limit`/`before`) e o último checkpoint; `add` grava `checkpoint` (estado atual, `done`, `remaining`), `operation` ou `note`. `include_subtasks` junta o histórico das subtarefas. `add` aceita `session_id` (fica na entrada; as entradas lidas trazem `session_id`) e `git_branch` (fica na task). Anotação escrita no app com texto formatado chega com o `summary` em Markdown (menções como `@[Nome](task:123)`); o JSON do editor não sai pelo MCP. |
 | `agenda` | Tasks agendadas e blocos de tempo de um dia, semana ou mês. |
 | `plan_day` | Agenda tasks numa data (itens de `schedule` aceitam `start_time`/`end_time`, gravados como horário da task), ordena o dia (a `order` só pesa entre as tasks sem horário e sem prazo de hoje com hora), cria/remove blocos de tempo; acima do `bulkThreshold` exige `confirm_token`. |
@@ -117,14 +127,17 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `manage_notebooks` | Estrutura dos cadernos: cria, renomeia e apaga caderno e seção (apagar sempre exige `confirm_token` e leva as páginas junto); renomeia e move página (`section_id`, `parent_page_id`, `index`). |
 | `integrations` | Aciona integrações já configuradas: `gcal_sync` (liga/desliga a task na agenda do Google), `notion_sync`, `jira_import`, `jira_transitions` e `jira_transition` (muda o status no Jira; sempre exige `confirm_token`), `export_task` (regrava o Markdown local) e `backup`. Integração não configurada devolve `app_state`. |
 | `briefing` | Retrato do momento numa chamada: `running` (timers), `executando` (com o último checkpoint: `summary`, `remaining`, `at`), `today` (tasks do dia e `time_blocks`), `overdue` (mesma regra de `organize_overview`), `waiting` (com `waiting_days`), `inbox_count` e `warnings` (timer em task fora de `executando`; task em `executando` sem timer e sem checkpoint há mais de 1 dia). Com `directory`, traz `here` (projeto e tasks da pasta). Cada seção tem `total` e até 10 itens compactos; `date` troca o dia de referência. |
-| `notify` | Notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja. Com `task_id`, o clique abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
+| `notify` | Grava um aviso no Feed (origem MCP, com o nome do cliente quando ele vem pela ponte; devolve `feed_item_id`) e mostra a notificação do sistema (`title` até 80, `body` até 300 caracteres), mesmo com o app na bandeja, se a origem MCP estiver ligada. Com `task_id`, o aviso abre a task. No máximo uma a cada 10 s; antes disso devolve `app_state` com `retry_after_seconds`. |
+| `feed` | O Feed da Pamis (`feed_items`), pelo mesmo serviço do app: o item aparece no sino e na tela na hora (`feed:refresh`). `action`: `publish` (`kind` `informativo`, `confirmar` — resposta `sim`/`nao` — ou `texto`; `title` até 200, `body` até 4000, `tone` `aviso`/`erro`, `sub_origin` com o nome do cliente, que só vale quando a Pamis não conhece o cliente pela ponte, vínculos `task_id`, `project_id`, `workflow_id`, `run_id`, conferidos no banco: um que não existe volta `not_found` e nada é publicado; o destino do clique é a task, o projeto ou a execução; mostra a notificação do sistema se a origem estiver ligada), `list` (filtros `origin`, `state`, `unread`, `search`, `from`/`to`, `limit` até 200 e `offset`; devolve `items` e `counts`), `counts` (`total`, `unread`, `pending`), `get` (`id`, com `answer`), `mark` (`ids` ou `all: true`, `read` padrão `true`; `all` acima do `bulkThreshold` exige `confirm_token`), `wait` (espera a resposta da pergunta `id` por até `timeout_seconds`, padrão 300 e máximo 3600, com progresso a cada 30 s; devolve `answer` ou `still_waiting: true`) e `answer` (responde a pergunta `id`, validada por `feedAnswerError`: `sim`/`nao`, `permitir`/`negar`/`sempre` ou texto até 4000) e `delete` (apaga de vez os `ids`, só quando o usuário pedir; sempre em duas fases: a primeira devolve `needs_confirmation` com o `preview` `deletes`, `blocked` — as perguntas esperando ligadas a uma execução, que não apagam: responda ou cancele a execução — e `missing`; com o `confirm_token` devolve `deleted` e `kept`). Com o token do usuário a origem é `mcp`; com o de um passo é `workflow`, com execução, passo, membro, time e workflow preenchidos, e `answer` e `delete` voltam `forbidden`. |
 | `open_in_app` | Mostra e foca a janela principal numa task, projeto ou página (`target` + `id`) ou numa tela (`target=screen` + `screen`, lista fechada: as telas da barra lateral). |
 | `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
-| `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando ou pausada) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). |
+| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo com permissão restrita. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
+| `ask_user` | Só com o token do passo de um membro em modo iterativo. Pergunta ao usuário pelo Feed (`kind` `confirmar` ou `texto`, `question`, `details` opcional), espera e devolve `state`, `answer` e `message`. Ver "Modo iterativo do membro". |
+| `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando, pausada ou aguardando; as perguntas dela no Feed expiram) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). Status `aguardando`: a execução espera a resposta de uma pergunta no Feed e segue sozinha quando o usuário responde (`feed` com `answer`, só quando ele pedir). |
 | `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente principal, chefe, `is_leader` e `support_agents` — os agentes de apoio, em ordem, com `agent_id`, `name`, `source` e `when_to_use`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
-| `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro), ligações, condição, laço, variáveis, sessão, agenda e um exemplo. |
+| `workflow_guide` | Guia do grafo de `write_workflow`: tipos de nó (com o nó Membro e o nó Pergunta), ligações, condição, pergunta, laço, variáveis, sessão, agenda e um exemplo. |
 | `manage_agents` | Agentes e skills (`kind`): `get` (com instruções ou corpo), `create`, `update`, `delete` (sempre exige `confirm_token`; recusa o que está em uso; o preview do agente traz o uso, com `support: true` nos membros que o têm como apoio). `claude_name` no `create` referencia um agente ou skill instalado no Claude Code: confere na descoberta e reaproveita a referência que já existe. Os do Claude Code são só leitura (`update` devolve `app_state`). |
 | `manage_teams` | `entity=team` (`get`, `create`, `update`, `delete`), `entity=member` (`create` com `team_id`, `update`, `delete`, `make_leader`) e `entity=entry` (`set`: troca a lista de workflows de entrada, em ordem, com `mode` e `enabled`). Membro novo sem chefe responde ao primeiro líder e ganha posição abaixo dele no organograma; `reports_to_member_id: null` desliga do chefe (vira líder do ramo); `make_leader` põe o membro no topo. `claude_agent` usa um agente do Claude Code no membro. `support_agents: [{ agent, when_to_use }]` (no `create` e no `update` do membro) troca a lista inteira de agentes de apoio: `agent` é o id ou o nome de um agente do catálogo, ou o nome de um agente do Claude Code (cria ou reaproveita a referência); lista vazia limpa. Agente repetido, o agente principal como apoio, agente de outro time ou mais de 8 apoios voltam como `validation`, sem gravar. Chefe de outro time, ciclo, agente ou workflow inexistente voltam como erro. `delete` sempre exige `confirm_token`. |
 | `write_workflow` | Cria (sem `workflow_id`) ou altera um workflow: dados, grafo (`graph` troca o grafo inteiro), agenda (`schedule`, `schedule_enabled`) e `by_task`. Antes de gravar valida o grafo resultante contra o time resultante (`validateWorkflowGraph`): com erro, nada é gravado e a resposta traz `code: validation` e `issues`. O grafo é recusado com id de nó ou de ligação repetido, mais de 500 nós ou mais de 2000 ligações; agente de outro time (ou de time, num workflow global) é `sem_agente`. `working_dir` de workflow e de time só aceita caminho absoluto. Avisos (inclusive `agente_de_projeto`) voltam em `warnings`. A agenda segue as regras da tela: ligar ou mudar recomeça a contagem. |
@@ -214,10 +227,11 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Visão do momento (o que roda, hoje, atrasos, onde parou) | `briefing` |
 | Cadernos, seções e páginas | `list_notebooks`, `search_pages`, `read_page`, `create_page`, `write_page`, `delete_page`, `manage_notebooks`, `write_drawing` (`page_id`) |
 | Google Calendar, Notion, Jira, export local, backup | `integrations` |
+| Feed: avisar, perguntar, listar, marcar como lido, esperar, responder e apagar | `feed`, `notify` |
 | Notificação do sistema e abrir uma tela | `notify`, `open_in_app` |
 | Rodar workflows e acompanhar, cancelar ou retomar execuções | `run_workflow`, `workflow_runs` |
 | Times, organograma, agentes, skills e workflows (montar e editar) | `list_workflows`, `manage_teams`, `manage_agents`, `write_workflow`, `workflow_guide` |
-| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow` |
+| Delegação entre membros de um time (dentro de um passo) | `my_team`, `delegate_to_member`, `run_workflow`, `ask_user` (modo iterativo) |
 
 Fica só na tela, de propósito:
 
@@ -239,14 +253,20 @@ time e profundidade), grava no arquivo `--mcp-config` do passo e, quando o passo
 token e apaga o arquivo. Os tokens vivem só na memória do app: fechar o app invalida todos. Com ele, `ToolContext.caller` vira `{ kind: 'step', ... }`:
 
 - `my_team` e `delegate_to_member` só existem com o token do passo;
+- `ask_permission` também só existe com o token do passo, e quem a chama é o próprio Claude Code
+  (ver "Pedido de permissão de ferramenta" abaixo);
+- `ask_user` só existe com o token do passo de um membro em modo iterativo (`iterative` no membro,
+  levado no token como `StepIdentity.iterative`): ver "Modo iterativo do membro" abaixo;
 - `run_workflow` aceita só os workflows da lista do membro e vira sub-execução;
 - `workflow_runs` só lê;
 - da área de Workflows, só `list_workflows` e `workflow_guide` aparecem (`manage_agents`,
   `manage_teams` e `write_workflow` ficam escondidas);
 - um passo roda sem ninguém olhando, então recebe `forbidden` em `delete_tasks`, `delete_page`,
   `bulk_update_tasks`, `manage_structure` com `delete` ou `merge_tag`, `manage_notebooks` com
-  `delete`, `create_task`/`update_task` com `team` (entregar a time é por `delegate_to_member`,
-  dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a confirmação é do usuário.
+  `delete`, `feed` com `answer` ou `delete` (o passo publica e lê o Feed, mas não responde
+  pergunta, não aprova permissão nem apaga), `create_task`/`update_task` com `team` (entregar a time é por
+  `delegate_to_member`, dentro dos limites abaixo) e em qualquer chamada com `confirm_token`: a
+  confirmação é do usuário.
   A lista fica em `mcp/stepPolicy.ts`.
 
 Pelo token do usuário, `write_workflow` e `manage_teams` (`create`/`update` de time) pedem
@@ -277,6 +297,46 @@ delega a subordinado direto, uma delegação por vez; passo que não pode delega
 no último nível ou sem permissão no membro e no nó) roda com `delegate_to_member` bloqueada
 (`--disallowedTools`). O filho recebe só o que sobra do teto. As regras e os textos das
 recusas ficam em `delegationRules.ts`.
+
+### Modo iterativo do membro
+
+O membro tem `iterative` (desligado por padrão; `manage_teams` aceita o campo no `create`/`update`
+do membro). Ligado, a identidade do membro (`memberIdentity`) ganha a instrução de perguntar com
+`ask_user` só quando faltar uma decisão que só o usuário pode tomar, e o passo vê a tool
+`ask_user` (`kind` `confirmar` ou `texto`, `question` até 200 caracteres, `details` opcional até
+4000). Ela publica a pergunta no Feed (origem `time`) pelo `askFromStep` do runner, põe o passo em
+aguardando, para o relógio dele e espera. Devolve `state` (`respondida`, `expirada` ou
+`sem_resposta`), `answer` (`sim`/`nao` no confirmar, o texto no texto) e `message`. Com o modo
+desligado a tool não aparece, e o runner recusa a chamada mesmo assim (`askUserRefusal`). Regras
+puras em `askUser.ts`.
+
+### Pedido de permissão de ferramenta
+
+Passo com permissão restrita roda com `--permission-mode default --allowedTools …` e
+`--permission-prompt-tool mcp__pamis__ask_permission` (só com o MCP ligado: sem a tool, o Claude Code
+sai com erro). Uma ferramenta fora da lista não é mais recusada na hora: o Claude Code chama
+`ask_permission` com `tool_name`, `input` e `tool_use_id`, e a tool publica no Feed um item
+`permissao` pelo `askFromStep` do runner (`permission_tool`, `permission_input` legível e
+`permission_rule`, a regra sugerida: `Bash(<comando> <subcomando>:*)`, o comando exato se tiver
+sintaxe de shell, `WebFetch(domain:<host>)` ou o nome da ferramenta). A resposta volta como um único
+bloco de texto com o JSON que o Claude Code espera: `{"behavior":"allow","updatedInput":<input>}`
+para `permitir`/`sempre`, `{"behavior":"deny","message":…}` para `negar`, prazo vencido, falha ou
+processo parado. As regras puras estão em `permissionPrompt.ts`.
+
+- **Sempre permitir** (`sempre`) grava a regra em `workflows.allowed_tools` (coluna JSON, também
+  em `write_workflow`), que `buildClaudeArgs` soma às do agente em todo passo restrito daquele
+  workflow, inclusive delegação. A execução em curso enxerga a regra a partir do próximo passo
+  lançado (o `ctx.workflow` vivo é atualizado). Cada entrada é `{ "rule": "...", "origin":
+  { "run_id", "feed_item_id", "at" } }`; a origem vem do pedido respondido e fica no workflow (não
+  some com a retenção do Feed). Regra repetida não duplica. `write_workflow` aceita também a regra
+  como string (sem origem) e recusa regra repetida. A lista aparece em Opções do workflow →
+  Permissões → Ferramentas permitidas.
+- Se o processo morrer com o pedido aberto, a resposta relança o passo com `--resume` e um prompt
+  próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
+  vai só para esse relançamento, para o Claude Code não perguntar de novo.
+- Com o pedido aberto, o tempo limite das tools MCP do passo é de 6 h (o mesmo da delegação), e
+  não o tempo limite do passo.
+- Passo com acesso total (`--dangerously-skip-permissions`) não muda.
 
 ## Regras de status
 
@@ -322,8 +382,24 @@ não é podado: cresce com o uso (um limite por task fica para avaliar depois).
 
 O servidor envia `instructions` no `initialize` (`mcp/instructions.ts`): o que está sendo feito fica
 em `executando`, nada fica em `executando` sem trabalho em curso, e cada etapa vira um checkpoint
-no histórico. O cliente lê esse texto uma vez por sessão, então mudar as regras exige reiniciar a
-sessão do cliente.
+no histórico. Também manda ler o contexto inteiro antes de agir: notas, histórico e desenho da
+task e das subtarefas abertas, e as tasks e páginas citadas nas notas. O cliente lê esse texto uma
+vez por sessão, então mudar as regras exige reiniciar a sessão do cliente.
+
+### Contexto para trabalhar na task
+
+Como o cliente pode pular as instruções, `get_task` (em `reading`) e `work_session start` (no
+corpo da resposta) repetem o que ele precisa ler, montado por `mcp/taskReading.ts` (puro, testado):
+
+- `has_drawing`: a task tem desenho.
+- `open_subtasks`: cada subtarefa não finalizada com `notes_markdown` (ou `null`) e `has_drawing`.
+- `references`: as menções `@[Nome](task:N)` e `@[Nome](page:N)` das notas da task e das
+  subtarefas abertas, sem repetir e sem a própria task nem as subtarefas dela.
+- `must_read`: as chamadas que faltam (`read_drawing task_id=N`, `get_task id=N`,
+  `read_page page_id=N`).
+- `rules`: ler tudo antes de agir, checkpoint a cada etapa na subtarefa em que ela aconteceu,
+  decisão e mudança de escopo nas notas (`write_notes`, `mode=section`) e status pela
+  `work_session` na hora em que muda.
 
 ## Guard de confirmação
 
@@ -338,7 +414,7 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 `delete_tasks`, `manage_structure` (delete/merge_tag), `delete_page`, `write_notes`/`write_page`
 (`mode=replace` sobre nota não vazia), `write_drawing` (`mode=replace` sobre desenho existente) e
 `time_entries` (`delete` e `reset`), `manage_notebooks` (`delete`), `manage_agents` e
-`manage_teams` (`delete`) e `integrations` (`jira_transition`) sempre exigem confirmação. `bulk_update_tasks` e `plan_day` só exigem acima do
+`manage_teams` (`delete`), `integrations` (`jira_transition`) e `feed` (`delete`) sempre exigem confirmação. `bulk_update_tasks`, `plan_day` e `feed` (`mark` com `all`) só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
 ## Limitações conhecidas
@@ -374,4 +450,9 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
   membro. O aviso de 80% do teto de gasto sai como notificação do sistema, só para a execução de
   topo.
 - O estado de uma execução pausada vive na memória do app: se ele fechar, a execução vira `falhou`
-  e não pode mais ser retomada.
+  e não pode mais ser retomada. A execução `aguardando` (nó Pergunta) guarda o estado no banco e
+  segue quando a pergunta for respondida, mesmo depois de reabrir o app.
+- Um workflow com nó Pergunta rodado por `run_workflow` de um membro (sub-execução) espera a
+  resposta no Feed como uma execução de topo, e o `run_workflow` só devolve quando ela termina. Se o
+  processo do passo que a rodou acabar antes, só o passo do grafo de uma execução de topo recebe o
+  resultado depois (retomado por `--resume`); nos outros casos a sub-execução é cancelada.
