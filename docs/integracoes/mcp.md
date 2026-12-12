@@ -10,7 +10,8 @@ O servidor escuta só em `127.0.0.1` (não é acessível pela rede) e exige um t
 ## Ligar
 
 1. Em **Configurações → Servidor MCP**, ligue o interruptor. O estado muda para
-   **Rodando em 127.0.0.1:&lt;porta&gt;** (porta padrão `39237`).
+   **Rodando em 127.0.0.1:&lt;porta&gt;** (porta padrão `39237`). Se a porta estiver ocupada na abertura do app, a Pamis tenta de novo por
+   alguns segundos e, se não conseguir, avisa no Feed qual porta está em uso.
 2. Copie o **Comando para registrar no Claude Code** com o botão ao lado.
 3. Rode o comando no terminal. Ele tem esta forma:
 
