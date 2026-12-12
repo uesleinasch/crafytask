@@ -357,7 +357,10 @@ Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_sess
 - finalizar task recorrente cria a próxima ocorrência; reabrir apaga essa ocorrência só se ela
   estiver intocada (ainda em `inbox`, sem tempo, notas, desenho, histórico, subtarefa nem
   dependência), pelo mesmo caminho da exclusão; trabalhada, ela fica e perde o vínculo com a
-  anterior;
+  anterior. A data da próxima conta da data agendada (calendário fixo; sem data, de hoje no fuso
+  local), não da conclusão (`recurrence.ts`): semanal vai ao próximo `day_of_week` (padrão: o dia
+  da agendada) e mensal ao próximo `day_of_month` (padrão: o dia da agendada, que fica gravado na
+  regra), no último dia do mês quando ele é mais curto (31 → 28/02 → 31/03);
 - concluir a última subtarefa **não** fecha a task pai: novas subtarefas podem chegar, então quem
   conclui a pai é o agente ou o usuário (`work_session finish` devolve um `hint` quando a pai fica
   aberta sem subtarefa pendente);
