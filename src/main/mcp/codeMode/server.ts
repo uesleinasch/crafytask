@@ -6,7 +6,7 @@ import type { ConfirmStore } from '../confirmGuard'
 import { registerPrompts } from '../prompts'
 import { type ErrorCode, fail, ok } from '../reply'
 import { apiIndex, searchApi } from './apiTypes'
-import { openBridge } from './bridge'
+import { IMAGE_REF_PREFIX, openBridge, type ToolImage } from './bridge'
 import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PROMPT_SUFFIX } from './instructions'
 import { scopeConfirmStore } from './confirmScope'
 import { LIMITS } from './limits'
@@ -16,9 +16,24 @@ function text(value: string): CallToolResult {
   return { content: [{ type: 'text', text: value }] }
 }
 
-export function executeReply(run: RunResult): CallToolResult {
+const IMAGE_REF = new RegExp(`${IMAGE_REF_PREFIX}(\\d+)`, 'g')
+
+function returnedImages(result: unknown, images: ToolImage[]): ToolImage[] {
+  const refs = new Set(
+    [...(JSON.stringify(result) ?? '').matchAll(IMAGE_REF)].map((match) => Number(match[1]))
+  )
+  return [...refs].flatMap((n) => (images[n - 1] ? [images[n - 1]] : [])).slice(0, LIMITS.maxImages)
+}
+
+export function executeReply(run: RunResult, images: ToolImage[] = []): CallToolResult {
   const { logs, calls, truncated } = run
-  if (run.ok) return ok({ result: run.result, logs, calls, truncated })
+  if (run.ok) {
+    const reply = ok({ result: run.result, logs, calls, truncated })
+    for (const image of returnedImages(run.result, images)) {
+      reply.content.push({ type: 'image', ...image })
+    }
+    return reply
+  }
   const { code, message, data, ...where } = run.error
   const pending = calls.filter((call) => call.pending).map((call) => call.tool)
   const warning = pending.length
@@ -35,6 +50,7 @@ function executeDescription(index: string): string {
     `Sem rede, arquivos, require nem timers. Limites: ${LIMITS.defaultTimeoutMs / 1000} s (timeout_seconds até ${LIMITS.maxTimeoutMs / 1000}), ${LIMITS.maxCalls} chamadas, saída de ${LIMITS.maxResultChars} caracteres.`,
     'feed action=wait: timeout_seconds menor que o do execute; trate still_waiting. Sem laço de espera em workflow_runs: consulte em outro execute.',
     'Resposta: { result, logs, calls, truncated }. Na falha, code, message, logs e calls (o que já foi feito não é desfeito).',
+    `Imagens (read_drawing, read_page) chegam ao script como a referência image: "${IMAGE_REF_PREFIX}N"; devolva-a no return para receber a imagem junto da resposta (até ${LIMITS.maxImages}).`,
     '',
     'Ferramentas:',
     index
@@ -98,7 +114,8 @@ export async function createCodeModeServer(
           await runScript(code, {
             api: bridge.api,
             timeoutMs: timeout_seconds === undefined ? undefined : timeout_seconds * 1000
-          })
+          }),
+          bridge.images
         )
       } finally {
         await bridge.close()
