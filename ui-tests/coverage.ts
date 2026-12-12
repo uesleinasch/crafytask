@@ -48,12 +48,12 @@ export async function writeCoverage(): Promise<void> {
         fileURLToPath(entry.url),
         0,
         undefined,
-        (p) => !p.startsWith(SRC)
+        // applyCoverage passa o caminho relativo do sourcemap; o toIstanbul, o absoluto.
+        (p) => p.includes('node_modules') || !p.includes('src/')
       )
       await converter.load()
       converter.applyCoverage(entry.functions)
       map.merge(converter.toIstanbul())
-      converter.destroy()
     }
   }
   map.filter((file) => file.startsWith(SRC))
