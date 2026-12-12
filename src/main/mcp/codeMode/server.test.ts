@@ -5,10 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { McpCaller } from '../auth'
 import { createConfirmStore, type ConfirmStore } from '../confirmGuard'
-import { PROMPT_NAMES } from '../prompts'
+import { PROMPT_NAMES, retomarPrompt } from '../prompts'
 import { fail, ok } from '../reply'
 import { createMcpServer } from '../server'
 import { SAME_RUN_TOKEN_MESSAGE } from './confirmScope'
+import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PROMPT_SUFFIX } from './instructions'
 import { createCodeModeServer } from './server'
 
 const slow = vi.hoisted(() => ({ release: (): void => undefined, finished: false }))
@@ -91,6 +92,29 @@ describe('createCodeModeServer', () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual(['api_search', 'execute'])
     const { prompts } = await c.listPrompts()
     expect(prompts.map((prompt) => prompt.name).sort()).toEqual([...PROMPT_NAMES].sort())
+  })
+
+  it('initialize e prompts trazem o modo código; o clássico fica sem eles', async () => {
+    const c = await connect(user)
+    expect(c.getInstructions()).toBe(CODE_MODE_INSTRUCTIONS)
+    const classic = new Client({ name: 'classico', version: '1.0.0' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await createMcpServer(5, createConfirmStore(), user).connect(a)
+    await classic.connect(b)
+
+    const promptText = async (on: Client): Promise<string> => {
+      const { messages } = await on.getPrompt({ name: 'retomar', arguments: { task_id: '7' } })
+      const content = messages[0].content
+      return content.type === 'text' ? content.text : ''
+    }
+    expect(await promptText(c)).toBe(`${retomarPrompt('7')}\n\n${CODE_MODE_PROMPT_SUFFIX}`)
+    expect(await promptText(classic)).toBe(retomarPrompt('7'))
+    expect(classic.getInstructions()).not.toContain('api_search')
+
+    const size = async (on: Client): Promise<number> =>
+      JSON.stringify((await on.listTools()).tools).length
+    expect(await size(c)).toBeLessThan((await size(classic)) * 0.25)
+    await classic.close()
   })
 
   it('o índice cobre todas as tools do clássico', async () => {

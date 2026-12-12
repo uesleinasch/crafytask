@@ -3,11 +3,11 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import type { McpCaller } from '../auth'
 import type { ConfirmStore } from '../confirmGuard'
-import { MCP_INSTRUCTIONS } from '../instructions'
 import { registerPrompts } from '../prompts'
 import { type ErrorCode, fail, ok } from '../reply'
 import { apiIndex, searchApi } from './apiTypes'
 import { openBridge } from './bridge'
+import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PROMPT_SUFFIX } from './instructions'
 import { scopeConfirmStore } from './confirmScope'
 import { LIMITS } from './limits'
 import { runScript, type RunResult } from './sandbox'
@@ -33,6 +33,7 @@ function executeDescription(index: string): string {
     'Antes de usar uma ferramenta pela primeira vez, peça a assinatura com api_search. Junte passos dependentes num script só e devolva só o que precisa.',
     'Erro de ferramenta é exceção (e.code, e.message, e.data). needs_confirmation: o script para; mostre o preview ao usuário e confirme em outro execute (o confirm_token não vale no mesmo script).',
     `Sem rede, arquivos, require nem timers. Limites: ${LIMITS.defaultTimeoutMs / 1000} s (timeout_seconds até ${LIMITS.maxTimeoutMs / 1000}), ${LIMITS.maxCalls} chamadas, saída de ${LIMITS.maxResultChars} caracteres.`,
+    'feed action=wait: timeout_seconds menor que o do execute; trate still_waiting. Sem laço de espera em workflow_runs: consulte em outro execute.',
     'Resposta: { result, logs, calls, truncated }. Na falha, code, message, logs e calls (o que já foi feito não é desfeito).',
     '',
     'Ferramentas:',
@@ -52,7 +53,7 @@ export async function createCodeModeServer(
 
   const server = new McpServer(
     { name: 'pamis', version: '1.0.0' },
-    { instructions: MCP_INSTRUCTIONS }
+    { instructions: CODE_MODE_INSTRUCTIONS }
   )
 
   server.registerTool(
@@ -105,6 +106,6 @@ export async function createCodeModeServer(
     }
   )
 
-  registerPrompts(server)
+  registerPrompts(server, CODE_MODE_PROMPT_SUFFIX)
   return server
 }
