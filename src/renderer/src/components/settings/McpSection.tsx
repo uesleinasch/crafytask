@@ -220,7 +220,12 @@ export function McpSection({
               align="flex-start"
               style={{ marginTop: 8, color: token.colorTextSecondary, fontSize: 12 }}
             >
-              <Lock size={14} aria-hidden style={{ flex: 'none', marginTop: 2 }} />
+              <Lock
+                size={12}
+                strokeWidth={1.75}
+                aria-hidden
+                style={{ flex: 'none', marginTop: 2 }}
+              />
               <span style={{ minWidth: 0 }}>
                 Nos dois modos, a Pamis não aceita pasta do sistema como pasta de trabalho, e os
                 workflows pedem a sua permissão antes de apagar pastas ou mexer no histórico do git.
