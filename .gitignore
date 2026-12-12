@@ -34,3 +34,6 @@ site/
 graphify-out/
 
 .env*.local
+
+# Relatórios de cobertura (npm run test:coverage)
+coverage/

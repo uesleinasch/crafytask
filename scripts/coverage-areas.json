@@ -1,0 +1,115 @@
+{
+  "areas": [
+    {
+      "name": "Workflows e Times",
+      "tier": "critica",
+      "target": 80,
+      "paths": [
+        "src/main/workflow",
+        "src/main/team",
+        "src/main/claudeArgs.ts",
+        "src/main/claudeDiscovery.ts",
+        "src/main/delegationRules.ts",
+        "src/main/permissionPrompt.ts",
+        "src/main/askUser.ts",
+        "src/main/commandGuardHook.ts",
+        "src/main/dangerousCommand.ts",
+        "src/main/stepLog.ts",
+        "src/main/stepNotes.ts",
+        "src/main/mcp/tools/workflows.ts",
+        "src/main/mcp/tools/teams.ts",
+        "src/main/mcp/tools/permission.ts",
+        "src/main/mcp/tools/workflowCatalog.ts",
+        "src/main/mcp/stepPolicy.ts",
+        "src/main/mcp/workflowGuide.ts",
+        "src/shared/workflowGraph.ts",
+        "src/shared/teamTree.ts",
+        "src/shared/claudeStream.ts",
+        "src/shared/claudeAgents.ts",
+        "src/shared/allowedTools.ts"
+      ]
+    },
+    {
+      "name": "Feed",
+      "tier": "critica",
+      "target": 80,
+      "paths": ["src/main/feed", "src/main/mcp/tools/feed.ts", "src/shared/feed.ts"]
+    },
+    {
+      "name": "Tarefas, status e tempo",
+      "tier": "critica",
+      "target": 80,
+      "paths": [
+        "src/main/database.ts",
+        "src/main/taskQuery.ts",
+        "src/main/taskStatusService.ts",
+        "src/main/recurrence.ts",
+        "src/main/dependencyRules.ts",
+        "src/main/timeEntryQueries.ts",
+        "src/main/milestoneQueries.ts",
+        "src/main/taskHistoryQueries.ts",
+        "src/main/tagQueries.ts",
+        "src/main/projectQueries.ts",
+        "src/main/contextQueries.ts",
+        "src/main/calendarQueries.ts",
+        "src/main/searchQueries.ts",
+        "src/main/mentionQueries.ts",
+        "src/main/historyNote.ts",
+        "src/renderer/src/stores/timerStore.ts"
+      ]
+    },
+    {
+      "name": "Servidor MCP",
+      "tier": "critica",
+      "target": 80,
+      "paths": ["src/main/mcp/", "src/mcp-bridge/"]
+    },
+    {
+      "name": "Backup e restauração",
+      "tier": "critica",
+      "target": 80,
+      "paths": ["src/main/backup"]
+    },
+    {
+      "name": "Pasta, git e arquivos",
+      "tier": "critica",
+      "target": 80,
+      "paths": ["src/main/protectedPaths.ts", "src/main/git", "src/main/files"]
+    },
+    {
+      "name": "Integrações",
+      "tier": "normal",
+      "target": 65,
+      "paths": ["src/main/notion", "src/main/gcal", "src/main/google", "src/main/jira"]
+    },
+    {
+      "name": "Cadernos, notas e desenho",
+      "tier": "normal",
+      "target": 65,
+      "paths": [
+        "src/main/notebook",
+        "src/main/notes",
+        "src/main/drawing",
+        "src/main/localExport.ts"
+      ]
+    },
+    {
+      "name": "Ciclo do app (main)",
+      "tier": "normal",
+      "target": 65,
+      "paths": ["src/main/"]
+    },
+    {
+      "name": "Shared",
+      "tier": "normal",
+      "target": 65,
+      "paths": ["src/shared/"]
+    },
+    {
+      "name": "Renderer",
+      "tier": "normal",
+      "target": 60,
+      "paths": ["src/renderer/", "src/preload/"]
+    }
+  ]
+}
