@@ -1599,6 +1599,10 @@ Registrados na leitura; conferir no app antes de virar tarefa.
 - **A11Y-08 — Estados que mudam sozinhos.** Mudança de estado da execução (Rodando → Aguardando
   você) e a chegada de uma pergunta não são anunciadas; hoje só o sino muda de cor e número.
   Conferir se o aviso "Aguardando sua resposta" entra como `role="alert"`/`status`.
+- **A11Y-09 — Item atual da sidebar não é exposto.** `SiderNav.tsx` marca o item só pelo
+  `selectedKeys` do `Menu` do antd, que vira classe; o `menuitem` não recebe `aria-current="page"`
+  (nem `aria-selected`). Quem usa leitor de tela não sabe em que tela está. Confirmado no app pelo
+  Playwright (`navegacao.spec.ts`).
 
 ## Lacunas do harness que estes cenários pedem
 
@@ -1619,3 +1623,169 @@ Registrados na leitura; conferir no app antes de virar tarefa.
 - **P2 (18):** larguras, menus de contexto, casos de borda.
 - **Devem falhar hoje:** UI-WF-03 (APP-26), UI-WF-68 (WF-05), UI-WF-71 (WF-01), UI-WF-72 (WF-04),
   UI-WF-74 (WF-11), UI-WF-82 (WF-07), UI-FEED-09 (WF-18).
+
+## Implementação
+
+Playwright `_electron` sobre o build em `out/` (`playwright.config.ts`, pasta `ui-tests/`). Rodar:
+`node scripts/run-tests.mjs ui [--coverage] [-- ui-tests/<arquivo>.spec.ts]`. Infra:
+`ui-tests/app.ts` (`setupPamis()`: app isolado e visível, MCP, `goto`, `setSize`,
+`failIpc`/`restoreIpc`, `clipboard`, `stubOpenDialog`, `sql`, `calls`), `ui-tests/seeds.ts`
+(sementes pelo MCP) e `ui-tests/coverage.ts` (cobertura JS do renderer convertida pelos sourcemaps
+para `coverage/ui/coverage-final.json`). O H-1 está resolvido: o Claude falso responde `--version`
+e `auth status` (o arquivo `sem-login` em `PAMIS_E2E_DIR` simula a sessão vencida). Sem `xvfb`
+nesta máquina, a janela abre no display do usuário.
+
+Rodada completa (`node scripts/run-tests.mjs ui --coverage`): **149 testes, 110 verdes, 39 vermelhos
+de achado aberto, 0 regressões**. Cobertura do renderer só pela UI (`node scripts/coverage-report.mjs`):
+C1 Notas e desenho 63,0%, C2 Timer 78,0%, C3/C4 Workflows e Times 85,1%, Feed 100%, Telas de
+Workflows/Times 88,1%, Shared 85,9%, Renderer e preload 41,2%.
+
+Vermelho = afirma o comportamento certo e falha pelo achado do id (lista em
+`scripts/known-failures.json`). Nenhum teste usa `skip`, `fixme` ou `test.fail`.
+
+### Navegação (`ui-tests/navegacao.spec.ts`)
+
+| Cenário | Teste | Estado |
+| --- | --- | --- |
+| UI-WF-01 | sidebar leva às quatro telas, na ordem do grupo Automação | verde |
+| UI-WF-01 | item da sidebar da tela atual é exposto como página atual | vermelho [A11Y-09] |
+| UI-WF-02 | rota antiga de agente redireciona para o catálogo com a query | verde |
+| UI-WF-03 | rota desconhecida mostra aviso com caminho de volta | vermelho [APP-26] |
+| UI-WF-03 | execução com id inválido diz que não existe | verde |
+| UI-WF-04 | paleta Ctrl+K abre telas, fila do time e execução só pelo teclado | verde |
+
+O item do Feed com `route` arbitrária não pode ser semeado: o `feed publish` do MCP não aceita
+`route`. O APP-26 é exercido pelo hash direto.
+
+### Central e modal Rodar (`ui-tests/workflows.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-WF-05, 06, 07, 09, 10, 11, 12, 13, 21, 22, 23, 24, 25, 26, 27 | verde |
+| UI-WF-06 (Rodar desligado do editor expõe o motivo) | vermelho [A11Y-03] |
+| UI-WF-09 (opções do filtro Time têm o nome do time) | vermelho [A11Y-11] |
+| UI-WF-15 (falha em `workflowRun:list` derruba só a aba) | vermelho [UI-102] |
+| UI-WF-20 (mensagem, entrada e prompt) | verde |
+| UI-WF-20 (Rodar abre a execução criada) | vermelho [UI-101] |
+| UI-WF-20 (campo Entrada tem o rótulo Entrada) | vermelho [A11Y-10] |
+| UI-WF-08 | não implementado: desligar o MCP pela tela derruba o MCP que o teste usa para semear |
+| UI-WF-14, 16 | não implementado (P2) |
+
+### Editor (`ui-tests/workflow-editor.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-WF-30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 46, 47 | verde |
+| UI-WF-31 (ligar nós pela alça) | vermelho [A11Y-02] (sem alça com seletor estável; pelo teclado é A11Y-01) |
+| UI-WF-33 (Título e Prompt do painel têm rótulo) | vermelho [A11Y-10] |
+| UI-WF-34 ("Não salvo" anunciado como status) | vermelho [A11Y-04] |
+| UI-WF-38 (voltar pelo histórico com o aviso aberto pergunta) | vermelho [UI-103] |
+| UI-WF-42 (nó com foco tem nome acessível) | vermelho [A11Y-12] |
+| UI-WF-44 | não implementado: precisa ligar nós pela alça (A11Y-02) e o "Limite de voltas" não tem nome (A11Y-10) |
+| UI-WF-45, 48, 49, 50 | não implementado (P2/visual) |
+
+UI-WF-35 usa `/etc`: com `~/.ssh` o zod recusa antes ("precisa ser um caminho absoluto").
+
+### Execução (`ui-tests/execucao.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-WF-60 a 67, 69, 70, 73, 75 a 81, 91, 93 | verde |
+| UI-WF-68 | vermelho [WF-05] (a regra sai `Bash(python3:*)`) |
+| UI-WF-71 | vermelho [WF-01] |
+| UI-WF-72 | vermelho [WF-04] |
+| UI-WF-74 | vermelho [WF-11] |
+| UI-WF-82 | vermelho [WF-07] |
+| UI-WF-79 (filtro de estado anuncia o rótulo) | vermelho [A11Y-20] |
+| UI-WF-83, 84, 90, 92 | não implementado (P2 ou [visual: usuário]; o 92 contaria leituras por evento, instável) |
+
+Divergências do texto acima, testadas pelo que o código e o `CLAUDE.md` dizem: no UI-WF-65 o
+`close()` passa pelo `before-quit`, que cancela (a run sai Cancelada; Falhou é só no crash); no
+UI-WF-67 o Claude falso não aplica `--allowedTools`, então o teste confere a regra no argv da
+execução seguinte.
+
+### Feed (`ui-tests/feed.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-FEED-01 a 08, 10 a 15 | verde (o 15 mede geometria; o visual é do usuário) |
+| UI-FEED-09 | vermelho [WF-18] |
+
+No UI-FEED-08 a confirmação conta só os apagáveis ("Apagar 3 itens do Feed?") e avisa da pergunta
+que fica.
+
+### Times (`ui-tests/teams.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-TIME-01 a 12, 14 a 22, 24 | verde (04 sem o ciclo pela alça; 18 sem a nota de cadeia interrompida; 22 sem a faixa dos campos numéricos) |
+| link das tarefas do card trata o singular | vermelho [A11Y-06] |
+| membro do organograma é anunciado como Líder ou Membro com o cargo | vermelho [A11Y-31] |
+| campo Nome do modal Novo time e campos da Configuração têm nome | vermelho [A11Y-32] (2 testes) |
+| tarefa da fila do time é um link alcançável pelo teclado | vermelho [A11Y-33] |
+| UI-TIME-13, 23 | não implementado (P2) |
+
+### Agentes e Skills (`ui-tests/agentes.spec.ts`, `ui-tests/skills.spec.ts`)
+
+| Cenário | Estado |
+| --- | --- |
+| UI-AG-01 a 08 | verde |
+| Carregar a versão nova enquanto digita fica com a versão de fora (UI-AG-04) | vermelho [UI-301] |
+| UI-AG-09 (ao vivo) | verde |
+| falha ao ler skills fica na aba Skills (UI-AG-09) | vermelho [UI-302] |
+| editor de instruções do agente é uma caixa de texto com nome | vermelho [A11Y-30] |
+| UI-SK-01, 02, 03, 04, 06 | verde |
+| editor do corpo da skill é uma caixa de texto com nome | vermelho [A11Y-30] |
+| UI-SK-05 | não implementado (P2; arrastar skill no editor) |
+
+### Áreas críticas (H5/H9 de `cenarios-e2e-areas-criticas.md`)
+
+| Cenário | Arquivo | Estado |
+| --- | --- | --- |
+| NOT-02 sem edição pendente: o editor recarrega o que o agente gravou | `tarefa-notas.spec.ts` | vermelho [APP-01] |
+| NOT-02 com edição pendente: aviso com Recarregar / Manter as minhas | `tarefa-notas.spec.ts` | vermelho [APP-01] |
+| NOT-05 traço do usuário não apaga o desenho do agente | `tarefa-notas.spec.ts` | vermelho [CORE-01] |
+| NOT-06 esvaziar o desenho apaga o PNG; save atrasado não recria | `tarefa-notas.spec.ts` | vermelho [CORE-15] (2 testes) |
+| NOT-09 apagar a task apaga imagem e PNG | `tarefa-notas.spec.ts` | vermelho [CORE-08] |
+| BKP-02 restaurar pela tela | `backup.spec.ts` | verde |
+| BKP-06 banco truncado é recusado | `backup.spec.ts` | verde |
+| BKP-06 snapshot sem desenhos / imagem adulterada | `backup.spec.ts` | vermelho [CORE-10] (2 testes) |
+| BKP-07 | — | não implementado: o gatilho é o push ao Jira, que pede o servidor Jira falso (H6) |
+| APP-05 renderer cai, recarrega e o MCP segue | `app-ciclo.spec.ts` | verde |
+| APP-05 quedas seguidas avisam o usuário | `app-ciclo.spec.ts` | vermelho [APP-22] |
+| APP-06 timer do agente com a janela na bandeja mostra o float | `timer.spec.ts` | vermelho [APP-14] |
+| (extra) fechar a janela com timer mostra o float; voltar esconde | `timer.spec.ts` | verde |
+| TAR-10 sessão órfã fecha no último sinal de vida e avisa no Feed | `timer.spec.ts` | vermelho [APP-05] [CORE-02] |
+| MCP-06 modo de permissão vale na requisição seguinte | `mcp.spec.ts` | verde |
+
+### Achados novos desta rodada
+
+Confirmados no app rodando e na causa em `src/`; já em `scripts/known-failures.json`.
+
+- **UI-101** — Rodar pela central e pelo editor não abre `/workflows/runs/:id` (doc 18 promete);
+  só `TaskWorkflow.tsx` navega. `pages/WorkflowsPage.tsx:132-145`, `WorkflowEditorPage.tsx:608-618`.
+- **UI-102** — Falha em `workflowRun:list` derruba a central inteira: `useWorkflows.ts:18-21`
+  carrega workflows e execuções num único `Promise.all`.
+- **UI-103** — Voltar pelo histórico com o aviso de conflito aberto sai do editor sem perguntar
+  (`useLeaveGuard.tsx:88-95`; doc 18 promete o caminho).
+- **UI-301** — Perda de dados no agente/skill: com o aviso "mudou fora desta tela" aberto durante a
+  digitação, "Carregar a versão nova" desbloqueia a gravação e remonta o editor, que grava a
+  edição pendente por cima da versão de fora (`useRemoteChanges.ts:63-70`, `AgentPage.tsx:144-147`,
+  `TaskNotesEditor.tsx:119-130`).
+- **UI-302** — Falha em `skill:list` derruba a tela Agentes e Skills inteira
+  (`CatalogPage.tsx:80-81`, `useLiveLoad.ts:73`).
+- **A11Y-10** — `Form.Item` sem `name`/`htmlFor`: Entrada do Rodar (`RunWorkflowModal.tsx:183-194`),
+  Título, Prompt, Agente, Prazo e Limite de voltas (`WfProps.tsx:136-148`), Pasta e Time
+  (`WfOptions.tsx:137`) ficam com o placeholder como nome.
+- **A11Y-11** — Opções do filtro Time com label JSX são lidas pelo valor ("global", "1")
+  (`WorkflowsPage.tsx:309-310`).
+- **A11Y-12** — Nó do canvas com foco (`group` do xyflow) sem nome; o `aria-label` está num div
+  interno (`WfNode.tsx:337`).
+- **A11Y-20** — Filtro de estado das Execuções anuncia o código (`rodando`, `ok`)
+  (`RunsTab.tsx:207-217`); os Selects Origem e Status do Feed têm o mesmo padrão.
+- **A11Y-30** — Editor Tiptap sem papel de caixa de texto nem nome (`TaskNotesEditor.tsx:62-63`):
+  Instruções, Corpo e notas.
+- **A11Y-31** — Nó do organograma sem nome acessível (`OrgNode.tsx:60-62`).
+- **A11Y-32** — Campos do time sem rótulo: `NewTeamModal.tsx:56-63`, `TeamConfigTab.tsx:104-129`.
+- **A11Y-33** — Tarefa da Fila e workflow da Entrada são `Typography.Link` sem `href`: não são
+  links nem entram no Tab (`TeamWorkTabs.tsx:95-98`, `TeamEntryTab.tsx:183`).
