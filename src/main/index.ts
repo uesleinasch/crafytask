@@ -298,6 +298,7 @@ import type { HandyStatus, TaskHistoryView } from '@shared/types'
 import type { DrawingRenderResult } from '@shared/drawingRender'
 import {
   applyStatusChange as applyTaskStatusChange,
+  startTaskTimer as startTaskTimerRule,
   type StatusChangeDeps
 } from './taskStatusService'
 import {
@@ -1003,6 +1004,17 @@ function applyStatusChange(id: number, status: TaskStatus): void {
   applyTaskStatusChange(statusChangeDeps, id, status)
 }
 
+function startTaskTimer(id: number): boolean {
+  return startTaskTimerRule(
+    {
+      ...statusChangeDeps,
+      hasOpenEntry: (taskId) => Boolean(getActiveTimeEntry(taskId)),
+      startTimer: startTask
+    },
+    id
+  )
+}
+
 async function setGcalSync(taskId: number, enabled: boolean): Promise<void> {
   updateTask(taskId, { gcal_sync: enabled })
   await runGoogleSync(taskId)
@@ -1244,11 +1256,7 @@ function setupIpcHandlers(): void {
 
   // Timer
   ipcMain.handle('task:start', (_, id: number) => {
-    const task = getTask(id)
-    if (task?.is_blocked) {
-      throw new Error('Tarefa bloqueada por dependências não concluídas')
-    }
-    startTask(id)
+    startTaskTimer(id)
   })
   ipcMain.handle('task:stop', (_, id: number) => {
     const result = stopTask(id)
@@ -1864,6 +1872,7 @@ app.whenReady().then(() => {
     getMainWindow: () => mainWindow,
     autoSync: (id) => autoSyncTask(id),
     changeStatus: (id, status) => applyStatusChange(id, status),
+    startTimer: startTaskTimer,
     renderDrawing: (payload) => drawingRenderBridge.request(payload),
     resetTaskTime,
     editTimeEntry,
