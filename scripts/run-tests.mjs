@@ -127,7 +127,7 @@ const tests = suite === 'ui' ? fromPlaywright(json) : fromVitest(json)
 const open = new Set(
   JSON.parse(readFileSync(resolve(root, 'scripts/known-failures.json'), 'utf8')).open
 )
-const idsOf = (name) => [...name.matchAll(/\[([A-Z]+-\d+)\]/g)].map((m) => m[1])
+const idsOf = (name) => [...name.matchAll(/\[([A-Z][A-Z0-9]*-\d+)\]/g)].map((m) => m[1])
 const firstLine = (s) =>
   s
     .replace(/\u001b\[[0-9;]*m/g, '')
