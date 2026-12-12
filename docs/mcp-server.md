@@ -61,7 +61,7 @@ o que cobre também o que chegar depois pelo MCP com o nome antigo.
 
 ## Ponte stdio
 
-`src/mcp-bridge/index.ts` é compilado para `out/main/mcp-bridge.js` (segundo entry do build do
+`src/mcp-bridge/index.ts` (com `connection.ts` e `protocol.ts`, empacotados no mesmo arquivo) é compilado para `out/main/mcp-bridge.js` (segundo entry do build do
 main) e copiado para `userData/mcp-bridge.js` a cada boot — o caminho registrado no cliente precisa
 sobreviver a atualizações do app e, no AppImage, ao volume temporário da instalação.
 
@@ -72,8 +72,11 @@ aparece no cliente sem nada a espelhar na ponte.
 
 A config (porta e token) é lida a cada frame, então regenerar o token em Ajustes passa a valer na
 chamada seguinte, sem reiniciar o cliente. Todo caminho de falha — MCP desligado, config ausente,
-token recusado, app que não abriu no tempo — responde um erro JSON-RPC legível em vez de encerrar
-o processo, para o cliente seguir conectado.
+token recusado, app que não abriu no tempo ou cujo `spawn` falhou, resposta HTTP fora de 2xx ou
+sem corpo, conexão que caiu no meio da resposta — responde um erro JSON-RPC legível com o id do
+pedido em vez de encerrar o processo, para o cliente seguir conectado. A conexão caída não reabre
+o app nem reenvia a chamada (o servidor pode já tê-la executado), e não há timeout fixo: `feed`
+`wait`, `run_workflow` e as perguntas do passo podem durar até horas.
 
 Stateless também quer dizer que o servidor só vê o `clientInfo` do `initialize` naquela requisição.
 Por isso a ponte guarda o `clientInfo.name` do `initialize` e o repete no header `X-Pamis-Client`
