@@ -240,6 +240,16 @@ describe('pasta protegida pelo MCP', () => {
     }
   })
 
+  it('create_task e update_task recusam start_command destrutivo no schema', () => {
+    const all = defs()
+    for (const name of ['create_task', 'update_task']) {
+      const command = all.get(name)!.inputSchema.start_command
+      expect(command.safeParse('git reset --hard && npm run dev').success).toBe(false)
+      expect(command.safeParse('rm -rf node_modules; npm i').success).toBe(false)
+      expect(command.safeParse('npm run dev').success).toBe(true)
+    }
+  })
+
   it('manage_structure recusa a pasta do projeto sem gravar', async () => {
     const result = body(
       await tools().get('manage_structure')!({
