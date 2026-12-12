@@ -114,9 +114,8 @@ describe('run_workflow do passo', () => {
       error: 'A sub-execução parou: O laço chegou ao limite de 1 volta.'
     })
     const { items } = await mcp('feed', { action: 'list', run_id: subRun.id })
-    expect(
-      (items as Json[]).map((i) => `${i.title} | ${i.body}`).filter((text) => /paus/i.test(text))
-    ).toEqual([])
+    const texts = (items as Json[]).map((i) => `${i.title} | ${i.body}`).join('\n')
+    expect(texts).not.toMatch(/paus/i)
   })
 })
 

@@ -225,7 +225,8 @@ describe('agenda', () => {
       expect(await runsOf(w)).toHaveLength(1)
     }
     const found = await notices()
-    expect(found.map((i) => i.body)).toHaveLength(1)
+    const lines = found.map((i) => `#${i.id} ${i.created_at}: ${i.body}`)
+    expect(lines.join('\n')).toBe(lines[0])
     expect(found[0].body).toContain(`Vez pulada: a execução #${runId} está aguardando`)
   })
 
