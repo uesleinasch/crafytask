@@ -27,7 +27,14 @@ function parseText(text: string): unknown {
   }
 }
 
-export function toolResultValue(result: CallToolResult): unknown {
+export interface ToolImage {
+  data: string
+  mimeType: string
+}
+
+export const IMAGE_REF_PREFIX = 'pamis-image:'
+
+export function toolResultValue(result: CallToolResult, images: ToolImage[] = []): unknown {
   const texts = result.content.flatMap((part) => (part.type === 'text' ? [part.text] : []))
   const value = texts.length ? parseText(texts.join('\n')) : undefined
 
@@ -49,14 +56,20 @@ export function toolResultValue(result: CallToolResult): unknown {
     throw new ToolCallError(/^MCP error -32602/.test(text) ? 'validation' : 'app_state', text)
   }
 
-  if (!result.content.some((part) => part.type === 'image')) return value
+  const image = result.content.find((part) => part.type === 'image')
+  if (!image) return value
+  images.push({ data: image.data, mimeType: image.mimeType })
   const isRecord = typeof value === 'object' && value !== null && !Array.isArray(value)
-  return { ...(isRecord ? value : value === undefined ? {} : { value }), image: 'omitida' }
+  return {
+    ...(isRecord ? value : value === undefined ? {} : { value }),
+    image: IMAGE_REF_PREFIX + images.length
+  }
 }
 
 export interface Bridge {
   tools: ApiTool[]
   api: ScriptApi
+  images: ToolImage[]
   close(): Promise<void>
 }
 
@@ -78,6 +91,7 @@ export async function openBridge(options: {
   await client.connect(clientSide)
 
   const { tools } = await client.listTools()
+  const images: ToolImage[] = []
   const call = (name: string) => async (args: unknown) =>
     toolResultValue(
       (await client.callTool(
@@ -85,12 +99,14 @@ export async function openBridge(options: {
         undefined,
         // O padrão do SDK corta em 60 s; quem limita a duração é o relógio da execução.
         { timeout: LIMITS.maxTimeoutMs }
-      )) as CallToolResult
+      )) as CallToolResult,
+      images
     )
 
   return {
     tools,
     api: Object.fromEntries(tools.map((tool) => [tool.name, call(tool.name)])),
+    images,
     close: () => client.close()
   }
 }

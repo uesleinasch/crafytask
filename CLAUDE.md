@@ -751,18 +751,26 @@ grafo com `validateWorkflowGraph` antes de gravar e recusa com erro; membro pass
 `checkReportsTo`/`checkMemberRemoval` nas queries. As tools de escrita não aparecem para o token de
 um passo.
 
-Modo código (épico #1221, plano em `.superpowers/orquestracao/plano-code-mode.md`): a rota
+Modo código (épico #1221, decisões em `docs/adr/0005-code-mode-mcp.md`): a rota
 `/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe só
 `api_search` e `execute` (`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
 (`sandbox.ts`, num `worker_threads` por execução) com `pamis.<tool>` ligado ao servidor clássico
 por `bridge.ts` (InMemoryTransport, mesmo caller), então stepPolicy, confirmação e efeitos são os
-de sempre. `confirmScope.ts` recusa (e consome) o `confirm_token` emitido na mesma execução:
+de sempre. Imagem (`okImage`: `read_drawing`, `read_page`) não entra no sandbox: o script recebe
+`image: "pamis-image:<n>"`, e só as referências presentes no `return` são anexadas como conteúdo
+`image` da resposta do `execute` (até `LIMITS.maxImages`, 3). `confirmScope.ts` recusa (e consome) o `confirm_token` emitido na mesma execução:
 confirmar é sempre outro `execute`. Token de passo recebe 403 na rota; `/mcp` não muda.
+O `initialize` da rota é `CODE_MODE_INSTRUCTIONS` (`codeMode/instructions.ts`: preâmbulo + o
+`MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `CODE_MODE_PROMPT_SUFFIX`
+(`registerPrompts(server, suffix)`); `instructions.test.ts` confere que os textos só citam tools,
+parâmetros e métodos `pamis.*` que existem.
 Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mcp:setCodeMode`,
 `McpStatus.codeMode`): a ponte stdio lê a preferência só no frame `initialize` (`routeFor` em
 `mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima
 sessão do cliente. O registro `pamis` não muda, e os passos de workflow continuam em `/mcp` (a URL
 deles é montada em `workflowRunner.ts`, sem a ponte).
+O Switch em Configurações → Servidor MCP ainda não existe (S4, #1225): hoje se liga editando
+`"codeMode": true` no arquivo; `writeMcpConfig` relê o disco antes de gravar e preserva a chave.
 
 ## Windows & shortcuts
 
