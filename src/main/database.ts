@@ -56,6 +56,7 @@ import {
   buildTaskStatusCountQuery
 } from './taskQuery'
 import type { LocalJiraChild } from './jiraPlan'
+import type { NextOccurrence } from './taskStatusService'
 import {
   listTagsWithUsage as listTagsWithUsageQuery,
   listTaskIdsWithTag as listTaskIdsWithTagQuery,
@@ -2314,17 +2315,27 @@ export function createNextRecurrence(sourceTaskId: number): Task | null {
   })
 }
 
-export function getNextRecurrenceIds(sourceTaskId: number): number[] {
+export function getNextOccurrences(sourceTaskId: number): NextOccurrence[] {
   const rows = db
-    .prepare("SELECT id FROM tasks WHERE recurrence_source_id = ? AND status != 'finalizada'")
-    .all(sourceTaskId) as { id: number }[]
-  return rows.map((row) => row.id)
+    .prepare(
+      `SELECT t.id, t.status, t.total_seconds, t.notes_text,
+              t.drawing IS NOT NULL AS has_drawing,
+              (SELECT COUNT(*) FROM time_entries WHERE task_id = t.id) AS time_entries,
+              (SELECT COUNT(*) FROM tasks c WHERE c.parent_task_id = t.id) AS subtasks,
+              (SELECT COUNT(*) FROM task_history WHERE task_id = t.id) AS history,
+              (SELECT COUNT(*) FROM note_assets WHERE task_id = t.id) AS note_assets,
+              (SELECT COUNT(*) FROM task_dependencies
+                WHERE task_id = t.id OR depends_on_task_id = t.id) AS dependencies
+         FROM tasks t
+        WHERE t.recurrence_source_id = ? AND t.status != 'finalizada'`
+    )
+    .all(sourceTaskId) as (Omit<NextOccurrence, 'has_drawing'> & { has_drawing: number })[]
+  return rows.map((row) => ({ ...row, has_drawing: Boolean(row.has_drawing) }))
 }
 
-export function deleteNextRecurrence(sourceTaskId: number): void {
-  db.prepare("DELETE FROM tasks WHERE recurrence_source_id = ? AND status != 'finalizada'").run(
-    sourceTaskId
-  )
+export function unlinkRecurrence(ids: number[]): void {
+  const stmt = db.prepare('UPDATE tasks SET recurrence_source_id = NULL WHERE id = ?')
+  db.transaction(() => ids.forEach((id) => stmt.run(id)))()
 }
 
 // ===================== FASE 2: PRAZO / NOTIFICAÇÕES =====================

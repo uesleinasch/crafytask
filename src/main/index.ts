@@ -174,11 +174,11 @@ import {
   removeTaskDependency,
   getTasksForDate,
   createNextRecurrence,
-  deleteNextRecurrence,
   getTasksDueForNotification,
   getTimeBlock,
   filterGcalSyncedIds,
-  getNextRecurrenceIds,
+  getNextOccurrences,
+  unlinkRecurrence,
   getWorkflowPrefs,
   setWorkflowPrefs,
   getAppPrefs,
@@ -976,12 +976,15 @@ const statusChangeDeps: StatusChangeDeps = {
     mainWindow?.webContents.send('timer:stopped', id)
   },
   createNextRecurrence,
-  getNextRecurrenceIds,
-  deleteNextRecurrence,
+  getNextOccurrences,
+  deleteTasks: (ids) => {
+    deleteTasksWithEffects(ids)
+      .then(() => mainWindow?.webContents.send('tasks:refresh'))
+      .catch((error) => console.error('Erro ao apagar a próxima recorrência:', error))
+  },
+  unlinkRecurrence,
   getTaskDependents,
-  filterGcalSyncedIds,
   syncCalendar: (ids) => autoSyncToGoogle(...ids),
-  pushCalendar: (ids) => pushToGoogle(ids),
   autoSync: (id) => {
     autoSyncTask(id)
   },
