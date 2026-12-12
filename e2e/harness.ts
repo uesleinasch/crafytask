@@ -93,8 +93,8 @@ export interface E2eOptions {
   files?: Record<string, unknown>
   /** Chaves somadas ao mcp-config.json (ex.: codeMode, codeModePermission). */
   mcpConfig?: Json
-  /** Variáveis de ambiente extras do app. */
-  env?: Record<string, string>
+  /** Variáveis de ambiente extras do app; função é lida a cada start (ex.: URL de servidor falso). */
+  env?: Record<string, string> | (() => Record<string, string>)
 }
 
 /** App Pamis isolado numa pasta temporária, com o Claude Code falso; sobe no beforeAll do arquivo. */
@@ -156,7 +156,7 @@ export function e2eApp(options: E2eOptions = {}): {
     delete env.XDG_CURRENT_DESKTOP
     delete env.ELECTRON_RUN_AS_NODE
     if (process.env.PAMIS_COVERAGE) env.NODE_V8_COVERAGE = join(process.env.PAMIS_COVERAGE, 'raw')
-    return { ...env, ...options.env }
+    return { ...env, ...(typeof options.env === 'function' ? options.env() : options.env) }
   }
 
   function spawnRaw(args: string[] = ['--hidden']): RawApp {
