@@ -946,7 +946,8 @@ function buildMcpStatus(): McpStatus {
     running: isMcpRunning(),
     port: config.port,
     token: config.token,
-    command: registrationCommand(launcherPath(), bridge)
+    command: registrationCommand(launcherPath(), bridge),
+    codeMode: config.codeMode
   }
 }
 
@@ -1759,6 +1760,10 @@ function setupIpcHandlers(): void {
     } else {
       await stopMcpServer()
     }
+    return buildMcpStatus()
+  })
+  ipcMain.handle('mcp:setCodeMode', (_, codeMode: boolean) => {
+    writeMcpConfig({ codeMode: codeMode === true })
     return buildMcpStatus()
   })
   ipcMain.handle('mcp:regenerateToken', async () => {
