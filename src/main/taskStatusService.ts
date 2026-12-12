@@ -2,6 +2,8 @@ import type { Task, TaskStatus } from '@shared/types'
 
 export const BLOCKED_TASK_MESSAGE = 'Tarefa bloqueada por dependências não concluídas'
 export const BLOCKED_PARENT_MESSAGE = 'A tarefa pai possui dependências não concluídas'
+export const BLOCKED_WITH_SUBTASKS_MESSAGE =
+  'Tarefa bloqueada por dependências não concluídas: as subtarefas abertas não podem ser finalizadas junto'
 
 type StatusTask = Pick<
   Task,
@@ -10,6 +12,7 @@ type StatusTask = Pick<
 
 export interface StatusChangeDeps {
   getTask: (id: number) => StatusTask | undefined
+  getSubtasks: (id: number) => StatusTask[]
   updateTaskStatus: (id: number, status: TaskStatus) => void
   stopTimer: (id: number) => void
   createNextRecurrence: (id: number) => { id: number } | null
@@ -57,14 +60,26 @@ function undoNextRecurrence(deps: StatusChangeDeps, id: number): void {
   if (untouched.length > 0) deps.deleteTasks(untouched)
 }
 
+function openSubtasks(deps: Pick<StatusChangeDeps, 'getSubtasks'>, id: number): StatusTask[] {
+  return deps.getSubtasks(id).filter((subtask) => subtask.status !== 'finalizada')
+}
+
 export function statusChangeRefusal(
-  deps: Pick<StatusChangeDeps, 'getTask'>,
+  deps: Pick<StatusChangeDeps, 'getTask' | 'getSubtasks'>,
   task: StatusTask,
   status: TaskStatus
 ): string | null {
   if (status === 'executando' && task.is_blocked) return BLOCKED_TASK_MESSAGE
   if (status === 'finalizada' && task.parent_task_id) {
     if (deps.getTask(task.parent_task_id)?.is_blocked) return BLOCKED_PARENT_MESSAGE
+  }
+  if (status === 'finalizada') {
+    const open = openSubtasks(deps, task.id)
+    if (open.length > 0 && task.is_blocked) return BLOCKED_WITH_SUBTASKS_MESSAGE
+    for (const subtask of open) {
+      const refusal = statusChangeRefusal(deps, subtask, 'finalizada')
+      if (refusal) return refusal
+    }
   }
   return null
 }
@@ -79,6 +94,10 @@ export function applyStatusChange(deps: StatusChangeDeps, id: number, status: Ta
 
   const refusal = statusChangeRefusal(deps, task, status)
   if (refusal) throw new Error(refusal)
+
+  if (status === 'finalizada') {
+    for (const subtask of openSubtasks(deps, id)) applyStatusChange(deps, subtask.id, 'finalizada')
+  }
 
   const previousStatus = task.status
   if (status !== 'executando') stopTimerIfRunning(deps, task)

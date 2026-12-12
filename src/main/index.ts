@@ -972,6 +972,7 @@ const drawingRenderBridge = createDrawingRenderBridge((requestId, payload) => {
 
 const statusChangeDeps: StatusChangeDeps = {
   getTask,
+  getSubtasks,
   updateTaskStatus,
   stopTimer: (id) => {
     stopTask(id)
