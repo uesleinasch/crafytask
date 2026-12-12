@@ -751,7 +751,7 @@ grafo com `validateWorkflowGraph` antes de gravar e recusa com erro; membro pass
 `checkReportsTo`/`checkMemberRemoval` nas queries. As tools de escrita não aparecem para o token de
 um passo.
 
-Modo código (épico #1221, plano em `.superpowers/orquestracao/plano-code-mode.md`): a rota
+Modo código (épico #1221, decisões em `docs/adr/0005-code-mode-mcp.md`): a rota
 `/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe só
 `api_search` e `execute` (`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
 (`sandbox.ts`, num `worker_threads` por execução) com `pamis.<tool>` ligado ao servidor clássico
@@ -769,6 +769,8 @@ Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mc
 `mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima
 sessão do cliente. O registro `pamis` não muda, e os passos de workflow continuam em `/mcp` (a URL
 deles é montada em `workflowRunner.ts`, sem a ponte).
+O Switch em Configurações → Servidor MCP ainda não existe (S4, #1225): hoje se liga editando
+`"codeMode": true` no arquivo; `writeMcpConfig` relê o disco antes de gravar e preserva a chave.
 
 ## Windows & shortcuts
 
