@@ -22,7 +22,9 @@ export interface CallRecord {
 export type ScriptErrorCode = 'timeout' | 'limit' | 'script_error' | 'app_state'
 
 export interface ScriptError {
-  code: ScriptErrorCode
+  // ScriptErrorCode, ou o code da tool cujo erro o script não capturou (ex.: needs_confirmation).
+  code: string
+  data?: Record<string, unknown>
   name: string
   message: string
   line?: number

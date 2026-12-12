@@ -62,6 +62,24 @@ describe('runScript', () => {
     })
   })
 
+  it('erro da tool sem catch encerra a execução com o code e o data dela', async () => {
+    const api = {
+      delete_tasks: async () => {
+        throw Object.assign(new Error('confirme'), {
+          code: 'needs_confirmation',
+          data: { confirm_token: 't', preview: { count: 2 } }
+        })
+      }
+    }
+    const e = errorOf(await runScript('await pamis.delete_tasks({ ids: [1] })', { api }))
+    expect(e).toMatchObject({
+      code: 'needs_confirmation',
+      name: 'PamisError',
+      message: 'confirme',
+      data: { confirm_token: 't', preview: { count: 2 } }
+    })
+  })
+
   it('captura console.log e os outros níveis', async () => {
     const r = await runScript("console.log('a', { b: 1 }); console.warn('c'); return 0", noApi)
     expect(r.logs).toEqual(['a {"b":1}', '[warn] c'])

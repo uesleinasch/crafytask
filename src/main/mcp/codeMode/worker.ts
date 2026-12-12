@@ -76,6 +76,29 @@ function engineFault(e: unknown): ScriptError {
   }
 }
 
+function dumpProp(context: QuickJSContext, handle: QuickJSHandle, key: string): unknown {
+  try {
+    return context.getProp(handle, key).consume((value) => context.dump(value))
+  } catch {
+    return undefined
+  }
+}
+
+// O dump de um Error só traz name, message e stack: o code e o data da tool são lidos à parte.
+function toolFault(
+  context: QuickJSContext,
+  handle: QuickJSHandle
+): { code?: string; data?: Record<string, unknown> } {
+  const code = dumpProp(context, handle, 'code')
+  const data = dumpProp(context, handle, 'data')
+  return {
+    ...(typeof code === 'string' && code ? { code } : {}),
+    ...(data && typeof data === 'object' && !Array.isArray(data)
+      ? { data: data as Record<string, unknown> }
+      : {})
+  }
+}
+
 function toScriptError(
   context: QuickJSContext,
   handle: QuickJSHandle,
@@ -96,8 +119,10 @@ function toScriptError(
   const stackLines =
     typeof stack === 'string' ? stack.split('\n').filter(Boolean).slice(0, maxStackLines) : []
   const at = stackLines.join('\n').match(new RegExp(`${FILENAME}:(\\d+)(?::(\\d+))?`))
+  const tool = name === 'PamisError' ? toolFault(context, handle) : {}
   return {
     code: /out of memory/i.test(text) ? 'limit' : 'script_error',
+    ...tool,
     name: String(name ?? 'Error'),
     message: text,
     ...(at ? { line: Number(at[1]), ...(at[2] ? { column: Number(at[2]) } : {}) } : {}),
