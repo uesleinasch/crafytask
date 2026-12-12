@@ -85,10 +85,13 @@ export interface Pamis {
  * App Pamis isolado (HOME, userData, MCP numa porta livre, Claude Code falso), com a janela visível.
  * Sobe no beforeAll do arquivo ou do describe em que é chamado; cada describe tem o seu.
  */
-export function setupPamis(options: { beforeStart?: (dir: string) => void } = {}): Pamis {
-  const dir = mkdtempSync(join(tmpdir(), 'pamis-ui-'))
-  const home = join(dir, 'home')
-  const userData = join(dir, 'user-data')
+export function setupPamis(
+  options: { beforeStart?: (dir: string) => void; env?: Record<string, string> } = {}
+): Pamis {
+  // O Playwright também carrega o spec só para listar os testes: a pasta nasce no beforeAll.
+  let dir = ''
+  let home = ''
+  let userData = ''
   const token = randomBytes(16).toString('hex')
   let port = 0
   let app: ElectronApplication | null = null
@@ -101,16 +104,20 @@ export function setupPamis(options: { beforeStart?: (dir: string) => void } = {}
   async function start(): Promise<void> {
     const env: Record<string, string> = {}
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v
-    Object.assign(env, {
-      HOME: home,
-      XDG_CONFIG_HOME: join(home, '.config'),
-      XDG_CACHE_HOME: join(home, '.cache'),
-      XDG_DATA_HOME: join(home, '.local', 'share'),
-      TICKTASK_USER_DATA: userData,
-      PAMIS_E2E_DIR: dir,
-      ELECTRON_DISABLE_SANDBOX: '1',
-      DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent'
-    })
+    Object.assign(
+      env,
+      {
+        HOME: home,
+        XDG_CONFIG_HOME: join(home, '.config'),
+        XDG_CACHE_HOME: join(home, '.cache'),
+        XDG_DATA_HOME: join(home, '.local', 'share'),
+        TICKTASK_USER_DATA: userData,
+        PAMIS_E2E_DIR: dir,
+        ELECTRON_DISABLE_SANDBOX: '1',
+        DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent'
+      },
+      options.env
+    )
     delete env.XDG_SESSION_TYPE
     delete env.XDG_CURRENT_DESKTOP
     delete env.ELECTRON_RUN_AS_NODE
@@ -145,17 +152,20 @@ export function setupPamis(options: { beforeStart?: (dir: string) => void } = {}
     app = null
     page = null
     const proc = current.process()
-    if (proc.exitCode !== null || proc.signalCode !== null) return
+    if (!proc || proc.exitCode !== null || proc.signalCode !== null) return
     if (signal === 'SIGKILL') {
       const exited = new Promise((done) => proc.once('exit', done))
       proc.kill('SIGKILL')
       await exited
       return
     }
-    await current.close()
+    await current.close().catch(() => proc.kill('SIGKILL'))
   }
 
   test.beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'pamis-ui-'))
+    home = join(dir, 'home')
+    userData = join(dir, 'user-data')
     port = await freePort()
     mkdirSync(join(home, '.local', 'bin'), { recursive: true })
     mkdirSync(userData, { recursive: true })
@@ -180,7 +190,7 @@ export function setupPamis(options: { beforeStart?: (dir: string) => void } = {}
 
   test.afterAll(async () => {
     await stop()
-    rmSync(dir, { recursive: true, force: true })
+    if (dir) rmSync(dir, { recursive: true, force: true })
   })
 
   const need = <T>(value: T | null, what: string): T => {
@@ -189,8 +199,12 @@ export function setupPamis(options: { beforeStart?: (dir: string) => void } = {}
   }
 
   return {
-    dir,
-    userData,
+    get dir() {
+      return dir
+    },
+    get userData() {
+      return userData
+    },
     get app() {
       return need(app, 'o app')
     },
