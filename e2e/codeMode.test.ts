@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { at, edge, e2eApp, type Json } from './harness'
 
-const { mcp, codeMode, waitRun } = e2eApp()
+const { mcp, codeMode, classic, waitRun } = e2eApp()
 
 const execute = async (code: string): Promise<{ isError: boolean; body: Json }> => {
   const result = await codeMode('tools/call', { name: 'execute', arguments: { code } })
@@ -12,6 +12,24 @@ describe('modo código (/mcp/code)', () => {
   it('lista só api_search e execute', async () => {
     const { tools } = await codeMode('tools/list', {})
     expect((tools as Json[]).map((tool) => tool.name).sort()).toEqual(['api_search', 'execute'])
+  })
+
+  it('initialize e prompts do modo código pedem api_search e execute; /mcp fica clássico', async () => {
+    const init = {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'e2e', version: '1.0.0' }
+    }
+    const code = await codeMode('initialize', init)
+    const plain = await classic('initialize', init)
+    expect(code.instructions).toMatch(/^Este servidor da Pamis está no modo código/)
+    expect(code.instructions).toContain(plain.instructions)
+    expect(plain.instructions).not.toContain('api_search')
+
+    const prompt = await codeMode('prompts/get', { name: 'encerrar', arguments: {} })
+    expect(prompt.messages[0].content.text).toContain('método de pamis dentro de execute')
+    const classicPrompt = await classic('prompts/get', { name: 'encerrar', arguments: {} })
+    expect(classicPrompt.messages[0].content.text).not.toContain('execute')
   })
 
   it('um script cria a task, abre a sessão e grava o checkpoint', async () => {
