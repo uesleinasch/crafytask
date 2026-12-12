@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Alert, App, Button, Flex, Switch, Tag, Typography, theme } from 'antd'
-import { KeyRound } from 'lucide-react'
-import type { McpStatus } from '@shared/types'
+import { KeyRound, Lock, ShieldCheck, Zap } from 'lucide-react'
+import type { CodeModePermission, McpStatus } from '@shared/types'
+import { OptCard } from '@renderer/components/workflow/WfOptions'
 import { useMcpRegistrationStore } from '@renderer/stores/mcpRegistrationStore'
 import { SettingRow, SettingsCard } from './SettingsLayout'
 import { errorMessage } from './settingsStatus'
@@ -53,6 +54,18 @@ export function McpSection({
       message.error(errorMessage(error))
     } finally {
       setSwitchingCode(false)
+    }
+  }
+
+  async function pickPermission(permission: CodeModePermission): Promise<void> {
+    if (permission === status.codeModePermission) return
+    try {
+      onStatusChange(await window.api.mcpSetCodeModePermission(permission))
+      message.success(
+        `${permission === 'automatico' ? 'Automático.' : 'Pedir aprovação para mudanças.'} Vale na próxima sessão do cliente.`
+      )
+    } catch (error) {
+      message.error(errorMessage(error))
     }
   }
   const mono = { fontFamily: token.fontFamilyCode, fontVariantNumeric: 'tabular-nums' as const }
@@ -171,7 +184,7 @@ export function McpSection({
         </SettingRow>
         <SettingRow
           title="Modo código"
-          description="O assistente recebe duas ferramentas e escreve scripts que chamam as demais. Vale na próxima sessão do cliente."
+          description="O assistente junta várias operações da Pamis num passo só. Vale na próxima sessão do cliente."
         >
           <Switch
             checked={status.codeMode}
@@ -181,20 +194,39 @@ export function McpSection({
           />
         </SettingRow>
         {status.codeMode && (
-          <div className="ct-setrow">
-            <Alert
-              type="info"
-              showIcon
-              style={{ flex: '1 1 100%', minWidth: 0 }}
-              title="Permissões salvas por ferramenta não valem neste modo"
-              description={
-                <span>
-                  O Claude Code passa a pedir aprovação para <span style={mono}>execute</span>, que
-                  chama qualquer ferramenta da Pamis.
-                </span>
-              }
-            />
-          </div>
+          <SettingRow
+            title="Mudanças feitas pelo assistente"
+            description="O que o assistente pode fazer sem perguntar. Vale na próxima sessão do cliente."
+            vertical
+          >
+            <Flex vertical gap={8} role="radiogroup" aria-label="Mudanças feitas pelo assistente">
+              <OptCard
+                on={status.codeModePermission === 'perguntar'}
+                icon={ShieldCheck}
+                title="Pedir aprovação (padrão)"
+                desc="O assistente consulta à vontade e pede a sua aprovação antes de criar, mudar ou apagar algo."
+                onClick={() => void pickPermission('perguntar')}
+              />
+              <OptCard
+                on={status.codeModePermission === 'automatico'}
+                icon={Zap}
+                title="Automático"
+                desc="O assistente consulta e muda o que precisar, sem pedir a cada vez."
+                onClick={() => void pickPermission('automatico')}
+              />
+            </Flex>
+            <Flex
+              gap={6}
+              align="flex-start"
+              style={{ marginTop: 8, color: token.colorTextSecondary, fontSize: 12 }}
+            >
+              <Lock size={14} aria-hidden style={{ flex: 'none', marginTop: 2 }} />
+              <span style={{ minWidth: 0 }}>
+                Nos dois modos, a Pamis não aceita pasta do sistema como pasta de trabalho, e os
+                workflows pedem a sua permissão antes de apagar pastas ou mexer no histórico do git.
+              </span>
+            </Flex>
+          </SettingRow>
         )}
         <SettingRow
           title="Nome do servidor"
