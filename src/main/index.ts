@@ -225,8 +225,13 @@ import {
   saveJiraOptions,
   testJiraConnection,
   transitionJiraIssue,
-  updateJiraIssueField
+  updateJiraIssueField,
+  flushJiraDescriptionPushes
 } from './jira'
+import { flushNotebookSync } from './notebookService'
+import { drainSyncs, trackSync } from './syncDrain'
+import { bootNotices, runGuarded } from './bootGuard'
+import { recoverFromDatabaseFailure } from './databaseFailure'
 import type {
   JiraCredentialsInput,
   JiraFieldInput,
@@ -479,7 +484,7 @@ function autoSyncTask(taskId: number): Promise<void> {
   autoSyncToGoogle(taskId)
   scheduleJiraDescriptionPush(taskId)
   scheduleJiraWorklogPush(taskId)
-  return autoSyncToNotion(taskId)
+  return trackSync(autoSyncToNotion(taskId))
 }
 
 onJiraBackgroundError((error) => {
@@ -1877,14 +1882,24 @@ function checkDueDateNotifications(): void {
 }
 
 function startNotificationScheduler(): void {
+  const check = (): void => void runGuarded([['avisos de prazo', checkDueDateNotifications]])
+  notificationInterval = setInterval(check, 60 * 1000)
   checkDueDateNotifications()
-  notificationInterval = setInterval(checkDueDateNotifications, 60 * 1000)
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return
 
-  initDatabase()
+  let migrationProblems: string[]
+  try {
+    migrationProblems = initDatabase()
+  } catch (error) {
+    await recoverFromDatabaseFailure(error, {
+      background: shouldStartHidden(process.argv),
+      relaunch: relaunchApp
+    })
+    return
+  }
 
   registerWriteEffects({
     getMainWindow: () => mainWindow,
@@ -1942,19 +1957,25 @@ app.whenReady().then(() => {
     console.error('[mcp] falha ao inicializar na abertura do app:', error)
   }
 
-  registerAssetProtocol()
-  setupIpcHandlers()
-  registerFeedIpc()
-  registerGitIpc()
-  registerFilesIpc()
-  startNotificationScheduler()
-  startAutoBackupScheduler()
-  initWorkflowRunner(mcpSettled)
-  startWorkflowScheduler()
-  startFeedRetention()
-  startJiraScheduler(() => {
-    runJiraImport().catch(() => undefined)
-  })
+  const bootFailures = runGuarded([
+    ['imagens das notas', registerAssetProtocol],
+    ['canais da janela', setupIpcHandlers],
+    ['Feed', registerFeedIpc],
+    ['Git', registerGitIpc],
+    ['Arquivos', registerFilesIpc],
+    ['avisos de prazo', startNotificationScheduler],
+    ['backup automático', startAutoBackupScheduler],
+    ['workflows', () => initWorkflowRunner(mcpSettled)],
+    ['agenda de workflows', startWorkflowScheduler],
+    ['limpeza do Feed', startFeedRetention],
+    [
+      'importação do Jira',
+      () =>
+        startJiraScheduler(() => {
+          runJiraImport().catch(() => undefined)
+        })
+    ]
+  ])
 
   electronApp.setAppUserModelId('com.ticktask.app')
   try {
@@ -1968,24 +1989,38 @@ app.whenReady().then(() => {
   })
 
   createWindow()
-  if (app.isPackaged && isAutostartEnabled()) setAutostartEnabled(true)
-
-  createTray({
-    showMainWindow: revealMainWindow,
-    openQuickCapture: createQuickCaptureWindow,
-    quit: quitApp
-  })
-
-  // Registrar atalho global para captura rápida
-  registerGlobalShortcut()
-
-  initHandy({
-    usesGnomeKeybinding,
-    runGsettings,
-    deliver: deliverDictation,
-    onStatus: sendHandyStatus,
-    reservedShortcuts: () => [captureShortcut]
-  })
+  bootFailures.push(
+    ...runGuarded([
+      [
+        'início automático',
+        () => {
+          if (app.isPackaged && isAutostartEnabled()) setAutostartEnabled(true)
+        }
+      ],
+      [
+        'bandeja',
+        () =>
+          createTray({
+            showMainWindow: revealMainWindow,
+            openQuickCapture: createQuickCaptureWindow,
+            quit: quitApp
+          })
+      ],
+      ['atalho da captura rápida', registerGlobalShortcut],
+      [
+        'ditado',
+        () =>
+          initHandy({
+            usesGnomeKeybinding,
+            runGsettings,
+            deliver: deliverDictation,
+            onStatus: sendHandyStatus,
+            reservedShortcuts: () => [captureShortcut]
+          })
+      ]
+    ])
+  )
+  for (const notice of bootNotices(bootFailures, migrationProblems)) tellFeed(notice)
 
   if (wantsQuickCapture(process.argv)) createQuickCaptureWindow()
 
@@ -2004,19 +2039,30 @@ app.whenReady().then(() => {
 // MCP cairia junto. A saída acontece pelo menu do tray (quitApp).
 app.on('window-all-closed', () => {})
 
-app.on('will-quit', () => {
-  globalShortcut.unregisterAll()
-})
+const QUIT_SYNC_WAIT_MS = 5_000
+let quitting = false
 
-app.on('before-quit', () => {
+// Sair espera os envios em andamento (com teto). Um quit cancelado e pedido de novo não chega ao
+// will-quit (visto com SIGTERM), por isso a saída termina em app.exit.
+app.on('before-quit', (event) => {
   isQuitting = true
-  destroyTray()
-  killAllTerminals()
-  shutdownHandy()
-  stopWorkflowScheduler()
-  shutdownWorkflowRunner()
-  if (notificationInterval) clearInterval(notificationInterval)
-  stopAutoBackupScheduler()
-  void stopMcpServer()
-  closeDatabase()
+  event.preventDefault()
+  if (quitting) return
+  quitting = true
+  flushJiraDescriptionPushes()
+  flushNotebookSync()
+  void drainSyncs(QUIT_SYNC_WAIT_MS).then((drained) => {
+    if (!drained) console.error('[quit] sincronizações ainda em andamento ao sair')
+    globalShortcut.unregisterAll()
+    destroyTray()
+    killAllTerminals()
+    shutdownHandy()
+    stopWorkflowScheduler()
+    shutdownWorkflowRunner()
+    if (notificationInterval) clearInterval(notificationInterval)
+    stopAutoBackupScheduler()
+    void stopMcpServer()
+    closeDatabase()
+    app.exit(0)
+  })
 })
