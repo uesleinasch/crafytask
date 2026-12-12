@@ -72,6 +72,7 @@ import type {
   ContextWithUsage,
   UpdateTagInput,
   McpMigrationResult,
+  CodeModePermission,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -521,6 +522,7 @@ interface API {
   mcpGetStatus: () => Promise<McpStatus>
   mcpSetEnabled: (enabled: boolean) => Promise<McpStatus>
   mcpSetCodeMode: (codeMode: boolean) => Promise<McpStatus>
+  mcpSetCodeModePermission: (permission: CodeModePermission) => Promise<McpStatus>
   mcpRegenerateToken: () => Promise<McpStatus>
   mcpLegacyRegistration: () => Promise<string[]>
   mcpMigrateRegistration: () => Promise<McpMigrationResult>

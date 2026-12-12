@@ -145,7 +145,7 @@ const fixtures: ApiTool[] = [
 describe('apiIndex e searchApi', () => {
   it('agrupa o índice e manda o desconhecido para Outras', () => {
     expect(apiIndex(fixtures)).toBe(
-      '## Tarefas\nget_task — Detalhe de uma task\n\n## Planejamento\nweekly_review — Revisão semanal\n\n## Outras\nnova_tool — Sem grupo'
+      '## Tarefas\nget_task — Detalhe de uma task (leitura)\n\n## Planejamento\nweekly_review — Revisão semanal (leitura com action status, list, past_week; escrita no resto)\n\n## Outras\nnova_tool — Sem grupo (escrita)'
     )
     expect(searchApi(fixtures, {})).toBe(apiIndex(fixtures))
   })
@@ -158,7 +158,9 @@ describe('apiIndex e searchApi', () => {
 
   it('devolve as declarações pedidas por nome, avisando as que não existem', () => {
     const text = searchApi(fixtures, { names: ['get_task', 'sumiu'] })
-    expect(text).toBe('/** Traz a task. */\nget_task(): Promise<unknown>\n\n// sumiu: não existe')
+    expect(text).toBe(
+      '// leitura\n/** Traz a task. */\nget_task(): Promise<unknown>\n\n// sumiu: não existe'
+    )
   })
 
   it('limita a 8 resultados e ao teto de caracteres', () => {

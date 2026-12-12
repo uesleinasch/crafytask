@@ -36,6 +36,7 @@ Restrições da Pamis:
 | D8 | Tipos | `tools/list` do servidor interno (JSON Schema que o SDK gera do zod) → declaração TypeScript por um impressor próprio e puro (`apiTypes.ts`). Ferramenta nova aparece sozinha. |
 | D9 | Confirmação | `needs_confirmation` vira exceção, e o `confirm_token` emitido numa execução não vale na mesma execução (`confirmScope.ts`). Confirmar é sempre outro `execute`, depois de mostrar o preview ao usuário. |
 | D10 | Limites | 120 s de relógio (até 600), 5 s de CPU, 64 MB, 50 chamadas, código até 20 000 caracteres, saída até 24 000, log até 4 000 caracteres e 200 linhas, 3 imagens, 4 execuções ao mesmo tempo (`limits.ts`). |
+| D11 | Modo de permissão | `codeModePermission` no `mcp-config.json`: `perguntar` (padrão) ou `automatico`. Em `perguntar`, `execute` só chama ferramentas de leitura e `execute_write` chama todas; o usuário libera `execute` no cliente uma vez e aprova cada `execute_write`. Em `automatico`, só `execute`, chamando todas. Classificação num lugar só (`toolAccess.ts`, testada contra o `tools/list`); ferramenta mista separada por `action` quando dá; o desconhecido é escrita. O servidor decide pela config a cada requisição; o cliente vê a lista nova na próxima sessão. |
 
 ## Ajustes durante a execução
 
@@ -54,15 +55,21 @@ Restrições da Pamis:
 - **Instruções.** O `initialize` de `/mcp/code` é um preâmbulo mais o texto clássico inteiro
   (`codeMode/instructions.ts`), e os cinco prompts existem nos dois modos com um sufixo; um teste
   confere que os textos só citam ferramentas, parâmetros e métodos `pamis.*` que existem.
+- **Modo de permissão (D11, #1232).** Acrescentado depois da S4: com só `execute`, aprovar a
+  ferramenta no cliente aprovava qualquer gravação. A escrita barrada no `execute` lança `forbidden`
+  antes de chegar à ferramenta (`readOnlyApi`), e o índice do `api_search` marca leitura ou escrita.
+  `manage_teams` ficou toda escrita porque `get` com `entity=entry` grava a lista de entrada.
 
 ## Consequências
 
 - Uma sessão em modo código carrega duas ferramentas em vez da lista inteira e junta passos
   dependentes num script só.
-- **Permissões do cliente.** No modo código o cliente vê `mcp__pamis__api_search` e
-  `mcp__pamis__execute`; regras salvas como `mcp__pamis__get_task` deixam de casar. Aprovar
-  `execute` aprova qualquer ferramenta que o script chame. As confirmações do servidor continuam:
-  `delete_*` e as demais operações com `confirm_token` sempre param o script.
+- **Permissões do cliente.** No modo código o cliente vê `mcp__pamis__api_search`,
+  `mcp__pamis__execute` e, em `perguntar`, `mcp__pamis__execute_write`; regras salvas como
+  `mcp__pamis__get_task` deixam de casar. Em `perguntar`, aprovar `execute` aprova só leitura; em
+  `automatico`, aprova qualquer ferramenta que o script chame. As confirmações do servidor
+  continuam nos dois: `delete_*` e as demais operações com `confirm_token` sempre param o script,
+  mas no `automatico` é o modelo quem repete com o token, sem aprovação do usuário.
 - O `bulkThreshold` conta por chamada: um laço de 20 `update_task` não pede confirmação (como 20
   chamadas no modo clássico); o teto de 50 chamadas limita o estrago.
 - Cada chamada dentro do script tem os efeitos de sempre (`recordOperation`, `tasks:refresh`,
@@ -72,8 +79,6 @@ Restrições da Pamis:
 
 ## Pendente
 
-- **Switch em Configurações → Servidor MCP** (subtarefa S4, aguardando o usuário). Até ele chegar,
-  o modo se liga editando `"codeMode": true` no `mcp-config.json` da pasta de dados.
 - **Verificação no `.deb` instalado** (asar + AppArmor em enforce): o e2e roda `out/` sem asar; o
   carregamento do wasm de dentro do `app.asar` foi conferido na S1, antes da mudança para o worker,
   mas o `execute` ponta a ponta no pacote instalado ainda não.

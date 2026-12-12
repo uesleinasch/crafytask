@@ -74,27 +74,34 @@ com muitos passos gastam menos. Para uso leve, o modo normal basta.
 
 ### Ligar
 
-A chave em **Configurações → Servidor MCP** ainda não existe. Por enquanto:
+1. Em **Configurações → Servidor MCP**, ligue **Modo código**.
+2. Abra uma sessão nova do Claude Code. Não precisa reiniciar a Pamis nem registrar de novo.
 
-1. Feche as sessões do Claude Code que usam a Pamis.
-2. Abra o `mcp-config.json` da pasta de dados da Pamis (`~/.config/pamis/`, ou
-   `~/.config/ticktask/` se você veio do TickTask/CrafyTask) e acrescente `"codeMode": true`:
+Para voltar, desligue o Switch e abra outra sessão. A sessão que já está aberta continua no modo em
+que começou: a troca vale na próxima sessão do cliente.
 
-    ```json
-    { "enabled": true, "port": 39237, "token": "…", "bulkThreshold": 5, "codeMode": true }
-    ```
+### Permissões
 
-3. Abra uma sessão nova do Claude Code. Não precisa reiniciar a Pamis nem registrar de novo.
+O modo código tem dois modos de permissão, em `codeModePermission` no mesmo `mcp-config.json`:
 
-Para voltar, troque para `false` (ou apague a chave) e abra outra sessão. A sessão que já está
-aberta continua no modo em que começou.
+- **`perguntar`** (padrão): `execute` só lê (buscar, abrir tarefa, ler notas, ver o Feed…) e uma
+  terceira ferramenta, `execute_write`, faz tudo, inclusive criar, alterar e apagar. Libere
+  `mcp__pamis__execute` uma vez no Claude Code e deixe `mcp__pamis__execute_write` pedindo
+  aprovação: toda gravação na Pamis passa por você. Se um script de `execute` tentar gravar, ele
+  para com um erro pedindo `execute_write`.
+- **`automatico`**: só existe `execute`, que lê e grava sem pedir aprovação a cada chamada.
+
+Escolha em **Configurações → Servidor MCP**, na linha **Mudanças feitas pelo assistente** (aparece
+com o Modo código ligado): **Pedir aprovação** é `perguntar`, **Automático** é `automatico`. Vale
+na próxima sessão do cliente. A ferramenta `api_search` mostra se cada função é de leitura ou de
+escrita.
 
 !!! warning "Permissões do Claude Code"
-    No modo código o Claude Code vê `mcp__pamis__api_search` e `mcp__pamis__execute`. Permissões
-    salvas como `mcp__pamis__get_task` deixam de casar, e aprovar `execute` aprova qualquer
-    ferramenta que o script chame. As confirmações da Pamis continuam: excluir e as outras
-    operações com prévia sempre param o script, e a confirmação é outra execução, depois de você
-    ver a prévia.
+    No modo código, permissões salvas como `mcp__pamis__get_task` deixam de casar. As confirmações
+    da Pamis continuam nos dois modos: excluir e as outras operações com prévia sempre param o
+    script, e a confirmação é outra execução. No `automatico`, porém, quem repete a chamada com o
+    token é o assistente, sem passar por você: apagar não pede permissão. As travas de pasta do
+    sistema e de comandos git destrutivos valem nos dois modos.
 
 Os workflows da Pamis não usam o modo código: os passos continuam com as ferramentas de sempre.
 
@@ -108,8 +115,8 @@ claude mcp add pamis --scope user --transport http http://127.0.0.1:<porta>/mcp/
 
 ## O que o assistente pode fazer
 
-São 24 ferramentas. Além de `server_info` (confirma que o app está respondendo), elas se agrupam
-em: tarefas (`search_tasks`, `get_task`, `create_task`, `update_task`,
+São 45 ferramentas. Além de `server_info` (confirma que o app está respondendo), as principais se
+agrupam em: tarefas (`search_tasks`, `get_task`, `create_task`, `update_task`,
 `bulk_update_tasks`, `delete_tasks`), organização (`organize_overview`, `list_structure`,
 `manage_structure`), tempo (`timer`, `time_report`), notas e desenho (`read_notes`, `write_notes`,
 `read_drawing`), planejamento (`agenda`, `plan_day`, `weekly_review`) e cadernos

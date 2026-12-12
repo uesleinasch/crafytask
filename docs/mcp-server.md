@@ -102,9 +102,8 @@ com a origem `workflow`.
 A rota sai de `codeMode` no `mcp-config.json` (padrão `false`): no frame `initialize` a ponte
 escolhe `/mcp/code` (modo código) ou `/mcp` e fica nela até o processo morrer, porque o cliente
 guarda a lista de tools da sessão. Mudar a preferência vale na próxima sessão do cliente, sem
-registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados. A chave
-em Configurações ainda não existe (vem com a subtarefa S4 do épico): por enquanto, ligue editando
-o arquivo, como em [Modo código](#modo-codigo).
+registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados. Liga e
+desliga pelo Switch Modo código em Configurações → Servidor MCP, como em [Modo código](#modo-codigo).
 
 Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do ambiente antes do
 `spawn` do app: herdada, faria o Electron subir como Node puro, sem janela e sem servidor.
@@ -503,8 +502,11 @@ na [ADR 0005](adr/0005-code-mode-mcp.md). `/mcp` não muda.
 
 ### Ligar
 
-Padrão desligado. Com a ponte stdio, a rota sai de `codeMode` no `mcp-config.json` da pasta de
-dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou; `ticktask-dev` no dev):
+Padrão desligado. Liga pelo Switch **Modo código** em Configurações → Servidor MCP (IPC
+`mcp:setCodeMode`, campo `McpStatus.codeMode`). Ligado, aparece a escolha do modo de
+[permissão](#permissao) logo abaixo. O Switch grava `codeMode` no
+`mcp-config.json` da pasta de dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou;
+`ticktask-dev` no dev), de onde a ponte stdio tira a rota:
 
 ```json
 { "enabled": true, "port": 39237, "token": "…", "bulkThreshold": 5, "codeMode": true }
@@ -512,9 +514,8 @@ dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou; `ticktask-d
 
 A ponte lê o arquivo no `initialize`, então vale na próxima sessão do cliente, sem reiniciar o app
 nem registrar de novo; `false` (ou a chave ausente) volta ao clássico. O app relê o arquivo antes
-de gravar (`writeMcpConfig`), então ligar o MCP ou regenerar o token não apaga a chave. O IPC
-`mcp:setCodeMode` e o campo `McpStatus.codeMode` existem; o Switch em Configurações → Servidor MCP
-ainda não. Cliente HTTP direto escolhe pela URL (`http://127.0.0.1:<porta>/mcp/code`), sem olhar a
+de gravar (`writeMcpConfig`), então ligar o MCP ou regenerar o token não apaga a chave. Cliente
+HTTP direto escolhe pela URL (`http://127.0.0.1:<porta>/mcp/code`), sem olhar a
 preferência.
 
 ### Tools
@@ -522,7 +523,8 @@ preferência.
 | Tool | Descrição |
 | --- | --- |
 | `api_search` | Declarações TypeScript das tools, geradas do `tools/list` do servidor clássico (`apiTypes.ts`). Sem argumentos: o índice. `names` (até 20): as declarações pedidas. `query`: busca por palavra em nome, título, descrição e parâmetros (até 8). |
-| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. |
+| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. No modo de permissão `perguntar`, só chama tools de leitura. |
+| `execute_write` | Só no modo `perguntar`: o mesmo script, chamando todas as tools, inclusive as que criam, alteram e apagam. |
 
 Dentro do script, cada tool é `pamis.<nome>` com o mesmo nome e os mesmos argumentos
 (`await pamis.get_task({ id: 12 })`), ligada ao servidor clássico em memória com o mesmo caller
@@ -543,6 +545,38 @@ bytes. Se ela aparecer no valor do `return`, o PNG vai junto como conteúdo `ima
 O `initialize` da rota manda um preâmbulo mais as instruções clássicas inteiras
 (`codeMode/instructions.ts`), e os cinco prompts existem com os mesmos nomes, com uma frase a mais
 dizendo que cada tool citada é um método de `pamis`.
+
+### Permissão
+
+`codeModePermission` no `mcp-config.json` escolhe o que o `execute` pode chamar. Escolhe-se em
+Configurações → Servidor MCP, linha **Mudanças feitas pelo assistente** (Pedir aprovação =
+`perguntar`, Automático = `automatico`; IPC `mcp:setCodeModePermission`):
+
+| Valor | Tools | Comportamento |
+| --- | --- | --- |
+| `perguntar` (padrão) | `api_search`, `execute`, `execute_write` | `execute` só chama tools de leitura; uma de escrita lança `forbidden` mandando usar `execute_write`, sem chegar à tool. `execute_write` chama todas. No Claude Code, libere `mcp__pamis__execute` uma vez e deixe `execute_write` pedindo aprovação. |
+| `automatico` | `api_search`, `execute` | `execute` chama todas, de leitura e de escrita, sem aprovação a cada chamada. |
+
+A classificação de cada tool fica em `codeMode/toolAccess.ts` (`TOOL_ACCESS`), e o índice do
+`api_search` e as declarações mostram `leitura`, `escrita` ou `leitura com action …; escrita no
+resto`. Tools mistas separadas por `action`: `task_history` (`read`), `work_session` e `timer`
+(`status`), `project_milestones` (`list`), `weekly_review` (`status`, `list`, `past_week`),
+`integrations` (`jira_transitions`), `feed` (`list`, `counts`, `get`, `wait`), `workflow_runs`
+(`list`, `get`) e `manage_agents` (`get`); a chamada sem `action` de leitura é escrita.
+`manage_teams` é toda escrita (`get` com `entity=entry` grava a lista de entrada), assim como
+`notify`, `open_in_app`, `plan_day`, `time_entries`, `task_dependencies` e as `manage_*` restantes.
+Tool sem classificação conta como escrita, e o teste `toolAccess.test.ts` falha se uma tool
+registrada ficar fora da lista.
+
+O preview + `confirm_token` das operações destrutivas vale nos dois modos, com a mesma regra de
+outra execução. No `automatico`, ninguém aprova a chamada no cliente: o modelo recebe o preview e
+ele mesmo repete com o token, então apagar não pede permissão ao usuário. As travas de pasta do
+sistema e de comandos git/`rm` destrutivos valem nos dois modos.
+
+O servidor lê a permissão a cada requisição (o IPC `mcp:setCodeModePermission` grava o arquivo e
+avisa o `transport.ts`), mas o cliente guarda a lista de tools da sessão: a troca vale na próxima
+sessão. Numa sessão aberta, passar a `perguntar` já restringe o `execute`; passar a `automatico`
+faz o `execute` chamar tudo e o `execute_write` some.
 
 ### Limites
 

@@ -15,13 +15,21 @@ describe('normalizeConfig', () => {
       port: DEFAULT_PORT,
       token: 'tok',
       bulkThreshold: DEFAULT_BULK_THRESHOLD,
-      codeMode: false
+      codeMode: false,
+      codeModePermission: 'perguntar'
     })
   })
 
   it('preserva valores válidos já gravados', () => {
     const config = normalizeConfig(
-      { enabled: true, port: 40000, token: 'abc', bulkThreshold: 10, codeMode: true },
+      {
+        enabled: true,
+        port: 40000,
+        token: 'abc',
+        bulkThreshold: 10,
+        codeMode: true,
+        codeModePermission: 'automatico'
+      },
       () => 'tok'
     )
     expect(config).toEqual({
@@ -29,7 +37,8 @@ describe('normalizeConfig', () => {
       port: 40000,
       token: 'abc',
       bulkThreshold: 10,
-      codeMode: true
+      codeMode: true,
+      codeModePermission: 'automatico'
     })
   })
 
@@ -52,6 +61,15 @@ describe('normalizeConfig', () => {
     expect(normalizeConfig({}, () => 'tok').codeMode).toBe(false)
     expect(normalizeConfig({ codeMode: 'true' }, () => 'tok').codeMode).toBe(false)
     expect(normalizeConfig({ codeMode: true }, () => 'tok').codeMode).toBe(true)
+  })
+
+  it('a permissão do modo código só é automatico quando gravada assim', () => {
+    const permission = (raw: unknown): string =>
+      normalizeConfig(raw, () => 'tok').codeModePermission
+    expect(permission({})).toBe('perguntar')
+    expect(permission({ codeModePermission: 'AUTOMATICO' })).toBe('perguntar')
+    expect(permission({ codeModePermission: true })).toBe('perguntar')
+    expect(permission({ codeModePermission: 'automatico' })).toBe('automatico')
   })
 
   it('exige bulkThreshold inteiro maior que zero', () => {
