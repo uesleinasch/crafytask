@@ -94,7 +94,6 @@ import {
   moveTasksToProject,
   startTask,
   stopTask,
-  updateTimer,
   getTimeEntries,
   getActiveTimeEntry,
   resetTaskTimer,
@@ -1266,7 +1265,6 @@ function setupIpcHandlers(): void {
     autoSyncTask(id)
     return result
   })
-  ipcMain.handle('task:updateTimer', (_, id: number, seconds: number) => updateTimer(id, seconds))
   ipcMain.handle('task:reset', (_, id: number) => resetTaskTime(id))
   ipcMain.handle('task:addManualTime', (_, id: number, seconds: number) => {
     addManualTimeEntry(id, seconds)

@@ -272,7 +272,6 @@ interface API {
   bulkSetArchived: (ids: number[], archived: boolean) => Promise<void>
   startTask: (id: number) => Promise<void>
   stopTask: (id: number) => Promise<void>
-  updateTimer: (id: number, seconds: number) => Promise<void>
   resetTask: (id: number) => Promise<void>
   addManualTime: (id: number, seconds: number) => Promise<void>
   setTotalTime: (id: number, seconds: number) => Promise<void>

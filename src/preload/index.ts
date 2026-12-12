@@ -341,8 +341,6 @@ const api = {
   // Timer
   startTask: (id: number): Promise<void> => ipcRenderer.invoke('task:start', id),
   stopTask: (id: number): Promise<void> => ipcRenderer.invoke('task:stop', id),
-  updateTimer: (id: number, seconds: number): Promise<void> =>
-    ipcRenderer.invoke('task:updateTimer', id, seconds),
   resetTask: (id: number): Promise<void> => ipcRenderer.invoke('task:reset', id),
   addManualTime: (id: number, seconds: number): Promise<void> =>
     ipcRenderer.invoke('task:addManualTime', id, seconds),
