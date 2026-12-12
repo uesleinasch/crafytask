@@ -1,4 +1,5 @@
 import { LIMITS, TRUNCATION_MARK } from './limits'
+import { accessLabel } from './toolAccess'
 
 export interface ApiTool {
   name: string
@@ -158,7 +159,10 @@ export function apiIndex(tools: ApiTool[]): string {
     .map((group) => {
       const lines = tools
         .filter((tool) => groupOf(tool.name) === group)
-        .map((tool) => (tool.title ? `${tool.name} — ${tool.title}` : tool.name))
+        .map(
+          (tool) =>
+            `${tool.title ? `${tool.name} — ${tool.title}` : tool.name} (${accessLabel(tool.name)})`
+        )
       return lines.length ? `## ${group}\n${lines.join('\n')}` : ''
     })
     .filter(Boolean)
@@ -207,7 +211,9 @@ export function searchApi(tools: ApiTool[], request: { query?: string; names?: s
     .map((hit) => hit.tool)
 
   const blocks = [...picked, ...hits].map((entry) =>
-    typeof entry === 'string' ? `// ${entry}: não existe` : toolDeclaration(entry)
+    typeof entry === 'string'
+      ? `// ${entry}: não existe`
+      : `// ${accessLabel(entry.name)}\n${toolDeclaration(entry)}`
   )
   if (blocks.length === 0) return 'Nada encontrado. Chame sem argumentos para ver o índice.'
   return capOutput(blocks.join('\n\n'))

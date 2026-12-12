@@ -12,7 +12,7 @@ import {
   revisaoPrompt
 } from '../prompts'
 import { createMcpServer } from '../server'
-import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PREAMBLE, CODE_MODE_PROMPT_SUFFIX } from './instructions'
+import { codeModeInstructions, codeModePreamble, codeModePromptSuffix } from './instructions'
 
 const RESPONSE_FIELDS = [
   'open_subtasks',
@@ -47,14 +47,21 @@ beforeAll(async () => {
   await client.connect(b)
   tools = (await client.listTools()).tools
   await client.close()
-  known = new Set(['api_search', ...tools.map((tool) => tool.name), ...RESPONSE_FIELDS])
+  known = new Set([
+    'api_search',
+    'execute_write',
+    ...tools.map((tool) => tool.name),
+    ...RESPONSE_FIELDS
+  ])
   tools.forEach((tool) => collect(tool.inputSchema, known))
 })
 
 const TEXTS = {
   MCP_INSTRUCTIONS,
-  CODE_MODE_INSTRUCTIONS,
-  CODE_MODE_PROMPT_SUFFIX,
+  perguntar: codeModeInstructions('perguntar'),
+  automatico: codeModeInstructions('automatico'),
+  'sufixo perguntar': codeModePromptSuffix('perguntar'),
+  'sufixo automatico': codeModePromptSuffix('automatico'),
   retomar: retomarPrompt() + retomarPrompt('1'),
   'planejar-dia': planejarDiaPrompt('2026-12-12'),
   revisao: revisaoPrompt(),
@@ -73,9 +80,20 @@ describe('textos das instruções e dos prompts', () => {
     for (const [, method] of text.matchAll(/\bpamis\.(\w+)/g)) expect(names).toContain(method)
   })
 
-  it('o modo código é o preâmbulo seguido das instruções clássicas inteiras', () => {
-    expect(CODE_MODE_INSTRUCTIONS).toBe(`${CODE_MODE_PREAMBLE}\n\n${MCP_INSTRUCTIONS}`)
-    expect(CODE_MODE_PREAMBLE).toMatch(/api_search/)
-    expect(CODE_MODE_PREAMBLE).toMatch(/needs_confirmation[^\n]*outro execute/)
+  it.each(['perguntar', 'automatico'] as const)(
+    '%s: o modo código é o preâmbulo seguido das instruções clássicas inteiras',
+    (permission) => {
+      const preamble = codeModePreamble(permission)
+      expect(codeModeInstructions(permission)).toBe(`${preamble}\n\n${MCP_INSTRUCTIONS}`)
+      expect(preamble).toMatch(/api_search/)
+      expect(preamble).toMatch(/needs_confirmation[^\n]*outro execute/)
+    }
+  )
+
+  it('só o perguntar cita execute_write', () => {
+    expect(codeModePreamble('perguntar')).toMatch(/execute só lê[^\n]*execute_write/)
+    expect(codeModePromptSuffix('perguntar')).toContain('execute_write')
+    expect(codeModePreamble('automatico')).not.toContain('execute_write')
+    expect(codeModePromptSuffix('automatico')).not.toContain('execute_write')
   })
 })
