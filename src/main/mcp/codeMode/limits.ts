@@ -1,4 +1,5 @@
 export const LIMITS = {
+  maxCodeChars: 20_000,
   defaultTimeoutMs: 120_000,
   maxTimeoutMs: 600_000,
   sliceCpuMs: 1_000,
