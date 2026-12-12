@@ -12,12 +12,12 @@ export interface PostTarget {
   port: number
   token: string
   clientName: string | null
+  route: string
 }
 
 export type SpawnApp = (command: string, args: string[], options: SpawnOptions) => ChildProcess
 
 export const HOST = '127.0.0.1'
-const ROUTE = '/mcp'
 
 // Sem código de erro de propósito: ECONNRESET aqui faria o send() reabrir o app e repetir uma
 // chamada que o servidor já pode ter executado.
@@ -32,7 +32,7 @@ export function post(target: PostTarget, payload: string): Promise<HttpReply> {
       {
         host: HOST,
         port: target.port,
-        path: ROUTE,
+        path: target.route,
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

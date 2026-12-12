@@ -3,7 +3,7 @@ import { EventEmitter } from 'events'
 import http from 'http'
 import type { AddressInfo } from 'net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { launchApp, post } from './connection'
+import { launchApp, post, type PostTarget } from './connection'
 
 let server: http.Server | null = null
 
@@ -22,8 +22,8 @@ async function listen(handler: http.RequestListener): Promise<number> {
   return (instance.address() as AddressInfo).port
 }
 
-function target(port: number): { port: number; token: string; clientName: string | null } {
-  return { port, token: 't', clientName: null }
+function target(port: number): PostTarget {
+  return { port, token: 't', clientName: null, route: '/mcp' }
 }
 
 describe('post', () => {
@@ -36,6 +36,14 @@ describe('post', () => {
       contentType: 'application/json',
       body: '{"ok":1}'
     })
+  })
+
+  it('posta na rota do alvo', async () => {
+    const port = await listen((req, res) => {
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(req.url))
+    })
+    const reply = await post({ ...target(port), route: '/mcp/code' }, '{}')
+    expect(reply.body).toBe('"/mcp/code"')
   })
 
   it('rejeita sem código de erro quando a conexão cai depois dos cabeçalhos', async () => {
