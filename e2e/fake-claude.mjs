@@ -88,6 +88,33 @@ if (ask) {
   }
 }
 
+const askBash = (command, id = 'toolu_e2e', signal) =>
+  tool('ask_permission', { tool_name: 'Bash', input: { command }, tool_use_id: id }, signal)
+
+// Testes de interface: desiste da chamada com `desistir-<run>` e segue vivo até `sair-<run>`; dois pedidos juntos;
+// pedido com o comando escolhido no prompt.
+if (prompt.includes('PERMISSAO_VIVA')) {
+  const giveUp = new AbortController()
+  void (async () => {
+    while (!existsSync(join(dir, `desistir-${run}`))) await sleep(100)
+    giveUp.abort()
+  })()
+  await askBash('npm test', 'toolu_e2e', giveUp.signal).catch(() => null)
+  writeFileSync(join(dir, `desistiu-${run}`), '')
+  while (!existsSync(join(dir, `sair-${run}`))) await sleep(100)
+  finish('DESISTIU E SEGUIU')
+}
+if (prompt.includes('DUAS_PERMISSOES')) {
+  const both = await Promise.all([
+    askBash('npm test', 'toolu_a'),
+    askBash('npm run lint', 'toolu_b')
+  ])
+  finish(`PERMISSOES ${JSON.stringify(both)}`)
+}
+const custom = /PERMISSAO_CMD (.+)$/m.exec(prompt)
+if (custom) finish(`PERMISSAO ${JSON.stringify(await askBash(custom[1]))}`)
+if (prompt.includes('FALHAR')) finish('Falha simulada do passo.', true)
+
 if (prompt.includes('COMANDO_DESTRUTIVO')) {
   const decision = await tool('ask_permission', {
     tool_name: 'Bash',
