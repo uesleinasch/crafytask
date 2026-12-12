@@ -3287,7 +3287,8 @@
       "titulo": "Switch do Modo código conferido no app nos dois temas e com a seção estreita (a ajuda quebra linha, nada vaza do card) · S4 #1225",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-12"
     },
     {
       "id": "C.3",
@@ -3305,7 +3306,8 @@
       "titulo": "Seletor do modo de permissão conferido no app nos dois temas e com a seção estreita (opções e aviso das travas quebram linha, nada vaza do card) · D #1233",
       "check": {
         "tipo": "manual"
-      }
+      },
+      "validado": "2026-12-12"
     }
   ]
 }

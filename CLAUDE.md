@@ -781,7 +781,8 @@ preâmbulo + o `MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `codeModePro
 (`registerPrompts(server, suffix)`); `instructions.test.ts` confere que os textos só citam tools,
 parâmetros e métodos `pamis.*` que existem.
 Modo de permissão: `codeModePermission` no `mcp-config.json` (`perguntar`, o padrão, ou
-`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`). Em `perguntar`,
+`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`; na tela, linha
+"Mudanças feitas pelo assistente" do `McpSection.tsx`, só com o Modo código ligado). Em `perguntar`,
 `execute` só chama tools de leitura (`readOnlyApi`: escrita lança `forbidden` mandando ao
 `execute_write`) e `execute_write` chama todas; o usuário libera `execute` no cliente e aprova cada
 `execute_write`. Em `automatico` só existe `execute`, que chama todas. A classificação fica em
@@ -797,8 +798,8 @@ Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mc
 `mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima
 sessão do cliente. O registro `pamis` não muda, e os passos de workflow continuam em `/mcp` (a URL
 deles é montada em `workflowRunner.ts`, sem a ponte).
-O Switch em Configurações → Servidor MCP ainda não existe (S4, #1225): hoje se liga editando
-`"codeMode": true` no arquivo; `writeMcpConfig` relê o disco antes de gravar e preserva a chave.
+Liga pelo Switch Modo código em Configurações → Servidor MCP (`McpSection.tsx`), que grava
+`codeMode` no arquivo; `writeMcpConfig` relê o disco antes de gravar e preserva a chave.
 
 ## Windows & shortcuts
 
