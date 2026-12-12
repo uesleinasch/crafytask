@@ -289,7 +289,19 @@ O app traz o próprio cliente OAuth, embutido no build da release a partir dos s
   **Tentar de novo**. Sem registro antigo (ou sem Claude Code instalado), nenhum alerta. O estado de
   migrado ou de falha vale até o app reiniciar.
 - Card **Servidor**: `Switch` com o estado na descrição: "Desligado", `Rodando em 127.0.0.1:{porta}`
-  ou a falha na porta (texto de erro); linha **Nome do servidor** com a `Tag` mono `pamis`.
+  ou a falha na porta (texto de erro); linha **Modo código** com `Switch` (`mcpSetCodeMode`, grava
+  `codeMode` no `mcp-config.json`) e a ajuda "O assistente junta várias operações da Pamis num
+  passo só. Vale na próxima sessão do cliente."; ao trocar, `message` de sucesso com a mesma
+  ressalva (a ponte stdio escolhe a rota no `initialize`, então a sessão aberta continua no modo em
+  que começou). Com o Modo código ligado (some quando desligado), linha vertical **Mudanças feitas
+  pelo assistente** ("O que o assistente pode fazer sem perguntar. Vale na próxima sessão do
+  cliente."): dois cartões de escolha (`OptCard` de `workflow/WfOptions.tsx`, `role="radiogroup"`,
+  Enter/Espaço escolhem) — **Pedir aprovação (padrão)** (`ShieldCheck`) e **Automático** (`Zap`) —
+  que gravam `codeModePermission` por `mcpSetCodeModePermission` e mostram um `message` "Pedir
+  aprovação para mudanças." / "Automático." com a mesma ressalva; abaixo, em texto secundário com
+  `Lock`, as travas que valem nos dois modos (pasta do sistema recusada como pasta de trabalho;
+  workflows pedem permissão antes de apagar pastas ou mexer no histórico do git). Linha **Nome do
+  servidor** com a `Tag` mono `pamis`.
 - Card **Registrar no Claude Code**: o comando num bloco mono copiável (`Typography.Paragraph
   copyable`). O comando registra a **ponte
   stdio** (`mcp-bridge`), que lê o token de `mcp-config.json` a cada mensagem: ele não contém o

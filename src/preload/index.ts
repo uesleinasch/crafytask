@@ -73,6 +73,7 @@ import type {
   ContextWithUsage,
   UpdateTagInput,
   McpMigrationResult,
+  CodeModePermission,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -341,8 +342,6 @@ const api = {
   // Timer
   startTask: (id: number): Promise<void> => ipcRenderer.invoke('task:start', id),
   stopTask: (id: number): Promise<void> => ipcRenderer.invoke('task:stop', id),
-  updateTimer: (id: number, seconds: number): Promise<void> =>
-    ipcRenderer.invoke('task:updateTimer', id, seconds),
   resetTask: (id: number): Promise<void> => ipcRenderer.invoke('task:reset', id),
   addManualTime: (id: number, seconds: number): Promise<void> =>
     ipcRenderer.invoke('task:addManualTime', id, seconds),
@@ -795,6 +794,10 @@ const api = {
   mcpGetStatus: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:getStatus'),
   mcpSetEnabled: (enabled: boolean): Promise<McpStatus> =>
     ipcRenderer.invoke('mcp:setEnabled', enabled),
+  mcpSetCodeMode: (codeMode: boolean): Promise<McpStatus> =>
+    ipcRenderer.invoke('mcp:setCodeMode', codeMode),
+  mcpSetCodeModePermission: (permission: CodeModePermission): Promise<McpStatus> =>
+    ipcRenderer.invoke('mcp:setCodeModePermission', permission),
   mcpRegenerateToken: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:regenerateToken'),
   mcpLegacyRegistration: (): Promise<string[]> => ipcRenderer.invoke('mcp:legacyRegistration'),
   mcpMigrateRegistration: (): Promise<McpMigrationResult> =>

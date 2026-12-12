@@ -357,6 +357,21 @@ que sai dela é recusado no main, não só na tela.
 | Configurações → Arquivos           | Seção nova com o `Switch` da aba, guardado em `app_prefs`                                                                                                                                        | G.10             |
 | Validação visual                   | Usuário confere as duas abas no app rodando, nos dois temas, com caminho longo e painel estreito (barra do Git com Fetch, Pull e Push a 280px, também com HEAD solto e sem remoto), os avisos de pull e fetch, o arquivo em conflito na lista e no diff abaixo de 720px, o rodapé do diff cortado e, nos Arquivos (#1054), as linhas de nota da árvore (sem permissão, 2000 itens), o alvo do link simbólico e a mensagem do Mermaid em mono a 280px | G.12             |
 
+## C — Modo código do MCP
+
+Épico Pamis #1221. A preferência `codeMode` e a escolha da rota pela ponte já estão em `production` (PR #319), assim como o
+modo de permissão `codeModePermission` e `mcpSetCodeModePermission` (PR #328); falta a tela. Regra no guia §8 Configurações (Servidor MCP); protótipo: Configurações → Servidor MCP, card
+Servidor. Mockup primeiro: o código da tela só começa depois do "aprovado" no artefato.
+
+| Subtarefa                          | Entrega                                                                                                                                                        | Fecha    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| S4 Mockup do Switch (#1225)        | Protótipo com a linha Modo código, a `message` e o `Alert` das permissões; guia, este plano e os itens C no checklist (C.1 falha até o código)                 | —        |
+| S4 Switch Modo código (#1225)      | `McpSection` com o `Switch` ligado a `mcpSetCodeMode` e `status.codeMode`, ajuda e `message` (sem o `Alert` das permissões, substituído pela linha da D); palavras da busca em `SettingsPage`; `docs/ui/` da tela | C.1 |
+| Validação visual                   | Usuário confere a linha nos dois temas e com a seção estreita                                                                                                  | C.2      |
+| D Mockup do modo de permissão (#1233) | Protótipo com a linha "Mudanças feitas pelo assistente" (Pedir aprovação / Automático, aviso das travas) no lugar do `Alert` das permissões; guia, este plano e C.3/C.4 (C.3 falha até o código) | — |
+| D Seletor do modo de permissão (#1233) | `McpSection` com as duas opções ligadas a `mcpSetCodeModePermission` e `status.codeModePermission`, só com o Modo código ligado; remove o `Alert` do S4; palavras da busca; `docs/ui/` da tela | C.3 |
+| Validação visual do seletor        | Usuário confere as duas opções e o aviso das travas nos dois temas, com a seção estreita (400px)                                                                | C.4      |
+
 ## Riscos
 
 | Risco                                            | Como tratar                                                                                                          |

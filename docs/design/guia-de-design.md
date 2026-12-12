@@ -297,7 +297,7 @@ só porque roda de CDN; os nomes lucide de cada lugar estão nas tabelas acima e
 | Abas do inspetor      | Tempo `Timer` · Detalhes `FileText` · Relações `Network`                                                                                                                                                                                       |
 | `HealthCard`          | em dia `CircleCheck` · Inbox `Inbox` · sem próxima ação `CircleArrowRight` · projetos parados `CirclePause` · aguardando `Hourglass` · próximas paradas `Clock` · prazos vencidos `CalendarX` · revisão `ClipboardCheck` · someday `Lightbulb` |
 | Janelas auxiliares    | Captura `Inbox` · Fechar `X` · Capturado `CircleCheck` · Pausar `Pause` · Abrir Pamis `Maximize2` |
-| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Feed `Bell` · Terminal `SquareTerminal` · Arquivos `FolderTree` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
+| Configurações         | Geral `Settings` · Aparência `Palette` · Fluxo de trabalho `Workflow` · Feed `Bell` · Terminal `SquareTerminal` · Arquivos `FolderTree` · Backup `DatabaseBackup` · Notion `BookOpen` · Google `Cloud` (conectar `LogIn`, permitida `Check`, desconectar `LogOut`, ressincronizar `RefreshCw`, salvar credenciais `Save`) · Jira `Plug` · Servidor MCP `Cable` (Pedir aprovação `ShieldCheck`, Automático `Zap`, aviso das travas `Lock`) · Ditado (Handy) `Mic` (instalar e atualizar `Download`, procurar atualização `RefreshCw`, abrir o Handy `ExternalLink`) · Sobre `Info` |
 | Passos da revisão     | `collect` `Download` · `inbox` `Inbox` · `mind` `Brain` · `next` `CircleArrowRight` · `past` `History` · `upcoming` `CalendarDays` · `waiting` `Hourglass` · `projects` `FolderKanban` · `someday` `Lightbulb` · `creative` `Rocket`           |
 | Menu da tarefa e ações em massa | Abrir `FileText` · timer `Play`/`Pause` · hoje `CalendarDays` · marcar como `CircleCheck` · categoria `Flag` · projeto `Folder` · marco `Milestone` (só na lista do projeto) · contextos `MapPin` · copiar `Copy` · Jira `Plug` · abrir no Jira `ExternalLink` · campos do Jira `SlidersHorizontal` · arquivar `Archive` · excluir `Trash2` |
 | Projetos              | abas pelo status (`LayoutGrid` em Todos, `FolderOpen` ativo, `Lightbulb` someday, `CircleCheck` concluído, `Archive` arquivado) · busca `Search` · Cards `LayoutGrid` · Tabela `Table2` · novo `Plus` · mais `Ellipsis` · resultado desejado `Target` · próxima ação `CircleArrowRight` · sem próxima ação `TriangleAlert` · área `TrendingUp` · meta `Trophy` · prazo `CalendarDays` · marcos `Milestone` (Início `Rocket`, Desenvolvimento `Milestone`, Fim `FlagTriangleRight`, concluir `Check`, concluído `CircleCheck`, reabrir `Undo2`) · abrir `FolderOpen` · marcar como `CircleCheck` · excluir `Trash2` · terminal `SquareTerminal` |
@@ -774,7 +774,24 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
   acontece e o que não acontece.
 - **Servidor MCP:** o card Servidor traz o `Switch` e a linha "Nome do servidor" com a `Tag` mono
   `pamis`; o comando de registro usa `pamis` e registra a ponte stdio local (não leva o token: a
-  ponte lê porta e token a cada chamada, então regenerar o token não derruba o registro). Quando o
+  ponte lê porta e token a cada chamada, então regenerar o token não derruba o registro). Entre as
+  duas, a linha **Modo código** (`Switch`, desligado por padrão) com a ajuda "O assistente junta
+  várias operações da Pamis num passo só. Vale na próxima sessão do cliente."
+  Mudar mostra `message` "Modo código ligado/desligado. Vale na próxima sessão do cliente."; não
+  há botão de reconectar nem texto sobre a rota. Ligado, logo abaixo vem a linha **Mudanças feitas
+  pelo assistente** (ajuda "O que o assistente pode fazer sem perguntar. Vale na próxima sessão do
+  cliente."), com duas opções no padrão de cartão de escolha das Permissões do workflow
+  (`radiogroup`, uma por linha): **Pedir aprovação (padrão)** (ícone `ShieldCheck`, "O assistente
+  consulta à vontade e pede a sua aprovação antes de criar, mudar ou apagar algo.") e
+  **Automático** (ícone `Zap`, "O assistente consulta e muda o que precisar, sem pedir a cada
+  vez."). Embaixo, em texto secundário com o ícone `Lock`: "Nos dois modos, a Pamis não aceita
+  pasta do sistema como pasta de trabalho, e os workflows pedem a sua permissão antes de apagar
+  pastas ou mexer no histórico do git." Trocar mostra `message` "Pedir aprovação para mudanças.
+  Vale na próxima sessão do cliente." ou "Automático. Vale na próxima sessão do cliente.". Grava
+  `codeModePermission` (`perguntar` | `automatico`). A tela não fala em `execute`, ferramentas nem
+  permissões salvas: diz só o efeito. Com o Modo código desligado, a linha some (a escolha só vale
+  nele; o padrão já é o seguro, e ligar o modo mostra a linha na hora). Esta linha substitui o
+  `Alert` "Permissões salvas por ferramenta não valem neste modo" do primeiro desenho. Quando o
   app encontra o registro antigo (`crafytask` ou `ticktask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
   antigo", que explica que migrar regrava o registro como `pamis` com a mesma porta e o mesmo token,
   pede para trocar o nome nos outros clientes MCP e traz o primário "Migrar para pamis". Migrado,
@@ -1146,7 +1163,8 @@ no app ou pedindo a um cliente MCP): Confirmar ou negar com Confirmar (primário
 vermelho); Texto com `TextArea` (2 a 6 linhas, até 2.000 caracteres), "Ctrl+Enter envia" e
 Responder (`Send`, desligado vazio); Permissão de ferramenta com a ferramenta e a entrada num bloco
 mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" e Permitir
-(primário, `ShieldCheck`) e Negar. Respondida, vira a linha `CircleCheck` "Você respondeu
+(primário, `ShieldCheck`) e Negar; pedido sem regra (comando git ou rm destrutivo, que pede a cada
+vez) vem sem o `Checkbox`, e a dica diz isso. Respondida, vira a linha `CircleCheck` "Você respondeu
 <resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lido e avisa por
 `message` que a execução segue.
 

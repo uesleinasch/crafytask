@@ -517,6 +517,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 .ct-wf-var { cursor: pointer; font-family: var(--ct-mono); font-size: 12px; }
 .ct-wf-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--ct-border); border-radius: 8px; cursor: pointer; background: var(--ct-surface); }
 .ct-wf-opt.on { border-color: var(--ct-primary); box-shadow: 0 0 0 1px var(--ct-primary); }
+.ct-wf-opt:focus-visible { outline: 2px solid var(--ct-primary); outline-offset: 2px; }
 .ct-wf-rules { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--ct-border); border-radius: 8px; background: var(--ct-surface); }
 .ct-wf-rules li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 6px 8px 12px; }
 .ct-wf-rules li + li { border-top: 1px solid var(--ct-border); }
@@ -848,7 +849,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
 
   let LEAVE_GUARD = null;
   function useRoute() {
-    const get = () => { const h0 = (location.hash || '').replace('#', ''); if (h0 === 'ferramentas-permitidas') NAV_INTENT = { route: 'workflow', wf: 1, opts: 'permissoes' }; if (h0 === 'git' || h0 === 'arquivos') NAV_INTENT = { route: 'tarefa', tab: h0 }; const h = h0 === 'notificacoes' ? 'feed' : h0 === 'ferramentas-permitidas' ? 'workflow' : h0 === 'git' || h0 === 'arquivos' ? 'tarefa' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
+    const get = () => { const h0 = (location.hash || '').replace('#', ''); if (h0 === 'ferramentas-permitidas') NAV_INTENT = { route: 'workflow', wf: 1, opts: 'permissoes' }; if (h0 === 'git' || h0 === 'arquivos') NAV_INTENT = { route: 'tarefa', tab: h0 }; if (h0 === 'servidor-mcp') { try { localStorage.setItem('ct:settings', 'mcp'); } catch (e) {} } const h = h0 === 'notificacoes' ? 'feed' : h0 === 'servidor-mcp' ? 'ajustes' : h0 === 'ferramentas-permitidas' ? 'workflow' : h0 === 'git' || h0 === 'arquivos' ? 'tarefa' : h0; return BUILT.concat(['calendario', 'revisao', 'horizontes', 'rotulos', 'cadernos', 'dashboard', 'arquivo', 'ajustes']).includes(h) ? h : 'tarefas'; };
     const [route, setRoute] = useState(get);
     useEffect(() => { const h = () => setRoute(get()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
     const go = r => { const to = () => { try { location.hash = r; } catch (e) {} setRoute(r); }; if (LEAVE_GUARD && LEAVE_GUARD(to)) return; to(); };
@@ -3962,7 +3963,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
       { key: 'notion', label: 'Notion', icon: 'BookOutlined', keywords: 'sincronizar banco api key', state: 'ok', stateText: 'Conectado' },
       { key: 'google', label: 'Google', icon: 'CloudOutlined', keywords: 'agenda calendar drive conta login entrar oauth client', state: 'off', stateText: 'Não conectado' },
       { key: 'jira', label: 'Jira', icon: 'ApiOutlined', keywords: 'boards worklog importar token', state: 'ok', stateText: 'Conectado' },
-      { key: 'mcp', label: 'Servidor MCP', icon: 'CloudSyncOutlined', keywords: 'token claude porta pamis nome registro migrar', state: 'ok', stateText: 'Rodando' },
+      { key: 'mcp', label: 'Servidor MCP', icon: 'CloudSyncOutlined', keywords: 'token claude porta pamis nome registro migrar modo código execute scripts permissão aprovação automático', state: 'ok', stateText: 'Rodando' },
       { key: 'ditado', label: 'Ditado (Handy)', icon: 'AudioOutlined', keywords: 'voz fala microfone transcrever handy whisper', state: 'ok', stateText: 'Ligado' }
     ] },
     { group: '', items: [{ key: 'sobre', label: 'Sobre', icon: 'InfoCircleOutlined', keywords: 'versão electron pamis nome marca' }] }
@@ -3994,6 +3995,10 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [worklog, setWorklog] = useState(true);
     const [jiraNotion, setJiraNotion] = useState(false);
     const [mcpOn, setMcpOn] = useState(true);
+    const [mcpCode, setMcpCode] = useState(false);
+    const toggleMcpCode = (on) => { setMcpCode(on); message.success(on ? 'Modo código ligado. Vale na próxima sessão do cliente.' : 'Modo código desligado. Vale na próxima sessão do cliente.'); };
+    const [mcpPerm, setMcpPerm] = useState('perguntar');
+    const pickMcpPerm = (p) => { if (p === mcpPerm) return; setMcpPerm(p); message.success((p === 'automatico' ? 'Automático.' : 'Pedir aprovação para mudanças.') + ' Vale na próxima sessão do cliente.'); };
     const [handySample, setHandySample] = useState('ok');
     const [handyOn, setHandyOn] = useState(true);
     const handyInstalled = handySample === 'ok' || handySample === 'nova';
@@ -4345,6 +4350,19 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${SettingRow} title="Servidor MCP" desc=${mcpOn ? html`<span>Rodando em <span className="ct-mono">127.0.0.1:7432</span></span>` : 'Desligado'}>
             <${Switch} checked=${mcpOn} onChange=${setMcpOn} aria-label="Servidor MCP" />
           <//>
+          <${SettingRow} title="Modo código" desc="O assistente junta várias operações da Pamis num passo só. Vale na próxima sessão do cliente.">
+            <${Switch} checked=${mcpCode} onChange=${toggleMcpCode} aria-label="Modo código" />
+          <//>
+          ${mcpCode ? html`<${SettingRow} title="Mudanças feitas pelo assistente" desc="O que o assistente pode fazer sem perguntar. Vale na próxima sessão do cliente." vertical=${true}>
+            <${Flex} vertical gap=${8} role="radiogroup" aria-label="Mudanças feitas pelo assistente">
+              <${OptCard} on=${mcpPerm === 'perguntar'} icon="ShieldCheck" title="Pedir aprovação (padrão)" desc="O assistente consulta à vontade e pede a sua aprovação antes de criar, mudar ou apagar algo." onClick=${() => pickMcpPerm('perguntar')} />
+              <${OptCard} on=${mcpPerm === 'automatico'} icon="Zap" title="Automático" desc="O assistente consulta e muda o que precisar, sem pedir a cada vez." onClick=${() => pickMcpPerm('automatico')} />
+            <//>
+            <${Flex} gap=${6} align="flex-start" style=${{ marginTop: 8, color: 'var(--ct-text-2)', fontSize: 12 }}>
+              <span style=${{ display: 'inline-flex', marginTop: 2, flex: 'none' }}><${Lu} n="Lock" /></span>
+              <span style=${{ minWidth: 0 }}>Nos dois modos, a Pamis não aceita pasta do sistema como pasta de trabalho, e os workflows pedem a sua permissão antes de apagar pastas ou mexer no histórico do git.</span>
+            <//>
+          <//>` : null}
           <${SettingRow} title="Nome do servidor" desc='É como o assistente chama o app: "salve na Pamis".'>
             <${Tag} bordered=${false} className="ct-mono" style=${{ margin: 0 }}>pamis<//>
           <//>

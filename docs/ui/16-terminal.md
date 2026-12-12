@@ -2,14 +2,19 @@
 
 Painel de terminal no rodapé da janela principal, por task ou por projeto, no estilo do VS Code. Cada task pode
 ter um **diretório de trabalho** (`tasks.working_dir`) e um **comando inicial**
-(`tasks.start_command`); o terminal abre nessa pasta e digita o comando.
+(`tasks.start_command`); o terminal abre nessa pasta e digita o comando. Pela tela, qualquer comando
+inicial é aceito; pelo MCP (`create_task`/`update_task`), um comando git ou rm destrutivo
+(`git push --force`, `git reset --hard`, `rm -rf`… — lista em `src/main/dangerousCommand.ts`) é
+recusado com "configure pela tela da task".
 
 O projeto também pode ter um diretório (`projects.working_dir`, editado no detalhe do projeto). A
 task sem diretório próprio **herda** o do projeto: o campo mostra o caminho com a etiqueta *do
 projeto*, e **Alterar** grava um diretório só da task. Com diretório próprio e projeto com
 diretório, o botão `↶` limpa o da task e volta a herdar. A regra é `effectiveWorkingDir`
 (`shared/workingDir.ts`, testada), usada no renderer e no `terminal:create`. O comando inicial
-continua sendo só da task. Trocar a pasta (ou o projeto) de uma task com execução de acesso total
+continua sendo só da task. Pasta do sistema (`/`, `/etc`, `/usr`…), a pasta pessoal inteira e
+`~/.ssh`, `~/.gnupg`, `~/.config` são recusadas ao gravar, na task e no projeto: o seletor mostra o
+motivo num `message.error` e nada muda (regra em `src/main/protectedPaths.ts`). Trocar a pasta (ou o projeto) de uma task com execução de acesso total
 na fila pede confirmação antes de gravar (ver [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md));
 o botão **Terminal** sem diretório passa pela mesma confirmação.
 

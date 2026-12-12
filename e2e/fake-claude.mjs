@@ -78,6 +78,15 @@ if (ask) {
   }
 }
 
+if (prompt.includes('COMANDO_DESTRUTIVO')) {
+  const decision = await tool('ask_permission', {
+    tool_name: 'Bash',
+    input: { command: 'git push --force origin main' },
+    tool_use_id: 'toolu_e2e'
+  })
+  finish(`PERMISSAO ${JSON.stringify(decision)}`)
+}
+
 if (prompt.includes('PERMISSAO')) {
   const decision = await tool('ask_permission', {
     tool_name: 'Bash',
@@ -90,6 +99,19 @@ if (prompt.includes('PERMISSAO')) {
 if (prompt.includes('LISTAR_TOOLS')) {
   const { tools } = await rpc(server.url, server.headers.Authorization, 'tools/list', {})
   finish(`TOOLS ${tools.map((t) => t.name).join(',')}`)
+}
+
+if (prompt.includes('CODE_MODE')) {
+  const res = await fetch(`${server.url}/code`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      Authorization: server.headers.Authorization
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+  })
+  finish(`CODE_MODE ${res.status}`)
 }
 
 if (prompt.includes('DORMIR')) await sleep(60_000)

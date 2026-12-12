@@ -42,6 +42,7 @@ import {
   buildClaudeArgs,
   canDelegate,
   closedAgentList,
+  commandGuardCommand,
   oversizedAgentsJson,
   stepIdentity,
   stepMcpConfig,
@@ -49,6 +50,8 @@ import {
   type ClaudeStepInput,
   type StepSession
 } from './claudeArgs'
+import commandGuardHookPath from './commandGuardHook?modulePath'
+import { dangerousCommand } from './dangerousCommand'
 import { createClaudeStreamParser, type ClaudeStreamEvent } from '@shared/claudeStream'
 import { discoverInstalledClaude } from './claudeDiscovery'
 import { addTaskHistory, getTask, workflowDb } from './database'
@@ -124,6 +127,7 @@ import {
   orphanStepGroups,
   questionFeedText,
   readRunDirs,
+  runDirRefusal,
   runWorkingDir,
   resumeRefusal,
   runsToStart,
@@ -136,8 +140,8 @@ import { readClaudeBinaryPref } from './workflowPrefsStore'
 
 const KILL_GRACE_MS = 5000
 const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000
-// Teto do "timeout" do MCP no passo de membro: delegate_to_member e run_workflow esperam o filho.
-const MEMBER_TOOL_TIMEOUT_MS = 6 * 60 * 60 * 1000
+// Teto do "timeout" do MCP no passo: delegate_to_member, run_workflow e ask_permission esperam alguém.
+const PEOPLE_TOOL_TIMEOUT_MS = 6 * 60 * 60 * 1000
 const PROGRESS_INTERVAL_MS = 30_000
 const LOGIN_SHELL_TIMEOUT_MS = 5000
 const NO_DELEGATION: DelegationLimits = { max_delegation_depth: 0, max_delegations_per_run: 0 }
@@ -374,10 +378,10 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
       'Não achei o Claude Code. Instale-o ou aponte o binário na central de Workflows.'
     )
   }
-  const cwd = runWorkingDir(
-    readRunDirs(db, { ...workflow, team_id: team?.id ?? null }, run.task_id),
-    homedir()
-  )
+  const dirs = readRunDirs(db, { ...workflow, team_id: team?.id ?? null }, run.task_id)
+  const dirRefusal = runDirRefusal(dirs, homedir(), effectiveRunSettings(workflow, team).fullAccess)
+  if (dirRefusal) throw new Error(dirRefusal)
+  const cwd = runWorkingDir(dirs, homedir())
   if (!existsSync(cwd)) throw new Error(`A pasta de trabalho não existe: ${cwd}`)
   return {
     run,
@@ -520,8 +524,7 @@ async function startStep(
   const mcpConfigPath = join(dir, `${l.step.id}.mcp.json`)
   const agentsPath = join(dir, `${l.step.id}.agents.json`)
   const timeoutMs = l.timeoutSeconds * 1000
-  const waitsForPeople = !!l.member || !effectiveRunSettings(workflow, team).fullAccess
-  const toolTimeoutMs = waitsForPeople ? Math.max(timeoutMs, MEMBER_TOOL_TIMEOUT_MS) : timeoutMs
+  const toolTimeoutMs = Math.max(timeoutMs, PEOPLE_TOOL_TIMEOUT_MS)
   const grant = resumeGrants.get(l.step.id)
   resumeGrants.delete(l.step.id)
   const mcpUp = isMcpRunning()
@@ -553,6 +556,7 @@ async function startStep(
     },
     team,
     permissionPrompt: mcpUp,
+    commandGuard: commandGuardCommand(process.execPath, commandGuardHookPath),
     session: l.session,
     budget: { stepUsd: workflow.step_budget_usd, runRemainingUsd: l.budgetUsd }
   }
@@ -1448,15 +1452,20 @@ export async function askPermission(
   opts: ChildCallOptions
 ): Promise<PermissionDecision> {
   const { entry } = liveTree(caller)
+  const destructive = tool === 'Bash' ? dangerousCommand(String(input.command ?? '')) : null
   const item = await askFromStep(
     caller,
     {
       kind: 'permissao',
       title: `${stepLabel(entry.ctx, caller) ?? 'O passo'} quer usar ${tool}`,
-      body: `O passo pediu uma ferramenta fora da lista do workflow ${entry.ctx.workflow.name}, que roda com permissão restrita.`,
+      body: destructive
+        ? `O comando tem ${destructive}, que apaga ou reescreve dados: no workflow ${entry.ctx.workflow.name} ele só roda com a sua permissão, pedida a cada vez.`
+        : effectiveRunSettings(entry.ctx.workflow, entry.ctx.team).fullAccess
+          ? `O passo pediu uma ação que o Claude Code não libera nem com a permissão total do workflow ${entry.ctx.workflow.name}.`
+          : `O passo pediu uma ferramenta fora da lista do workflow ${entry.ctx.workflow.name}, que roda com permissão restrita.`,
       permission_tool: tool,
       permission_input: permissionInputText(input),
-      permission_rule: permissionRule(tool, input)
+      permission_rule: destructive ? null : permissionRule(tool, input)
     },
     opts
   )

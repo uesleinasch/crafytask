@@ -38,6 +38,7 @@ import {
   workflowDb
 } from '../../database'
 import { taskTeamState } from '../../teamIntake'
+import { dependencyRefusal } from '../../dependencyRules'
 import { listTeams } from '../../teamQueries'
 import { activeTaskRuns, getWorkflow, listWorkflows } from '../../workflowQueries'
 import { taskDirChangeTexts } from '../../workflowRunPlan'
@@ -69,6 +70,8 @@ import { taskReading, type ReadingTask, type TaskReading } from '../taskReading'
 import { describeElements } from './drawing'
 import { notesToMarkdown } from './notes'
 import { confirmRisky } from './workflows'
+import { protectedDirError } from '../../protectedPaths'
+import { startCommandError } from '../../dangerousCommand'
 
 const STATUS = z.enum(['inbox', 'aguardando', 'proximas', 'executando', 'finalizada', 'someday'])
 const CATEGORY = z.enum(['urgente', 'prioridade', 'normal', 'time_leak'])
@@ -96,8 +99,20 @@ const RECURRENCE = z
 const WORKING_DIR = z
   .string()
   .refine((value) => value.startsWith('/'), 'Use um caminho absoluto.')
+  .superRefine((value, ctx) => {
+    const reason = protectedDirError(value)
+    if (reason) ctx.addIssue({ code: 'custom', message: reason })
+  })
   .describe('Pasta de trabalho do terminal da task.')
-const START_COMMAND = z.string().describe('Comando que o terminal da task roda ao abrir.')
+const START_COMMAND = z
+  .string()
+  .superRefine((value, ctx) => {
+    const reason = startCommandError(value)
+    if (reason) ctx.addIssue({ code: 'custom', message: reason })
+  })
+  .describe(
+    'Comando que o terminal da task roda ao abrir. Comando git ou rm destrutivo é recusado: o usuário configura pela tela.'
+  )
 const PR_URL = z
   .string()
   .refine(isSafeHttpUrl, 'Use um link http:// ou https://.')
@@ -989,28 +1004,17 @@ export function registerTaskTools(server: McpServer, ctx: ToolContext): void {
       }
     },
     async ({ action, task_id, depends_on_id }) => {
-      if (task_id === depends_on_id) {
-        return fail('validation', 'Uma task não pode depender dela mesma.')
-      }
       for (const id of [task_id, depends_on_id]) {
         if (!getTask(id)) return fail('not_found', `Task ${id} não existe.`)
       }
 
       if (action === 'add') {
-        const seen = new Set<number>()
-        const queue = [depends_on_id]
-        while (queue.length > 0) {
-          const id = queue.pop()!
-          if (id === task_id) {
-            return fail(
-              'validation',
-              `A task ${depends_on_id} já depende da ${task_id}; isso criaria um ciclo.`
-            )
-          }
-          if (seen.has(id)) continue
-          seen.add(id)
-          queue.push(...getTaskDependencies(id).map((dependency) => dependency.depends_on_task_id))
-        }
+        const refusal = dependencyRefusal(
+          (id) => getTaskDependencies(id).map((dependency) => dependency.depends_on_task_id),
+          task_id,
+          depends_on_id
+        )
+        if (refusal) return fail('validation', refusal)
         addTaskDependency(task_id, depends_on_id)
       } else {
         removeTaskDependency(task_id, depends_on_id)

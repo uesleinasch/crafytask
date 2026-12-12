@@ -4,13 +4,19 @@ Servidor MCP embutido no processo main, exposto via HTTP em loopback (`127.0.0.1
 por token Bearer. Vive em `src/main/mcp/`: `config.ts` (shape/normalização da config), `store.ts`
 (persistência em `userData/mcp-config.json`, 0600), `transport.ts` (HTTP + auth), `server.ts`
 (registro das tools), `confirmGuard.ts` (guard de duas fases), `reply.ts`, `resolve.ts`,
-`effects.ts`, e `tools/*.ts`.
+`effects.ts`, e `tools/*.ts`. O [modo código](#modo-codigo) fica em `codeMode/`.
 
 ## Ligar
 
 Em **Ajustes → Servidor MCP**, ative o toggle. O app inicia um `http.Server` local na porta
-configurada (padrão `39237`) e mostra o comando de registro pronto para copiar. É possível
-regenerar o token a qualquer momento (reinicia o servidor).
+configurada (padrão `39237`; `39238` no app de desenvolvimento, para os dois não disputarem a
+porta) e mostra o comando de registro pronto para copiar. É possível regenerar o token a qualquer
+momento (reinicia o servidor).
+
+Na abertura do app, se a porta estiver ocupada, o servidor tenta de novo depois de 1 s, 3 s e 10 s;
+se ainda assim não subir, publica no Feed (origem MCP) o aviso com a porta. A ponte stdio só
+relança o app quando a conexão é recusada (`ECONNREFUSED`), e o app aberto pela ponte
+(`--hidden`) não mostra a janela quando já está rodando.
 
 ## Registrar num cliente MCP
 
@@ -61,9 +67,14 @@ o que cobre também o que chegar depois pelo MCP com o nome antigo.
 
 ## Ponte stdio
 
-`src/mcp-bridge/index.ts` é compilado para `out/main/mcp-bridge.js` (segundo entry do build do
+`src/mcp-bridge/index.ts` (com `connection.ts` e `protocol.ts`, empacotados no mesmo arquivo) é compilado para `out/main/mcp-bridge.js` (segundo entry do build do
 main) e copiado para `userData/mcp-bridge.js` a cada boot — o caminho registrado no cliente precisa
 sobreviver a atualizações do app e, no AppImage, ao volume temporário da instalação.
+O executável registrado (e o que a ponte abre quando o app está fechado) também não pode ser o
+volume temporário: no AppImage é o arquivo `.AppImage` (`APPIMAGE`, `launcherPath.ts`), cujo
+`AppRun` repassa ao binário o `ELECTRON_RUN_AS_NODE`, os argumentos e o stdin. Quem registrou por
+um AppImage antes dessa correção tem `/tmp/.mount_*` no registro: `claude mcp remove pamis` e
+registrar de novo com o comando de Configurações → Servidor MCP.
 
 Por frame JSON-RPC lido do stdin, a ponte faz POST no servidor HTTP local. Em `ECONNREFUSED`, ela
 abre o app com `--hidden` (bandeja, sem janela), aguarda a porta aceitar conexão (poll de 250 ms,
@@ -72,8 +83,11 @@ aparece no cliente sem nada a espelhar na ponte.
 
 A config (porta e token) é lida a cada frame, então regenerar o token em Ajustes passa a valer na
 chamada seguinte, sem reiniciar o cliente. Todo caminho de falha — MCP desligado, config ausente,
-token recusado, app que não abriu no tempo — responde um erro JSON-RPC legível em vez de encerrar
-o processo, para o cliente seguir conectado.
+token recusado, app que não abriu no tempo ou cujo `spawn` falhou, resposta HTTP fora de 2xx ou
+sem corpo, conexão que caiu no meio da resposta — responde um erro JSON-RPC legível com o id do
+pedido em vez de encerrar o processo, para o cliente seguir conectado. A conexão caída não reabre
+o app nem reenvia a chamada (o servidor pode já tê-la executado), e não há timeout fixo: `feed`
+`wait`, `run_workflow` e as perguntas do passo podem durar até horas.
 
 Stateless também quer dizer que o servidor só vê o `clientInfo` do `initialize` naquela requisição.
 Por isso a ponte guarda o `clientInfo.name` do `initialize` e o repete no header `X-Pamis-Client`
@@ -84,6 +98,12 @@ tools em `ToolContext.client`. Ele vira o `sub_origin` do item que `notify` e `f
 gravam no Feed e vence o parâmetro `sub_origin`, que o cliente declara como quiser: o parâmetro só
 vale para cliente que fala HTTP direto, sem a ponte. O passo de workflow fala HTTP direto e segue
 com a origem `workflow`.
+
+A rota sai de `codeMode` no `mcp-config.json` (padrão `false`): no frame `initialize` a ponte
+escolhe `/mcp/code` (modo código) ou `/mcp` e fica nela até o processo morrer, porque o cliente
+guarda a lista de tools da sessão. Mudar a preferência vale na próxima sessão do cliente, sem
+registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados. Liga e
+desliga pelo Switch Modo código em Configurações → Servidor MCP, como em [Modo código](#modo-codigo).
 
 Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do ambiente antes do
 `spawn` do app: herdada, faria o Electron subir como Node puro, sem janela e sem servidor.
@@ -113,7 +133,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `drawing_guide` | Guia de como montar os elementos de `write_drawing`: formas, texto, setas ligadas por `id`, molduras, cores e um exemplo. |
 | `write_drawing` | Cria ou altera o desenho de uma task (`task_id`) ou página (`page_id`) a partir de elementos simplificados do Excalidraw. `mode=append` (padrão) acrescenta; `mode=replace` sobre desenho existente exige `confirm_token`. O JSON e o PNG são gerados pela janela principal e gravados juntos. |
 | `write_notes` | Grava Markdown nas notas (ver [Markdown das notas](#markdown-das-notas)); `mode=append` (recomendado), `mode=section` (com `heading`: troca só o que está sob aquele título, ver [Edição por seção](#edicao-por-secao)) ou `mode=replace` sobre nota não vazia, que exige `confirm_token`. |
-| `work_session` | Sessão de trabalho numa task. `start` põe a task (e a pai) em `executando`, liga o timer e devolve o último checkpoint, o histórico recente, as subtarefas, `notes_markdown` e os campos de `reading` (ver "Contexto para trabalhar na task"); `pause` para o timer, grava um checkpoint e move para `aguardando` (com `waiting_for`) ou `proximas`; `finish` para o timer, grava o checkpoint final e move para `finalizada` (recusa com subtarefa aberta); `status` lista o que está em `executando` (subtarefas também) e os timers ligados. Com `directory` no lugar de `task_id`, `start` acha a task pela pasta (`working_dir` da task ou do projeto; a pasta mais específica vence): abre a que está em `executando` (a subtarefa, não a pai), devolve `ambiguous` com as candidatas ou `not_found`; `status` lista só o que é daquela pasta. `start`, `pause` e `finish` aceitam `session_id` (gravado no histórico) e `git_branch` (gravada na task); `start` devolve `git_branch`, `pr_url` e `previous_session` (`session_id`, `at` e `resume`: `claude --resume <id>`), a última sessão que escreveu no histórico da task ou de uma subtarefa. |
+| `work_session` | Sessão de trabalho numa task. `start` põe a task (e a pai) em `executando`, liga o timer e devolve o último checkpoint, o histórico recente, as subtarefas, `notes_markdown` e os campos de `reading` (ver "Contexto para trabalhar na task"); `pause` para o timer, grava um checkpoint e move para `aguardando` (com `waiting_for`) ou `proximas`; `finish` para o timer, grava o checkpoint final e move para `finalizada`, junto com as subtarefas abertas; `status` lista o que está em `executando` (subtarefas também) e os timers ligados. Com `directory` no lugar de `task_id`, `start` acha a task pela pasta (`working_dir` da task ou do projeto; a pasta mais específica vence): abre a que está em `executando` (a subtarefa, não a pai), devolve `ambiguous` com as candidatas ou `not_found`; `status` lista só o que é daquela pasta. `start`, `pause` e `finish` aceitam `session_id` (gravado no histórico) e `git_branch` (gravada na task); `start` devolve `git_branch`, `pr_url` e `previous_session` (`session_id`, `at` e `resume`: `claude --resume <id>`), a última sessão que escreveu no histórico da task ou de uma subtarefa. |
 | `task_history` | Histórico e memória da task. `read` devolve mudanças de status e entradas escritas (mais recentes primeiro, `limit`/`before`) e o último checkpoint; `add` grava `checkpoint` (estado atual, `done`, `remaining`), `operation` ou `note`. `include_subtasks` junta o histórico das subtarefas. `add` aceita `session_id` (fica na entrada; as entradas lidas trazem `session_id`) e `git_branch` (fica na task). Anotação escrita no app com texto formatado chega com o `summary` em Markdown (menções como `@[Nome](task:123)`); o JSON do editor não sai pelo MCP. |
 | `agenda` | Tasks agendadas e blocos de tempo de um dia, semana ou mês. |
 | `plan_day` | Agenda tasks numa data (itens de `schedule` aceitam `start_time`/`end_time`, gravados como horário da task), ordena o dia (a `order` só pesa entre as tasks sem horário e sem prazo de hoje com hora), cria/remove blocos de tempo; acima do `bulkThreshold` exige `confirm_token`. |
@@ -133,7 +153,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
-| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo com permissão restrita. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
+| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo restrito, ou em qualquer passo para um comando git/rm destrutivo. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
 | `ask_user` | Só com o token do passo de um membro em modo iterativo. Pergunta ao usuário pelo Feed (`kind` `confirmar` ou `texto`, `question`, `details` opcional), espera e devolve `state`, `answer` e `message`. Ver "Modo iterativo do membro". |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando, pausada ou aguardando; as perguntas dela no Feed expiram) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). Status `aguardando`: a execução espera a resposta de uma pergunta no Feed e segue sozinha quando o usuário responde (`feed` com `answer`, só quando ele pedir). |
 | `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente principal, chefe, `is_leader` e `support_agents` — os agentes de apoio, em ordem, com `agent_id`, `name`, `source` e `when_to_use`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
@@ -216,7 +236,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Dependências entre tasks | `task_dependencies` |
 | Recorrência, limite de tempo, aguardando, link externo | `create_task`, `update_task` |
 | Branch, pull request e sessão do Claude ligados à task | `update_task` (`git_branch`, `pr_url`), `work_session` e `task_history` (`session_id`, `git_branch`); ainda sem campo na tela |
-| Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`); abrir o terminal é só na tela |
+| Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`; comando git/rm destrutivo é recusado e fica para a tela); abrir o terminal é só na tela |
 | Entregar a task a um time e escolher o workflow dela | `create_task` e `update_task` (`team`, `workflow`; `team: null` tira do time) |
 | Notas | `read_notes`, `write_notes` |
 | Desenho | `read_drawing`, `write_drawing`, `drawing_guide` |
@@ -287,6 +307,16 @@ da task não muda ao trocar o projeto, então aí não pede); com `team` na mesm
 tasks nesse caso: mova-as uma a uma com `update_task`. A pasta é lida pela mesma cadeia da
 execução, com a escrita aplicada e desfeita numa transação. A execução agendada não pede: não há
 quem confirme.
+
+**Pasta protegida.** Antes de qualquer confirmação, `create_task`/`update_task` (`working_dir`),
+`manage_structure` (projeto), `write_workflow` e `manage_teams` recusam (`validation`) pasta do
+sistema como pasta de trabalho: `/`, `/etc`, `/usr`, `/bin`, `/sbin`, `/lib*`, `/boot`, `/var`,
+`/sys`, `/proc`, `/dev`, `/opt`, `/root`, `/run`, `/snap` e o que estiver dentro delas, a pasta
+pessoal exata (subpastas valem) e `~/.ssh`, `~/.gnupg` e `~/.config`. O caminho é normalizado
+(`~`, `..`, barra final) e o link é seguido: `/tmp/x` apontando para `/etc` é recusado. A mesma
+regra vale pela tela (IPC) e no runner: a execução cuja pasta efetiva é protegida falha antes de
+lançar o Claude Code, e a que cairia na pasta pessoal por falta de pasta só é recusada com
+permissão `total`. Pasta já gravada continua sendo lida; só gravar uma nova e rodar são recusados.
 Itens de `allowed_tools` que começam com `-` são recusados na validação e nunca chegam à linha de
 comando.
 
@@ -335,8 +365,39 @@ processo parado. As regras puras estão em `permissionPrompt.ts`.
   próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
   vai só para esse relançamento, para o Claude Code não perguntar de novo.
 - Com o pedido aberto, o tempo limite das tools MCP do passo é de 6 h (o mesmo da delegação), e
-  não o tempo limite do passo.
-- Passo com acesso total (`--dangerously-skip-permissions`) não muda.
+  não o tempo limite do passo. Vale para todo passo, restrito ou total.
+- Passo com acesso total (`--dangerously-skip-permissions`) também recebe o
+  `--permission-prompt-tool`: ali só chega o que o Claude Code não libera nem nesse modo (o comando
+  destrutivo abaixo, escrita em `.git`/`.claude`).
+
+### Comando destrutivo (git e rm)
+
+Todo passo, restrito ou total, roda com um hook `PreToolUse` do Bash passado por `--settings`
+(`commandGuardSettings` em `claudeArgs.ts`): `ELECTRON_RUN_AS_NODE=1 <executável da Pamis>
+<commandGuardHook.js>` com `onFailure: "block"`. O script (`commandGuardHook.ts`, empacotado à parte
+com `?modulePath` e lido de dentro do `app.asar`) roda o detector puro `dangerousCommand.ts` e devolve
+`permissionDecision: "ask"` para `git push --force`/`-f`/`--force-with-lease`/`+ref`,
+`git push --delete`/`:branch`/`--mirror`/`--prune`, `git reset --hard`, `git clean` (fora `-n`),
+`git branch -D`, `git checkout -- .`/`-f`, `git restore .` amplo (fora só `--staged`),
+`git stash drop`/`clear` e `rm -r`/`-rf`/`-fr`/`--recursive`. O detector divide comandos compostos
+(`&&`, `||`, `;`, `|`, `&`, quebra de linha, `$(…)`, crases), ignora texto entre aspas e tira
+wrappers (`sudo`, `env`, `VAR=x`, `timeout`, `xargs`, `rtk`…), opções globais do git (`-C`, `-c`) e
+entra em `sh -c`/`eval`.
+
+- O `ask` vai ao `ask_permission` e vira item `permissao` no Feed, que só o usuário responde. Sem o
+  MCP ligado não há quem responda, e o Claude Code nega. Script quebrado recusa o comando
+  (`onFailure: "block"`).
+- Por que hook e não regra `ask`/`deny`: no Claude Code 2.1.346 a regra casa o comando depois de
+  outros hooks o reescreverem (ex.: o `rtk hook claude` troca `git push` por `rtk git push`, e a
+  regra deixa de casar), e flags fora de ordem escapam. O hook vê o comando original, e o `ask`
+  dele vence o `allow` de outros hooks e o `--dangerously-skip-permissions` (testado em restrito e
+  total).
+- O item de comando destrutivo vem sem `permission_rule`: o Feed não mostra "Sempre permitir" e
+  nada é gravado no workflow, então cada vez pede de novo, inclusive na retomada por `--resume`.
+- `create_task`/`update_task` recusam `start_command` com um desses comandos (configure pela tela
+  da task, que é a permissão direta do usuário). O detector não é uma barreira completa
+  (`find -delete`, script que apaga por dentro e afins passam); ele cobre a forma que o Claude
+  escreve.
 
 ## Regras de status
 
@@ -345,12 +406,24 @@ Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_sess
 
 - `executando` em task bloqueada por dependência é recusado (`app_state`);
 - concluir subtarefa de pai bloqueado é recusado;
-- finalizar task recorrente cria a próxima ocorrência; reabrir desfaz;
+- finalizar task recorrente cria a próxima ocorrência; reabrir apaga essa ocorrência só se ela
+  estiver intocada (ainda em `inbox`, sem tempo, notas, desenho, histórico, subtarefa nem
+  dependência), pelo mesmo caminho da exclusão; trabalhada, ela fica e perde o vínculo com a
+  anterior. A data da próxima conta da data agendada (calendário fixo; sem data, de hoje no fuso
+  local), não da conclusão (`recurrence.ts`): semanal vai ao próximo `day_of_week` (padrão: o dia
+  da agendada) e mensal ao próximo `day_of_month` (padrão: o dia da agendada, que fica gravado na
+  regra), no último dia do mês quando ele é mais curto (31 → 28/02 → 31/03);
 - concluir a última subtarefa **não** fecha a task pai: novas subtarefas podem chegar, então quem
   conclui a pai é o agente ou o usuário (`work_session finish` devolve um `hint` quando a pai fica
   aberta sem subtarefa pendente);
+- finalizar a task pai (por qualquer caminho: tela, mudança em massa, `update_task`,
+  `bulk_update_tasks`, `work_session finish`) finaliza junto as subtarefas abertas, cada uma pelas
+  mesmas regras (timer parado, dependentes avisadas); pai bloqueado com subtarefa aberta é recusado;
 - concluir uma task avisa o app das dependentes que ficaram livres;
 - o timer só roda em `executando`: mudar para qualquer outro status para o timer da task.
+- ligar o timer (`timer start`, `work_session start`, o Play do app) passa pelas mesmas regras:
+  move a task para `executando` (recusa se bloqueada; reabrir recorrente desfaz a próxima
+  ocorrência) e nunca abre uma segunda sessão na mesma task.
 
 `update_task` que leva a task para `executando` não liga o timer; a resposta traz um `hint`
 apontando para `work_session start`, que liga o timer e devolve o histórico. Parar o timer pelo MCP
@@ -417,8 +490,132 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 `manage_teams` (`delete`), `integrations` (`jira_transition`) e `feed` (`delete`) sempre exigem confirmação. `bulk_update_tasks`, `plan_day` e `feed` (`mark` com `all`) só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
+No [modo código](#modo-codigo), o token emitido dentro de um `execute` não vale no mesmo
+`execute` (`codeMode/confirmScope.ts`): o script para com `needs_confirmation` e a confirmação é
+sempre outra execução, depois de o preview chegar ao usuário.
+
+## Modo código
+
+Rota `/mcp/code` do mesmo servidor (mesma porta, mesmo Bearer, mesmo `confirmStore` e mesmo
+`X-Pamis-Client`), com só duas tools: o assistente escreve um script que chama as demais. Decisões
+na [ADR 0005](adr/0005-code-mode-mcp.md). `/mcp` não muda.
+
+### Ligar
+
+Padrão desligado. Liga pelo Switch **Modo código** em Configurações → Servidor MCP (IPC
+`mcp:setCodeMode`, campo `McpStatus.codeMode`). Ligado, aparece a escolha do modo de
+[permissão](#permissao) logo abaixo. O Switch grava `codeMode` no
+`mcp-config.json` da pasta de dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou;
+`ticktask-dev` no dev), de onde a ponte stdio tira a rota:
+
+```json
+{ "enabled": true, "port": 39237, "token": "…", "bulkThreshold": 5, "codeMode": true }
+```
+
+A ponte lê o arquivo no `initialize`, então vale na próxima sessão do cliente, sem reiniciar o app
+nem registrar de novo; `false` (ou a chave ausente) volta ao clássico. O app relê o arquivo antes
+de gravar (`writeMcpConfig`), então ligar o MCP ou regenerar o token não apaga a chave. Cliente
+HTTP direto escolhe pela URL (`http://127.0.0.1:<porta>/mcp/code`), sem olhar a
+preferência.
+
+### Tools
+
+| Tool | Descrição |
+| --- | --- |
+| `api_search` | Declarações TypeScript das tools, geradas do `tools/list` do servidor clássico (`apiTypes.ts`). Sem argumentos: o índice. `names` (até 20): as declarações pedidas. `query`: busca por palavra em nome, título, descrição e parâmetros (até 8). |
+| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. No modo de permissão `perguntar`, só chama tools de leitura. |
+| `execute_write` | Só no modo `perguntar`: o mesmo script, chamando todas as tools, inclusive as que criam, alteram e apagam. |
+
+Dentro do script, cada tool é `pamis.<nome>` com o mesmo nome e os mesmos argumentos
+(`await pamis.get_task({ id: 12 })`), ligada ao servidor clássico em memória com o mesmo caller
+(`bridge.ts`). Por isso histórico automático, efeitos (`tasks:refresh`, sync), regras de status e
+confirmação são os de sempre. O script enxerga só `pamis`, `console` e os embutidos do ECMAScript:
+sem rede, arquivos, `require` nem timers. Erro de tool é exceção `PamisError` (`code`, `message`,
+`data`), que o script pode capturar.
+
+Resposta: `{ result, logs, calls, truncated }`, com `calls` = `{ tool, ok | code, ms }` por
+chamada. Falha: `code` (`timeout`, `limit`, `script_error`, `app_state` ou o código da tool que
+estourou sem `catch`, como `needs_confirmation` com `preview` e `confirm_token`), `message`, `logs` e
+`calls`. O que já foi feito não é desfeito; chamada em andamento no estouro do tempo vem como
+`pending`, com o aviso para conferir antes de repetir.
+
+`read_drawing` e `read_page` devolvem ao script a referência `image: "pamis-image:N"` no lugar dos
+bytes. Se ela aparecer no valor do `return`, o PNG vai junto como conteúdo `image` da resposta.
+
+O `initialize` da rota manda um preâmbulo mais as instruções clássicas inteiras
+(`codeMode/instructions.ts`), e os cinco prompts existem com os mesmos nomes, com uma frase a mais
+dizendo que cada tool citada é um método de `pamis`.
+
+### Permissão
+
+`codeModePermission` no `mcp-config.json` escolhe o que o `execute` pode chamar. Escolhe-se em
+Configurações → Servidor MCP, linha **Mudanças feitas pelo assistente** (Pedir aprovação =
+`perguntar`, Automático = `automatico`; IPC `mcp:setCodeModePermission`):
+
+| Valor | Tools | Comportamento |
+| --- | --- | --- |
+| `perguntar` (padrão) | `api_search`, `execute`, `execute_write` | `execute` só chama tools de leitura; uma de escrita lança `forbidden` mandando usar `execute_write`, sem chegar à tool. `execute_write` chama todas. No Claude Code, libere `mcp__pamis__execute` uma vez e deixe `execute_write` pedindo aprovação. |
+| `automatico` | `api_search`, `execute` | `execute` chama todas, de leitura e de escrita, sem aprovação a cada chamada. |
+
+A classificação de cada tool fica em `codeMode/toolAccess.ts` (`TOOL_ACCESS`), e o índice do
+`api_search` e as declarações mostram `leitura`, `escrita` ou `leitura com action …; escrita no
+resto`. Tools mistas separadas por `action`: `task_history` (`read`), `work_session` e `timer`
+(`status`), `project_milestones` (`list`), `weekly_review` (`status`, `list`, `past_week`),
+`integrations` (`jira_transitions`), `feed` (`list`, `counts`, `get`, `wait`), `workflow_runs`
+(`list`, `get`) e `manage_agents` (`get`); a chamada sem `action` de leitura é escrita.
+`manage_teams` é toda escrita (`get` com `entity=entry` grava a lista de entrada), assim como
+`notify`, `open_in_app`, `plan_day`, `time_entries`, `task_dependencies` e as `manage_*` restantes.
+Tool sem classificação conta como escrita, e o teste `toolAccess.test.ts` falha se uma tool
+registrada ficar fora da lista.
+
+O preview + `confirm_token` das operações destrutivas vale nos dois modos, com a mesma regra de
+outra execução. No `automatico`, ninguém aprova a chamada no cliente: o modelo recebe o preview e
+ele mesmo repete com o token, então apagar não pede permissão ao usuário. As travas de pasta do
+sistema e de comandos git/`rm` destrutivos valem nos dois modos.
+
+O servidor lê a permissão a cada requisição (o IPC `mcp:setCodeModePermission` grava o arquivo e
+avisa o `transport.ts`), mas o cliente guarda a lista de tools da sessão: a troca vale na próxima
+sessão. Numa sessão aberta, passar a `perguntar` já restringe o `execute`; passar a `automatico`
+faz o `execute` chamar tudo e o `execute_write` some.
+
+### Limites
+
+`codeMode/limits.ts`:
+
+| Limite | Valor | Ao estourar |
+| --- | --- | --- |
+| Relógio | 120 s; `timeout_seconds` até 600 | `timeout` |
+| CPU | 1 s por fatia síncrona, 5 s somados | `timeout` ("laço sem await?") |
+| Memória | 64 MB | `limit` |
+| Pilha | 128 KB | `script_error` (stack overflow) |
+| Chamadas de tool | 50 por execução (`Promise.all` conta) | a 51ª lança `limit` no script |
+| Saída | 24 000 caracteres do `result` em JSON | corta com `--- TRUNCADO ---`, `truncated: true` |
+| Logs | 4 000 caracteres, 200 linhas | corta com a mesma marca |
+| Imagens | 3 por resposta | as demais ficam só na referência |
+| Execuções simultâneas | 4 | `app_state` (tente de novo) |
+
+Cada execução roda num `worker_threads` novo (`worker.ts`, bundle autocontido): o QuickJS corta a
+CPU sozinho, mas só confere a cada ~10 000 passos, então o main encerra o worker no prazo ou
+quando uma fatia passa do limite mais a folga (`cpuGraceMs`).
+
+### O que fica de fora
+
+- **Passos de workflow.** Token de passo recebe 403 em `/mcp/code`; os passos seguem em `/mcp`,
+  onde `--allowedTools` e `ask_permission` valem por tool. Por isso `ask_permission`, `ask_user`,
+  `my_team` e `delegate_to_member` nunca aparecem em `pamis`.
+- **Permissão por tool no cliente.** O cliente vê `mcp__pamis__api_search` e `mcp__pamis__execute`:
+  regras salvas como `mcp__pamis__get_task` deixam de casar, e aprovar `execute` aprova qualquer
+  tool que o script chame. As confirmações do servidor continuam valendo.
+- Tipos de retorno: as declarações devolvem `Promise<unknown>`; o formato da resposta está na
+  descrição de cada tool.
+
 ## Limitações conhecidas
 
+- Modo código: o `bulkThreshold` conta por chamada, então um laço de 20 `update_task` não pede
+  confirmação (igual a 20 chamadas no clássico; o teto de 50 chamadas limita). Cada escrita emite
+  o próprio `tasks:refresh` e sync, mais juntos no tempo; o efeito de 50 escritas num script na
+  tela ainda não foi medido. O `execute` no `.deb` instalado (asar + AppArmor) ainda não foi
+  conferido ponta a ponta.
 - O servidor só responde enquanto a Pamis está aberta (não há processo headless). Com a
   ponte stdio isso deixa de exigir ação sua — ela abre o app quando necessário —, mas a primeira
   chamada nesse caso paga o tempo de inicialização do app (~1–3 s).
