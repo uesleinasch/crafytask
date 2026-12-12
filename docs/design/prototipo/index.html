@@ -3995,7 +3995,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
     const [jiraNotion, setJiraNotion] = useState(false);
     const [mcpOn, setMcpOn] = useState(true);
     const [mcpCode, setMcpCode] = useState(false);
-    const toggleMcpCode = (on) => { setMcpCode(on); message.success(on ? 'Modo código ligado. Vale na próxima sessão do Claude Code.' : 'Modo código desligado. Vale na próxima sessão do Claude Code.'); };
+    const toggleMcpCode = (on) => { setMcpCode(on); message.success(on ? 'Modo código ligado. Vale na próxima sessão do cliente.' : 'Modo código desligado. Vale na próxima sessão do cliente.'); };
     const [handySample, setHandySample] = useState('ok');
     const [handyOn, setHandyOn] = useState(true);
     const handyInstalled = handySample === 'ok' || handySample === 'nova';
@@ -4350,7 +4350,7 @@ button.ct-teamchip:focus-visible { outline: 2px solid var(--ct-primary); outline
           <${SettingRow} title="Modo código" desc="O assistente recebe duas ferramentas e escreve scripts que chamam as demais. Vale na próxima sessão do cliente.">
             <${Switch} checked=${mcpCode} onChange=${toggleMcpCode} aria-label="Modo código" />
           <//>
-          ${mcpCode ? html`<div style=${{ padding: '0 0 12px' }}><${Alert} type="info" showIcon
+          ${mcpCode ? html`<div className="ct-setrow"><${Alert} type="info" showIcon style=${{ flex: '1 1 100%', minWidth: 0 }}
             message="Permissões salvas por ferramenta não valem neste modo"
             description=${html`<span>O Claude Code passa a pedir aprovação para <span className="ct-mono">execute</span>, que chama qualquer ferramenta da Pamis.</span>`} /></div>` : null}
           <${SettingRow} title="Nome do servidor" desc='É como o assistente chama o app: "salve na Pamis".'>

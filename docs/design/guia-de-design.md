@@ -777,8 +777,8 @@ Mesmo esqueleto das outras telas, com navegação própria porque são muitas se
   ponte lê porta e token a cada chamada, então regenerar o token não derruba o registro). Entre as
   duas, a linha **Modo código** (`Switch`, desligado por padrão) com a ajuda "O assistente recebe
   duas ferramentas e escreve scripts que chamam as demais. Vale na próxima sessão do cliente."
-  Mudar mostra `message` "Modo código ligado/desligado. Vale na próxima sessão do Claude Code."; não
-  há botão de reconectar nem texto sobre a rota. Ligado, um `Alert` `info` logo abaixo diz
+  Mudar mostra `message` "Modo código ligado/desligado. Vale na próxima sessão do cliente."; não
+  há botão de reconectar nem texto sobre a rota. Ligado, um `Alert` `info` numa linha própria logo abaixo diz
   "Permissões salvas por ferramenta não valem neste modo" e que o Claude Code passa a pedir
   aprovação para `execute`, que chama qualquer ferramenta da Pamis. Quando o
   app encontra o registro antigo (`crafytask` ou `ticktask`) no Claude Code, a seção abre com um `Alert` `info` "O Claude Code ainda usa o nome
