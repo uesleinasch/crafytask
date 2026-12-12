@@ -104,6 +104,8 @@ async function asking(prefix, call, mode) {
   } catch (error) {
     if (!giveUp.signal.aborted) throw error
     if (mode.kind === 'DESISTIR') await finish('DESISTIU')
+    // Folga maior que o POLL_MS (1 s) do runner para o servidor notar a conexão fechada.
+    await sleep(1500)
     writeFileSync(marker('abandonou'), '')
     await sleep(mode.seconds * 1000)
     await finish(`ECO: ${prompt}`)

@@ -259,7 +259,12 @@ export function e2eApp(): {
       const result = await rpc(url(), `Bearer ${token}`, 'tools/call', { name, arguments: args })
       const text = result.content?.[0]?.text ?? ''
       if (!result.isError) throw new Error(`MCP ${name} devia recusar e respondeu: ${text}`)
-      return JSON.parse(text)
+      try {
+        return JSON.parse(text)
+      } catch {
+        // Recusa do esquema (zod) pelo SDK: texto puro "MCP error -32602: …".
+        return { code: 'invalid_params', message: text }
+      }
     },
     appLog: () => appLog,
     exitInfo: () => exitInfo,
