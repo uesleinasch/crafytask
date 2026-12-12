@@ -32,6 +32,16 @@ export interface FakeCall {
   prompt: string
 }
 
+// Uma sonda que nunca responde (ex.: executeJavaScript numa janela recém-recarregada) não pode
+// passar do prazo do until.
+export function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`sem resposta: ${what}`)), Math.max(ms, 0))
+  })
+  return Promise.race([promise, expired]).finally(() => clearTimeout(timer))
+}
+
 export async function until<T>(
   what: string,
   probe: () => Promise<T | null | undefined | false>,
@@ -41,7 +51,7 @@ export async function until<T>(
   let last: unknown = null
   while (Date.now() < deadline) {
     try {
-      const value = await probe()
+      const value = await withTimeout(probe(), deadline - Date.now(), what)
       if (value) return value
     } catch (error) {
       last = error
@@ -148,7 +158,8 @@ export function setupPamis(
   async function stop(signal: 'SIGTERM' | 'SIGKILL' = 'SIGTERM'): Promise<void> {
     const current = app
     if (!current) return
-    if (page && signal === 'SIGTERM') await saveCoverage(page).catch(() => undefined)
+    if (page && signal === 'SIGTERM')
+      await withTimeout(saveCoverage(page), 10_000, 'a cobertura').catch(() => undefined)
     app = null
     page = null
     const proc = current.process()
@@ -159,7 +170,14 @@ export function setupPamis(
       await exited
       return
     }
-    await current.close().catch(() => proc.kill('SIGKILL'))
+    try {
+      await withTimeout(current.close(), 15_000, 'o fechamento do app')
+    } catch (error) {
+      const exited = new Promise((done) => proc.once('exit', done))
+      proc.kill('SIGKILL')
+      await exited
+      throw new Error(`O app não fechou sozinho em 15 s e foi morto: ${error}`)
+    }
   }
 
   test.beforeAll(async () => {
