@@ -758,6 +758,11 @@ Modo código (épico #1221, plano em `.superpowers/orquestracao/plano-code-mode.
 por `bridge.ts` (InMemoryTransport, mesmo caller), então stepPolicy, confirmação e efeitos são os
 de sempre. `confirmScope.ts` recusa (e consome) o `confirm_token` emitido na mesma execução:
 confirmar é sempre outro `execute`. Token de passo recebe 403 na rota; `/mcp` não muda.
+Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mcp:setCodeMode`,
+`McpStatus.codeMode`): a ponte stdio lê a preferência só no frame `initialize` (`routeFor` em
+`mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima
+sessão do cliente. O registro `pamis` não muda, e os passos de workflow continuam em `/mcp` (a URL
+deles é montada em `workflowRunner.ts`, sem a ponte).
 
 ## Windows & shortcuts
 
