@@ -2,12 +2,22 @@ import fs from 'fs'
 import { connect } from 'net'
 import { join } from 'path'
 import { HOST, launchApp, post, type HttpReply } from './connection'
-import { frameId, initializeClientName, jsonRpcError, replyFrame, splitFrames } from './protocol'
+import {
+  CLASSIC_ROUTE,
+  frameId,
+  initializeClientName,
+  isInitialize,
+  jsonRpcError,
+  replyFrame,
+  routeFor,
+  splitFrames
+} from './protocol'
 
 interface BridgeConfig {
   enabled: boolean
   port: number
   token: string
+  codeMode: boolean
 }
 
 const CONFIG_FILE = 'mcp-config.json'
@@ -16,6 +26,7 @@ const POLL_INTERVAL_MS = 250
 
 let launching: Promise<void> | null = null
 let clientName: string | null = null
+let route = CLASSIC_ROUTE
 
 // Lida a cada frame de propósito: regenerar o token em Settings passa a valer na chamada
 // seguinte, sem reiniciar o cliente MCP. O app copia a ponte para a pasta de dados
@@ -25,7 +36,12 @@ function readConfig(): BridgeConfig | null {
     const raw = fs.readFileSync(join(__dirname, CONFIG_FILE), 'utf-8')
     const parsed = JSON.parse(raw) as Partial<BridgeConfig>
     if (typeof parsed.port !== 'number' || typeof parsed.token !== 'string') return null
-    return { enabled: parsed.enabled === true, port: parsed.port, token: parsed.token }
+    return {
+      enabled: parsed.enabled === true,
+      port: parsed.port,
+      token: parsed.token,
+      codeMode: parsed.codeMode === true
+    }
   } catch {
     return null
   }
@@ -81,7 +97,7 @@ async function ensureApp(config: BridgeConfig): Promise<void> {
 }
 
 async function send(config: BridgeConfig, frame: string): Promise<HttpReply> {
-  const target = { port: config.port, token: config.token, clientName }
+  const target = { port: config.port, token: config.token, clientName, route }
   try {
     return await post(target, frame)
   } catch (error) {
@@ -111,6 +127,8 @@ async function handleFrame(frame: string): Promise<void> {
     }
     return
   }
+
+  if (isInitialize(frame)) route = routeFor(config)
 
   try {
     const reply = await send(config, frame)

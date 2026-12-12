@@ -99,6 +99,11 @@ gravam no Feed e vence o parâmetro `sub_origin`, que o cliente declara como qui
 vale para cliente que fala HTTP direto, sem a ponte. O passo de workflow fala HTTP direto e segue
 com a origem `workflow`.
 
+A rota sai de `codeMode` no `mcp-config.json` (padrão `false`): no frame `initialize` a ponte
+escolhe `/mcp/code` (modo código) ou `/mcp` e fica nela até o processo morrer, porque o cliente
+guarda a lista de tools da sessão. Mudar a preferência vale na próxima sessão do cliente, sem
+registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados.
+
 Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do ambiente antes do
 `spawn` do app: herdada, faria o Electron subir como Node puro, sem janela e sem servidor.
 

@@ -3,7 +3,8 @@ import { builtinModules } from 'module'
 import { join, relative } from 'path'
 import { describe, expect, it } from 'vitest'
 import { CLIENT_HEADER as MAIN_HEADER } from '../main/mcp/clientLabel'
-import { CLIENT_HEADER as BRIDGE_HEADER } from './protocol'
+import { CODE_ROUTE as MAIN_CODE_ROUTE, ROUTE as MAIN_ROUTE } from '../main/mcp/transport'
+import { CLASSIC_ROUTE, CLIENT_HEADER as BRIDGE_HEADER, CODE_ROUTE } from './protocol'
 
 const SRC = join(__dirname, '..')
 const IMPORT = /(?:from\s+|import\s*\(\s*|require\(\s*)['"]([^'"]+)['"]/g
@@ -43,5 +44,9 @@ describe('ponte stdio em arquivo único', () => {
 
   it('usa o mesmo header de cliente que o servidor', () => {
     expect(MAIN_HEADER).toBe(BRIDGE_HEADER)
+  })
+
+  it('usa as mesmas rotas que o servidor', () => {
+    expect([CLASSIC_ROUTE, CODE_ROUTE]).toEqual([MAIN_ROUTE, MAIN_CODE_ROUTE])
   })
 })

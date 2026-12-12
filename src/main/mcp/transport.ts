@@ -8,8 +8,8 @@ import { createConfirmStore, type ConfirmStore } from './confirmGuard'
 import { createMcpServer } from './server'
 
 const HOST = '127.0.0.1'
-const ROUTE = '/mcp'
-const CODE_ROUTE = '/mcp/code'
+export const ROUTE = '/mcp'
+export const CODE_ROUTE = '/mcp/code'
 
 let httpServer: http.Server | null = null
 let startPromise: Promise<void> | null = null

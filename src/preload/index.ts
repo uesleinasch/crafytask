@@ -793,6 +793,8 @@ const api = {
   mcpGetStatus: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:getStatus'),
   mcpSetEnabled: (enabled: boolean): Promise<McpStatus> =>
     ipcRenderer.invoke('mcp:setEnabled', enabled),
+  mcpSetCodeMode: (codeMode: boolean): Promise<McpStatus> =>
+    ipcRenderer.invoke('mcp:setCodeMode', codeMode),
   mcpRegenerateToken: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:regenerateToken'),
   mcpLegacyRegistration: (): Promise<string[]> => ipcRenderer.invoke('mcp:legacyRegistration'),
   mcpMigrateRegistration: (): Promise<McpMigrationResult> =>

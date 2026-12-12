@@ -520,6 +520,7 @@ interface API {
   // MCP Server
   mcpGetStatus: () => Promise<McpStatus>
   mcpSetEnabled: (enabled: boolean) => Promise<McpStatus>
+  mcpSetCodeMode: (codeMode: boolean) => Promise<McpStatus>
   mcpRegenerateToken: () => Promise<McpStatus>
   mcpLegacyRegistration: () => Promise<string[]>
   mcpMigrateRegistration: () => Promise<McpMigrationResult>

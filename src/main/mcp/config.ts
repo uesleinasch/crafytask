@@ -5,6 +5,7 @@ export interface McpConfig {
   port: number
   token: string
   bulkThreshold: number
+  codeMode: boolean
 }
 
 export const DEFAULT_PORT = 39237
@@ -41,6 +42,7 @@ export function normalizeConfig(
     token: typeof source.token === 'string' && source.token.length > 0 ? source.token : makeToken(),
     bulkThreshold: isPositiveInteger(source.bulkThreshold)
       ? source.bulkThreshold
-      : DEFAULT_BULK_THRESHOLD
+      : DEFAULT_BULK_THRESHOLD,
+    codeMode: source.codeMode === true
   }
 }
