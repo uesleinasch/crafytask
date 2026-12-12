@@ -346,7 +346,8 @@ Marcar o checkbox alterna entre `finalizada` e `inbox` — não devolve ao statu
 já não bloqueia, ou da cor de Prioridade e "pendente" quando bloqueia (vem de `blocked_by`), com
 cadeado, nome e "×" para remover. Abaixo, um `Select` "Adicionar dependência…" que **busca no main**
 (`listTasks` com `search` e `limit`, 250ms de debounce) e mostra até 10 tarefas com o `StatusChip` à
-direita.
+direita. Escolher a própria tarefa ou uma que já depende dela (direta ou indiretamente) é recusado
+no main com a mesma regra do MCP (`dependencyRefusal`), e o motivo aparece num `message.error`.
 
 **Issues filhas no Jira** — em task do Jira que não é subtarefa. Ao abrir, busca no Jira as issues
 com `parent = <chave>` (`jira:getChildren`) — **todas**, inclusive as de outras pessoas, que a
