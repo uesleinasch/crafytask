@@ -301,6 +301,7 @@ import {
   startTaskTimer as startTaskTimerRule,
   type StatusChangeDeps
 } from './taskStatusService'
+import { dependencyRefusal } from './dependencyRules'
 import {
   disposeTerminalsForProjects,
   disposeTerminalsForTasks,
@@ -1541,9 +1542,15 @@ function setupIpcHandlers(): void {
 
   // ===================== FASE 2: Dependências =====================
   ipcMain.handle('dependency:get', (_, taskId: number) => getTaskDependencies(taskId))
-  ipcMain.handle('dependency:add', (_, taskId: number, dependsOnId: number) =>
+  ipcMain.handle('dependency:add', (_, taskId: number, dependsOnId: number) => {
+    const refusal = dependencyRefusal(
+      (id) => getTaskDependencies(id).map((dependency) => dependency.depends_on_task_id),
+      taskId,
+      dependsOnId
+    )
+    if (refusal) throw new Error(refusal)
     addTaskDependency(taskId, dependsOnId)
-  )
+  })
   ipcMain.handle('dependency:remove', (_, taskId: number, dependsOnId: number) =>
     removeTaskDependency(taskId, dependsOnId)
   )
