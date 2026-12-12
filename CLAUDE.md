@@ -338,7 +338,10 @@ projeto; a de projeto abre em `projects.working_dir`, pelo botão no cabeçalho 
 `task:delete`, `task:bulkDelete` e o `delete_tasks` do MCP (`afterTasksDeleted`) chamam
 `disposeTerminalsForTasks`; `project:delete` e o `manage_structure` do MCP (`afterProjectDeleted`)
 chamam `disposeTerminalsForProjects`. Shell e "timer no
-primeiro comando" ficam em `localStorage`. Ver `docs/ui/16-terminal.md`.
+primeiro comando" ficam em `localStorage`. `start_command` com comando git/rm destrutivo
+(`dangerousCommand.ts`) é recusado no schema do `create_task`/`update_task` do MCP ("configure pela
+tela"); pela tela, que é a permissão direta do usuário, vale qualquer comando. Ver
+`docs/ui/16-terminal.md`.
 
 **Pasta protegida.** `protectedPaths.ts` (puro no núcleo `protectedDirReason`, com `path`, home e
 `realpath` injetados; testado com `path.posix` e `path.win32`) recusa como pasta de trabalho as
@@ -633,7 +636,20 @@ runner em `docs/adr/0003-workflows-runner.md`; telas em `docs/ui/18-workflows.md
   (`workflowSchemas.ts`) recusa regra com `-` e repetida. Tela: Opções do workflow → Permissões,
   campo Ferramentas permitidas (`WfAllowedTools.tsx`).
   Processo morto com o pedido aberto: o `--resume` usa `permissionReplyPrompt` e, se permitido,
-  leva a regra só naquele relançamento (`resumeGrants`). Regras puras em `permissionPrompt.ts`; passo restrito tem tool timeout de 6 h.
+  leva a regra só naquele relançamento (`resumeGrants`). Regras puras em `permissionPrompt.ts`; todo
+  passo tem tool timeout de 6 h e, com o MCP ligado, o `--permission-prompt-tool` (no total, só
+  chega o que o Claude Code não libera nem com `--dangerously-skip-permissions`).
+- **Comando destrutivo.** Todo passo (restrito e total) leva por `--settings` um hook `PreToolUse`
+  do Bash (`commandGuardSettings`/`commandGuardCommand` em `claudeArgs.ts`):
+  `ELECTRON_RUN_AS_NODE=1 <process.execPath> <commandGuardHook?modulePath>`, lido de dentro do
+  `app.asar`, com `onFailure: "block"`. O script roda o detector puro `dangerousCommand.ts`
+  (`git push --force`/`--delete`/`+ref`/`:ref`, `reset --hard`, `clean`, `branch -D`,
+  `checkout -- .`, `restore .`, `stash drop/clear`, `rm -r`; compostos, `$()`, wrappers como
+  `sudo`/`env`/`rtk`, `git -C` e `sh -c` incluídos) e devolve `ask`, que vai ao `ask_permission`
+  (Feed) ou, sem MCP, é negado. Regra `ask`/`deny` do Claude Code não serve: ela casa o comando
+  depois de outros hooks o reescreverem (o `rtk` do usuário escapa dela); o `ask` de um hook vence o
+  `allow` dos outros e o bypass. `askPermission` publica o item sem `permission_rule`, então o Feed
+  esconde "Sempre permitir" e nada vai para `allowed_tools` nem para `resumeGrants`: pede toda vez.
 - **Poda de 7 dias.** `prune()` roda ao iniciar o runner e a cada 24 h: apaga execuções encerradas
   há mais de `RUN_RETENTION_DAYS` e os logs delas (`userData/workflow-runs/<run>/<passo>.jsonl`),
   com o plugin de skills de cada execução (`<run>/plugin`, `skillPluginDir`). Nada disso entra no

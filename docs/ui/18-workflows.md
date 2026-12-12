@@ -366,6 +366,10 @@ contadores, por quem a fila espera e o stream-json do Claude Code em linhas (`pa
   ferramenta e a entrada (o comando, a URL, o arquivo ou o JSON), "Sempre permitir <regra> neste
   workflow" e Permitir/Negar. "Sempre permitir" grava em `workflows.allowed_tools`, com a execução e o
   item do Feed como origem; a regra aparece em Opções → Permissões → Ferramentas permitidas. Ver `docs/mcp-server.md`, "Pedido de permissão de ferramenta".
+  Comando git ou rm destrutivo (`git push --force`, `git reset --hard`, `rm -rf`…) pede o mesmo
+  item em qualquer passo, inclusive com permissão total, e cada vez de novo: o corpo diz qual
+  comando é e o item vem sem "Sempre permitir" (nada é gravado no workflow). Ver
+  `docs/mcp-server.md`, "Comando destrutivo (git e rm)".
 - **Avisos**: pausada no limite do laço com Voltas a mais (1 a 10) + Continuar, Seguir pela outra
   saída da Condição e Encerrar (`workflowRun:resumeLoop`); "Problema no nó X" com Ver nó (e Copiar
   comando quando é login); na fila, por quem espera (a vez do time ou do workflow, ou uma vaga no

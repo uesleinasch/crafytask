@@ -78,6 +78,15 @@ if (ask) {
   }
 }
 
+if (prompt.includes('COMANDO_DESTRUTIVO')) {
+  const decision = await tool('ask_permission', {
+    tool_name: 'Bash',
+    input: { command: 'git push --force origin main' },
+    tool_use_id: 'toolu_e2e'
+  })
+  finish(`PERMISSAO ${JSON.stringify(decision)}`)
+}
+
 if (prompt.includes('PERMISSAO')) {
   const decision = await tool('ask_permission', {
     tool_name: 'Bash',

@@ -71,6 +71,7 @@ import { describeElements } from './drawing'
 import { notesToMarkdown } from './notes'
 import { confirmRisky } from './workflows'
 import { protectedDirError } from '../../protectedPaths'
+import { startCommandError } from '../../dangerousCommand'
 
 const STATUS = z.enum(['inbox', 'aguardando', 'proximas', 'executando', 'finalizada', 'someday'])
 const CATEGORY = z.enum(['urgente', 'prioridade', 'normal', 'time_leak'])
@@ -103,7 +104,15 @@ const WORKING_DIR = z
     if (reason) ctx.addIssue({ code: 'custom', message: reason })
   })
   .describe('Pasta de trabalho do terminal da task.')
-const START_COMMAND = z.string().describe('Comando que o terminal da task roda ao abrir.')
+const START_COMMAND = z
+  .string()
+  .superRefine((value, ctx) => {
+    const reason = startCommandError(value)
+    if (reason) ctx.addIssue({ code: 'custom', message: reason })
+  })
+  .describe(
+    'Comando que o terminal da task roda ao abrir. Comando git ou rm destrutivo é recusado: o usuário configura pela tela.'
+  )
 const PR_URL = z
   .string()
   .refine(isSafeHttpUrl, 'Use um link http:// ou https://.')
