@@ -12,17 +12,21 @@ const flag = (name) => {
 }
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`)
 let cost = 0.01
+// Sai só depois de o stdout esvaziar (saída grande num pipe); quem chama espera para sempre.
 const finish = (result, isError = false) => {
-  emit({
-    type: 'result',
-    subtype: isError ? 'error_during_execution' : 'success',
-    is_error: isError,
-    result,
-    session_id: sessionId,
-    total_cost_usd: cost,
-    num_turns: 1
-  })
-  process.exit(isError ? 1 : 0)
+  process.stdout.write(
+    `${JSON.stringify({
+      type: 'result',
+      subtype: isError ? 'error_during_execution' : 'success',
+      is_error: isError,
+      result,
+      session_id: sessionId,
+      total_cost_usd: cost,
+      num_turns: 1
+    })}\n`,
+    () => process.exit(isError ? 1 : 0)
+  )
+  return new Promise(() => {})
 }
 
 const dir = process.env.PAMIS_E2E_DIR
@@ -59,9 +63,12 @@ emit({ type: 'system', subtype: 'init', session_id: sessionId, model: 'fake' })
 // Relançar o passo retoma a sessão dele; o passo seguinte de uma sessão única retoma a do anterior.
 const own = existsSync(stepFile) ? readFileSync(stepFile, 'utf8') : null
 if (resumed && (own ? own !== resumed : !existsSync(join(sessions, resumed)))) {
-  finish(`--resume ${resumed} não é a sessão deste passo (${own}) nem uma emitida antes`, true)
+  await finish(
+    `--resume ${resumed} não é a sessão deste passo (${own}) nem uma emitida antes`,
+    true
+  )
 }
-if (resumed && own) finish(`RETOMADA: ${prompt}`)
+if (resumed && own) await finish(`RETOMADA: ${prompt}`)
 mkdirSync(sessions, { recursive: true })
 writeFileSync(join(sessions, sessionId), `${run}-${step}`)
 writeFileSync(stepFile, sessionId)
@@ -96,10 +103,10 @@ async function asking(prefix, call, mode) {
     return `${prefix} ${JSON.stringify(await call(giveUp.signal))}`
   } catch (error) {
     if (!giveUp.signal.aborted) throw error
-    if (mode.kind === 'DESISTIR') finish('DESISTIU')
+    if (mode.kind === 'DESISTIR') await finish('DESISTIU')
     writeFileSync(marker('abandonou'), '')
     await sleep(mode.seconds * 1000)
-    finish(`ECO: ${prompt}`)
+    await finish(`ECO: ${prompt}`)
   }
 }
 
@@ -132,12 +139,22 @@ const COMMANDS = {
   },
   async CHAMAR(rest) {
     const [, name, json] = /^(\S+)\s*(.*)$/.exec(rest)
-    const reply = await rpc(server.url, server.headers.Authorization, 'tools/call', {
-      name,
-      arguments: json ? JSON.parse(json) : {}
-    })
-    const text = reply.content?.find((c) => c.type === 'text')?.text ?? '{}'
-    return `${reply.isError ? 'ERRO' : 'TOOL'} ${JSON.stringify(JSON.parse(text))}`
+    try {
+      const reply = await rpc(server.url, server.headers.Authorization, 'tools/call', {
+        name,
+        arguments: json ? JSON.parse(json) : {}
+      })
+      const text = reply.content?.find((c) => c.type === 'text')?.text ?? '{}'
+      let payload
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = { message: text }
+      }
+      return `${reply.isError ? 'ERRO' : 'TOOL'} ${JSON.stringify(payload)}`
+    } catch (error) {
+      return `ERRO ${JSON.stringify({ code: 'rpc', message: error.message })}`
+    }
   },
   async PERGUNTAR(rest) {
     const { text, mode } = giveUpMode(rest)
@@ -157,10 +174,13 @@ const COMMANDS = {
     return asking('PERMISSAO', (signal) => permission(text, 'toolu_e2e', signal), mode)
   },
   async PERMISSAO_DUPLA() {
-    const both = await Promise.all([
-      permission('npm test', 'toolu_e2e_1'),
-      permission('npm run lint', 'toolu_e2e_2')
-    ])
+    const both = await Promise.all(
+      ['npm test', 'npm run lint'].map(async (command, i) => {
+        const decision = await permission(command, `toolu_e2e_${i + 1}`)
+        writeFileSync(marker(`dupla${i + 1}`), '')
+        return decision
+      })
+    )
     return `PERMISSAO_DUPLA ${JSON.stringify(both)}`
   },
   async HOOK(rest) {
@@ -196,7 +216,7 @@ const COMMANDS = {
     return `FUNDO ${child.pid}`
   },
   async FALHAR(rest) {
-    finish(rest || 'FALHOU', true)
+    await finish(rest || 'FALHOU', true)
   }
 }
 
@@ -208,4 +228,4 @@ for (const line of prompt.split('\n')) {
   const out = await COMMANDS[m[1]](m[2].trim())
   if (out !== undefined) outputs.push(out)
 }
-finish(outputs.length ? outputs.join('\n') : `ECO: ${prompt}`)
+await finish(outputs.length ? outputs.join('\n') : `ECO: ${prompt}`)
