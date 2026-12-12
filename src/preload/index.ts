@@ -73,6 +73,7 @@ import type {
   ContextWithUsage,
   UpdateTagInput,
   McpMigrationResult,
+  CodeModePermission,
   McpStatus,
   HandyStatus,
   HandyUpdateInfo,
@@ -795,6 +796,8 @@ const api = {
     ipcRenderer.invoke('mcp:setEnabled', enabled),
   mcpSetCodeMode: (codeMode: boolean): Promise<McpStatus> =>
     ipcRenderer.invoke('mcp:setCodeMode', codeMode),
+  mcpSetCodeModePermission: (permission: CodeModePermission): Promise<McpStatus> =>
+    ipcRenderer.invoke('mcp:setCodeModePermission', permission),
   mcpRegenerateToken: (): Promise<McpStatus> => ipcRenderer.invoke('mcp:regenerateToken'),
   mcpLegacyRegistration: (): Promise<string[]> => ipcRenderer.invoke('mcp:legacyRegistration'),
   mcpMigrateRegistration: (): Promise<McpMigrationResult> =>

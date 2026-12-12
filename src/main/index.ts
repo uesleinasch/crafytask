@@ -287,7 +287,7 @@ import {
 } from '../shared/accelerator'
 import type { AppPrefsStatus } from '../shared/appPrefs'
 import { readMcpConfig, writeMcpConfig } from './mcp/store'
-import { isMcpRunning, startMcpServer, stopMcpServer } from './mcp/transport'
+import { isMcpRunning, setCodeModePermission, startMcpServer, stopMcpServer } from './mcp/transport'
 import { mcpStartSettled } from './mcp/startGate'
 import { generateToken } from './mcp/config'
 import { registerWriteEffects } from './mcp/effects'
@@ -331,6 +331,7 @@ import type {
   UpdateMilestoneInput,
   UpdateProjectInput,
   ProjectStatus,
+  CodeModePermission,
   McpStatus,
   CreateTimeBlockInput,
   UpdateTimeBlockInput,
@@ -947,7 +948,8 @@ function buildMcpStatus(): McpStatus {
     port: config.port,
     token: config.token,
     command: registrationCommand(launcherPath(), bridge),
-    codeMode: config.codeMode
+    codeMode: config.codeMode,
+    codeModePermission: config.codeModePermission
   }
 }
 
@@ -1764,6 +1766,10 @@ function setupIpcHandlers(): void {
   })
   ipcMain.handle('mcp:setCodeMode', (_, codeMode: boolean) => {
     writeMcpConfig({ codeMode: codeMode === true })
+    return buildMcpStatus()
+  })
+  ipcMain.handle('mcp:setCodeModePermission', (_, permission: CodeModePermission) => {
+    setCodeModePermission(writeMcpConfig({ codeModePermission: permission }).codeModePermission)
     return buildMcpStatus()
   })
   ipcMain.handle('mcp:regenerateToken', async () => {
