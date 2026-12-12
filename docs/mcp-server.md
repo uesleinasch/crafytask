@@ -354,7 +354,10 @@ Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_sess
 
 - `executando` em task bloqueada por dependência é recusado (`app_state`);
 - concluir subtarefa de pai bloqueado é recusado;
-- finalizar task recorrente cria a próxima ocorrência; reabrir desfaz;
+- finalizar task recorrente cria a próxima ocorrência; reabrir apaga essa ocorrência só se ela
+  estiver intocada (ainda em `inbox`, sem tempo, notas, desenho, histórico, subtarefa nem
+  dependência), pelo mesmo caminho da exclusão; trabalhada, ela fica e perde o vínculo com a
+  anterior;
 - concluir a última subtarefa **não** fecha a task pai: novas subtarefas podem chegar, então quem
   conclui a pai é o agente ou o usuário (`work_session finish` devolve um `hint` quando a pai fica
   aberta sem subtarefa pendente);
