@@ -1152,7 +1152,8 @@ no app ou pedindo a um cliente MCP): Confirmar ou negar com Confirmar (primário
 vermelho); Texto com `TextArea` (2 a 6 linhas, até 2.000 caracteres), "Ctrl+Enter envia" e
 Responder (`Send`, desligado vazio); Permissão de ferramenta com a ferramenta e a entrada num bloco
 mono com quebra em qualquer ponto, o `Checkbox` "Sempre permitir <regra> neste workflow" e Permitir
-(primário, `ShieldCheck`) e Negar. Respondida, vira a linha `CircleCheck` "Você respondeu
+(primário, `ShieldCheck`) e Negar; pedido sem regra (comando git ou rm destrutivo, que pede a cada
+vez) vem sem o `Checkbox`, e a dica diz isso. Respondida, vira a linha `CircleCheck` "Você respondeu
 <resposta> às 16:25"; expirada, `Hourglass` com o motivo. Responder marca como lido e avisa por
 `message` que a execução segue.
 
