@@ -1,16 +1,8 @@
-import { spawn } from 'child_process'
 import fs from 'fs'
-import http from 'http'
 import { connect } from 'net'
 import { join } from 'path'
-import {
-  CLIENT_HEADER,
-  extractPayload,
-  frameId,
-  initializeClientName,
-  jsonRpcError,
-  splitFrames
-} from './protocol'
+import { HOST, launchApp, post, type HttpReply } from './connection'
+import { frameId, initializeClientName, jsonRpcError, replyFrame, splitFrames } from './protocol'
 
 interface BridgeConfig {
   enabled: boolean
@@ -18,15 +10,7 @@ interface BridgeConfig {
   token: string
 }
 
-interface HttpReply {
-  status: number
-  contentType: string
-  body: string
-}
-
 const CONFIG_FILE = 'mcp-config.json'
-const HOST = '127.0.0.1'
-const ROUTE = '/mcp'
 const LAUNCH_TIMEOUT_MS = 20_000
 const POLL_INTERVAL_MS = 250
 
@@ -47,57 +31,9 @@ function readConfig(): BridgeConfig | null {
   }
 }
 
-function post(config: BridgeConfig, payload: string): Promise<HttpReply> {
-  return new Promise((resolve, reject) => {
-    const request = http.request(
-      {
-        host: HOST,
-        port: config.port,
-        path: ROUTE,
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json, text/event-stream',
-          Authorization: `Bearer ${config.token}`,
-          'Content-Length': Buffer.byteLength(payload),
-          ...(clientName ? { [CLIENT_HEADER]: encodeURIComponent(clientName.slice(0, 200)) } : {})
-        }
-      },
-      (response) => {
-        const chunks: Buffer[] = []
-        response.on('data', (chunk: Buffer) => chunks.push(chunk))
-        response.on('end', () =>
-          resolve({
-            status: response.statusCode ?? 0,
-            contentType: response.headers['content-type'] ?? '',
-            body: Buffer.concat(chunks).toString('utf-8')
-          })
-        )
-      }
-    )
-
-    request.on('error', reject)
-    request.end(payload)
-  })
-}
-
 function isConnectionRefused(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException)?.code
   return code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'EPIPE'
-}
-
-function launchApp(): void {
-  const env = { ...process.env }
-  // A ponte roda sob ELECTRON_RUN_AS_NODE=1; herdada pelo filho, ela faria o Electron subir
-  // como Node puro — sem janela, sem servidor MCP.
-  delete env.ELECTRON_RUN_AS_NODE
-
-  const child = spawn(process.execPath, ['--hidden'], {
-    detached: true,
-    stdio: 'ignore',
-    env
-  })
-  child.unref()
 }
 
 function delay(ms: number): Promise<void> {
@@ -133,7 +69,7 @@ async function waitForServer(config: BridgeConfig): Promise<void> {
 async function ensureApp(config: BridgeConfig): Promise<void> {
   if (!launching) {
     launching = (async () => {
-      launchApp()
+      await launchApp()
       await waitForServer(config)
     })().finally(() => {
       launching = null
@@ -144,12 +80,13 @@ async function ensureApp(config: BridgeConfig): Promise<void> {
 }
 
 async function send(config: BridgeConfig, frame: string): Promise<HttpReply> {
+  const target = { port: config.port, token: config.token, clientName }
   try {
-    return await post(config, frame)
+    return await post(target, frame)
   } catch (error) {
     if (!isConnectionRefused(error)) throw error
     await ensureApp(config)
-    return await post(config, frame)
+    return await post(target, frame)
   }
 }
 
@@ -186,7 +123,7 @@ async function handleFrame(frame: string): Promise<void> {
       return
     }
 
-    const payload = extractPayload(reply.contentType, reply.body)
+    const payload = replyFrame(id, reply.status, reply.contentType, reply.body)
     if (payload) write(payload)
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'erro desconhecido'
