@@ -143,6 +143,7 @@ import {
 import {
   deleteTimeEntry as deleteTimeEntryQuery,
   listTimeEntriesInRange,
+  setTaskTotal as setTaskTotalQuery,
   updateTimeEntry as updateTimeEntryQuery,
   type TimeEntryChange
 } from './timeEntryQueries'
@@ -1828,13 +1829,6 @@ export function stopTask(id: number): void {
   transaction()
 }
 
-export function updateTimer(id: number, totalSeconds: number): void {
-  const stmt = db.prepare(
-    'UPDATE tasks SET total_seconds = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
-  )
-  stmt.run(totalSeconds, id)
-}
-
 export function getTimeEntries(taskId: number): TimeEntry[] {
   const stmt = db.prepare(`
     SELECT * FROM time_entries
@@ -1911,12 +1905,7 @@ export function listTimeEntriesRange(fromIso: string, toIso: string): TimeEntryS
 }
 
 export function setTaskTotalTime(taskId: number, totalSeconds: number): void {
-  const stmt = db.prepare(`
-    UPDATE tasks
-    SET total_seconds = ?, updated_at = CURRENT_TIMESTAMP
-    WHERE id = ?
-  `)
-  stmt.run(totalSeconds, taskId)
+  setTaskTotalQuery(tagDb(), taskId, totalSeconds, new Date().toISOString())
 }
 
 // ===================== WEEKLY REVIEWS =====================
