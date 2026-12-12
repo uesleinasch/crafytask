@@ -10,6 +10,16 @@ const flag = (name) => {
   const i = args.indexOf(name)
   return i < 0 ? null : args[i + 1]
 }
+// claude:status chama `--version` e `auth status` sem stdin; o arquivo `sem-login` simula a sessão vencida.
+if (args[0] === '--version') {
+  process.stdout.write('2.1.0 (Claude Code)\n')
+  process.exit(0)
+}
+if (args[0] === 'auth' && args[1] === 'status') {
+  const loggedIn = !existsSync(join(process.env.PAMIS_E2E_DIR ?? '', 'sem-login'))
+  process.stdout.write(`${JSON.stringify({ loggedIn, authMethod: 'claude.ai' })}\n`)
+  process.exit(loggedIn ? 0 : 1)
+}
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`)
 let cost = 0.01
 // Sai só depois de o stdout esvaziar (saída grande num pipe); quem chama espera para sempre.
@@ -184,6 +194,25 @@ const COMMANDS = {
       })
     )
     return `PERMISSAO_DUPLA ${JSON.stringify(both)}`
+  },
+  // Desiste da chamada com `desistir-<run>` e segue vivo até `sair-<run>`.
+  async PERMISSAO_VIVA() {
+    const giveUp = new AbortController()
+    void (async () => {
+      while (!existsSync(join(dir, `desistir-${run}`))) await sleep(100)
+      giveUp.abort()
+    })()
+    await permission('npm test', 'toolu_e2e', giveUp.signal).catch(() => null)
+    writeFileSync(join(dir, `desistiu-${run}`), '')
+    while (!existsSync(join(dir, `sair-${run}`))) await sleep(100)
+    return 'DESISTIU E SEGUIU'
+  },
+  async DUAS_PERMISSOES() {
+    const both = await Promise.all([
+      permission('npm test', 'toolu_a'),
+      permission('npm run lint', 'toolu_b')
+    ])
+    return `PERMISSOES ${JSON.stringify(both)}`
   },
   async HOOK(rest) {
     return `HOOK ${JSON.stringify(runHook(rest))}`
