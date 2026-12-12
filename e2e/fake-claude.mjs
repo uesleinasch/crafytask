@@ -9,6 +9,16 @@ const flag = (name) => {
   const i = args.indexOf(name)
   return i < 0 ? null : args[i + 1]
 }
+// claude:status chama `--version` e `auth status` sem stdin; o arquivo `sem-login` simula a sessão vencida.
+if (args[0] === '--version') {
+  process.stdout.write('2.1.0 (Claude Code)\n')
+  process.exit(0)
+}
+if (args[0] === 'auth' && args[1] === 'status') {
+  const loggedIn = !existsSync(join(process.env.PAMIS_E2E_DIR ?? '', 'sem-login'))
+  process.stdout.write(`${JSON.stringify({ loggedIn, authMethod: 'claude.ai' })}\n`)
+  process.exit(loggedIn ? 0 : 1)
+}
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`)
 const finish = (result, isError = false) => {
   emit({
