@@ -91,4 +91,24 @@ describe('launchApp', () => {
     delete process.env.ELECTRON_RUN_AS_NODE
     expect(env?.ELECTRON_RUN_AS_NODE).toBeUndefined()
   })
+
+  it('no AppImage abre o arquivo .AppImage, não o volume montado', async () => {
+    process.env.APPIMAGE = '/home/u/Apps/Pamis.AppImage'
+    let command = ''
+    await launchApp((cmd) => {
+      command = cmd
+      return fakeChild('spawn')
+    })
+    delete process.env.APPIMAGE
+    expect(command).toBe('/home/u/Apps/Pamis.AppImage')
+  })
+
+  it('fora do AppImage abre o próprio executável', async () => {
+    let command = ''
+    await launchApp((cmd) => {
+      command = cmd
+      return fakeChild('spawn')
+    })
+    expect(command).toBe(process.execPath)
+  })
 })

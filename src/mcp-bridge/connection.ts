@@ -73,8 +73,10 @@ export function launchApp(spawnApp: SpawnApp = spawn): Promise<void> {
   // como Node puro — sem janela, sem servidor MCP.
   delete env.ELECTRON_RUN_AS_NODE
 
+  // No AppImage o execPath é o volume temporário montado, que some quando a ponte sai e
+  // derrubaria o app aberto por ela; APPIMAGE é o arquivo distribuído.
   return new Promise((resolve, reject) => {
-    const child = spawnApp(process.execPath, ['--hidden'], {
+    const child = spawnApp(process.env.APPIMAGE || process.execPath, ['--hidden'], {
       detached: true,
       stdio: 'ignore',
       env

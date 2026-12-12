@@ -70,6 +70,11 @@ o que cobre também o que chegar depois pelo MCP com o nome antigo.
 `src/mcp-bridge/index.ts` (com `connection.ts` e `protocol.ts`, empacotados no mesmo arquivo) é compilado para `out/main/mcp-bridge.js` (segundo entry do build do
 main) e copiado para `userData/mcp-bridge.js` a cada boot — o caminho registrado no cliente precisa
 sobreviver a atualizações do app e, no AppImage, ao volume temporário da instalação.
+O executável registrado (e o que a ponte abre quando o app está fechado) também não pode ser o
+volume temporário: no AppImage é o arquivo `.AppImage` (`APPIMAGE`, `launcherPath.ts`), cujo
+`AppRun` repassa ao binário o `ELECTRON_RUN_AS_NODE`, os argumentos e o stdin. Quem registrou por
+um AppImage antes dessa correção tem `/tmp/.mount_*` no registro: `claude mcp remove pamis` e
+registrar de novo com o comando de Configurações → Servidor MCP.
 
 Por frame JSON-RPC lido do stdin, a ponte faz POST no servidor HTTP local. Em `ECONNREFUSED`, ela
 abre o app com `--hidden` (bandeja, sem janela), aguarda a porta aceitar conexão (poll de 250 ms,
