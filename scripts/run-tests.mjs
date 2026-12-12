@@ -3,6 +3,7 @@
 // Roda a suíte com reporter JSON e imprime só o resumo: regressões, falhas esperadas (achado aberto
 // em scripts/known-failures.json, id entre colchetes no nome do teste) e achados que já passam.
 import { spawnSync } from 'node:child_process'
+import { stripVTControlCharacters } from 'node:util'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 
@@ -129,8 +130,7 @@ const open = new Set(
 )
 const idsOf = (name) => [...name.matchAll(/\[([A-Z][A-Z0-9]*-\d+)\]/g)].map((m) => m[1])
 const firstLine = (s) =>
-  s
-    .replace(/\u001b\[[0-9;]*m/g, '')
+  stripVTControlCharacters(s)
     .split('\n')
     .find((l) => l.trim())
     ?.trim()

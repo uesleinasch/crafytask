@@ -1010,3 +1010,82 @@ para um único interpretador de linhas (`^COMANDO args`) antes de crescer a list
 3. `ABANDONAR`: WF-27 (achado alto WF-01).
 4. `CHAMAR`: WF-16, 21 e TIME-07, 08 (delegação e stepPolicy), depois os que expõem WF-03, 06, 09.
 5. `ipc`: depois da decisão do usuário sobre a porta de teste.
+
+## Implementação
+
+Branch `chore/estabilidade-e2e-workflows`. Rodar com `node scripts/run-tests.mjs e2e -- e2e/<arquivo>`.
+Vermelho = teste que afirma a regra e falha hoje pelo achado entre colchetes (lista em
+`scripts/known-failures.json`). Decisões do usuário aplicadas: WF-06 (sub-execução conta no limite
+de delegações da run raiz), WF-09 (passo vê só a própria run, sub-runs e Feed delas; integrações
+recusadas), WF-13 (fim normal do passo mata o grupo de processos), pipe para `sh`/`bash`/`zsh` pede
+permissão.
+
+Arquivos: `e2e/workflows-grafo.test.ts` (grafo), `e2e/workflows-fila.test.ts` (fila),
+`e2e/workflows-passo.test.ts` (passo), `e2e/workflows-permissao.test.ts` (permissão),
+`e2e/workflows-recuperacao.test.ts` (recuperação), `e2e/times.test.ts` (times),
+`e2e/agentes-skills.test.ts` (agentes). Comandos novos do Claude falso e helpers do harness: seção 6
+(tudo, exceto `ipc` e `query`); os grafos comuns ficam em `e2e/fixtures.ts`.
+
+| Cenário | Arquivo › teste | Estado |
+| --- | --- | --- |
+| E2E-WF-01 | grafo › grafo com erro não grava nada, nem por cima de um workflow bom | verde |
+| E2E-WF-02 | grafo › variáveis, Condição e Fim de falha de ponta a ponta | verde |
+| E2E-WF-03 | grafo › permissão total e pasta só mudam com o confirm_token da mesma operação | verde |
+| E2E-WF-04 | grafo › pasta protegida é recusada antes de pedir confirmação | verde |
+| E2E-WF-05 | fila › no máximo 2 execuções rodam no app… | verde |
+| E2E-WF-06 | fila › um workflow fora de time roda uma execução por vez… | verde |
+| E2E-WF-07 | fila › um time roda uma execução por vez… | verde |
+| E2E-WF-08 | fila › aguardando segura a faixa, não a vaga… | verde |
+| E2E-WF-09 | fila › falha antes de lançar libera vaga e faixa, sem processo | verde |
+| E2E-WF-10 | fila › cancelar › (fila, rodando, Pergunta, processo vivo, pausada, já encerrada) | verde |
+| E2E-WF-11 | fila › cancelar a run pai cancela a sub-execução e mata os dois processos | verde |
+| E2E-WF-12 | fila › o limite pausa; continuar dá mais voltas; sair segue pela saída do laço | verde (o `pause_reason` soma as voltas: 1 + 2 = "limite de 3 voltas") |
+| E2E-WF-13 | fila › pausada segura a faixa; retomar com as vagas cheias é recusado… | verde |
+| E2E-WF-14 | recuperação › pausada vira falhou (SIGKILL) ou cancelada (SIGTERM)… | verde |
+| E2E-WF-15 | fila › sub-execução › não passa pela fila nem ocupa vaga | verde |
+| E2E-WF-16 | passo › só roda workflow da lista do membro… | verde |
+| E2E-WF-17 | passo › sub-execução que falha devolve estado, erro e custo ao passo pai | verde |
+| E2E-WF-18 | passo › [WF-06] sub-execuções repetidas contam no limite… | vermelho [WF-06] |
+| E2E-WF-19 | passo › [WF-11] sub-execução parada no limite do laço não avisa que pausou | vermelho [WF-11] |
+| E2E-WF-20 | passo › o catálogo do passo mostra as tools de time e esconde as de escrita | verde |
+| E2E-WF-21 | passo › o passo não apaga, não confirma, não responde e não entrega tarefa a time | verde |
+| E2E-WF-22 | passo › o token morre com o passo, cancelado ou encerrado, e no reinício | verde |
+| E2E-WF-23 | passo › [WF-09] um passo não lê execuções e respostas de outro time nem usa integrações | vermelho [WF-09] |
+| E2E-WF-24 | passo › [WF-03] membro não iterativo não pergunta ao usuário pelo feed | vermelho [WF-03] |
+| E2E-WF-25 | permissão › restrito soma as regras do agente e do workflow… | verde (regra com `-` e repetida são recusadas pelo esquema: `invalid_params`) |
+| E2E-WF-26 | permissão › permitir relança o passo com a regra só nesse relançamento; negar… | verde |
+| E2E-WF-27 a) | permissão › [WF-01] resposta dada com o processo ainda vivo… | vermelho [WF-01] |
+| E2E-WF-27 b) | permissão › resposta dada depois de o processo sair relança o passo e libera a faixa | verde |
+| E2E-WF-27 c) | — | não implementado: vencer o prazo exige editar `expires_at` com o app parado, o que mata o processo vivo do passo, e `ask_user` não tem prazo |
+| E2E-WF-28 | permissão › [WF-04] a primeira resposta não tira o passo de aguardando… | vermelho [WF-04] |
+| E2E-WF-29 | permissão › [WF-05] python3/bash/rm grava a regra do comando… (3 casos); npx com pacote… | vermelho [WF-05] (3); npx verde |
+| E2E-WF-30 | permissão › pede permissão para o que apaga e deixa passar o resto; entrada inválida… | verde |
+| E2E-WF-31 | permissão › [WF-02] <forma de shell> pede permissão (9 casos); [WF-02] pipe para shell (3 casos) | vermelho [WF-02] (12) |
+| E2E-WF-32 | permissão › [WF-02] comando que escapa do detector não ganha "Sempre permitir" | vermelho [WF-02] |
+| E2E-WF-33 | permissão › em permissão total, negar volta deny; cancelar expira o pedido… | verde |
+| E2E-WF-34 | recuperação › agenda › ligar não dispara nada atrasado; a vez perdida roda uma vez ao abrir | verde |
+| E2E-WF-35 | recuperação › agenda › [WF-20] execução aguardando pula a vez e avisa uma vez só… | vermelho [WF-20]: `pauseNotified` vive só na memória e o aviso se repete a cada abertura |
+| E2E-WF-36 | recuperação › agenda › grafo com erro pula a vez; marca no futuro recomeça a contagem | verde |
+| E2E-WF-37 | grafo › pasta da execução › segue a ordem task → workflow → projeto → time → home | verde |
+| E2E-WF-38 | grafo › permissão total sem pasta não roda na pasta pessoal; restrito roda | verde |
+| E2E-WF-39 | grafo › pasta protegida já gravada não roda, e o workflow continua editável | verde |
+| E2E-WF-40 | grafo › rodar a partir da task com permissão total em pasta diferente pede confirmação | verde |
+| E2E-WF-41 | recuperação › sair do app cancela o que roda, mata o processo e a fila entra na abertura | verde |
+| E2E-WF-42 | recuperação › poda › apaga a execução encerrada há mais de 7 dias e a pasta dela… | verde |
+| E2E-WF-43 | recuperação › [WF-12] depois de um crash, a pasta da run não guarda o token… | vermelho [WF-12] |
+| E2E-WF-44 | recuperação › [WF-14] fechar o app no instante em que o passo inicia sai limpo | vermelho [WF-14], intermitente: falhou 1 vez em 6 (numa suíte inteira), com `database connection is not open` vindo do IPC `task:count` depois de fechar o banco; isolado, passa |
+| E2E-WF-45 | recuperação › [WF-13] processo em segundo plano do passo não sobrevive ao fim normal | vermelho [WF-13] |
+| E2E-WF-46 | recuperação › [WF-07] a retomada não ganha a permissão total…; [WF-07] apagar o membro… | vermelho [WF-07] (2) |
+| E2E-WF-47 | — | não implementado: precisa de `backup:create`/`backup:restore` por IPC (suíte Playwright) |
+| E2E-TIME-01 a 06 | times › organograma › (6 testes) | verde |
+| E2E-TIME-07 a 10 | times › delegação › (4 testes) | verde |
+| E2E-TIME-11 a 16 | times › recebimento de tarefa › (7 testes, com "a tarefa fica executando enquanto a entrada roda") | verde |
+| E2E-TIME-17 | times › apagar a tarefa › cancela as execuções ativas…; [WF-16] as execuções com processo vivo guardam o motivo… | verde; vermelho [WF-16] (a run `rodando` também perde o motivo, não só a de pergunta viva) |
+| E2E-TIME-18 | times › pelo MCP, erro no mesmo salvar não deixa o time trocado | verde (caminho MCP); caminho IPC não implementado (Playwright) |
+| E2E-TIME-19 | — | não implementado: `team:resend`/`team:cancelQueue` só existem por IPC (Playwright) |
+| E2E-TIME-20 | times › permissão total do time pede confirmação e o workflow herda… | verde |
+| E2E-TIME-21 | times › excluir time é recusado com tarefa, workflow ou execução ativa | verde |
+| E2E-TIME-22 | — | não implementado: `workflow:delete` só existe por IPC (Playwright) |
+| E2E-AG-01 a 05 | agentes-skills › agentes › (5 testes) | verde |
+| E2E-SK-01 | agentes-skills › o plugin de skills do passo existe enquanto o passo vive | verde; "some no fim do passo" não afirmado: o CLAUDE.md diz que o plugin sai na poda da execução e o código não o apaga no fim do passo (divergência a decidir; o caminho real é `<run>/<passo>.plugin`, WF-19) |
+| E2E-SK-02 a 04 | agentes-skills › skills › (3 testes) | verde |
