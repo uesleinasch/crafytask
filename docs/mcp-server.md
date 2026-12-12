@@ -9,8 +9,14 @@ por token Bearer. Vive em `src/main/mcp/`: `config.ts` (shape/normalização da 
 ## Ligar
 
 Em **Ajustes → Servidor MCP**, ative o toggle. O app inicia um `http.Server` local na porta
-configurada (padrão `39237`) e mostra o comando de registro pronto para copiar. É possível
-regenerar o token a qualquer momento (reinicia o servidor).
+configurada (padrão `39237`; `39238` no app de desenvolvimento, para os dois não disputarem a
+porta) e mostra o comando de registro pronto para copiar. É possível regenerar o token a qualquer
+momento (reinicia o servidor).
+
+Na abertura do app, se a porta estiver ocupada, o servidor tenta de novo depois de 1 s, 3 s e 10 s;
+se ainda assim não subir, publica no Feed (origem MCP) o aviso com a porta. A ponte stdio só
+relança o app quando a conexão é recusada (`ECONNREFUSED`), e o app aberto pela ponte
+(`--hidden`) não mostra a janela quando já está rodando.
 
 ## Registrar num cliente MCP
 

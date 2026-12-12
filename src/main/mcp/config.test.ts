@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_BULK_THRESHOLD, DEFAULT_PORT, generateToken, normalizeConfig } from './config'
+import {
+  DEFAULT_BULK_THRESHOLD,
+  DEFAULT_PORT,
+  DEV_DEFAULT_PORT,
+  generateToken,
+  normalizeConfig
+} from './config'
 
 describe('normalizeConfig', () => {
   it('devolve os defaults quando o arquivo não existe', () => {
@@ -27,6 +33,12 @@ describe('normalizeConfig', () => {
   it('descarta porta fora da faixa utilizável', () => {
     expect(normalizeConfig({ port: 80 }, () => 'tok').port).toBe(DEFAULT_PORT)
     expect(normalizeConfig({ port: 70000 }, () => 'tok').port).toBe(DEFAULT_PORT)
+  })
+
+  it('usa a porta padrão do dev quando ela é a pedida', () => {
+    expect(DEV_DEFAULT_PORT).not.toBe(DEFAULT_PORT)
+    expect(normalizeConfig(undefined, () => 'tok', DEV_DEFAULT_PORT).port).toBe(DEV_DEFAULT_PORT)
+    expect(normalizeConfig({ port: 40000 }, () => 'tok', DEV_DEFAULT_PORT).port).toBe(40000)
   })
 
   it('exige bulkThreshold inteiro maior que zero', () => {

@@ -116,7 +116,9 @@ O app empacotado usa `<appData>/pamis`, ou `<appData>/ticktask` quando ela tem o
 da instância instalada, já que a trava de instância única é por pasta. `TICKTASK_USER_DATA=<pasta>`
 troca a pasta em qualquer build (`devUserData.ts`, aplicado no topo de `index.ts`, antes da trava).
 Não copie `notion-config.json` nem `mcp-config.json` para a pasta de dev: o dev escreveria no mesmo
-Notion e disputaria a porta do MCP.
+Notion e disputaria a porta do MCP (a porta padrão do dev é `39238`, `DEV_DEFAULT_PORT`; a do app
+empacotado, `39237`). Bind que falha na abertura tenta de novo (`mcpStartSettled`, 1 s, 3 s e 10 s)
+e, se não sobe, vira item no Feed com a porta.
 
 Single test file / single case:
 
