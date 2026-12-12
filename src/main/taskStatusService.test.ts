@@ -3,6 +3,7 @@ import type { TaskStatus } from '@shared/types'
 import {
   BLOCKED_PARENT_MESSAGE,
   BLOCKED_TASK_MESSAGE,
+  BLOCKED_WITH_SUBTASKS_MESSAGE,
   applyStatusChange,
   isUntouchedOccurrence,
   startTaskTimer,
@@ -58,6 +59,7 @@ beforeEach(() => {
   occurrences = [occurrence({ id: 100 })]
   deps = {
     getTask: (id) => tasks.get(id),
+    getSubtasks: (id) => [...tasks.values()].filter((t) => t.parent_task_id === id),
     updateTaskStatus: (id, status) => {
       tasks.get(id)!.status = status
     },
@@ -176,6 +178,51 @@ describe('applyStatusChange', () => {
       expect(calls).toEqual(['stop:1', 'autoSync:1'])
     }
   )
+
+  it('finalizar o pai finaliza as subtarefas abertas e para o timer delas', () => {
+    add({ id: 1, status: 'executando' })
+    add({ id: 2, parent_task_id: 1, status: 'executando', is_running: true })
+    add({ id: 3, parent_task_id: 1, status: 'aguardando' })
+    add({ id: 4, parent_task_id: 1, status: 'finalizada' })
+    add({ id: 5, parent_task_id: 3, status: 'inbox' })
+    applyStatusChange(deps, 1, 'finalizada')
+    expect([1, 2, 3, 4, 5].map((id) => tasks.get(id)!.status)).toEqual(Array(5).fill('finalizada'))
+    expect(tasks.get(2)!.is_running).toBe(false)
+    expect(calls).toEqual(['stop:2', 'autoSync:2', 'autoSync:5', 'autoSync:3', 'autoSync:1'])
+  })
+
+  it('subtarefa já finalizada fica como está', () => {
+    add({ id: 1 })
+    add({ id: 2, parent_task_id: 1, status: 'finalizada' })
+    applyStatusChange(deps, 1, 'finalizada')
+    expect(calls).toEqual(['autoSync:1'])
+  })
+
+  it('recusa finalizar pai bloqueado com subtarefa aberta e não grava nada', () => {
+    add({ id: 1, is_blocked: true })
+    add({ id: 2, parent_task_id: 1 })
+    expect(() => applyStatusChange(deps, 1, 'finalizada')).toThrow(BLOCKED_WITH_SUBTASKS_MESSAGE)
+    expect(tasks.get(1)!.status).toBe('proximas')
+    expect(tasks.get(2)!.status).toBe('proximas')
+    expect(calls).toEqual([])
+  })
+
+  it('recusa sem gravar nada quando uma subtarefa de nível abaixo não pode fechar', () => {
+    add({ id: 1 })
+    add({ id: 2, parent_task_id: 1 })
+    add({ id: 3, parent_task_id: 1, is_blocked: true })
+    add({ id: 4, parent_task_id: 3 })
+    expect(() => applyStatusChange(deps, 1, 'finalizada')).toThrow(BLOCKED_WITH_SUBTASKS_MESSAGE)
+    expect([1, 2, 3, 4].map((id) => tasks.get(id)!.status)).toEqual(Array(4).fill('proximas'))
+    expect(calls).toEqual([])
+  })
+
+  it('finalizar pai bloqueado sem subtarefa aberta continua valendo', () => {
+    add({ id: 1, is_blocked: true })
+    add({ id: 2, parent_task_id: 1, status: 'finalizada' })
+    applyStatusChange(deps, 1, 'finalizada')
+    expect(tasks.get(1)!.status).toBe('finalizada')
+  })
 
   it('mantém o timer em executando', () => {
     add({ id: 1, status: 'executando', is_running: true })
