@@ -267,6 +267,11 @@ um número em mono à direita.
   a sessão em andamento e ajusta `total_seconds` pela diferença.
 - **Ajustes de tempo:** Adicionar, Total e Limite, cada um com campo mono `HH:MM:SS` e botão (Enter
   também confirma; valor fora do formato avisa e não grava). **Remover limite** grava 0.
+  Adicionar e Total lançam a diferença como sessão manual, com início e fim no momento do ajuste:
+  entra na soma das sessões e no worklog do Jira como qualquer sessão, mas não ocupa horário na
+  grade do calendário nem no foco por hora do dashboard. Assim `total_seconds` fica igual à soma
+  das sessões encerradas. Total abaixo dessa soma é recusado com aviso: para diminuir,
+  edite ou exclua sessões (`setTaskTotal` em `timeEntryQueries.ts`).
 
 ### Detalhes — `TaskDetailsPanel`
 
