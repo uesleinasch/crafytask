@@ -13,14 +13,48 @@ export interface StatusChangeDeps {
   updateTaskStatus: (id: number, status: TaskStatus) => void
   stopTimer: (id: number) => void
   createNextRecurrence: (id: number) => { id: number } | null
-  getNextRecurrenceIds: (id: number) => number[]
-  deleteNextRecurrence: (id: number) => void
+  getNextOccurrences: (id: number) => NextOccurrence[]
+  deleteTasks: (ids: number[]) => void
+  unlinkRecurrence: (ids: number[]) => void
   getTaskDependents: (id: number) => number[]
-  filterGcalSyncedIds: (ids: number[]) => number[]
   syncCalendar: (ids: number[]) => void
-  pushCalendar: (ids: number[]) => void
   autoSync: (id: number) => void
   notifyUnblocked: (id: number, name: string) => void
+}
+
+export interface NextOccurrence {
+  id: number
+  status: TaskStatus
+  total_seconds: number
+  notes_text: string | null
+  has_drawing: boolean
+  time_entries: number
+  subtasks: number
+  history: number
+  note_assets: number
+  dependencies: number
+}
+
+export function isUntouchedOccurrence(o: NextOccurrence): boolean {
+  return (
+    o.status === 'inbox' &&
+    !o.total_seconds &&
+    !o.notes_text?.trim() &&
+    !o.has_drawing &&
+    o.time_entries === 0 &&
+    o.subtasks === 0 &&
+    o.history === 0 &&
+    o.note_assets === 0 &&
+    o.dependencies === 0
+  )
+}
+
+function undoNextRecurrence(deps: StatusChangeDeps, id: number): void {
+  const occurrences = deps.getNextOccurrences(id)
+  const untouched = occurrences.filter(isUntouchedOccurrence).map((o) => o.id)
+  const worked = occurrences.filter((o) => !isUntouchedOccurrence(o)).map((o) => o.id)
+  if (worked.length > 0) deps.unlinkRecurrence(worked)
+  if (untouched.length > 0) deps.deleteTasks(untouched)
 }
 
 export function statusChangeRefusal(
@@ -61,9 +95,7 @@ export function applyStatusChange(deps: StatusChangeDeps, id: number, status: Ta
       if (dependent && !dependent.is_blocked) deps.notifyUnblocked(dependentId, dependent.name)
     }
   } else if (status !== 'finalizada' && previousStatus === 'finalizada' && recurs) {
-    const calendarIds = deps.filterGcalSyncedIds(deps.getNextRecurrenceIds(id))
-    deps.deleteNextRecurrence(id)
-    deps.pushCalendar(calendarIds)
+    undoNextRecurrence(deps, id)
   }
 
   deps.autoSync(id)

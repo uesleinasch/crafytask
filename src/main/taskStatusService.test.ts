@@ -4,6 +4,8 @@ import {
   BLOCKED_PARENT_MESSAGE,
   BLOCKED_TASK_MESSAGE,
   applyStatusChange,
+  isUntouchedOccurrence,
+  type NextOccurrence,
   type StatusChangeDeps
 } from './taskStatusService'
 
@@ -20,6 +22,22 @@ interface FakeTask {
 let tasks: Map<number, FakeTask>
 let deps: StatusChangeDeps
 let calls: string[]
+let occurrences: NextOccurrence[]
+
+function occurrence(o: Partial<NextOccurrence> & { id: number }): NextOccurrence {
+  return {
+    status: 'inbox',
+    total_seconds: 0,
+    notes_text: null,
+    has_drawing: false,
+    time_entries: 0,
+    subtasks: 0,
+    history: 0,
+    note_assets: 0,
+    dependencies: 0,
+    ...o
+  }
+}
 
 function add(task: Partial<FakeTask> & { id: number }): void {
   tasks.set(task.id, {
@@ -36,6 +54,7 @@ function add(task: Partial<FakeTask> & { id: number }): void {
 beforeEach(() => {
   tasks = new Map()
   calls = []
+  occurrences = [occurrence({ id: 100 })]
   deps = {
     getTask: (id) => tasks.get(id),
     updateTaskStatus: (id, status) => {
@@ -49,12 +68,11 @@ beforeEach(() => {
       calls.push(`recurrence:${id}`)
       return { id: 100 }
     }),
-    getNextRecurrenceIds: () => [100, 101],
-    deleteNextRecurrence: (id) => calls.push(`deleteRecurrence:${id}`),
+    getNextOccurrences: () => occurrences,
+    deleteTasks: (ids) => calls.push(`delete:${ids.join(',')}`),
+    unlinkRecurrence: (ids) => calls.push(`unlink:${ids.join(',')}`),
     getTaskDependents: () => [],
-    filterGcalSyncedIds: (ids) => ids.filter((id) => id === 100),
     syncCalendar: (ids) => calls.push(`sync:${ids.join(',')}`),
-    pushCalendar: (ids) => calls.push(`push:${ids.join(',')}`),
     autoSync: (id) => calls.push(`autoSync:${id}`),
     notifyUnblocked: (id, name) => calls.push(`unblocked:${id}:${name}`)
   }
@@ -94,10 +112,27 @@ describe('applyStatusChange', () => {
     expect(deps.createNextRecurrence).not.toHaveBeenCalled()
   })
 
-  it('desfaz a recorrência ao reabrir, avisando a agenda só das sincronizadas', () => {
+  it('reabrir apaga a próxima ocorrência intocada', () => {
     add({ id: 1, status: 'finalizada', recurrence_rule: '{"type":"daily"}' })
     applyStatusChange(deps, 1, 'proximas')
-    expect(calls).toEqual(['deleteRecurrence:1', 'push:100', 'autoSync:1'])
+    expect(calls).toEqual(['delete:100', 'autoSync:1'])
+  })
+
+  it('reabrir mantém a próxima ocorrência trabalhada e solta o vínculo', () => {
+    add({ id: 1, status: 'finalizada', recurrence_rule: '{"type":"daily"}' })
+    occurrences = [
+      occurrence({ id: 100, time_entries: 2, total_seconds: 7200 }),
+      occurrence({ id: 101 })
+    ]
+    applyStatusChange(deps, 1, 'proximas')
+    expect(calls).toEqual(['unlink:100', 'delete:101', 'autoSync:1'])
+  })
+
+  it('reabrir sem próxima ocorrência não apaga nada', () => {
+    add({ id: 1, status: 'finalizada', recurrence_rule: '{"type":"daily"}' })
+    occurrences = []
+    applyStatusChange(deps, 1, 'proximas')
+    expect(calls).toEqual(['autoSync:1'])
   })
 
   it('mantém o pai aberto, com o timer dele, quando a última subtarefa termina', () => {
@@ -146,5 +181,26 @@ describe('applyStatusChange', () => {
     applyStatusChange(deps, 1, 'executando')
     expect(tasks.get(1)!.is_running).toBe(true)
     expect(calls).toEqual(['autoSync:1'])
+  })
+})
+
+describe('isUntouchedOccurrence', () => {
+  it('aceita a ocorrência recém-criada', () => {
+    expect(isUntouchedOccurrence(occurrence({ id: 1 }))).toBe(true)
+    expect(isUntouchedOccurrence(occurrence({ id: 1, notes_text: '  ' }))).toBe(true)
+  })
+
+  it.each<[string, Partial<NextOccurrence>]>([
+    ['status mudado', { status: 'proximas' }],
+    ['tempo acumulado', { total_seconds: 60 }],
+    ['sessão de tempo', { time_entries: 1 }],
+    ['notas', { notes_text: 'rascunho' }],
+    ['imagem nas notas', { note_assets: 1 }],
+    ['desenho', { has_drawing: true }],
+    ['subtarefa', { subtasks: 1 }],
+    ['histórico', { history: 1 }],
+    ['dependência', { dependencies: 1 }]
+  ])('recusa com %s', (_, touched) => {
+    expect(isUntouchedOccurrence(occurrence({ id: 1, ...touched }))).toBe(false)
   })
 })
