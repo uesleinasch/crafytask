@@ -15,7 +15,13 @@ import { copyFileSync, existsSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/512.png?asset'
-import { HIDDEN_FLAG, QUICK_CAPTURE_FLAG, shouldStartHidden, wantsQuickCapture } from './launchArgs'
+import {
+  HIDDEN_FLAG,
+  QUICK_CAPTURE_FLAG,
+  secondInstanceAction,
+  shouldStartHidden,
+  wantsQuickCapture
+} from './launchArgs'
 import { execFile } from 'child_process'
 import { homedir } from 'os'
 import {
@@ -1886,8 +1892,21 @@ app.whenReady().then(() => {
     const mcpConfig = readMcpConfig()
     mcpSettled = mcpStartSettled(
       mcpConfig.enabled,
-      () => startMcpServer(mcpConfig),
-      (error) => console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
+      () => {
+        // Relida a cada tentativa: desligar ou regenerar o token em Configurações vale na hora.
+        const current = readMcpConfig()
+        return current.enabled ? startMcpServer(current) : Promise.resolve()
+      },
+      (error) => {
+        console.error('[mcp] falha ao iniciar na porta', mcpConfig.port, error)
+        tellFeed({
+          origin: 'mcp',
+          tone: 'erro',
+          title: 'Servidor MCP não subiu',
+          body: `A porta ${mcpConfig.port} está em uso ou indisponível (outra Pamis aberta, como a de desenvolvimento, ou outro programa). Feche o que usa a porta e ligue o servidor de novo em Configurações → Servidor MCP.`,
+          route: '/settings?section=mcp'
+        })
+      }
     )
   } catch (error) {
     console.error('[mcp] falha ao inicializar na abertura do app:', error)
@@ -1941,8 +1960,9 @@ app.whenReady().then(() => {
   if (wantsQuickCapture(process.argv)) createQuickCaptureWindow()
 
   app.on('second-instance', (_, argv) => {
-    if (wantsQuickCapture(argv)) createQuickCaptureWindow()
-    else revealMainWindow()
+    const action = secondInstanceAction(argv)
+    if (action === 'capture') createQuickCaptureWindow()
+    else if (action === 'reveal') revealMainWindow()
   })
 
   app.on('activate', function () {
