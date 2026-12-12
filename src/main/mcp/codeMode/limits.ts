@@ -12,6 +12,7 @@ export const LIMITS = {
   stackBytes: 128 * 1024,
   maxCalls: 50,
   maxResultChars: 24_000,
+  maxImages: 3,
   maxLogChars: 4_000,
   maxLogLines: 200,
   maxStackLines: 10,

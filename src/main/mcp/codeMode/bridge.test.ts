@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createConfirmStore } from '../confirmGuard'
 import { fail, ok, okImage } from '../reply'
 import * as mcpServer from '../server'
-import { type Bridge, ToolCallError, openBridge, toolResultValue } from './bridge'
+import { type Bridge, ToolCallError, type ToolImage, openBridge, toolResultValue } from './bridge'
 import { runScript } from './sandbox'
 
 vi.mock('../server', async (importOriginal) => {
@@ -50,12 +50,19 @@ describe('toolResultValue', () => {
     })
   })
 
-  it('não leva os bytes da imagem para o script', () => {
-    expect(toolResultValue(okImage('AAAA', 'image/png', { elements: 3 }))).toEqual({
+  it('guarda a imagem fora do script e devolve só a referência', () => {
+    const images: ToolImage[] = []
+    expect(toolResultValue(okImage('AAAA', 'image/png', { elements: 3 }), images)).toEqual({
       elements: 3,
-      image: 'omitida'
+      image: 'pamis-image:1'
     })
-    expect(toolResultValue(okImage('AAAA', 'image/png'))).toEqual({ image: 'omitida' })
+    expect(toolResultValue(okImage('BBBB', 'image/png'), images)).toEqual({
+      image: 'pamis-image:2'
+    })
+    expect(images).toEqual([
+      { data: 'AAAA', mimeType: 'image/png' },
+      { data: 'BBBB', mimeType: 'image/png' }
+    ])
   })
 })
 
