@@ -4,7 +4,7 @@ Servidor MCP embutido no processo main, exposto via HTTP em loopback (`127.0.0.1
 por token Bearer. Vive em `src/main/mcp/`: `config.ts` (shape/normalização da config), `store.ts`
 (persistência em `userData/mcp-config.json`, 0600), `transport.ts` (HTTP + auth), `server.ts`
 (registro das tools), `confirmGuard.ts` (guard de duas fases), `reply.ts`, `resolve.ts`,
-`effects.ts`, e `tools/*.ts`.
+`effects.ts`, e `tools/*.ts`. O [modo código](#modo-codigo) fica em `codeMode/`.
 
 ## Ligar
 
@@ -102,7 +102,9 @@ com a origem `workflow`.
 A rota sai de `codeMode` no `mcp-config.json` (padrão `false`): no frame `initialize` a ponte
 escolhe `/mcp/code` (modo código) ou `/mcp` e fica nela até o processo morrer, porque o cliente
 guarda a lista de tools da sessão. Mudar a preferência vale na próxima sessão do cliente, sem
-registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados.
+registrar de novo. Os passos de workflow falam HTTP direto com `/mcp` e não são afetados. A chave
+em Configurações ainda não existe (vem com a subtarefa S4 do épico): por enquanto, ligue editando
+o arquivo, como em [Modo código](#modo-codigo).
 
 Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do ambiente antes do
 `spawn` do app: herdada, faria o Electron subir como Node puro, sem janela e sem servidor.
@@ -448,8 +450,97 @@ Operações destrutivas ou em massa seguem um fluxo de duas fases (`confirmGuard
 `manage_teams` (`delete`), `integrations` (`jira_transition`) e `feed` (`delete`) sempre exigem confirmação. `bulk_update_tasks`, `plan_day` e `feed` (`mark` com `all`) só exigem acima do
 `bulkThreshold` configurado (padrão 5 itens).
 
+No [modo código](#modo-codigo), o token emitido dentro de um `execute` não vale no mesmo
+`execute` (`codeMode/confirmScope.ts`): o script para com `needs_confirmation` e a confirmação é
+sempre outra execução, depois de o preview chegar ao usuário.
+
+## Modo código
+
+Rota `/mcp/code` do mesmo servidor (mesma porta, mesmo Bearer, mesmo `confirmStore` e mesmo
+`X-Pamis-Client`), com só duas tools: o assistente escreve um script que chama as demais. Decisões
+na [ADR 0005](adr/0005-code-mode-mcp.md). `/mcp` não muda.
+
+### Ligar
+
+Padrão desligado. Com a ponte stdio, a rota sai de `codeMode` no `mcp-config.json` da pasta de
+dados (`~/.config/pamis`, ou `~/.config/ticktask` em quem atualizou; `ticktask-dev` no dev):
+
+```json
+{ "enabled": true, "port": 39237, "token": "…", "bulkThreshold": 5, "codeMode": true }
+```
+
+A ponte lê o arquivo no `initialize`, então vale na próxima sessão do cliente, sem reiniciar o app
+nem registrar de novo; `false` (ou a chave ausente) volta ao clássico. O app relê o arquivo antes
+de gravar (`writeMcpConfig`), então ligar o MCP ou regenerar o token não apaga a chave. O IPC
+`mcp:setCodeMode` e o campo `McpStatus.codeMode` existem; o Switch em Configurações → Servidor MCP
+ainda não. Cliente HTTP direto escolhe pela URL (`http://127.0.0.1:<porta>/mcp/code`), sem olhar a
+preferência.
+
+### Tools
+
+| Tool | Descrição |
+| --- | --- |
+| `api_search` | Declarações TypeScript das tools, geradas do `tools/list` do servidor clássico (`apiTypes.ts`). Sem argumentos: o índice. `names` (até 20): as declarações pedidas. `query`: busca por palavra em nome, título, descrição e parâmetros (até 8). |
+| `execute` | Roda `code` (JavaScript, corpo de função `async`; até 20 000 caracteres) com `timeout_seconds` opcional. A descrição traz as regras e o índice das tools. |
+
+Dentro do script, cada tool é `pamis.<nome>` com o mesmo nome e os mesmos argumentos
+(`await pamis.get_task({ id: 12 })`), ligada ao servidor clássico em memória com o mesmo caller
+(`bridge.ts`). Por isso histórico automático, efeitos (`tasks:refresh`, sync), regras de status e
+confirmação são os de sempre. O script enxerga só `pamis`, `console` e os embutidos do ECMAScript:
+sem rede, arquivos, `require` nem timers. Erro de tool é exceção `PamisError` (`code`, `message`,
+`data`), que o script pode capturar.
+
+Resposta: `{ result, logs, calls, truncated }`, com `calls` = `{ tool, ok | code, ms }` por
+chamada. Falha: `code` (`timeout`, `limit`, `script_error`, `app_state` ou o código da tool que
+estourou sem `catch`, como `needs_confirmation` com `preview` e `confirm_token`), `message`, `logs` e
+`calls`. O que já foi feito não é desfeito; chamada em andamento no estouro do tempo vem como
+`pending`, com o aviso para conferir antes de repetir.
+
+`read_drawing` e `read_page` devolvem ao script a referência `image: "pamis-image:N"` no lugar dos
+bytes. Se ela aparecer no valor do `return`, o PNG vai junto como conteúdo `image` da resposta.
+
+O `initialize` da rota manda um preâmbulo mais as instruções clássicas inteiras
+(`codeMode/instructions.ts`), e os cinco prompts existem com os mesmos nomes, com uma frase a mais
+dizendo que cada tool citada é um método de `pamis`.
+
+### Limites
+
+`codeMode/limits.ts`:
+
+| Limite | Valor | Ao estourar |
+| --- | --- | --- |
+| Relógio | 120 s; `timeout_seconds` até 600 | `timeout` |
+| CPU | 1 s por fatia síncrona, 5 s somados | `timeout` ("laço sem await?") |
+| Memória | 64 MB | `limit` |
+| Pilha | 128 KB | `script_error` (stack overflow) |
+| Chamadas de tool | 50 por execução (`Promise.all` conta) | a 51ª lança `limit` no script |
+| Saída | 24 000 caracteres do `result` em JSON | corta com `--- TRUNCADO ---`, `truncated: true` |
+| Logs | 4 000 caracteres, 200 linhas | corta com a mesma marca |
+| Imagens | 3 por resposta | as demais ficam só na referência |
+| Execuções simultâneas | 4 | `app_state` (tente de novo) |
+
+Cada execução roda num `worker_threads` novo (`worker.ts`, bundle autocontido): o QuickJS corta a
+CPU sozinho, mas só confere a cada ~10 000 passos, então o main encerra o worker no prazo ou
+quando uma fatia passa do limite mais a folga (`cpuGraceMs`).
+
+### O que fica de fora
+
+- **Passos de workflow.** Token de passo recebe 403 em `/mcp/code`; os passos seguem em `/mcp`,
+  onde `--allowedTools` e `ask_permission` valem por tool. Por isso `ask_permission`, `ask_user`,
+  `my_team` e `delegate_to_member` nunca aparecem em `pamis`.
+- **Permissão por tool no cliente.** O cliente vê `mcp__pamis__api_search` e `mcp__pamis__execute`:
+  regras salvas como `mcp__pamis__get_task` deixam de casar, e aprovar `execute` aprova qualquer
+  tool que o script chame. As confirmações do servidor continuam valendo.
+- Tipos de retorno: as declarações devolvem `Promise<unknown>`; o formato da resposta está na
+  descrição de cada tool.
+
 ## Limitações conhecidas
 
+- Modo código: o `bulkThreshold` conta por chamada, então um laço de 20 `update_task` não pede
+  confirmação (igual a 20 chamadas no clássico; o teto de 50 chamadas limita). Cada escrita emite
+  o próprio `tasks:refresh` e sync, mais juntos no tempo; o efeito de 50 escritas num script na
+  tela ainda não foi medido. O `execute` no `.deb` instalado (asar + AppArmor) ainda não foi
+  conferido ponta a ponta.
 - O servidor só responde enquanto a Pamis está aberta (não há processo headless). Com a
   ponte stdio isso deixa de exigir ação sua — ela abre o app quando necessário —, mas a primeira
   chamada nesse caso paga o tempo de inicialização do app (~1–3 s).
