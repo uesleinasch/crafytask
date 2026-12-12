@@ -42,9 +42,11 @@ import type {
   NotesOwner,
   ProjectMilestone,
   CreateMilestoneInput,
-  UpdateMilestoneInput
+  UpdateMilestoneInput,
+  RecurrenceRule
 } from '@shared/types'
 import { DEFAULT_CONTEXTS } from '@shared/types'
+import { nextRecurrence } from './recurrence'
 import { toStatusCounts, type TaskStatusCounts } from '@shared/taskStatusCounts'
 import type { MentionGroup, MentionType } from '@shared/mentions'
 import { searchMentions as searchMentionsIn } from './mentionQueries'
@@ -2260,40 +2262,18 @@ export function updateDayOrder(taskId: number, order: number): void {
 
 // ===================== FASE 2: RECORRÊNCIA =====================
 
-function calculateNextDate(
-  rule: { type: string; dayOfWeek?: number; dayOfMonth?: number },
-  fromDate?: string
-): string {
-  const base = fromDate ? new Date(fromDate + 'T12:00:00') : new Date()
-  const next = new Date(base)
-
-  switch (rule.type) {
-    case 'daily':
-      next.setDate(next.getDate() + 1)
-      break
-    case 'weekly':
-      next.setDate(next.getDate() + 7)
-      break
-    case 'monthly':
-      next.setMonth(next.getMonth() + 1)
-      break
-  }
-
-  return next.toISOString().split('T')[0]
-}
-
 export function createNextRecurrence(sourceTaskId: number): Task | null {
   const source = getTask(sourceTaskId)
   if (!source || !source.recurrence_rule) return null
 
-  let rule: { type: string; dayOfWeek?: number; dayOfMonth?: number }
+  let rule: RecurrenceRule
   try {
     rule = JSON.parse(source.recurrence_rule)
   } catch {
     return null
   }
 
-  const nextDate = calculateNextDate(rule, source.scheduled_date)
+  const next = nextRecurrence(rule, source.scheduled_date, new Date())
   const tags = getTaskTags(sourceTaskId)
   const ctxs = getTaskContexts(sourceTaskId)
 
@@ -2303,8 +2283,8 @@ export function createNextRecurrence(sourceTaskId: number): Task | null {
     time_limit_seconds: source.time_limit_seconds,
     category: source.category,
     project_id: source.project_id || undefined,
-    scheduled_date: nextDate,
-    recurrence_rule: source.recurrence_rule,
+    scheduled_date: next.date,
+    recurrence_rule: JSON.stringify(next.rule),
     recurrence_source_id: sourceTaskId,
     tagIds: tags.map((t) => t.id),
     contextIds: ctxs.map((c) => c.id),
