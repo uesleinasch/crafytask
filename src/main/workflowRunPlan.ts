@@ -10,6 +10,7 @@ import type {
 } from '@shared/types'
 import { MAX_CONCURRENT_RUNS } from '@shared/workflowGraph'
 import { effectiveWorkingDir } from '@shared/workingDir'
+import { protectedDirError } from './protectedPaths'
 import type { SqliteLike } from './tagQueries'
 
 export const SKILL_PLUGIN_NAME = 'crafytask'
@@ -249,6 +250,14 @@ export interface RunDirs {
 
 export function runWorkingDir(dirs: RunDirs, home: string): string {
   return dirs.task || dirs.workflow || dirs.project || dirs.team || home
+}
+
+export function runDirRefusal(dirs: RunDirs, home: string, fullAccess: boolean): string | null {
+  const dir = dirs.task || dirs.workflow || dirs.project || dirs.team
+  if (dir) return protectedDirError(dir)
+  return fullAccess
+    ? `Sem pasta de trabalho, o workflow rodaria com permissão total na sua pasta pessoal (${home}). Defina a pasta na task, no projeto, no workflow ou no time.`
+    : null
 }
 
 type DirRow = { working_dir: string | null } | undefined

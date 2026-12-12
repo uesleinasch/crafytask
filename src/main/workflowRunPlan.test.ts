@@ -18,6 +18,7 @@ import {
   readRunDirs,
   resumeRefusal,
   rolledBack,
+  runDirRefusal,
   runWorkingDir,
   runsToStart,
   skillPluginDir,
@@ -271,6 +272,21 @@ describe('runWorkingDir', () => {
     expect(runWorkingDir({ ...all, task: null, workflow: null }, '/home')).toBe('/p')
     expect(runWorkingDir({ ...none, team: '/time' }, '/home')).toBe('/time')
     expect(runWorkingDir(none, '/home')).toBe('/home')
+  })
+})
+
+describe('runDirRefusal', () => {
+  const none = { task: null, workflow: null, project: null, team: null }
+
+  it('recusa pasta protegida explícita em qualquer permissão', () => {
+    expect(runDirRefusal({ ...none, task: '/etc' }, '/home/u', false)).toMatch(/Pasta protegida/)
+    expect(runDirRefusal({ ...none, team: '/' }, '/home/u', true)).toMatch(/Pasta protegida/)
+    expect(runDirRefusal({ ...none, workflow: '/tmp' }, '/home/u', true)).toBeNull()
+  })
+
+  it('sem pasta, recusa só a permissão total na pasta pessoal', () => {
+    expect(runDirRefusal(none, '/home/u', false)).toBeNull()
+    expect(runDirRefusal(none, '/home/u', true)).toContain('permissão total na sua pasta pessoal')
   })
 })
 
