@@ -154,7 +154,7 @@ Ao subir a ponte com `ELECTRON_RUN_AS_NODE=1`, essa variável é removida do amb
 | `run_workflow` | Põe um workflow na fila (`workflow_id`; `task_id` e `input` opcionais) e devolve na hora o `run_id` e a `route` da execução, sem esperar terminar. Com `task_id`, grava no histórico da task uma entrada `operation` com o link da execução. Com `task_id` e permissão total (própria ou do time), exige `confirm_token` quando a pasta da task não é a do workflow. Com o token de um passo de workflow, aceita só os workflows da lista do membro e vira sub-execução (`parent_step_id`): espera terminar e devolve saída, estado e custo; conta na profundidade e no teto de gasto da execução. |
 | `my_team` | Só com o token do passo. Quem o membro é no time (cargo, responsabilidade), chefe, subordinados diretos, se o passo pode delegar, profundidade atual e máxima, delegações usadas e o limite, gasto e o que resta do teto, os workflows da lista dele e `support_agents`: os agentes de apoio do membro (`subagent_type`, `name`, `when_to_use`), chamados pela tool `Agent` do Claude Code com esse `subagent_type`, no mesmo passo. |
 | `delegate_to_member` | Só com o token do passo. Roda um subordinado direto (`member`: id ou cargo) com a `instruction` e devolve a saída final dele. Vira passo filho (`delegacao`) na mesma execução; uma por vez; a segunda delegação ao mesmo membro continua a sessão dele; o tempo limite do chefe para enquanto espera. Recusa (não é subordinado direto, profundidade, número de delegações da execução, teto de gasto) volta como erro com o motivo e "Entregue o resultado com o que você tem." e fica registrada como passo filho `recusada` (fora da contagem do limite); falha do subordinado também volta como erro. |
-| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo com permissão restrita. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
+| `ask_permission` | Só com o token do passo, e chamada pelo próprio Claude Code (`--permission-prompt-tool`) num passo restrito, ou em qualquer passo para um comando git/rm destrutivo. Recebe `tool_name`, `input` e `tool_use_id`, pergunta no Feed (item `permissao`) e devolve `{"behavior":"allow",…}` ou `{"behavior":"deny",…}` num bloco de texto. Ver "Pedido de permissão de ferramenta". |
 | `ask_user` | Só com o token do passo de um membro em modo iterativo. Pergunta ao usuário pelo Feed (`kind` `confirmar` ou `texto`, `question`, `details` opcional), espera e devolve `state`, `answer` e `message`. Ver "Modo iterativo do membro". |
 | `workflow_runs` | Execuções de workflows: `list` (filtros `workflow_id`, `team_id`, `task_id`, `status`; padrão 20 por página), `get` (estado, saída, erro, custo e a árvore de passos, com título do nó, cargo do membro e volta do laço), `cancel` (na fila, rodando, pausada ou aguardando; as perguntas dela no Feed expiram) e `resume` (responde à pausa do laço: `continuar` com `loops`, `sair` ou `encerrar`). Status `aguardando`: a execução espera a resposta de uma pergunta no Feed e segue sozinha quando o usuário responde (`feed` com `answer`, só quando ele pedir). |
 | `list_workflows` | Catálogo da área de Workflows: times (com `route`, workflows de entrada e membros com cargo, agente principal, chefe, `is_leader` e `support_agents` — os agentes de apoio, em ordem, com `agent_id`, `name`, `source` e `when_to_use`; `notice` quando o agente do membro é de um projeto do Claude Code), agentes e skills (sem o texto), workflows com o grafo resumido e `errors` (a validação do runner), e `claude_code`: os agentes e skills instalados no Claude Code, com `agent_id` quando já existe a referência. Com `workflow_id`, só aquele workflow, com o grafo inteiro e `issues` (erros e avisos). |
@@ -237,7 +237,7 @@ O que a tela faz e por onde o MCP faz o mesmo.
 | Dependências entre tasks | `task_dependencies` |
 | Recorrência, limite de tempo, aguardando, link externo | `create_task`, `update_task` |
 | Branch, pull request e sessão do Claude ligados à task | `update_task` (`git_branch`, `pr_url`), `work_session` e `task_history` (`session_id`, `git_branch`); ainda sem campo na tela |
-| Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`); abrir o terminal é só na tela |
+| Terminal da task (pasta e comando) | `update_task` (`working_dir`, `start_command`; comando git/rm destrutivo é recusado e fica para a tela); abrir o terminal é só na tela |
 | Entregar a task a um time e escolher o workflow dela | `create_task` e `update_task` (`team`, `workflow`; `team: null` tira do time) |
 | Notas | `read_notes`, `write_notes` |
 | Desenho | `read_drawing`, `write_drawing`, `drawing_guide` |
@@ -366,8 +366,39 @@ processo parado. As regras puras estão em `permissionPrompt.ts`.
   próprio (`permissionReplyPrompt`: ferramenta, entrada, permitido ou negado); permitido, a regra
   vai só para esse relançamento, para o Claude Code não perguntar de novo.
 - Com o pedido aberto, o tempo limite das tools MCP do passo é de 6 h (o mesmo da delegação), e
-  não o tempo limite do passo.
-- Passo com acesso total (`--dangerously-skip-permissions`) não muda.
+  não o tempo limite do passo. Vale para todo passo, restrito ou total.
+- Passo com acesso total (`--dangerously-skip-permissions`) também recebe o
+  `--permission-prompt-tool`: ali só chega o que o Claude Code não libera nem nesse modo (o comando
+  destrutivo abaixo, escrita em `.git`/`.claude`).
+
+### Comando destrutivo (git e rm)
+
+Todo passo, restrito ou total, roda com um hook `PreToolUse` do Bash passado por `--settings`
+(`commandGuardSettings` em `claudeArgs.ts`): `ELECTRON_RUN_AS_NODE=1 <executável da Pamis>
+<commandGuardHook.js>` com `onFailure: "block"`. O script (`commandGuardHook.ts`, empacotado à parte
+com `?modulePath` e lido de dentro do `app.asar`) roda o detector puro `dangerousCommand.ts` e devolve
+`permissionDecision: "ask"` para `git push --force`/`-f`/`--force-with-lease`/`+ref`,
+`git push --delete`/`:branch`/`--mirror`/`--prune`, `git reset --hard`, `git clean` (fora `-n`),
+`git branch -D`, `git checkout -- .`/`-f`, `git restore .` amplo (fora só `--staged`),
+`git stash drop`/`clear` e `rm -r`/`-rf`/`-fr`/`--recursive`. O detector divide comandos compostos
+(`&&`, `||`, `;`, `|`, `&`, quebra de linha, `$(…)`, crases), ignora texto entre aspas e tira
+wrappers (`sudo`, `env`, `VAR=x`, `timeout`, `xargs`, `rtk`…), opções globais do git (`-C`, `-c`) e
+entra em `sh -c`/`eval`.
+
+- O `ask` vai ao `ask_permission` e vira item `permissao` no Feed, que só o usuário responde. Sem o
+  MCP ligado não há quem responda, e o Claude Code nega. Script quebrado recusa o comando
+  (`onFailure: "block"`).
+- Por que hook e não regra `ask`/`deny`: no Claude Code 2.1.346 a regra casa o comando depois de
+  outros hooks o reescreverem (ex.: o `rtk hook claude` troca `git push` por `rtk git push`, e a
+  regra deixa de casar), e flags fora de ordem escapam. O hook vê o comando original, e o `ask`
+  dele vence o `allow` de outros hooks e o `--dangerously-skip-permissions` (testado em restrito e
+  total).
+- O item de comando destrutivo vem sem `permission_rule`: o Feed não mostra "Sempre permitir" e
+  nada é gravado no workflow, então cada vez pede de novo, inclusive na retomada por `--resume`.
+- `create_task`/`update_task` recusam `start_command` com um desses comandos (configure pela tela
+  da task, que é a permissão direta do usuário). O detector não é uma barreira completa
+  (`find -delete`, script que apaga por dentro e afins passam); ele cobre a forma que o Claude
+  escreve.
 
 ## Regras de status
 
