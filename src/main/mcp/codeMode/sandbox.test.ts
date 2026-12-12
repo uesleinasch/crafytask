@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { LIMITS, TRUNCATION_MARK } from './limits'
 import { runScript, type RunResult, type ScriptError } from './sandbox'
 
@@ -10,15 +10,6 @@ function errorOf(r: RunResult): ScriptError {
 }
 
 describe('runScript', () => {
-  // O build release do QuickJS aborta ao liberar runtime com handle vivo; o sandbox avisa por console.warn.
-  beforeEach(() => {
-    vi.spyOn(console, 'warn')
-  })
-  afterEach(() => {
-    expect(console.warn).not.toHaveBeenCalled()
-    vi.restoreAllMocks()
-  })
-
   it('devolve o valor do return', async () => {
     const r = await runScript('return 1 + 1', noApi)
     expect(r).toMatchObject({ ok: true, result: 2, logs: [], calls: [], truncated: false })
@@ -99,6 +90,44 @@ describe('runScript', () => {
     const e = errorOf(await runScript('for (;;) { try { while (true) {} } catch {} }', noApi))
     expect(e.code).toBe('timeout')
   })
+
+  // O QuickJS só confere o corte a cada ~10 000 passos: com operação nativa pesada por volta, quem
+  // corta é o main, depois da folga, e ele precisa seguir respondendo enquanto o script roda.
+  it.each([
+    ["'x'.repeat", "for (;;) 'x'.repeat(8 * 1024 * 1024)"],
+    [
+      'JSON.stringify',
+      'const a = Array.from({ length: 1e6 }, (_, i) => i); for (;;) JSON.stringify(a)'
+    ]
+  ])('laço com %s por volta corta por CPU sem travar o main', async (_, code) => {
+    let lastTick = Date.now()
+    let maxGap = 0
+    const ticker = setInterval(() => {
+      maxGap = Math.max(maxGap, Date.now() - lastTick)
+      lastTick = Date.now()
+    }, 10)
+    const started = Date.now()
+    const e = errorOf(await runScript(code, noApi))
+    clearInterval(ticker)
+    maxGap = Math.max(maxGap, Date.now() - lastTick)
+    expect(e).toMatchObject({ code: 'timeout', message: expect.stringContaining('CPU') })
+    expect(Date.now() - started).toBeLessThan(LIMITS.sliceCpuMs + LIMITS.cpuGraceMs + 1000)
+    expect(maxGap).toBeLessThan(250)
+  })
+
+  it('CPU somada entre as chamadas corta no total', async () => {
+    const api = { ping: async () => 1 }
+    const started = Date.now()
+    const e = errorOf(
+      await runScript(
+        `for (;;) { await pamis.ping(); const t = Date.now(); while (Date.now() - t < ${LIMITS.sliceCpuMs * 0.8}) {} }`,
+        { api }
+      )
+    )
+    expect(e).toMatchObject({ code: 'timeout', message: expect.stringContaining('CPU') })
+    expect(Date.now() - started).toBeGreaterThanOrEqual(LIMITS.totalCpuMs)
+    expect(Date.now() - started).toBeLessThan(LIMITS.totalCpuMs + 1500)
+  }, 15_000)
 
   it('relógio total corta tool que não responde', async () => {
     const api = { feed: () => new Promise<never>(() => {}) }
@@ -198,12 +227,12 @@ describe('runScript', () => {
     expect((await runScript('return 1', noApi)).ok).toBe(true)
   })
 
-  it('200 execuções seguidas, com timeout e tool pendente, não quebram o módulo', async () => {
+  it('200 execuções seguidas, com timeout e tool pendente, não quebram o sandbox', async () => {
     const api = { never: () => new Promise<never>(() => {}), ok: async () => 1 }
     for (let i = 0; i < 200; i++) {
       const code = i % 2 ? 'await pamis.never()' : 'return await pamis.ok()'
       const r = await runScript(code, { api, timeoutMs: i % 2 ? 5 : undefined })
       expect(r.ok).toBe(i % 2 === 0)
     }
-  })
+  }, 30_000)
 })

@@ -159,6 +159,14 @@ runs it under `xvfb-run` (job `e2e` in `ci.yml`).
 `e2e/sandbox-electron.test.ts` is the exception that skips the harness: it runs the vitest suite of
 `src/main/mcp/codeMode/` (the QuickJS wasm sandbox of the future code mode) under the repo's
 Electron binary with `ELECTRON_RUN_AS_NODE`, so the wasm is proven on Electron's V8, not only Node's.
+The sandbox runs each script in a fresh `worker_threads` worker (`codeMode/worker.ts`); the main
+side (`sandbox.ts`) keeps calls, logs and the clock, and `terminate`s the worker at the deadline or
+when a CPU slice the worker reports runs past the limit plus `cpuGraceMs`: QuickJS cuts CPU itself
+but only checks every ~10 000 steps, so a heavy native op per iteration would otherwise block. Electron's workers
+cannot read `app.asar`, so the worker is a self-contained bundle (the QuickJS packages are
+devDependencies, `quickjs-emscripten-core` aliased to its CJS build in `electron.vite.config.ts`)
+imported with `?modulePath`, read by the main and started with `eval: true`. `vitest.config.ts`
+mimics `?modulePath` with an esbuild bundle.
 
 `build` (and `dist`/`build:unpack`) runs `typecheck` first, so a type error fails it —
 but `build:linux` calls `electron-vite build` directly and skips it. After meaningful changes run `npm run typecheck && npm run lint` to validate.
