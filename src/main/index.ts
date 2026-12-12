@@ -22,6 +22,7 @@ import {
   shouldStartHidden,
   wantsQuickCapture
 } from './launchArgs'
+import { launcherPath } from './launcherPath'
 import { execFile } from 'child_process'
 import { homedir } from 'os'
 import {
@@ -730,7 +731,7 @@ const runGsettings: GsettingsRun = (args) =>
 
 function quickCaptureCommand(): string {
   const parts = app.isPackaged
-    ? [shellQuote(process.env.APPIMAGE || process.execPath)]
+    ? [shellQuote(launcherPath())]
     : [
         'env',
         'ELECTRON_DISABLE_SANDBOX=1',
@@ -927,7 +928,7 @@ const BRIDGE_FILE = 'mcp-bridge.js'
 
 // A ponte é registrada no cliente MCP por caminho absoluto, então ele precisa sobreviver a
 // atualizações do app e, no AppImage, ao volume temporário onde a instalação vive. Copiar para
-// o userData a cada boot resolve os dois casos.
+// o userData a cada boot resolve o script; o executável registrado vem de launcherPath.
 function ensureBridgeScript(): string {
   const target = join(app.getPath('userData'), BRIDGE_FILE)
   try {
@@ -946,7 +947,7 @@ function buildMcpStatus(): McpStatus {
     running: isMcpRunning(),
     port: config.port,
     token: config.token,
-    command: registrationCommand(process.execPath, bridge)
+    command: registrationCommand(launcherPath(), bridge)
   }
 }
 
@@ -1780,7 +1781,7 @@ function setupIpcHandlers(): void {
     const run = await claudeRunner()
     if (!run) return { ok: false, error: 'Claude Code não encontrado.' }
     const bridge = join(app.getPath('userData'), BRIDGE_FILE)
-    return migrateRegistration(run, registrationArgs(process.execPath, bridge))
+    return migrateRegistration(run, registrationArgs(launcherPath(), bridge))
   })
 
   // ===================== HANDY (DITADO) =====================
