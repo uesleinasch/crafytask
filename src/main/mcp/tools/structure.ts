@@ -41,6 +41,7 @@ import { fail, ok } from '../reply'
 import { resolveByName } from '../resolve'
 import type { ToolContext } from '../toolContext'
 import { confirmRisky, service } from './workflows'
+import { protectedDirError } from '../../protectedPaths'
 
 const ENTITY = z.enum(['project', 'context', 'tag', 'area', 'goal'])
 type Entity = z.infer<typeof ENTITY>
@@ -119,8 +120,15 @@ function validateProjectFields(fields: Fields): ReturnType<typeof fail> | null {
     stringFieldTypeError(fields, 'color') ??
     stringFieldTypeError(fields, 'due_date') ??
     stringFieldTypeError(fields, 'working_dir') ??
+    protectedWorkingDirError(fields) ??
     projectStatusError(fields)
   )
+}
+
+function protectedWorkingDirError(fields: Fields): ReturnType<typeof fail> | null {
+  const dir = fields?.working_dir
+  const reason = typeof dir === 'string' ? protectedDirError(dir) : null
+  return reason ? fail('validation', reason) : null
 }
 
 function validateContextFields(fields: Fields): ReturnType<typeof fail> | null {

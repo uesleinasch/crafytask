@@ -9,7 +9,9 @@ task sem diretório próprio **herda** o do projeto: o campo mostra o caminho co
 projeto*, e **Alterar** grava um diretório só da task. Com diretório próprio e projeto com
 diretório, o botão `↶` limpa o da task e volta a herdar. A regra é `effectiveWorkingDir`
 (`shared/workingDir.ts`, testada), usada no renderer e no `terminal:create`. O comando inicial
-continua sendo só da task. Trocar a pasta (ou o projeto) de uma task com execução de acesso total
+continua sendo só da task. Pasta do sistema (`/`, `/etc`, `/usr`…), a pasta pessoal inteira e
+`~/.ssh`, `~/.gnupg`, `~/.config` são recusadas ao gravar, na task e no projeto: o seletor mostra o
+motivo num `message.error` e nada muda (regra em `src/main/protectedPaths.ts`). Trocar a pasta (ou o projeto) de uma task com execução de acesso total
 na fila pede confirmação antes de gravar (ver [02-detalhe-da-tarefa.md](02-detalhe-da-tarefa.md));
 o botão **Terminal** sem diretório passa pela mesma confirmação.
 

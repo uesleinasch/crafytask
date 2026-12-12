@@ -124,6 +124,7 @@ import {
   orphanStepGroups,
   questionFeedText,
   readRunDirs,
+  runDirRefusal,
   runWorkingDir,
   resumeRefusal,
   runsToStart,
@@ -374,10 +375,10 @@ function prepare(run: WorkflowRun, sub?: SubRunOptions): RunContext {
       'Não achei o Claude Code. Instale-o ou aponte o binário na central de Workflows.'
     )
   }
-  const cwd = runWorkingDir(
-    readRunDirs(db, { ...workflow, team_id: team?.id ?? null }, run.task_id),
-    homedir()
-  )
+  const dirs = readRunDirs(db, { ...workflow, team_id: team?.id ?? null }, run.task_id)
+  const dirRefusal = runDirRefusal(dirs, homedir(), effectiveRunSettings(workflow, team).fullAccess)
+  if (dirRefusal) throw new Error(dirRefusal)
+  const cwd = runWorkingDir(dirs, homedir())
   if (!existsSync(cwd)) throw new Error(`A pasta de trabalho não existe: ${cwd}`)
   return {
     run,
