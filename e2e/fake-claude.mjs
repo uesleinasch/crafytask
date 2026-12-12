@@ -1,3 +1,4 @@
+import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -10,6 +11,7 @@ const flag = (name) => {
   return i < 0 ? null : args[i + 1]
 }
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`)
+let cost = 0.01
 const finish = (result, isError = false) => {
   emit({
     type: 'result',
@@ -17,7 +19,7 @@ const finish = (result, isError = false) => {
     is_error: isError,
     result,
     session_id: sessionId,
-    total_cost_usd: 0.01,
+    total_cost_usd: cost,
     num_turns: 1
   })
   process.exit(isError ? 1 : 0)
@@ -31,10 +33,26 @@ const resumed = flag('--resume')
 const sessionId = resumed ?? randomUUID()
 const sessions = join(dir, 'sessions')
 const stepFile = join(sessions, `passo-${run}-${step}`)
+const server = existsSync(configPath)
+  ? JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.pamis
+  : null
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => /^(CLAUDE_|MCP_)/.test(key))
+)
 
 appendFileSync(
   join(dir, 'calls.jsonl'),
-  `${JSON.stringify({ run: Number(run), step: Number(step), pid: process.pid, resumed, args, prompt })}\n`
+  `${JSON.stringify({
+    run: Number(run),
+    step: Number(step),
+    pid: process.pid,
+    resumed,
+    args,
+    prompt,
+    cwd: process.cwd(),
+    env,
+    mcp: server ? { url: server.url, authorization: server.headers.Authorization } : null
+  })}\n`
 )
 emit({ type: 'system', subtype: 'init', session_id: sessionId, model: 'fake' })
 
@@ -48,71 +66,146 @@ mkdirSync(sessions, { recursive: true })
 writeFileSync(join(sessions, sessionId), `${run}-${step}`)
 writeFileSync(stepFile, sessionId)
 
-const server = existsSync(configPath)
-  ? JSON.parse(readFileSync(configPath, 'utf8')).mcpServers.pamis
-  : null
 const tool = (name, input, signal) =>
   callTool(server.url, server.headers.Authorization, name, input, signal)
+const marker = (name) => join(dir, `${name}-${run}-${step}`)
 
-const subRun = /RODAR_WORKFLOW (\d+) (\S+)/.exec(prompt)
-if (subRun) {
-  const sub = await tool('run_workflow', { workflow_id: Number(subRun[1]), input: subRun[2] })
-  finish(`SUB ${sub.status}: ${sub.output}`)
-}
-
-const ask = /PERGUNTAR (confirmar|texto) ([^\n]+?)( DESISTIR)?$/m.exec(prompt)
-if (ask) {
+/** Espera o arquivo `desistir` (DESISTIR) ou a pergunta do passo no Feed (ABANDONAR) e aborta a chamada. */
+function abandonable(mode) {
   const giveUp = new AbortController()
-  if (ask[3]) {
-    void (async () => {
+  if (!mode) return giveUp
+  void (async () => {
+    if (mode.kind === 'DESISTIR') {
       while (!existsSync(join(dir, 'desistir'))) await sleep(100)
-      giveUp.abort()
-    })()
-  }
+    } else {
+      for (;;) {
+        const { items } = await tool('feed', { action: 'list', state: 'aguardando' })
+        if (items.some((item) => item.run_id === Number(run))) break
+        await sleep(100)
+      }
+    }
+    giveUp.abort()
+  })()
+  return giveUp
+}
+
+/** Pergunta (ask_user/ask_permission); com DESISTIR sai na hora, com ABANDONAR <s> segue vivo s segundos. */
+async function asking(prefix, call, mode) {
+  const giveUp = abandonable(mode)
   try {
-    const reply = await tool('ask_user', { kind: ask[1], question: ask[2] }, giveUp.signal)
-    finish(`RESPOSTA ${JSON.stringify(reply)}`)
+    return `${prefix} ${JSON.stringify(await call(giveUp.signal))}`
   } catch (error) {
-    if (giveUp.signal.aborted) finish('DESISTIU')
-    throw error
+    if (!giveUp.signal.aborted) throw error
+    if (mode.kind === 'DESISTIR') finish('DESISTIU')
+    writeFileSync(marker('abandonou'), '')
+    await sleep(mode.seconds * 1000)
+    finish(`ECO: ${prompt}`)
   }
 }
 
-if (prompt.includes('COMANDO_DESTRUTIVO')) {
-  const decision = await tool('ask_permission', {
-    tool_name: 'Bash',
-    input: { command: 'git push --force origin main' },
-    tool_use_id: 'toolu_e2e'
-  })
-  finish(`PERMISSAO ${JSON.stringify(decision)}`)
+const giveUpMode = (rest) => {
+  const m = / (DESISTIR|ABANDONAR (\d+(?:\.\d+)?))$/.exec(rest)
+  if (!m) return { text: rest, mode: null }
+  return {
+    text: rest.slice(0, m.index),
+    mode: { kind: m[2] ? 'ABANDONAR' : 'DESISTIR', seconds: Number(m[2] ?? 0) }
+  }
 }
 
-if (prompt.includes('PERMISSAO')) {
-  const decision = await tool('ask_permission', {
-    tool_name: 'Bash',
-    input: { command: 'npm test' },
-    tool_use_id: 'toolu_e2e'
-  })
-  finish(`PERMISSAO ${JSON.stringify(decision)}`)
+const permission = (command, toolUseId, signal) =>
+  tool('ask_permission', { tool_name: 'Bash', input: { command }, tool_use_id: toolUseId }, signal)
+
+function runHook(command) {
+  const settings = JSON.parse(flag('--settings'))
+  const hook = settings.hooks.PreToolUse[0].hooks[0].command
+  const input = command ? JSON.stringify({ tool_name: 'Bash', tool_input: { command } }) : ''
+  const r = spawnSync('sh', ['-c', hook], { input, encoding: 'utf8' })
+  return { code: r.status, stdout: r.stdout, stderr: r.stderr.slice(0, 500) }
 }
 
-if (prompt.includes('LISTAR_TOOLS')) {
-  const { tools } = await rpc(server.url, server.headers.Authorization, 'tools/list', {})
-  finish(`TOOLS ${tools.map((t) => t.name).join(',')}`)
+// Um comando por linha, a partir da primeira palavra-chave da linha; o resto da linha é o argumento.
+const COMMANDS = {
+  async RODAR_WORKFLOW(rest) {
+    const [, id, input] = /^(\d+) (\S+)/.exec(rest)
+    const sub = await tool('run_workflow', { workflow_id: Number(id), input })
+    return `SUB ${sub.status}: ${sub.output}`
+  },
+  async CHAMAR(rest) {
+    const [, name, json] = /^(\S+)\s*(.*)$/.exec(rest)
+    const reply = await rpc(server.url, server.headers.Authorization, 'tools/call', {
+      name,
+      arguments: json ? JSON.parse(json) : {}
+    })
+    const text = reply.content?.find((c) => c.type === 'text')?.text ?? '{}'
+    return `${reply.isError ? 'ERRO' : 'TOOL'} ${JSON.stringify(JSON.parse(text))}`
+  },
+  async PERGUNTAR(rest) {
+    const { text, mode } = giveUpMode(rest)
+    const [, kind, question] = /^(confirmar|texto) (.+)$/.exec(text)
+    return asking('RESPOSTA', (signal) => tool('ask_user', { kind, question }, signal), mode)
+  },
+  async COMANDO_DESTRUTIVO() {
+    const decision = await permission('git push --force origin main', 'toolu_e2e')
+    return `PERMISSAO ${JSON.stringify(decision)}`
+  },
+  async PERMISSAO(rest) {
+    const { mode } = giveUpMode(rest ? ` ${rest}` : '')
+    return asking('PERMISSAO', (signal) => permission('npm test', 'toolu_e2e', signal), mode)
+  },
+  async PERMISSAO_CMD(rest) {
+    const { text, mode } = giveUpMode(rest)
+    return asking('PERMISSAO', (signal) => permission(text, 'toolu_e2e', signal), mode)
+  },
+  async PERMISSAO_DUPLA() {
+    const both = await Promise.all([
+      permission('npm test', 'toolu_e2e_1'),
+      permission('npm run lint', 'toolu_e2e_2')
+    ])
+    return `PERMISSAO_DUPLA ${JSON.stringify(both)}`
+  },
+  async HOOK(rest) {
+    return `HOOK ${JSON.stringify(runHook(rest))}`
+  },
+  async LISTAR_TOOLS(rest) {
+    const { tools } = await rpc(server.url, server.headers.Authorization, 'tools/list', {})
+    if (rest === 'esquema') return `TOOLS_ESQUEMA ${JSON.stringify(tools)}`
+    return `TOOLS ${tools.map((t) => t.name).join(',')}`
+  },
+  async CODE_MODE() {
+    const res = await fetch(`${server.url}/code`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: server.headers.Authorization
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+    })
+    return `CODE_MODE ${res.status}`
+  },
+  async CUSTO(rest) {
+    cost = Number(rest)
+  },
+  async DORMIR(rest) {
+    await sleep((/^\d+(\.\d+)?$/.test(rest) ? Number(rest) : 60) * 1000)
+  },
+  async FUNDO() {
+    const child = spawn('sleep', ['300'], { stdio: 'ignore' })
+    child.unref()
+    writeFileSync(marker('fundo'), String(child.pid))
+    return `FUNDO ${child.pid}`
+  },
+  async FALHAR(rest) {
+    finish(rest || 'FALHOU', true)
+  }
 }
 
-if (prompt.includes('CODE_MODE')) {
-  const res = await fetch(`${server.url}/code`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-      Authorization: server.headers.Authorization
-    },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
-  })
-  finish(`CODE_MODE ${res.status}`)
+const keyword = new RegExp(`\\b(${Object.keys(COMMANDS).join('|')})\\b ?(.*)$`)
+const outputs = []
+for (const line of prompt.split('\n')) {
+  const m = keyword.exec(line)
+  if (!m) continue
+  const out = await COMMANDS[m[1]](m[2].trim())
+  if (out !== undefined) outputs.push(out)
 }
-
-if (prompt.includes('DORMIR')) await sleep(60_000)
-finish(`ECO: ${prompt}`)
+finish(outputs.length ? outputs.join('\n') : `ECO: ${prompt}`)

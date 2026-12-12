@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -30,13 +31,17 @@ export interface FakeCall {
   resumed: string | null
   args: string[]
   prompt: string
+  cwd: string
+  env: Record<string, string>
+  mcp: { url: string; authorization: string } | null
 }
 
 export async function until<T>(
   what: string,
-  probe: () => Promise<T | null | undefined | false>
+  probe: () => Promise<T | null | undefined | false>,
+  ms = WAIT_MS
 ): Promise<T> {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + ms
   let last: unknown = null
   while (Date.now() < deadline) {
     try {
@@ -93,9 +98,19 @@ export function e2eApp(): {
   sql: (statement: string) => void
   calls: () => FakeCall[]
   getRun: (id: number) => Promise<Json>
-  waitRun: (id: number, status: string, extra?: (run: Json) => boolean) => Promise<Json>
+  waitRun: (
+    id: number,
+    status: string,
+    extra?: (run: Json) => boolean,
+    ms?: number
+  ) => Promise<Json>
   question: (runId: number) => Promise<Json>
   answer: (id: number, reply: string) => Promise<Json>
+  fail: (name: string, args: Json) => Promise<Json>
+  appLog: () => string
+  exitInfo: () => { code: number | null; signal: NodeJS.Signals | null } | null
+  runFiles: (runId: number) => string[]
+  waitTask: (id: number, status: string) => Promise<Json>
 } {
   const dir = mkdtempSync(join(tmpdir(), 'pamis-e2e-'))
   const home = join(dir, 'home')
@@ -104,6 +119,7 @@ export function e2eApp(): {
   let port = 0
   let app: ChildProcess | null = null
   let appLog = ''
+  let exitInfo: { code: number | null; signal: NodeJS.Signals | null } | null = null
 
   const url = (): string => `http://127.0.0.1:${port}/mcp`
   const mcp = (name: string, args: Json): Promise<Json> =>
@@ -126,6 +142,7 @@ export function e2eApp(): {
     delete env.XDG_SESSION_TYPE
     delete env.XDG_CURRENT_DESKTOP
     delete env.ELECTRON_RUN_AS_NODE
+    exitInfo = null
     app = spawn(ELECTRON, [ROOT, '--hidden', '--no-sandbox'], {
       env,
       stdio: ['ignore', 'pipe', 'pipe']
@@ -133,6 +150,7 @@ export function e2eApp(): {
     const keep = (chunk: Buffer): void => {
       appLog = (appLog + chunk.toString()).slice(-20_000)
     }
+    app.once('exit', (code, signal) => (exitInfo = { code, signal }))
     app.stdout?.on('data', keep)
     app.stderr?.on('data', keep)
     await until('o MCP do app', () => mcp('list_workflows', {}))
@@ -215,13 +233,17 @@ export function e2eApp(): {
         .map((line) => JSON.parse(line) as FakeCall)
     },
     getRun,
-    async waitRun(id, status, extra) {
+    async waitRun(id, status, extra, ms) {
       let last: Json = {}
       try {
-        return await until(`a execução #${id} em ${status}`, async () => {
-          last = await getRun(id)
-          return last.status === status && (!extra || extra(last)) && last
-        })
+        return await until(
+          `a execução #${id} em ${status}`,
+          async () => {
+            last = await getRun(id)
+            return last.status === status && (!extra || extra(last)) && last
+          },
+          ms
+        )
       } catch (error) {
         throw new Error(`${(error as Error).message} Última: ${JSON.stringify(last)}`)
       }
@@ -231,6 +253,24 @@ export function e2eApp(): {
         const { items } = await mcp('feed', { action: 'list', state: 'aguardando' })
         return (items as Json[]).find((item) => item.run_id === runId)
       }),
-    answer: (id, reply) => mcp('feed', { action: 'answer', id, answer: reply })
+    answer: (id, reply) => mcp('feed', { action: 'answer', id, answer: reply }),
+    // Resposta isError da tool como objeto ({ code, message, ...payload }); sucesso é erro do teste.
+    async fail(name, args) {
+      const result = await rpc(url(), `Bearer ${token}`, 'tools/call', { name, arguments: args })
+      const text = result.content?.[0]?.text ?? ''
+      if (!result.isError) throw new Error(`MCP ${name} devia recusar e respondeu: ${text}`)
+      return JSON.parse(text)
+    },
+    appLog: () => appLog,
+    exitInfo: () => exitInfo,
+    runFiles(runId) {
+      const runDir = join(userData, 'workflow-runs', String(runId))
+      return existsSync(runDir) ? readdirSync(runDir).sort() : []
+    },
+    waitTask: (id, status) =>
+      until(`a task #${id} em ${status}`, async () => {
+        const { task } = await mcp('get_task', { id })
+        return task.status === status && task
+      })
   }
 }
