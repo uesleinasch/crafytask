@@ -58,7 +58,10 @@ if (suite === 'unit') {
   )
 } else if (suite === 'ui') {
   build()
-  result = run('npx', ['playwright', 'test', '--reporter=json', ...extra], {
+  // Com xvfb as janelas do app não abrem na tela de quem roda a suíte.
+  const xvfb = run('which', ['xvfb-run']).status === 0
+  const cmd = ['npx', 'playwright', 'test', '--reporter=json', ...extra]
+  result = run(xvfb ? 'xvfb-run' : cmd[0], xvfb ? ['-a', ...cmd] : cmd.slice(1), {
     PLAYWRIGHT_JSON_OUTPUT_NAME: out,
     ...(coverage ? { PAMIS_COVERAGE: resolve(root, 'coverage/ui') } : {})
   })
