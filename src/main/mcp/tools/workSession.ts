@@ -16,12 +16,11 @@ import {
   listRunningTasks,
   setTaskGitLink,
   listTasksInProgress,
-  startTask,
   stopTask,
   updateTask
 } from '../../database'
 import { TASK_HISTORY_TEXT_LIMIT } from '../../taskHistoryQueries'
-import { afterTaskWrite, changeTaskStatus } from '../effects'
+import { afterTaskWrite, changeTaskStatus, startTaskTimer } from '../effects'
 import { resumeHint } from '../gitLink'
 import { GIT_BRANCH, SESSION_ID } from '../gitLinkSchema'
 import { fail, ok } from '../reply'
@@ -48,13 +47,17 @@ function brief(task: Task): { id: number; name: string; status: TaskStatus } {
   return { id: task.id, name: task.name, status: task.status }
 }
 
-function moveTo(id: number, status: TaskStatus): string | null {
+function refusalOf(action: () => unknown): string | null {
   try {
-    changeTaskStatus(id, status)
+    action()
     return null
   } catch (error) {
     return error instanceof Error ? error.message : String(error)
   }
+}
+
+function moveTo(id: number, status: TaskStatus): string | null {
+  return refusalOf(() => changeTaskStatus(id, status))
 }
 
 function stopTimerIfRunning(id: number): void {
@@ -161,7 +164,12 @@ export function registerWorkSessionTools(server: McpServer): void {
       if (!task) return fail('not_found', `Task ${task_id} não existe.`)
 
       if (action === 'start') {
-        const refusal = task.status === 'executando' ? null : moveTo(task_id, 'executando')
+        const refusal =
+          timer === false
+            ? task.status === 'executando'
+              ? null
+              : moveTo(task_id, 'executando')
+            : refusalOf(() => startTaskTimer(task_id))
         if (refusal) return fail('app_state', refusal)
         const previousSession = getTaskLastSession(task_id, true)
         if (git_branch !== undefined) setTaskGitLink(task_id, { git_branch })
@@ -171,7 +179,6 @@ export function registerWorkSessionTools(server: McpServer): void {
             'mcp'
           )
         }
-        if (timer !== false && !getActiveTimeEntry(task_id)) startTask(task_id)
 
         const parent = task.parent_task_id ? getTask(task.parent_task_id) : undefined
         if (parent && parent.status !== 'executando') {

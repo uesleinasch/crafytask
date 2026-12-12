@@ -715,7 +715,9 @@ changes never write the column directly: IPC and MCP both go through `applyStatu
 `taskStatusService.ts` (pure, tested; MCP reaches it via `changeTaskStatus` in `effects.ts`), which
 holds the blocking, recurrence, unblock and timer rules (the timer only runs in `executando`:
 any other status stops it; `task:update` with a `status` goes through it too; finishing the last subtask does **not** close the
-parent: more subtasks may come). The renderer's timer store resyncs from the DB on every
+parent: more subtasks may come). Starting a timer is the same rule: IPC `task:start` and the MCP
+(`timer start`, `work_session start`) go through `startTaskTimer` (same module; MCP via `effects.ts`),
+which moves the status by `applyStatusChange` and never opens a second session. The renderer's timer store resyncs from the DB on every
 `tasks:refresh`, so timers started or stopped by the MCP show up without a `timer:stopped` event.
 `mcp/instructions.ts` is the
 text sent to the client on `initialize` with the task movement rules. See

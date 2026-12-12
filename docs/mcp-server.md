@@ -363,6 +363,9 @@ Toda mudança de status pelo MCP (`update_task`, `bulk_update_tasks`, `work_sess
   aberta sem subtarefa pendente);
 - concluir uma task avisa o app das dependentes que ficaram livres;
 - o timer só roda em `executando`: mudar para qualquer outro status para o timer da task.
+- ligar o timer (`timer start`, `work_session start`, o Play do app) passa pelas mesmas regras:
+  move a task para `executando` (recusa se bloqueada; reabrir recorrente desfaz a próxima
+  ocorrência) e nunca abre uma segunda sessão na mesma task.
 
 `update_task` que leva a task para `executando` não liga o timer; a resposta traz um `hint`
 apontando para `work_session start`, que liga o timer e devolve o histórico. Parar o timer pelo MCP

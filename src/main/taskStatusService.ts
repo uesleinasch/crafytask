@@ -100,3 +100,24 @@ export function applyStatusChange(deps: StatusChangeDeps, id: number, status: Ta
 
   deps.autoSync(id)
 }
+
+export interface StartTimerDeps extends StatusChangeDeps {
+  hasOpenEntry: (id: number) => boolean
+  startTimer: (id: number) => void
+}
+
+export function startTaskTimer(deps: StartTimerDeps, id: number): boolean {
+  const task = deps.getTask(id)
+  if (!task) return false
+
+  if (task.status !== 'executando') {
+    applyStatusChange(deps, id, 'executando')
+  } else {
+    const refusal = statusChangeRefusal(deps, task, 'executando')
+    if (refusal) throw new Error(refusal)
+  }
+
+  if (deps.hasOpenEntry(id)) return false
+  deps.startTimer(id)
+  return true
+}

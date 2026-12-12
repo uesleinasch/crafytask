@@ -5,6 +5,7 @@ import {
   BLOCKED_TASK_MESSAGE,
   applyStatusChange,
   isUntouchedOccurrence,
+  startTaskTimer,
   type NextOccurrence,
   type StatusChangeDeps
 } from './taskStatusService'
@@ -202,5 +203,65 @@ describe('isUntouchedOccurrence', () => {
     ['dependência', { dependencies: 1 }]
   ])('recusa com %s', (_, touched) => {
     expect(isUntouchedOccurrence(occurrence({ id: 1, ...touched }))).toBe(false)
+  })
+})
+
+describe('startTaskTimer', () => {
+  let open: Set<number>
+
+  function startDeps(): Parameters<typeof startTaskTimer>[0] {
+    return {
+      ...deps,
+      hasOpenEntry: (id) => open.has(id),
+      startTimer: (id) => {
+        open.add(id)
+        calls.push(`start:${id}`)
+      }
+    }
+  }
+
+  beforeEach(() => {
+    open = new Set()
+  })
+
+  it('move para executando e abre a sessão', () => {
+    add({ id: 1 })
+    expect(startTaskTimer(startDeps(), 1)).toBe(true)
+    expect(tasks.get(1)!.status).toBe('executando')
+    expect(calls).toEqual(['autoSync:1', 'start:1'])
+  })
+
+  it('não abre segunda sessão quando já há uma aberta', () => {
+    add({ id: 1, status: 'executando' })
+    open.add(1)
+    expect(startTaskTimer(startDeps(), 1)).toBe(false)
+    expect(calls).toEqual([])
+  })
+
+  it('clique duplo abre uma sessão só', () => {
+    add({ id: 1 })
+    startTaskTimer(startDeps(), 1)
+    startTaskTimer(startDeps(), 1)
+    expect(calls.filter((c) => c.startsWith('start:'))).toEqual(['start:1'])
+  })
+
+  it('recusa task bloqueada, mesmo já em executando', () => {
+    add({ id: 1, is_blocked: true })
+    add({ id: 2, status: 'executando', is_blocked: true })
+    expect(() => startTaskTimer(startDeps(), 1)).toThrow(BLOCKED_TASK_MESSAGE)
+    expect(() => startTaskTimer(startDeps(), 2)).toThrow(BLOCKED_TASK_MESSAGE)
+    expect(tasks.get(1)!.status).toBe('proximas')
+    expect(calls).toEqual([])
+  })
+
+  it('em recorrente finalizada desfaz a próxima ocorrência intocada', () => {
+    add({ id: 1, status: 'finalizada', recurrence_rule: '{"type":"daily"}' })
+    startTaskTimer(startDeps(), 1)
+    expect(calls).toEqual(['delete:100', 'autoSync:1', 'start:1'])
+  })
+
+  it('ignora task inexistente', () => {
+    expect(startTaskTimer(startDeps(), 9)).toBe(false)
+    expect(calls).toEqual([])
   })
 })
