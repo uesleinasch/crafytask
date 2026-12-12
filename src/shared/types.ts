@@ -823,7 +823,10 @@ export interface McpStatus {
   token: string
   command: string
   codeMode: boolean
+  codeModePermission: CodeModePermission
 }
+
+export type CodeModePermission = 'perguntar' | 'automatico'
 
 export type McpMigrationResult = { ok: true } | { ok: false; error: string }
 

@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import type { CodeModePermission } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { McpCaller } from '../auth'
@@ -9,7 +10,7 @@ import { PROMPT_NAMES, retomarPrompt } from '../prompts'
 import { fail, ok, okImage } from '../reply'
 import { createMcpServer } from '../server'
 import { SAME_RUN_TOKEN_MESSAGE } from './confirmScope'
-import { CODE_MODE_INSTRUCTIONS, CODE_MODE_PROMPT_SUFFIX } from './instructions'
+import { codeModeInstructions, codeModePromptSuffix } from './instructions'
 import { createCodeModeServer } from './server'
 
 const slow = vi.hoisted(() => ({ release: (): void => undefined, finished: false }))
@@ -62,8 +63,12 @@ afterEach(async () => {
   client = undefined
 })
 
-async function connect(caller: McpCaller, store = createConfirmStore()): Promise<Client> {
-  const server = await createCodeModeServer(5, store, caller)
+async function connect(
+  caller: McpCaller,
+  permission?: CodeModePermission,
+  store = createConfirmStore()
+): Promise<Client> {
+  const server = await createCodeModeServer(5, store, caller, undefined, permission)
   client = new Client({ name: 'teste', version: '1.0.0' })
   const [a, b] = InMemoryTransport.createLinkedPair()
   await server.connect(a)
@@ -79,18 +84,19 @@ function textOf(result: unknown): string {
 async function execute(
   c: Client,
   code: string,
-  timeout_seconds?: number
+  timeout_seconds?: number,
+  name = 'execute'
 ): Promise<{ isError: boolean; body: Record<string, unknown> }> {
   const result = (await c.callTool({
-    name: 'execute',
+    name,
     arguments: timeout_seconds ? { code, timeout_seconds } : { code }
   })) as CallToolResult
   return { isError: result.isError === true, body: JSON.parse(textOf(result)) }
 }
 
 describe('createCodeModeServer', () => {
-  it('lista só api_search e execute, com os prompts do clássico', async () => {
-    const c = await connect(user)
+  it('automatico lista só api_search e execute, com os prompts do clássico', async () => {
+    const c = await connect(user, 'automatico')
     const { tools } = await c.listTools()
     expect(tools.map((tool) => tool.name).sort()).toEqual(['api_search', 'execute'])
     const { prompts } = await c.listPrompts()
@@ -98,8 +104,8 @@ describe('createCodeModeServer', () => {
   })
 
   it('initialize e prompts trazem o modo código; o clássico fica sem eles', async () => {
-    const c = await connect(user)
-    expect(c.getInstructions()).toBe(CODE_MODE_INSTRUCTIONS)
+    const c = await connect(user, 'automatico')
+    expect(c.getInstructions()).toBe(codeModeInstructions('automatico'))
     const classic = new Client({ name: 'classico', version: '1.0.0' })
     const [a, b] = InMemoryTransport.createLinkedPair()
     await createMcpServer(5, createConfirmStore(), user).connect(a)
@@ -110,7 +116,9 @@ describe('createCodeModeServer', () => {
       const content = messages[0].content
       return content.type === 'text' ? content.text : ''
     }
-    expect(await promptText(c)).toBe(`${retomarPrompt('7')}\n\n${CODE_MODE_PROMPT_SUFFIX}`)
+    expect(await promptText(c)).toBe(
+      `${retomarPrompt('7')}\n\n${codeModePromptSuffix('automatico')}`
+    )
     expect(await promptText(classic)).toBe(retomarPrompt('7'))
     expect(classic.getInstructions()).not.toContain('api_search')
 
@@ -121,7 +129,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('o índice cobre todas as tools do clássico', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     const classic = new Client({ name: 'classico', version: '1.0.0' })
     const [a, b] = InMemoryTransport.createLinkedPair()
     await createMcpServer(5, createConfirmStore(), user).connect(a)
@@ -130,7 +138,8 @@ describe('createCodeModeServer', () => {
     await classic.close()
 
     const index = textOf(await c.callTool({ name: 'api_search', arguments: {} }))
-    for (const name of names) expect(index).toMatch(new RegExp(`^${name}( —|$)`, 'm'))
+    for (const name of names)
+      expect(index).toMatch(new RegExp(`^${name} (— .+ )?\\((leitura|escrita)`, 'm'))
     const execute = (await c.listTools()).tools.find((tool) => tool.name === 'execute')
     expect(execute?.description).toContain(index)
 
@@ -141,7 +150,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('execute chama a tool real e devolve result, logs e calls', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     const { isError, body } = await execute(
       c,
       'console.log("oi"); const info = await pamis.server_info(); return info.status'
@@ -156,7 +165,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('erro de script vira isError com code, linha e calls', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     const { isError, body } = await execute(c, 'await pamis.server_info()\nnull.x')
     expect(isError).toBe(true)
     expect(body).toMatchObject({
@@ -168,7 +177,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('confirmação só vale em outro execute', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     const first = await execute(c, 'await pamis.apagar_teste({})')
     expect(first.isError).toBe(true)
     expect(first.body).toMatchObject({
@@ -194,7 +203,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('anexa só as imagens devolvidas no result, até 3', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     const run = async (code: string): Promise<CallToolResult> =>
       (await c.callTool({ name: 'execute', arguments: { code } })) as CallToolResult
     const imagesOf = (result: CallToolResult): string[] =>
@@ -216,8 +225,56 @@ describe('createCodeModeServer', () => {
     expect(imagesOf(fora)).toEqual([])
   })
 
+  it('perguntar é o padrão: execute só lê e execute_write grava', async () => {
+    const server = await createCodeModeServer(5, createConfirmStore(), user)
+    client = new Client({ name: 'teste', version: '1.0.0' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await server.connect(a)
+    await client.connect(b)
+    const c = client
+
+    expect(c.getInstructions()).toBe(codeModeInstructions('perguntar'))
+    const { tools } = await c.listTools()
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'api_search',
+      'execute',
+      'execute_write'
+    ])
+    const byName = new Map(tools.map((tool) => [tool.name, tool]))
+    expect(byName.get('execute')?.annotations?.readOnlyHint).toBe(true)
+    expect(byName.get('execute')?.description).toMatch(/^Só leitura/)
+    expect(byName.get('execute_write')?.annotations?.readOnlyHint).toBeUndefined()
+    expect(byName.get('execute_write')?.description).toMatch(/^Leitura e escrita/)
+    const size = JSON.stringify(tools).length
+    expect(size).toBeLessThan(JSON.stringify(byName.get('execute')).length * 1.3)
+
+    const read = await execute(c, 'return (await pamis.server_info()).status')
+    expect(read).toMatchObject({ isError: false, body: { result: 'ok' } })
+
+    const refused = await execute(c, 'await pamis.server_info(); await pamis.apagar_teste({})')
+    expect(refused.isError).toBe(true)
+    expect(refused.body).toMatchObject({
+      code: 'forbidden',
+      calls: [
+        { tool: 'server_info', ok: true },
+        { tool: 'apagar_teste', ok: false, code: 'forbidden' }
+      ]
+    })
+    expect(refused.body.message).toContain('execute_write')
+
+    const written = await execute(c, 'await pamis.apagar_teste({})', undefined, 'execute_write')
+    expect(written.body).toMatchObject({ code: 'needs_confirmation', preview: { itens: 2 } })
+    const confirmed = await execute(
+      c,
+      `return await pamis.apagar_teste({ confirm_token: '${written.body.confirm_token}' })`,
+      undefined,
+      'execute_write'
+    )
+    expect(confirmed).toMatchObject({ isError: false, body: { result: { apagado: true } } })
+  })
+
   it('caller de passo direto: delete_tasks recusa e manage_agents não existe', async () => {
-    const c = await connect(step)
+    const c = await connect(step, 'automatico')
     const { body } = await execute(
       c,
       `const kinds = typeof pamis.manage_agents
@@ -227,7 +284,7 @@ describe('createCodeModeServer', () => {
   })
 
   it('timeout com tool em andamento avisa que ela pode ter sido concluída', async () => {
-    const c = await connect(user)
+    const c = await connect(user, 'automatico')
     slow.finished = false
     const { isError, body } = await execute(c, 'await pamis.demorar_teste()', 1)
     expect(isError).toBe(true)

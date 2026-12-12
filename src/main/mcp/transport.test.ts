@@ -5,7 +5,13 @@ import type { ConfirmStore } from './confirmGuard'
 import * as mcpServer from './server'
 import { PROMPT_NAMES } from './prompts'
 import { isAuthorized, stepTokens } from './auth'
-import { isMcpRunning, mcpAddress, startMcpServer, stopMcpServer } from './transport'
+import {
+  isMcpRunning,
+  mcpAddress,
+  setCodeModePermission,
+  startMcpServer,
+  stopMcpServer
+} from './transport'
 
 vi.mock('./server', async (importOriginal) => {
   const original = await importOriginal<typeof import('./server')>()
@@ -15,7 +21,14 @@ vi.mock('./server', async (importOriginal) => {
 const TOKEN = 'a'.repeat(64)
 
 function buildConfig(port: number): McpConfig {
-  return { enabled: true, port, token: TOKEN, bulkThreshold: 5 }
+  return {
+    enabled: true,
+    port,
+    token: TOKEN,
+    bulkThreshold: 5,
+    codeMode: false,
+    codeModePermission: 'perguntar'
+  }
 }
 
 describe('isAuthorized', () => {
@@ -368,7 +381,11 @@ describe('rota /mcp/code', () => {
 
     const code = await post('/mcp/code', TOKEN, 'tools/list')
     expect(code.status).toBe(200)
-    expect((await toolNames(code)).sort()).toEqual(['api_search', 'execute'])
+    expect((await toolNames(code)).sort()).toEqual(['api_search', 'execute', 'execute_write'])
+
+    setCodeModePermission('automatico')
+    const automatic = await post('/mcp/code', TOKEN, 'tools/list')
+    expect((await toolNames(automatic)).sort()).toEqual(['api_search', 'execute'])
 
     const classic = await post('/mcp', TOKEN, 'tools/list')
     expect(await toolNames(classic)).toContain('get_task')

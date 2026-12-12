@@ -767,18 +767,31 @@ grafo com `validateWorkflowGraph` antes de gravar e recusa com erro; membro pass
 um passo.
 
 Modo código (épico #1221, decisões em `docs/adr/0005-code-mode-mcp.md`): a rota
-`/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe só
-`api_search` e `execute` (`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
+`/mcp/code` do mesmo servidor (mesmo Bearer, `confirmStore` e `X-Pamis-Client`) expõe
+`api_search`, `execute` e, no modo de permissão `perguntar`, `execute_write`
+(`mcp/codeMode/server.ts`). `execute` roda JavaScript no QuickJS
 (`sandbox.ts`, num `worker_threads` por execução) com `pamis.<tool>` ligado ao servidor clássico
 por `bridge.ts` (InMemoryTransport, mesmo caller), então stepPolicy, confirmação e efeitos são os
 de sempre. Imagem (`okImage`: `read_drawing`, `read_page`) não entra no sandbox: o script recebe
 `image: "pamis-image:<n>"`, e só as referências presentes no `return` são anexadas como conteúdo
 `image` da resposta do `execute` (até `LIMITS.maxImages`, 3). `confirmScope.ts` recusa (e consome) o `confirm_token` emitido na mesma execução:
 confirmar é sempre outro `execute`. Token de passo recebe 403 na rota; `/mcp` não muda.
-O `initialize` da rota é `CODE_MODE_INSTRUCTIONS` (`codeMode/instructions.ts`: preâmbulo + o
-`MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `CODE_MODE_PROMPT_SUFFIX`
+O `initialize` da rota é `codeModeInstructions(permissão)` (`codeMode/instructions.ts`:
+preâmbulo + o `MCP_INSTRUCTIONS` inteiro) e os cinco prompts levam `codeModePromptSuffix(permissão)`
 (`registerPrompts(server, suffix)`); `instructions.test.ts` confere que os textos só citam tools,
 parâmetros e métodos `pamis.*` que existem.
+Modo de permissão: `codeModePermission` no `mcp-config.json` (`perguntar`, o padrão, ou
+`automatico`; IPC `mcp:setCodeModePermission`, `McpStatus.codeModePermission`). Em `perguntar`,
+`execute` só chama tools de leitura (`readOnlyApi`: escrita lança `forbidden` mandando ao
+`execute_write`) e `execute_write` chama todas; o usuário libera `execute` no cliente e aprova cada
+`execute_write`. Em `automatico` só existe `execute`, que chama todas. A classificação fica em
+`codeMode/toolAccess.ts` (`TOOL_ACCESS`: `read`, `write` ou `readActions` por `action`; tool
+desconhecida é escrita) e `toolAccess.test.ts` falha se uma tool registrada não estiver nela: **tool
+nova entra em `TOOL_ACCESS`**. O índice do `api_search` mostra leitura/escrita de cada uma. O
+servidor lê a permissão a cada requisição (`setCodeModePermission` em `transport.ts`, chamado pelo
+IPC; `performStart` parte da config), mas o cliente guarda o `tools/list` da sessão: a lista nova
+vale na próxima sessão. O preview + `confirm_token` das tools destrutivas continua nos dois modos
+(no `automatico`, é o modelo quem repete a chamada). As travas de pasta e de git valem nos dois.
 Quem escolhe a rota é `codeMode` no `mcp-config.json` (padrão `false`; IPC `mcp:setCodeMode`,
 `McpStatus.codeMode`): a ponte stdio lê a preferência só no frame `initialize` (`routeFor` em
 `mcp-bridge/protocol.ts`) e fica nessa rota até o processo dela morrer, então mudar vale na próxima

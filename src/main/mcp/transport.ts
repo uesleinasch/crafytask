@@ -1,4 +1,5 @@
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import type { CodeModePermission } from '@shared/types'
 import http from 'http'
 import { resolveCaller, type McpCaller } from './auth'
 import { CLIENT_HEADER, clientFromHeader } from './clientLabel'
@@ -13,6 +14,11 @@ export const CODE_ROUTE = '/mcp/code'
 
 let httpServer: http.Server | null = null
 let startPromise: Promise<void> | null = null
+let codeModePermission: CodeModePermission = 'perguntar'
+
+export function setCodeModePermission(permission: CodeModePermission): void {
+  codeModePermission = permission
+}
 
 export function isMcpRunning(): boolean {
   return httpServer !== null
@@ -51,7 +57,13 @@ async function handleMcpRequest(
 ): Promise<void> {
   const client = clientFromHeader(req.headers[CLIENT_HEADER])
   const server = codeMode
-    ? await createCodeModeServer(config.bulkThreshold, confirmStore, caller, client)
+    ? await createCodeModeServer(
+        config.bulkThreshold,
+        confirmStore,
+        caller,
+        client,
+        codeModePermission
+      )
     : createMcpServer(config.bulkThreshold, confirmStore, caller, client)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
 
@@ -66,6 +78,7 @@ async function handleMcpRequest(
 
 async function performStart(config: McpConfig): Promise<void> {
   const confirmStore = createConfirmStore()
+  codeModePermission = config.codeModePermission
   const instance = http.createServer((req, res) => {
     const url = (req.url ?? '').split('?')[0]
     if (url !== ROUTE && url !== CODE_ROUTE) {
